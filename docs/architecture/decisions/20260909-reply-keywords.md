@@ -33,7 +33,7 @@ that: it moves money, frees a place on a boat, and nobody looks at it before it 
    evidence a cancellation requires is therefore *possession of the mailbox or handset*, not the
    ability to send one message that looks like it came from one.
 2. **The code is signed, never stored.** The same stateless-signed-token shape as
-   [`recap-links.ts`](../../../src/lib/recap-links.ts), with its own HKDF-derived key over
+   [`recap-links.ts`](../../../src/lib/after-the-dive/recap-links.ts), with its own HKDF-derived key over
    `AUTH_SECRET` so a code can never be a recap link and vice versa. It is an HMAC over the shop, the
    booking, the person, the channel and the address it was sent to, folded with a 30-minute window
    index; verification accepts the current window and the one before it, so a code lives between 30

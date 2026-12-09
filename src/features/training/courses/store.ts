@@ -13,22 +13,25 @@ import {
   not,
   sql,
 } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import { type CoursePersonalGear, toCoursePersonalGear } from "@/lib/course-personal-gear";
 import {
   courseTemplateSnapshot,
   getCourseTemplate,
   standardFormAgeBounds,
-} from "../../../content/course-templates";
-import type { AppDb, DbExecutor } from "../../../db/client";
+} from "@/content/course-templates";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import type { Course } from "@/db/schema/index";
+import { courses, shops, trips } from "@/db/schema/index";
 import {
   attachStandardCourseForms,
   courseFormsAwaitingTextByCourse,
-} from "../../../db/course-forms";
-import { offsetPage, PAGE_SIZE } from "../../../db/paging";
-import type { Course } from "../../../db/schema/index";
-import { courses, shops, trips } from "../../../db/schema/index";
-import { HOUR_MS, nowDate } from "../../../lib/clock";
+} from "@/db/training/course-forms";
+import { liveTrip } from "@/db/trips/trips";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/gear/rentals";
+import { containsPattern } from "@/lib/platform/like-pattern";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { type CoursePersonalGear, toCoursePersonalGear } from "@/lib/training/course-personal-gear";
 import {
   type CourseTemplateDiff,
   type CourseTemplateSnapshot,
@@ -38,12 +41,9 @@ import {
   courseTemplateSnapshotFromCourse,
   mergedCourseTemplateSnapshot,
   parseCourseTemplateSnapshot,
-} from "../../../lib/course-template-sync";
-import { type CourseContent, canonicalAgency } from "../../../lib/courses";
-import { containsPattern } from "../../../lib/like-pattern";
-import { REFRESHER_TEMPLATE_SLUGS } from "../../../lib/re-entry";
-import type { CertificationLevel } from "../../../lib/readiness";
-import { type RentableItemKind, toIncludedRentalKinds } from "../../../lib/rentals";
+} from "@/lib/training/course-template-sync";
+import { type CourseContent, canonicalAgency } from "@/lib/training/courses";
+import { REFRESHER_TEMPLATE_SLUGS } from "@/lib/training/re-entry";
 
 export type NewCourse = {
   shopId: string;
@@ -87,7 +87,7 @@ export type CoursePatch = Pick<
  * that is the shape a published template carries, but it is not prose a shop
  * writes: DiveDay ships the catalogue and knows which entries are tasters, and
  * the flag picks the tighter in-water ratio a taster is held to
- * (src/lib/course-ratios.ts). Out of the patch means the page editor cannot
+ * (src/lib/training/course-ratios.ts). Out of the patch means the page editor cannot
  * send it at all — a safety cap is not a side effect of saving marketing copy.
  */
 export type CourseContentPatch = Omit<CourseContent, "minimumAge" | "isIntroCourse">;
@@ -95,7 +95,7 @@ export type CourseContentPatch = Omit<CourseContent, "minimumAge" | "isIntroCour
 /**
  * Course agency is imported shop data; one stable key per company. The
  * TypeScript twin the roster groups by is `canonicalAgency`
- * (`src/lib/courses.ts`) — the two spell the same rule and must not drift.
+ * (`src/lib/training/courses.ts`) — the two spell the same rule and must not drift.
  */
 const canonicalAgencyExpression = sql<string>`lower(trim(${courses.agency}))`;
 
@@ -170,7 +170,7 @@ export const SHELF_COURSE_COUNT = 3;
 
 /**
  * **The storefront's course shelf: the first three active courses, only the
- * columns a card draws** (performance audit 2026-11-11, item 6). The shelf
+ * columns a card draws**. The shelf
  * used to read every column of every active course — the template snapshot
  * and the course page's long-form content included — and keep three. Same
  * scope and order as {@link listActiveCourses}, so the shelf shows exactly
@@ -198,7 +198,7 @@ const shelfCourseColumns = {
   eLearningPriceCents: courses.eLearningPriceCents,
 };
 
-/** One active course of the shop as a shelf card draws it: the shop's pick (#4823). */
+/** One active course of the shop as a shelf card draws it: the shop's pick. */
 export async function getShelfCourse(db: DbExecutor, shopId: string, courseId: string) {
   const [course] = await db
     .select(shelfCourseColumns)
@@ -281,8 +281,8 @@ export async function hasActiveRefresherCourse(db: AppDb, shopId: string): Promi
 
 /**
  * The first try-it course this shop publishes (Discover Scuba, Try Scuba), the
- * door `/ready` opens for a diver who said they are not certified yet (third UX
- * review, item 23). `is_intro_course` says which entries these are, never the
+ * door `/ready` opens for a diver who said they are not certified yet. `is_intro_course` says which
+ * entries these are, never the
  * title. Null when the shop publishes none: the page then says only that the
  * crew will talk to them at the dock.
  */
@@ -367,7 +367,7 @@ export type CoursePage = {
 };
 
 /**
- * The roster's three views beside "All" (third UX review, item 35): a course
+ * The roster's three views beside "All": a course
  * with a session ahead of it, a course on the catalog with none, and a course
  * hidden from divers. "Scheduled" asks the question `nextSessionStartByCourse`
  * answers for the row's "Next {date}", in the same words, so a row in that
@@ -408,8 +408,8 @@ function courseListViewWhere(
 /**
  * The courses among `courseIds` that have ever been on the board: a session
  * ahead, or one that ran. The roster offers "Schedule" on these and on the
- * shop's own courses, not on every catalog entry a template put there (third
- * UX review, item 35): 55 rows each offering Schedule read as 55 products the
+ * shop's own courses, not on every catalog entry a template put there: 55 rows each offering
+ * Schedule read as 55 products the
  * shop sells.
  */
 export async function courseIdsEverOnBoard(
@@ -467,7 +467,7 @@ export async function pagedCourses(
   options: {
     page?: number;
     limit?: number;
-    /** A substring of the course's title (third UX review, item 35). */
+    /** A substring of the course's title. */
     query?: string;
     view?: CourseListView;
     now?: Date;
@@ -508,7 +508,7 @@ export async function pagedCourses(
 
 /**
  * **Every course on the roster still waiting on its agency's form wording**,
- * in the roster's own order (UX review 2026-10-10, item 16). The roster says
+ * in the roster's own order. The roster says
  * it once, above the list, with a door to the first, rather than in amber
  * under nearly every row: a shop that has not pasted the PDFs yet had a list
  * it could not read. Shop-wide, never the page's slice, so the count is the
@@ -557,13 +557,12 @@ export async function editCourse(db: AppDb, shopId: string, courseId: string, in
 
 export type CourseTemplateUpdate = {
   course: Course;
-  baseline: CourseTemplateSnapshot | null;
+  baseline: CourseTemplateSnapshot;
   current: CourseTemplateSnapshot;
   latest: CourseTemplateSnapshot;
   diff: CourseTemplateDiff[];
   latestVersion: number;
   currentVersion: number;
-  baselineUnavailable: boolean;
   sourceTemplateSlug: string;
 };
 
@@ -574,7 +573,7 @@ function courseTemplateUpdateFromCourse(course: Course): CourseTemplateUpdate | 
   if (!template) return null;
   const currentVersion = course.sourceTemplateVersion ?? 1;
   const baseline = parseCourseTemplateSnapshot(course.sourceTemplateSnapshot);
-  if (template.version <= currentVersion) return null;
+  if (!baseline || template.version <= currentVersion) return null;
 
   const current = courseTemplateSnapshotFromCourse(course);
   const latest = courseTemplateSnapshot(template);
@@ -586,7 +585,6 @@ function courseTemplateUpdateFromCourse(course: Course): CourseTemplateUpdate | 
     diff: courseTemplateDiff(current, baseline, latest),
     latestVersion: template.version,
     currentVersion,
-    baselineUnavailable: baseline === null,
     sourceTemplateSlug: template.slug,
   };
 }
@@ -646,7 +644,7 @@ export async function pullCourseTemplateUpdates(
         // Bumps the editor's generation like any other writer of this prose: a
         // template pull that left the number alone would hand the next save
         // from an editor opened before it the silent revert `rowVersion` exists
-        // to refuse (issue #820).
+        // to refuse.
         rowVersion: sql`${courses.rowVersion} + 1`,
         ...courseTemplateDatabaseFields(merged),
         sourceTemplateSlug: update.sourceTemplateSlug,
@@ -711,7 +709,7 @@ export type CourseContentSave =
  * loaded, both saving: the second did not overwrite one field, it reverted
  * every section — nine of them, plus pricing, photos, the day-by-day plan and
  * the FAQ — to whatever the row held when that tab opened, with no warning and
- * no record that the first writer's work had existed (issue #820). An owner and
+ * no record that the first writer's work had existed. An owner and
  * a manager tidying the catalogue in one afternoon is enough to hit it.
  *
  * `expectedVersion` is the row's edit generation as the writer's page last saw

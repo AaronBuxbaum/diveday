@@ -1,7 +1,7 @@
-import { isRecentKind, MAX_RECENTS, type RecentKind } from "@/lib/recent-refs";
+import { isRecentKind, MAX_RECENTS, type RecentKind } from "@/lib/platform/recent-refs";
 
 /**
- * **What this staffer opened from ⌘K, on this device** (fifth loop, item 13).
+ * **What this staffer opened from ⌘K, on this device**.
  * The desk reopens the same three divers all morning, so the palette opens on
  * them before anything is typed.
  *
@@ -40,10 +40,7 @@ export function readRecents(storageKey: string): StoredRecent[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    const kept = parsed.filter(isStored);
-    // An older row that carried a name or contact line leaves the device now, not at the next visit.
-    if (kept.length !== parsed.length) writeRecents(storageKey, kept.slice(0, MAX_RECENTS));
-    return kept.slice(0, MAX_RECENTS);
+    return parsed.filter(isStored).slice(0, MAX_RECENTS);
   } catch {
     return [];
   }

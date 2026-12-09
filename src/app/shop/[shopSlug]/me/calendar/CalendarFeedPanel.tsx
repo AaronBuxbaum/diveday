@@ -50,7 +50,7 @@ export function CalendarFeedPanel({
   view: FeedScopeView;
   subscribed: boolean;
   /**
-   * Two panels share this screen (visual review 2026-10-24, A37). Until the
+   * Two panels share this screen. Until the
    * person holds a stored feed, both creates are one secondary weight: two
    * equal choices, neither the page's one primary nor one a stray link. Once
    * a feed exists, the personal feed's create is the button and the

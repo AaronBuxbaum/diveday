@@ -1,7 +1,9 @@
 // @vitest-environment node
+
 import { describe, expect, it, vi } from "vitest";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { redirectedTo, staffSession } from "@/test/staff-session";
+import type { AppDb } from "@/db/client";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { redirectedTo, staffSession, unreachableDb } from "@/test/staff-session";
 
 /**
  * **A malformed id is a refusal, not a 500.**
@@ -11,7 +13,7 @@ import { redirectedTo, staffSession } from "@/test/staff-session";
  * of them lands in an `eq(<uuid column>, …)` clause a few frames later.
  * Postgres does not coerce a bad literal there; it raises `invalid input
  * syntax for type uuid`, so the staffer gets an error page where the notice
- * this action already has is the honest answer (`uuidParam`, src/lib/uuid.ts).
+ * this action already has is the honest answer (`uuidParam`, src/lib/platform/uuid.ts).
  *
  * The database is deliberately unreachable below: `getDb` throws, so an action
  * that lost its guard fails loudly here rather than passing on a truncated id.
@@ -27,21 +29,24 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/bookings", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/bookings")>();
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/db/bookings/bookings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/bookings/bookings")>();
   return { ...actual, getShopBookingTripId: vi.fn(), cancelBooking: vi.fn() };
 });
-vi.mock("@/db/waivers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/waivers")>();
+vi.mock("@/db/waivers/waivers", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/waivers/waivers")>();
   return { ...actual, recordInPersonWaiver: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
-const { cancelBooking, getShopBookingTripId } = await import("@/db/bookings");
-const { recordInPersonWaiver } = await import("@/db/waivers");
-const { requireShopSurface } = await import("../../../../../features/accounts/session");
+const { cancelBooking, getShopBookingTripId } = await import("@/db/bookings/bookings");
+const { recordInPersonWaiver } = await import("@/db/waivers/waivers");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const {
   addKnownDiverToWaitlistAction,
   addToWaitlistAction,
@@ -65,12 +70,12 @@ const BOOKING_ID = "44444444-4444-4444-8444-444444444444";
 const NOT_A_UUID = "44444444-4444-4444-8444-4444444444";
 
 function signIn() {
-  vi.mocked(getDb).mockImplementation(() => {
-    throw new Error("a refused action must not reach the database");
-  });
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
-  } as never);
+  vi.mocked(getDb).mockResolvedValue(
+    unreachableDb<AppDb>("a refused action must not reach the database"),
+  );
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
+  );
 }
 
 const tripLanding = (tripId: string) => shopPath(SHOP_SLUG, "trips", tripId);
@@ -93,10 +98,9 @@ describe("a malformed id on the trip roster", () => {
   ])("settles %s back on the departure instead of erroring", async (_label, action) => {
     signIn();
 
-    const to = await redirectedTo(() => action(SHOP_SLUG, TRIP_ID, bookingForm(NOT_A_UUID)));
+    const to = await redirectedTo(() => action(TRIP_ID, bookingForm(NOT_A_UUID)));
 
     expect(to).toBe(tripLanding(TRIP_ID));
-    expect(getDb).not.toHaveBeenCalled();
   });
 
   it("refuses a certification award whose diver id is not an id", async () => {
@@ -105,10 +109,9 @@ describe("a malformed id on the trip roster", () => {
     data.set("personId", NOT_A_UUID);
     data.set("award", "advanced_open_water");
 
-    const to = await redirectedTo(() => certifyDiverFromRosterAction(SHOP_SLUG, TRIP_ID, data));
+    const to = await redirectedTo(() => certifyDiverFromRosterAction(TRIP_ID, data));
 
     expect(to).toBe(tripLanding(TRIP_ID));
-    expect(getDb).not.toHaveBeenCalled();
   });
 
   it("refuses a course note on a departure id that is not an id", async () => {
@@ -117,11 +120,10 @@ describe("a malformed id on the trip roster", () => {
     signIn();
 
     const to = await redirectedTo(() =>
-      saveCourseNextStepAction(SHOP_SLUG, NOT_A_UUID, bookingForm(BOOKING_ID)),
+      saveCourseNextStepAction(NOT_A_UUID, bookingForm(BOOKING_ID)),
     );
 
     expect(to).toBe(tripLanding(NOT_A_UUID));
-    expect(getDb).not.toHaveBeenCalled();
   });
 
   it("refuses a course note for a booking that sits on another departure", async () => {
@@ -129,9 +131,7 @@ describe("a malformed id on the trip roster", () => {
     vi.mocked(getDb).mockResolvedValue({} as never);
     vi.mocked(getShopBookingTripId).mockResolvedValue("55555555-5555-4555-8555-555555555555");
 
-    const to = await redirectedTo(() =>
-      saveCourseNextStepAction(SHOP_SLUG, TRIP_ID, bookingForm(BOOKING_ID)),
-    );
+    const to = await redirectedTo(() => saveCourseNextStepAction(TRIP_ID, bookingForm(BOOKING_ID)));
 
     expect(to).toBe(tripLanding(TRIP_ID));
     expect(getShopBookingTripId).toHaveBeenCalledWith({}, SHOP_ID, BOOKING_ID);
@@ -146,10 +146,9 @@ describe("a malformed id on the trip roster", () => {
     data.set("fullName", "Ada Lindqvist");
     data.set("email", "ada@example.invalid");
 
-    const to = await redirectedTo(() => addToWaitlistAction(SHOP_SLUG, NOT_A_UUID, data));
+    const to = await redirectedTo(() => addToWaitlistAction(NOT_A_UUID, data));
 
     expect(to).toBe(noticeUrl(tripLanding(NOT_A_UUID), "diver-invalid"));
-    expect(getDb).not.toHaveBeenCalled();
   });
 
   it("refuses a picked diver whose id is not an id, before any read", async () => {
@@ -158,10 +157,9 @@ describe("a malformed id on the trip roster", () => {
     data.set("personId", NOT_A_UUID);
     const tripId = "22222222-2222-4222-8222-222222222222";
 
-    const to = await redirectedTo(() => addKnownDiverToWaitlistAction(SHOP_SLUG, tripId, data));
+    const to = await redirectedTo(() => addKnownDiverToWaitlistAction(tripId, data));
 
     expect(to).toBe(noticeUrl(tripLanding(tripId), "diver-invalid"));
-    expect(getDb).not.toHaveBeenCalled();
   });
 });
 
@@ -185,9 +183,7 @@ describe("a booking that sits on another departure", () => {
   it("is not removed from this roster", async () => {
     onAnotherDeparture();
 
-    const to = await redirectedTo(() =>
-      removeBookingAction(SHOP_SLUG, TRIP_ID, bookingForm(BOOKING_ID)),
-    );
+    const to = await redirectedTo(() => removeBookingAction(TRIP_ID, bookingForm(BOOKING_ID)));
 
     expect(to).toBe(tripLanding(TRIP_ID));
     expect(cancelBooking).not.toHaveBeenCalled();
@@ -197,7 +193,6 @@ describe("a booking that sits on another departure", () => {
     onAnotherDeparture();
 
     const state = await markRosterWaiverInPersonAction(
-      SHOP_SLUG,
       TRIP_ID,
       { status: "idle" },
       bookingForm(BOOKING_ID),

@@ -1,9 +1,9 @@
 import { and, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
-import type { AppDb } from "../../db/client";
-import { bookingCapabilities } from "../../db/schema/index";
-import { readinessWaiverLinkPath } from "../../lib/booking-capabilities";
-import { bookingLinkToken } from "../../lib/booking-link-token";
+import type { AppDb } from "@/db/client";
+import { bookingCapabilities } from "@/db/schema/index";
+import { readinessWaiverLinkPath } from "@/lib/bookings/booking-capabilities";
+import { bookingLinkToken } from "@/lib/bookings/booking-link-token";
 import { FactRefused } from "./refusal";
 
 export const waiverRequestLinkArgs = z.object({ bookingId: z.string().uuid() }).strict();

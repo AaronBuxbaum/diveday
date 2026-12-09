@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { canPersonManageShopSettings } from "@/db/authz";
+import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   consumeIntegrationOAuthState,
@@ -12,8 +12,8 @@ import {
   quickBooksConfigFromEnvironment,
   recordShopIntegration,
 } from "@/features/shop-setup/integrations";
-import { publicAppUrl } from "@/lib/notifications";
-import { shopPath } from "@/lib/staff-notices";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 function destination(request: Request, slug: string, notice: string) {
   const url = new URL(shopPath(slug, "settings", "integrations"), request.url);

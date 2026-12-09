@@ -1,8 +1,8 @@
 import { after } from "next/server";
 import { getDb } from "@/db/client";
-import { recordInboundMessage } from "@/db/inbound-messages";
-import { applyProviderEmailEvent } from "@/db/notifications";
-import { shopIdForWhatsAppEvent } from "@/db/whatsapp-accounts";
+import { recordInboundMessage } from "@/db/messages/inbound-messages";
+import { applyProviderEmailEvent } from "@/db/messages/notification-deliveries";
+import { shopIdForWhatsAppEvent } from "@/db/messages/whatsapp-accounts";
 import { triageInboundMessagesSafely } from "@/features/ai/inbox-assists";
 import { pingDeskAfterHoursSafely } from "@/features/messages/desk-pings";
 import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords";
@@ -14,8 +14,8 @@ import {
   whatsAppChallengeResponse,
 } from "@/features/messages/whatsapp-webhook";
 import { logWebhookRefusal } from "@/features/platform/webhook-refusal";
-import { nowDate } from "@/lib/clock";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Meta's WhatsApp webhook: what happened to the courtesy messages shops sent
@@ -135,7 +135,7 @@ export async function POST(request: Request) {
       }
       // The desk's after-hours ping (src/features/messages/desk-pings.ts): only for a message
       // actually filed, never able to fail this webhook, and after the
-      // response (#2311), so a slow mail provider cannot hold Meta's request
+      // response, so a slow mail provider cannot hold Meta's request
       // open and earn a retry.
       const receivedAt = message.receivedAt;
       after(() => pingDeskAfterHoursSafely(db, { shopId, receivedAt }));
@@ -152,10 +152,10 @@ export async function POST(request: Request) {
     // that raced an in-flight message — is skipped.
     // `applyProviderEmailEvent` with no `shopId` matches the provider message
     // id across every shop's rows. That is deliberate for SES, where the
-    // tenant is genuinely unknowable (src/db/notifications.ts), and wrong here
+    // tenant is genuinely unknowable (src/db/messages/notifications/), and wrong here
     // where it is merely missing: one shop's delivery status would land on
     // another's row. Fail closed, the same way the inbound-message loop above
-    // does (security review, 2026-09-12).
+    // does.
     const shopId = await shopFor(event);
     if (!shopId) {
       log("whatsapp_webhook.unknown_tenant", "warn", {

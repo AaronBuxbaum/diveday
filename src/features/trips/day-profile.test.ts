@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_DOCK_DAY_RHYTHM, dockDayOffsets } from "../../lib/diver-planning";
+import { DEFAULT_DOCK_DAY_RHYTHM, dockDayOffsets } from "@/lib/sites/diver-planning";
 import { dayProfileRows, type PlannedDive } from "./day-profile";
 
 /**
@@ -32,7 +32,7 @@ describe("dayProfileRows", () => {
   it("says nothing about a surface interval on a one-tank day", () => {
     // The gap only exists because of the dive after it. A check-out dive that
     // printed an interval was the exact bug the dock-day rhythm was rebuilt to
-    // stop (src/lib/diver-planning.ts).
+    // stop (src/lib/sites/diver-planning.ts).
     const rows = dayProfileRows({ dives: [dive(1)], rhythm: DEFAULT_DOCK_DAY_RHYTHM });
     expect(rows).toHaveLength(1);
     expect(rows.every((row) => row.kind === "dive")).toBe(true);

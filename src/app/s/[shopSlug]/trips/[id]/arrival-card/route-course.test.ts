@@ -9,12 +9,12 @@ const state = vi.hoisted(() => ({
 const tripId = "11111111-1111-4111-8111-111111111111";
 const token = "private-readiness-token";
 vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
-vi.mock("@/db/booking-capabilities", () => ({
+vi.mock("@/db/bookings/booking-capabilities", () => ({
   verifyBookingCapability: async () =>
     state.authorized ? { tripId, shopId: "shop", bookingId: "private-booking" } : null,
 }));
-vi.mock("@/db/bookings", () => ({ getBookingPickupTime: async () => state.pickup }));
-vi.mock("@/db/shops", () => ({
+vi.mock("@/db/bookings/bookings", () => ({ getBookingPickupTime: async () => state.pickup }));
+vi.mock("@/db/shop-setup/shops", () => ({
   getShopBySlug: async () => ({
     id: "shop",
     name: "School",
@@ -23,7 +23,7 @@ vi.mock("@/db/shops", () => ({
     dockCallMinutes: 30,
   }),
 }));
-vi.mock("@/db/trips", () => ({
+vi.mock("@/db/trips/trips", () => ({
   getTripWithBooked: async () => ({
     id: tripId,
     status: "scheduled",
@@ -46,12 +46,12 @@ vi.mock("@/db/trips", () => ({
   ],
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));
-vi.mock("@/lib/rate-limit", () => ({
+vi.mock("@/lib/platform/rate-limit", () => ({
   checkRateLimit: async () => ({ allowed: true }),
   RATE_LIMITS: { capabilityAction: {} },
   rateLimitKey: () => "key",
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: async () => "127.0.0.1" }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: async () => "127.0.0.1" }));
 const { GET } = await import("./route");
 const download = () =>
   GET(new NextRequest(`http://localhost/s/school/trips/${tripId}/arrival-card?booking=${token}`), {

@@ -15,7 +15,7 @@ const afternoon = {
 };
 
 /**
- * **The session's own afternoon on the thread** (issue #2795): the one day of
+ * **The session's own afternoon on the thread**: the one day of
  * the course's plan this session is, read off the course row as the trip page
  * reads it (`courseDayPlan`), its depth said in the shop's unit.
  */

@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { InboxRow as InboxMessageRow } from "@/db/inbound-messages";
+import type { InboxRow as InboxMessageRow } from "@/db/messages/inbound-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { InboxRow } from "./InboxRow";
 

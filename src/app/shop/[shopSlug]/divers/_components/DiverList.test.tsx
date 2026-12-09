@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DiverFilter, DiverSort } from "@/features/people/divers/store";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { DiverFilter, DiverSort } from "../../../../../features/people/divers/store";
 
 // The list drives the URL as you type, so it reaches for the app router. One
 // shared `replace` spy, so a test can assert what the debounce did (or, for the
@@ -246,8 +246,8 @@ describe("DiverList empty state", () => {
    * **Clearing the box swaps the door, and moves nothing.**
    *
    * The button used to unmount on an exit animation while the search box slid
-   * back across the row to reclaim the space (issue #782, and on a phone
-   * #781). Both doors carry the same words at the same size, so the only way
+   * back across the row to reclaim the space (and on a phone #781). Both doors carry the same words
+   * at the same size, so the only way
    * to see the swap is to read the element — which is what this does, in both
    * directions.
    */
@@ -307,8 +307,8 @@ describe("DiverList empty state", () => {
 
   /**
    * The box wore the stacked field's 44px beside a 48px `md` "Add diver":
-   * centred on one line, 2px short at the top and at the bottom (the pixel
-   * probe's `mismatched-controls` cluster on the roster, 2026-09-25). Both
+   * centred on one line, 2px short at the top and at the bottom (the pixel probe's
+   * `mismatched-controls` cluster on the roster). Both
    * doors checked, since either can be the one on screen.
    */
   it("stands the search box level with whichever Add diver door is showing", () => {
@@ -395,7 +395,7 @@ describe("DiverList ledger", () => {
    * **The letter is the group's, not the row's.** A shared fact belongs to the
    * header once (ADR 20260827-clearwater-surface-language, decision 2), and
    * the groups come out of the query's own order rather than being re-sorted
-   * here — see `groupByLetter` in `src/lib/roster-rows.ts`.
+   * here — see `groupByLetter` in `src/lib/people/roster-rows.ts`.
    */
   it("heads each run of names with its letter, once", () => {
     const { container } = renderList({ rows: roster });
@@ -484,7 +484,7 @@ describe("DiverList roster views", () => {
       ["Missing contact", "/shop/blue-mantis/divers?filter=missing_contact"],
       // Who has not been back in a year: the list a quiet week is filled from.
       ["Not back in 12 months", "/shop/blue-mantis/divers?filter=not_back"],
-      // Regulars who stopped coming (issue #4246): staff decide who to call.
+      // Regulars who stopped coming: staff decide who to call.
       ["Lapsed regulars", "/shop/blue-mantis/divers?filter=lapsed_regulars"],
       // Last, and apart from the three: not a question about today, but the
       // only way to find a diver somebody removed.

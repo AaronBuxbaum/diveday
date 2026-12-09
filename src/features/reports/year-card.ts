@@ -5,7 +5,7 @@ import {
   DIVEDAY_BRAND_COLOR,
   mixHex,
   parseBrandColor,
-} from "../../lib/brand";
+} from "@/lib/shop-setup/brand";
 
 /**
  * **The year card's palette** (ADR 20260908-one-hand, decision 6, lever T).

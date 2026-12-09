@@ -95,7 +95,7 @@ not an estimate.
   emergency contacts and rental fit, toggle nitrox, and start payment. A leaked historical URL
   therefore keeps write authority indefinitely.
 - **Owned paths:** `src/lib/readiness-links.ts`, `src/app/(token)/ready/[token]/**`,
-  `src/db/readiness.ts`, `src/db/schema.ts`, associated tests, migration, and an ADR update.
+  `src/db/boarding/readiness.ts`, `src/db/schema.ts`, associated tests, migration, and an ADR update.
 - **Acceptance criteria:**
   - readiness capabilities have an explicit purpose, issued-at time, expiry, and revocation or
     version mechanism;
@@ -132,7 +132,7 @@ not an estimate.
   before writing booking payment rows. `applyOrderUpdate` similarly commits order truth before
   cascading it to bookings. If the second write fails, replay observes an already-final provider
   record and can permanently leave readiness/payment truth stale.
-- **Owned paths:** `src/db/checkouts.ts`, `src/db/orders.ts`, `src/db/bookings.ts`, payment tests.
+- **Owned paths:** `src/db/money/checkouts/`, `src/db/money/orders/`, `src/db/bookings/bookings/`, payment tests.
 - **Acceptance criteria:**
   - local checkout/order and booking-payment transitions commit in one transaction;
   - reconciliation always derives booking state idempotently from the latest provider snapshot,
@@ -148,7 +148,7 @@ not an estimate.
 - **Why PR review should have caught it:** checkout-session and invoice creation can perform Stripe
   side effects before a durable local record exists; concurrent starts can create multiple payable
   sessions. Invoice creation/refund do not consistently use deterministic Stripe idempotency keys.
-- **Owned paths:** `src/lib/payments/**`, `src/db/checkouts.ts`, `src/db/orders.ts`,
+- **Owned paths:** `src/lib/money/payments/**`, `src/db/money/checkouts/`, `src/db/money/orders/`,
   `src/db/schema.ts`, payment actions/tests, migration, and an ADR if the state machine is new.
 - **Acceptance criteria:**
   - create-checkout, create-invoice, and refund operations have deterministic, shop-scoped
@@ -167,7 +167,7 @@ not an estimate.
 - **Why PR review should have caught it:** `updateTrip` can lower capacity below active bookings and
   can reduce planned dives after later roll-call checkpoints exist. The staff action ignores the
   update result and redirects with `notice=saved`.
-- **Owned paths:** `src/db/trips.ts`, trip edit action/page, trip and roll-call tests.
+- **Owned paths:** `src/db/trips/trips.ts`, trip edit action/page, trip and roll-call tests.
 - **Acceptance criteria:**
   - a transaction locks the trip and rejects capacity below the active booking count;
   - planned dives cannot be reduced below existing operational history, or historical checkpoints
@@ -185,7 +185,7 @@ not an estimate.
   supplied shop but does not prove the trip does. It deletes assignments by `tripId` alone.
   Several child tables and read helpers rely on a parent join rather than carrying or requiring
   `shop_id`, contrary to the repository tenant-row invariant.
-- **Owned paths:** `src/db/trips.ts`, `src/features/reports/reporting/store.ts`, trip-assignment/dive schema and tests,
+- **Owned paths:** `src/db/trips/trips.ts`, `src/features/reports/reporting/store.ts`, trip-assignment/dive schema and tests,
   relevant actions, migration, architecture documentation if the tenant-row rule is refined.
 - **Acceptance criteria:**
   - every trip-child read/write proves the parent trip belongs to the session shop in the same
@@ -222,7 +222,7 @@ not an estimate.
 - **Why PR review should have caught it:** expiry input is a date but is persisted/interpreted as a
   UTC timestamp ending at `23:59:59.999Z`. In negative UTC offsets it expires before the shop's
   local day ends. Regex validation also allows normalized impossible dates such as February 31.
-- **Owned paths:** certification schema/model, `src/lib/format.ts` or a dedicated date-only helper,
+- **Owned paths:** certification schema/model, `src/lib/time/format.ts` or a dedicated date-only helper,
   cert actions/tests, migration if the storage type changes.
 - **Acceptance criteria:**
   - expiry is modeled as a date-only value or evaluated through the shop timezone;
@@ -273,7 +273,7 @@ not an estimate.
 - **Why PR review should have caught it:** storage trusts caller-supplied MIME type rather than file
   bytes. Deleting a recap photo removes the database row but not the public Blob object. Uploaded
   photos can also retain EXIF location/device metadata.
-- **Owned paths:** `src/lib/storage/**`, recap/course/card deletion paths, media tests and retention
+- **Owned paths:** `src/lib/platform/storage/**`, recap/course/card deletion paths, media tests and retention
   documentation.
 - **Acceptance criteria:**
   - decode or magic-byte validate supported formats, constrain dimensions, strip metadata, and

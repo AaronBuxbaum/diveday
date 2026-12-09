@@ -28,7 +28,7 @@ or give the reader any sense of what they were looking at.
 
 **Every paged staff list answers with the same offset shape and renders the same pager.**
 
-- `src/db/paging.ts` — `offsetPage({ page, pageSize, countRows, fetchRows })` returns
+- `src/db/platform/paging.ts` — `offsetPage({ page, pageSize, countRows, fetchRows })` returns
   `{ rows, page, pageCount, pageSize, total }`. The row query and the count run together. A request
   past the end costs one extra query and lands on the **last real page**: a bookmarked `?page=9` on
   a list that has since shrunk shows rows under an honest "Page 4 of 4", never an empty table under
@@ -77,7 +77,7 @@ or give the reader any sense of what they were looking at.
 
 ## Consequences
 
-`src/db/cursor.ts` stays, but it is now the exception a surface has to earn rather than the default.
+`src/db/platform/cursor.ts` stays, but it is now the exception a surface has to earn rather than the default.
 **The schedule board is the only surface that earns it**, and grammars 2, 3 (off the board), and 4
 are gone: every other paged staff list answers with `OffsetPage` and renders `Pager`. Any *new*
 paged staff list uses them from the start.
@@ -127,7 +127,7 @@ same table shell, and a roster that took fourteen clicks to walk beside a ledger
 list looks wrong alone; the defect only exists in the movement between them, which is why the
 original conversion never surfaced it.
 
-`PAGE_SIZE` in `src/db/paging.ts` now names three tiers, and a list picks one instead of a number.
+`PAGE_SIZE` in `src/db/platform/paging.ts` now names three tiers, and a list picks one instead of a number.
 They are named for **what the list is to its page**, not how it is drawn, because that is what
 actually decides the count:
 

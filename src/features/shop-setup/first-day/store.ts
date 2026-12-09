@@ -1,8 +1,8 @@
+import type { AppDb } from "@/db/client";
+import { createTrip } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats";
-import type { AppDb } from "../../../db/client";
-import { createTrip } from "../../../db/trips";
-import { MIN_TRIP_DAYS } from "../../../lib/trip-days";
-import { type TripDetailsShop, tripDetailsPatch } from "../../../lib/trip-details";
+import { MIN_TRIP_DAYS } from "@/lib/trips/trip-days";
+import { type TripDetailsShop, tripDetailsPatch } from "@/lib/trips/trip-details";
 import { FIRST_BOAT_CAPACITY, firstDepartureDay, firstDepartureEndTime } from "./rules";
 
 /**
@@ -11,7 +11,7 @@ import { FIRST_BOAT_CAPACITY, firstDepartureDay, firstDepartureEndTime } from ".
  * shop, the owner and the account exist.
  *
  * **It creates the departure through the schedule's own door.** `createTrip`
- * (`@/db/trips`) is what the schedule builder calls, and `tripDetailsPatch` is
+ * (`@/db/trips/trips`) is what the schedule builder calls, and `tripDetailsPatch` is
  * the same validator that builder's action runs — the boat's capacity ceiling,
  * the wall-clock-to-instant conversion in the shop's zone, the end-before-start
  * refusal. A second, softer create path here would produce a departure the rest
@@ -84,6 +84,10 @@ export async function createFirstDay(
     // would put a second answer beside the one the schedule board trusts.
     diveMode: details.patch.diveMode ?? "boat",
     boatId: details.patch.boatId ?? null,
+    // **Private until the shop prices it** (desk-ops-01). Nobody has set a price, a site
+    // or a release yet, so the departure stays off the public schedule; the first-run checklist's
+    // departure step opens it to set a price and make it public.
+    isPrivate: true,
   });
   if (!trip) return null;
 

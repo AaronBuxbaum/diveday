@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { RentalFit } from "@/lib/dive-prep";
+import type { RentalFit } from "@/lib/trips/dive-prep";
 import { GearAndSizes } from "./GearAndSizes";
 import type { DiverProfile } from "./shared";
 
@@ -187,7 +187,7 @@ describe("GearAndSizes", () => {
 
   /**
    * Staff-side the drysuit size is free text, not the diver form's select: the
-   * counter is where a size off the proposed grid gets recorded (issue 1414).
+   * counter is where a size off the proposed grid gets recorded.
    */
   it("asks for a drysuit size only when the shop's catalog has one, prefilled", () => {
     renderGear(makeRentalFit({ rentsDrysuit: true, drysuitSize: "MT" }), ["drysuit"]);
@@ -216,7 +216,7 @@ describe("GearAndSizes", () => {
 
   /**
    * A drysuit renter gets no boots line on the packing list, because a rental
-   * drysuit usually has its boots vulcanised on (`src/lib/dive-prep.ts`). A
+   * drysuit usually has its boots vulcanised on (`src/lib/trips/dive-prep.ts`). A
    * fleet whose suits take separate rock boots has no column, no tick and no
    * piece to say so with, and a missing line on a packing list is invisible
    * until somebody is standing on the dock in a suit they cannot fin in. This

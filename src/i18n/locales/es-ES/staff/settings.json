@@ -402,7 +402,21 @@
       "added": "Agregada a este navegador ({version})",
       "notAdded": "Sin agregar",
       "outdated": "Actualiza la extensión: este navegador tiene la versión {version} y DiveDay necesita la {minimum}.",
-      "try": "Prueba las verificaciones",
+      "readyFor": "Lista para {agencies}",
+      "notReady": "No está lista para ninguna agencia",
+      "padiLine": "En PADI: {state}",
+      "padiStates": {
+        "signedIn": "sesión iniciada",
+        "signedOut": "sin sesión",
+        "noTab": "ninguna pestaña del Pros’ Site abierta",
+        "noAccess": "sin acceso",
+        "off": "desactivada"
+      },
+      "silent": "La extensión no respondió. Vuelve a cargar esta página.",
+      "padiSignIn": "Inicia sesión en el PADI Pros’ Site en este navegador para verificar tarjetas de PADI.",
+      "padiOpen": "Abrir el Pros’ Site",
+      "updateSteps": "Para actualizarla ahora, abre Extensiones y activa el Modo de desarrollador. Luego presiona Actualizar.",
+      "details": "Detalles",
       "install": "Agregar a Chrome"
     },
     "support": {
@@ -424,6 +438,9 @@
     },
     "whatsapp": {
       "heading": "WhatsApp"
+    },
+    "diverMessages": {
+      "heading": "Mensajes a tus buceadores"
     },
     "features": {
       "on": "Activado",
@@ -472,8 +489,9 @@
         "dark": {
           "noProvider": "La IA aún no está conectada en este servidor, así que las sugerencias siguen ocultas aunque esto esté activado.",
           "demoOverCap": "Los centros de demostración comparten una pequeña cuota mensual de IA, y ya se agotó. Las sugerencias vuelven el día 1 (UTC).",
-          "overCap": "Este centro ya usó la cuota de IA de este mes. Las sugerencias vuelven el día 1 (UTC)."
-        }
+          "overCap": "Este centro ya usó la cuota de IA de este mes. Las sugerencias vuelven el {date}."
+        },
+        "allowance": "Este mes: {spent} de {cap}"
       },
       "replyNotes": {
         "heading": "Notas para la IA",
@@ -571,9 +589,14 @@
         "description": "Una pregunta en la página de preparación del buceador que pone su pedido en Hoy."
       },
       "publicConditions": {
-        "heading": "Condiciones públicas",
-        "label": "Mostrar el pronóstico automático a los buceadores",
-        "description": "El pronóstico de agua, mar y viento en cada página de salida."
+        "heading": "Pronóstico marino",
+        "label": "Mostrar el pronóstico automático en las páginas de salida",
+        "description": "El pronóstico de agua, mar y viento, hasta que el equipo escriba su propia lectura."
+      },
+      "morningReport": {
+        "heading": "Reporte de la mañana",
+        "label": "Publicar un Reporte de la mañana",
+        "description": "Una página pública con la visibilidad, la corriente y las especies que tu equipo anota después de cada inmersión esta semana. Apagado hasta que lo enciendas."
       },
       "fieldGuide": {
         "heading": "Guía de campo",
@@ -1034,9 +1057,7 @@
       "diveSites": "Sitios de buceo"
     },
     "comingFrom": "¿Vienes de <eve>EVE</eve>, <diveshop360>DiveShop360</diveshop360>, o de <spreadsheet>una hoja de cálculo</spreadsheet>? Consulta la guía correspondiente y vuelve aquí para importar.",
-    "notice": {
-      "notAuthorized": "La importación escribe datos personales y médicos de los buceadores, así que está limitada a propietarios y gerentes."
-    },
+    "comingFromGuide": "¿Vienes de {system}? <guide>Lee la guía de {system}</guide> y vuelve aquí para importar tu archivo.",
     "comesAcross": {
       "heading": "Qué se importa"
     },
@@ -1519,10 +1540,8 @@
     "description": "Solo páginas de muestra en este navegador: no se busca en ninguna agencia y ningún dato de un buceador sale de él.",
     "run": "Ejecutar las verificaciones",
     "running": "Ejecutando…",
-    "extension": "Extensión",
     "samples": "Búsquedas de muestra",
     "padi": "Sesión en el PADI Pros’ Site",
-    "report": "Informe de la sesión",
     "passed": "Correcta",
     "failed": "Fallida",
     "notListed": "No está en esta versión",
@@ -1532,10 +1551,10 @@
     "noAnswer": "Sin respuesta",
     "noAccess": "Sin acceso al sitio de PADI",
     "allowSite": "Chrome no deja entrar a la extensión en el sitio de {agency}. Actívalo en Extensiones, DiveDay certification check, Detalles, Acceso al sitio.",
-    "failedNext": "Envíanos el informe de abajo.",
-    "reportHint": "Cópialo y pégalo en un correo para nosotros.",
-    "copy": "Copiar informe",
-    "viewReport": "Ver informe"
+    "failedNext": "Envíale esto a DiveDay abajo.",
+    "send": "Enviar a DiveDay",
+    "sent": "Enviado. Gracias.",
+    "sendFailed": "No se pudo enviar. Inténtalo de nuevo."
   },
   "data": {
     "export": "Exportar",
@@ -1564,5 +1583,30 @@
     "source": "Valor predeterminado del centro",
     "minimumHelp": "Si no se alcanza el mínimo {hours, plural, one {# hora} other {# horas}} antes de salir, se cancela la salida. Puedes cambiar la hora límite en cada salida.",
     "seatPriceHelp": "En blanco, este tipo de plaza no se ofrece; cero la ofrece gratis."
+  },
+  "diverMessages": {
+    "title": "Mensajes que reciben tus buceadores",
+    "description": "Cada correo y mensaje de texto que puede recibir un buceador, con datos de ejemplo. Desde aquí no se envía nada.",
+    "language": "Idioma",
+    "languages": {
+      "en-US": "Inglés",
+      "es-ES": "Español"
+    },
+    "subject": "Asunto: {subject}",
+    "textHeading": "Mensaje de texto",
+    "sample": {
+      "diverName": "Ana Ruiz",
+      "tripTitle": "Arrecife, dos tanques",
+      "alternativeTitle": "Arrecife de la tarde"
+    },
+    "kind": {
+      "trip_reminder_7d": "La semana antes",
+      "trip_reminder_24h": "La noche antes",
+      "trip_conditions_hold": "Espera por condiciones",
+      "trip_going": "Se levanta la espera",
+      "trip_blowout": "Cancelación por el tiempo",
+      "trip_minimum_not_met": "Cancelada: no llegó al mínimo",
+      "trip_recap": "Después de bucear"
+    }
   }
 }

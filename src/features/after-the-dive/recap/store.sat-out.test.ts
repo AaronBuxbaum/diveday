@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { bookings, executedDives, trips } from "@/db/schema";
-import { createTrip, listStaff, listTripDives } from "@/db/trips";
+import { createTrip, listStaff, listTripDives } from "@/db/trips/trips";
 import { recordDiveParticipation } from "@/features/after-the-dive/dive-participation";
 import { fileScopedShopContext } from "@/test/db";
 import { getRecapPageData } from "./store";

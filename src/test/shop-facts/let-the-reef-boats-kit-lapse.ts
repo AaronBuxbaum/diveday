@@ -1,9 +1,9 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { createGearItem, recordGearService } from "../../db/gear";
-import { boats, bookings, trips } from "../../db/schema/index";
-import { seatNotCancelled } from "../../db/trips";
-import { calendarDateInTimezone, shiftCalendarDate } from "../../lib/calendar-date";
+import type { AppDb } from "@/db/client";
+import { createGearItem, recordGearService } from "@/db/gear/gear";
+import { boats, bookings, trips } from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { REEF_TRIP_TITLE } from "./reef-trip-title";
 
 /**

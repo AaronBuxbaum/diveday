@@ -1,6 +1,6 @@
 import { Socket } from "node:net";
 import { Pool, type PoolClient, type PoolConfig } from "pg";
-import { withExplicitSslMode } from "@/db/connection-string";
+import { withExplicitSslMode } from "@/db/platform/connection-string";
 
 export const ADMIN_DEADLINE_MS = 10_000;
 export const POOL_CLOSE_MS = 5_000;

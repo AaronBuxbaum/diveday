@@ -1,13 +1,13 @@
-import type { listDiveSites } from "@/db/dive-sites";
-import type { DepartureInterestRow } from "@/db/interests";
 import type {
   getTripRequirements,
   getTripSiteRequirement,
   listTripReadiness,
-} from "@/db/readiness";
-import type { getTripRoster, getTripWithBooked, listStaff, listTripDives } from "@/db/trips";
-import type { listTripWaiverStatuses } from "@/db/waivers";
-import type { RentalFit } from "@/lib/dive-prep";
+} from "@/db/boarding/readiness";
+import type { DepartureInterestRow } from "@/db/bookings/interests";
+import type { listDiveSites } from "@/db/sites/dive-sites";
+import type { getTripRoster, getTripWithBooked, listStaff, listTripDives } from "@/db/trips/trips";
+import type { listTripWaiverStatuses } from "@/db/waivers/waivers";
+import type { RentalFit } from "@/lib/trips/dive-prep";
 
 export type Trip = NonNullable<Awaited<ReturnType<typeof getTripWithBooked>>>;
 export type RosterEntry = Awaited<ReturnType<typeof getTripRoster>>[number];

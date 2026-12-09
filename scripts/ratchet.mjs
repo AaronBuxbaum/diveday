@@ -75,14 +75,20 @@ const sortedEntries = (counts) =>
     .map(([file, value]) => [file, typeof value === "number" ? value : value.length])
     .sort(([a], [b]) => a.localeCompare(b));
 
+/** The most `//absorbed` records a section keeps; git history keeps the rest. */
+export const ABSORBED_KEPT = 10;
+
 /**
  * The `//absorbed` entries still in effect: a file's recorded rise `"a -> b"` stays while the
  * file is still at `b` or above, and goes once the count has fallen below `b` (the rise was paid
  * back) or the file left the baseline. Parallel branches merged their own logs together, so
  * without this the log kept rises no ceiling reflects, with different `a -> b` for one file.
+ * A record identical to an earlier one (a merge replayed on several branches) is kept once, and
+ * only the newest `ABSORBED_KEPT` survive: the log is a reader's pointer, not the history.
  */
 export function liveAbsorbed(absorbed, counts) {
   const live = [];
+  const seen = new Set();
   for (const entry of absorbed) {
     const files = Object.fromEntries(
       Object.entries(entry.files ?? {}).filter(([file, rise]) => {
@@ -90,9 +96,14 @@ export function liveAbsorbed(absorbed, counts) {
         return file in counts && Number.isFinite(to) && counts[file] >= to;
       }),
     );
-    if (Object.keys(files).length > 0) live.push({ ...entry, files });
+    if (Object.keys(files).length === 0) continue;
+    const record = { ...entry, files };
+    const key = JSON.stringify(record);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    live.push(record);
   }
-  return live;
+  return live.slice(-ABSORBED_KEPT);
 }
 
 /**

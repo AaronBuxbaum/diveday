@@ -3,7 +3,7 @@
  *
  * `stripe_refund_failures.failure_reason` is kept on a row the erasure leaves
  * standing on the promise that it holds no free text (`ERASURE_KEEPS`,
- * `src/db/erasure-coverage.test.ts`). The webhook body is not ours, so the
+ * `src/db/records/erasure-coverage.test.ts`). The webhook body is not ours, so the
  * column only ever takes one of the codes Stripe documents for
  * `Refund.failure_reason`; anything else is stored as `unknown`, which is
  * itself one of Stripe's codes.

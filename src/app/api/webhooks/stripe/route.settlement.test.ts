@@ -1,10 +1,10 @@
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 
 /**
  * What the webhook does when Stripe reports a booking checkout paid: hand the
- * settled figure to the completion, and (#2566) tell a group's lead the total
+ * settled figure to the completion, and tell a group's lead the total
  * exactly once. Dispatch only, every handler mocked; the sibling
  * `route.test.ts` covers the rest of the route, and
  * `src/features/money/party-payment-receipt.test.ts` covers the receipt itself.
@@ -13,34 +13,32 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/checkouts", () => ({
+vi.mock("@/db/money/checkouts", () => ({
   markCheckoutPaidBySessionId: vi.fn(),
   markCheckoutExpiredBySessionId: vi.fn(),
   markCheckoutPaymentFailedBySessionId: vi.fn(),
   recordCheckoutStripeCustomer: vi.fn(),
   recordCheckoutPaymentIntent: vi.fn(),
 }));
-vi.mock("../../../../features/money/party-payment-receipt", () => ({
+vi.mock("@/features/money/party-payment-receipt", () => ({
   sendPartyPaymentReceipt: vi.fn(),
 }));
-vi.mock("../../../../features/platform/webhook-events", () => ({
+vi.mock("@/features/platform/webhook-events", () => ({
   claimStripeWebhookEvent: vi.fn(),
   hasNewerAccountUpdate: vi.fn(),
   releaseStripeWebhookEventClaim: vi.fn(),
 }));
-vi.mock("../../../../features/platform/sentry-dsn", () => ({
+vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { markCheckoutPaidBySessionId, recordCheckoutPaymentIntent, recordCheckoutStripeCustomer } =
-  await import("@/db/checkouts");
-const { sendPartyPaymentReceipt } = await import(
-  "../../../../features/money/party-payment-receipt"
-);
+  await import("@/db/money/checkouts");
+const { sendPartyPaymentReceipt } = await import("@/features/money/party-payment-receipt");
 const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEventClaim } =
-  await import("../../../../features/platform/webhook-events");
+  await import("@/features/platform/webhook-events");
 const { POST } = await import("./route");
 
 const secret = "whsec_test";
@@ -102,6 +100,31 @@ describe("a paid booking checkout", () => {
       undefined,
       36_000,
       undefined,
+      { firstCompletion: false, reportedOverCeiling: false },
+    );
+  });
+
+  it("reads an IDR total and its tax back in whole rupiah, not Stripe's hundredths", async () => {
+    const response = await post({
+      id: "evt_idr",
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: "cs_123",
+          payment_status: "paid",
+          amount_total: 333_000_000,
+          currency: "idr",
+          total_details: { amount_tax: 33_000_000 },
+        },
+      },
+    });
+    expect(response.status).toBe(200);
+    expect(markCheckoutPaidBySessionId).toHaveBeenCalledWith(
+      FAKE_DB,
+      "cs_123",
+      undefined,
+      3_330_000,
+      330_000,
       { firstCompletion: false, reportedOverCeiling: false },
     );
   });

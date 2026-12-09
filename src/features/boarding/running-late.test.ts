@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking, createBookingParty } from "../../db/bookings";
-import { activityEvents, bookings, people, shops, trips } from "../../db/schema/index";
-import { createTrip, listStaff } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { HOUR_MS, MINUTE_MS } from "../../lib/clock";
-import { markArrived } from "../../test/arrivals";
-import { fileScopedShopContext } from "../../test/db";
-import { initializeTodayCatchUp, readTodayCatchUp } from "../day/today-catch-up";
+import { createBooking, createBookingParty } from "@/db/bookings/bookings";
+import { activityEvents, bookings, people, shops, trips } from "@/db/schema/index";
+import { createTrip, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { initializeTodayCatchUp, readTodayCatchUp } from "@/features/day/today-catch-up";
+import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
+import { markArrived } from "@/test/arrivals";
+import { fileScopedShopContext } from "@/test/db";
 import { listCheckInQueue } from "./check-in/store";
 import {
   clearBookingRunningLate,
@@ -139,7 +139,7 @@ describe("markBookingRunningLate", () => {
 
   it("refuses a seat that has already checked in, and a called-off departure", async () => {
     const { db, shop, trip, bookingId, now } = await context();
-    // Checked in is the trail's `arrived` row on a `booked` seat (issue #2702).
+    // Checked in is the trail's `arrived` row on a `booked` seat.
     await markArrived(db, bookingId);
     expect(await markBookingRunningLate(db, { shopId: shop.id, bookingId, now })).toEqual({
       status: "closed",
@@ -169,7 +169,7 @@ describe("the arrivals list", () => {
     expect(row?.runningLateAt).toEqual(now);
 
     // The arrival alone, without the writer clearing the stamp: the queue
-    // reads the trail and stops showing it (issue #2702).
+    // reads the trail and stops showing it.
     await markArrived(db, bookingId);
     const [arrived] = await listCheckInQueue(db, shop.id, {
       now,
@@ -200,7 +200,7 @@ describe("markPersonRunningLate (a LATE reply)", () => {
 });
 
 /**
- * UX review 2026-10-13, item 19: a running-late message in the diver's own
+ * A running-late message in the diver's own
  * words. The Inbox row names the seat it could be about, and a staffer marks
  * it; the instant stored is when the diver wrote.
  */
@@ -308,8 +308,8 @@ describe("a message in the diver's own words (the Inbox)", () => {
 });
 
 /**
- * A sender with two seats both inside the window when they wrote (issue #2551,
- * decided 2026-10-16): the row lists both, the desk chooses, and the server
+ * A sender with two seats both inside the window when they wrote: the row lists both, the desk
+ * chooses, and the server
  * re-derives the candidates from the stored message and refuses any other
  * booking id. A `LATE` keyword reply stays the soonest seat, by design.
  */
@@ -619,7 +619,7 @@ describe("one statement for the people travelling together", () => {
 });
 
 /**
- * **One number, seats at two shops** (issue #2320). A LATE text lands on the
+ * **One number, seats at two shops**. A LATE text lands on the
  * sender number it was sent to; when that number belongs to one shop, the seat
  * marked is that shop's, even when another shop's boat leaves sooner. On the
  * shared DiveDay sender (`shopForSmsSender` answers null) the soonest seat
@@ -691,7 +691,7 @@ describe("markPhoneRunningLate across two shops (issue #2320)", () => {
 });
 
 /**
- * **Taken back from the link that said it** (third UX review, item 26): a tap
+ * **Taken back from the link that said it**: a tap
  * the night before used to stand until the diver checked in.
  */
 describe("clearBookingRunningLate", () => {

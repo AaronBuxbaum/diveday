@@ -17,9 +17,9 @@ import { QueryForm } from "@/components/ui/QueryForm";
  * value ("Everyone", "Everything"), and a caption above it would restate it.
  * The date boxes do not: two empty boxes look identical, so each carries a
  * visible "From" / "To" on its own row, beside the box rather than above it
- * so the toolbar stays one line of controls (issue #2314).
+ * so the toolbar stays one line of controls.
  *
- * The two date boxes are one unit (issue #2538): they wrap together, so "To"
+ * The two date boxes are one unit: they wrap together, so "To"
  * never lands under "From" on a wide screen, and on a phone they stack on a
  * two-column grid whose first column is the wider caption, so both boxes
  * start at the same left edge.

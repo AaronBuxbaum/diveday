@@ -18,13 +18,13 @@ import { visualSpecs } from "../scripts/visual-specs.mjs";
 import { REVEAL_MARKER_ATTRIBUTE, REVEAL_READY_ATTRIBUTE } from "../src/components/MarketingReveal";
 import { DIVE_SITE_TEMPLATES } from "../src/content/dive-site-templates";
 import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
+import { OFFLINE_MANIFEST_PENDING_GRACE_MS } from "../src/features/boarding/offline";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { OFFLINE_MANIFEST_PENDING_GRACE_MS } from "../src/lib/offline-manifest-store";
 import {
   OFFLINE_MANIFEST_AGING_MS,
   OFFLINE_MANIFEST_RECORD_VERSION,
-} from "../src/lib/offline-manifests";
+} from "../src/lib/boarding/offline-manifests";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import {
   choosePartySize,
@@ -240,7 +240,7 @@ export async function waitForReadyPageSaved(page: Page) {
  * Stability: these are captured full-page with nothing masked, so a
  * regression anywhere — including in a time or a date — is caught. That is
  * only safe because the clock is frozen on both sides: the server by
- * DIVEDAY_CLOCK (playwright.config.ts → src/lib/clock.ts), so the clock-anchored
+ * DIVEDAY_CLOCK (playwright.config.ts → src/lib/time/clock.ts), so the clock-anchored
  * seed and every render resolve to one fixed instant; the browser by the
  * context-fixture init script in e2e/fixtures.ts, so client-side relative time
  * ("3m ago") agrees with the server. Freeze the clock, never mask the output —
@@ -420,7 +420,7 @@ for (const name of TABLET_SURFACES) {
  * handed the repository's own 640px file and picks its own decode scale; a JPEG
  * decoder can decode at N/8 of the stored size, so a source two or more times
  * the rendered box has more than one legal decode and the cache's state chooses
- * between them. `src/lib/marine-life-tiles.ts` closes it by serving every
+ * between them. `src/lib/sites/marine-life-tiles.ts` closes it by serving every
  * marine-life tile a committed variant whose width sits strictly inside
  * `(box/2, 2*box)` -- one legal decode, one fixed resample -- and only under
  * `DIVEDAY_E2E`, so production still renders the full-size source through the
@@ -640,7 +640,7 @@ const PAINT_BUDGET_MS =
  * comparison — is now met in two halves. Here: `screenshotOrGiveUp` bounds the
  * one call that still hung unbounded on a wedged renderer, so the test fails
  * in seconds with an error naming the wedge instead of burning this whole
- * ceiling. In ci.yml's visual job: a failed capture step whose log carries the
+ * ceiling. In visual.yml's visual job: a failed capture step whose log carries the
  * probe's "wedged, not slow" verdict reruns only the failed captures once —
  * the probe is what earns that rerun, by proving the failure was the browser
  * refusing to answer rather than anything a rerun could mask. Any failure
@@ -870,7 +870,7 @@ export async function withRendererBound<T>(
 
   const probeStart = Date.now();
   const responsive = await probeRenderer(page);
-  // The exact phrase "wedged, not slow" is load-bearing: ci.yml's visual job
+  // The exact phrase "wedged, not slow" is load-bearing: visual.yml's visual job
   // greps the capture log for it to decide whether a failed shard earned its
   // one-shot rerun of the failed captures. Reword it here (or in
   // `screenshotOrGiveUp`) and that gate silently stops firing.
@@ -1277,7 +1277,7 @@ export async function settleCaptureFonts(
  * option does not fire on a renderer that has stopped answering. A shot that
  * never returns gets the same alive-probe `withRendererBound` runs, so the
  * thrown error says which half is broken: "wedged, not slow" is the verdict
- * ci.yml's visual job reads to earn a one-shot rerun of the failed captures.
+ * visual.yml's visual job reads to earn a one-shot rerun of the failed captures.
  */
 const visualBuild = captureBuildBoundary(requireFreshBuild);
 export function installVisualBuildGuard() {
@@ -1829,7 +1829,7 @@ export const SPANISH = "es-ES" as const;
  * - **The offline manifest negotiates from the device.** It renders entirely
  *   client-side from an encrypted IndexedDB snapshot with the radio off, so
  *   there is no request to carry a cookie or a header: `translatorForThisDevice`
- *   (`src/components/OfflineManifestView.tsx`) reads `navigator.language`. A
+ *   (`src/features/boarding/offline-manifest/OfflineManifestView.tsx`) reads `navigator.language`. A
  *   cookie reaches it never.
  *
  * `test.use({ locale })` sets both, which is why one describe block covers all
@@ -2460,7 +2460,7 @@ export async function bookAVisualRegressionSeat(page: Page, scheme: "light" | "d
   await expect(page).toHaveURL(/\/ready\//);
 }
 
-/** The IndexedDB names `src/lib/offline-manifest-store.ts` writes under. */
+/** The IndexedDB names `src/features/boarding/offline/` writes under. */
 const OFFLINE_DB = "diveday-offline-manifests";
 const OFFLINE_KEY_STORE = "keys";
 const OFFLINE_MANIFEST_STORE = "manifests";

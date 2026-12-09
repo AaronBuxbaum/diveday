@@ -15,7 +15,7 @@ export type PacketDive = {
  * The packet used to reach this by composing the Overview *tab*, which is the
  * trip's edit form — so the plan printed as a `<select>` of dive sites, a
  * `<textarea>` per dive, and a number box for travel minutes, beside a button
- * labelled "Cancel trip" (issue #814). A sheet a captain carries onto a boat
+ * labelled "Cancel trip". A sheet a captain carries onto a boat
  * cannot have a dropdown drawn on it, and a control that looks fillable and
  * records nothing is worse than no control at all.
  *
@@ -42,7 +42,7 @@ export function PacketDives({
 }: {
   dives: readonly PacketDive[];
   description: string | null;
-  /** Where this departure meets, when it isn't the shop's own front door (issue #704 slice 2). */
+  /** Where this departure meets, when it isn't the shop's own front door. */
   meetingPointLabel: string | null;
   meetingPointAddress: string | null;
   conditions: string | null;

@@ -2,9 +2,9 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { GearServiceState } from "@/lib/gear";
+import type { TripPrep } from "@/features/trips/trip-prep/store";
+import type { GearServiceState } from "@/lib/gear/gear";
 import { rendersFlush } from "@/test/button-flush";
-import type { TripPrep } from "../../../../../../../features/trips/trip-prep/store";
 import { PrepAssignments } from "./PrepAssignments";
 import { everyPanelPrep, prepFor, t, tokens, viewOf } from "./prep-test-fixtures";
 
@@ -22,8 +22,8 @@ function renderAssignments(
 }
 
 /**
- * **A proposal for every piece the register can answer** (UX audit
- * 2026-10-07, item 9): a proposed row says which unit in words and offers
+ * **A proposal for every piece the register can answer**: a proposed row says which unit in words
+ * and offers
  * Change, never a select; a row with no proposal says so and offers Pick, the
  * same idiom; and the section offers every proposal in one tap.
  */
@@ -116,7 +116,7 @@ describe("proposed units on the Gear tab", () => {
   });
 
   /**
-   * **One count that matters** (visual review 2026-10-24, A10 and B54): the
+   * **One count that matters**: the
    * summary leads with how many divers still need gear, and its muted tail
    * is the button's own number, "· 1 proposed", so the summary and "Assign
    * all" never read as two counts.
@@ -143,7 +143,7 @@ describe("proposed units on the Gear tab", () => {
   });
 
   /**
-   * **A boat at sea picks nothing more** (fourth review, item 16): "1 diver
+   * **A boat at sea picks nothing more**: "1 diver
    * still needs gear" and "Assign all" are the dock's instructions.
    */
   it("asks for no picking once the boat has left the dock", () => {
@@ -160,7 +160,7 @@ describe("proposed units on the Gear tab", () => {
 });
 
 /**
- * **A diver flagged for a staff fit keeps their pickers** (issue #2208). The
+ * **A diver flagged for a staff fit keeps their pickers**. The
  * row says the diver needs a staff fit, offers a picker for each piece opened
  * on the placeholder, and proposes nothing.
  */
@@ -354,8 +354,8 @@ describe("the packing list's geometry", () => {
 });
 
 /**
- * **A diver already carrying the shop's kit off a counter rental** (dive-domain
- * review of PR #2256, item 4): their row says so, with the latest back-by date.
+ * **A diver already carrying the shop's kit off a counter rental**: their row says so, with the
+ * latest back-by date.
  */
 describe("a diver holding a counter rental over the departure", () => {
   it("names the units and the latest back-by date on the diver's row", () => {
@@ -389,7 +389,7 @@ describe("a diver holding a counter rental over the departure", () => {
 });
 
 /**
- * **One way home per unit** (fifth-loop ideas, item 5): once the boat is home,
+ * **One way home per unit**: once the boat is home,
  * "Back from the boat" asks per unit, so the per-diver set return and the
  * hand-over give way to it.
  */
@@ -428,8 +428,8 @@ describe("the set controls once the boat is home", () => {
 });
 
 /**
- * **A diver's kit as tiles, the diver's acts on the name's line** (Aaron,
- * 2026-10-23: the surface was "really ugly"). The hand-over sits beside the
+ * **A diver's kit as tiles, the diver's acts on the name's line** (2026-10-23: the surface was
+ * "really ugly"). The hand-over sits beside the
  * name rather than under the last piece, and the kit list holds only pieces,
  * so the grid of tiles is never broken by a button between them.
  */

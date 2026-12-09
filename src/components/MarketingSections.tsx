@@ -7,8 +7,12 @@ import { groupLabelClass } from "@/components/ui/group-label";
 import { ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { FEATURE_PHASES, featurePagePath, featurePagesIn } from "@/lib/feature-pages";
-import { type CapabilityGroupId, capabilityGroup, hubOnlyCapabilityGroups } from "@/lib/marketing";
+import { FEATURE_PHASES, featurePagePath, featurePagesIn } from "@/lib/public-site/feature-pages";
+import {
+  type CapabilityGroupId,
+  capabilityGroup,
+  hubOnlyCapabilityGroups,
+} from "@/lib/public-site/marketing";
 
 /**
  * Shared marketing rendering used by the landing, product, and pricing pages so
@@ -109,7 +113,7 @@ export function CaptainPhoneFrame({
 
 /**
  * The builder's notes beside a screen: the register the public pages speak
- * in since the 2026-09-24 voice decision (docs/design/brand.md, "The voice on
+ * in (docs/design/brand.md, "The voice on
  * the public pages"). Plain sentences, never a numbered list: each one note
  * under twenty words that names a thing visible on the mockup next to it and
  * gives its reason or its limit.
@@ -143,17 +147,16 @@ export function MarginNotes({
  *
  * **The product hub renders the full feature directory.** The homepage uses a
  * curated five-step path and links into these same feature pages; it does not
- * render this directory. `src/lib/feature-pages.ts` supplies every row here
+ * render this directory. `src/lib/public-site/feature-pages.ts` supplies every row here
  * and the homepage's feature-page destinations.
  *
  * **On the hub the directory is also the full list** (`lines`). Each row
  * carries a disclosure under the link, counted, holding that page's "What's in
  * it" checklist (its group of `productCapabilityIndex`, word for word), and
  * the three groups no single page owns (the diver record, running the shop,
- * your records) follow the phases as rows of their own. Until review on
- * 2026-10-05 the hub listed the same twelve names twice, the directory and
- * then a spec sheet one band down; now there is one list, and every line is
- * still in the page for native `<details>` find-in-page behavior.
+ * your records) follow the phases as rows of their own. One list, each name
+ * once, and every line is still in the page for native `<details>`
+ * find-in-page behavior.
  *
  * `headingLevel` lets the caller match the surrounding page hierarchy; the
  * product hub renders these phase headings as `h2`.

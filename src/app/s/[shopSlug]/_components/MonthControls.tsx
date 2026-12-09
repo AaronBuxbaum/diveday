@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
 import type { DiverTranslator } from "@/i18n/messages";
-import { type MonthRef, monthLabel } from "@/lib/calendar";
+import { type MonthRef, monthLabel } from "@/lib/time/calendar";
 import { DayJumpStrip } from "./DayJumpStrip";
 import { MonthGrid } from "./MonthGrid";
 import { MonthRail } from "./MonthRail";
@@ -17,7 +17,7 @@ import {
 } from "./month-grid";
 
 /**
- * **The month rail and the calendar behind one icon** (issue #4379). The list is the default; the
+ * **The month rail and the calendar behind one icon**. The list is the default; the
  * button is only the month glyph, named for a screen reader, and swaps the day strip for the grid.
  */
 export function MonthControls({

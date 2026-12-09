@@ -1,7 +1,7 @@
-import { DAY_MS, nowMs } from "@/lib/clock";
-import { isoWeekKeyUTC } from "@/lib/iso-week";
-import type { DbExecutor } from "../client";
-import { shopBackupDeliveries, shopBackupDestinations } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { shopBackupDeliveries, shopBackupDestinations } from "@/db/schema";
+import { DAY_MS, nowMs } from "@/lib/time/clock";
+import { isoWeekKeyUTC } from "@/lib/time/iso-week";
 import { at } from "./clock";
 
 /**

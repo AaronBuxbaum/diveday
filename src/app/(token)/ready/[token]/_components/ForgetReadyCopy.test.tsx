@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { forgetThisReadyPage } from "@/lib/ready-offline";
+import { forgetThisReadyPage } from "@/lib/boarding/ready-offline";
 import { ForgetReadyCopy } from "./ForgetReadyCopy";
 
-vi.mock("@/lib/ready-offline", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/ready-offline")>()),
+vi.mock("@/lib/boarding/ready-offline", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/boarding/ready-offline")>()),
   forgetThisReadyPage: vi.fn(async () => true),
 }));
 
 afterEach(cleanup);
 
 /**
- * **A cancelled seat takes its saved copy with it** (issue #2979): drawn on
+ * **A cancelled seat takes its saved copy with it**: drawn on
  * the cancelled card, however the diver reached it (the self-cancel's
  * redirect, a reload, a staff cancel opened online), and silent.
  */

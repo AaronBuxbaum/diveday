@@ -1,9 +1,9 @@
 /**
- * **The nitrox MOD line on `/ready`** (loop 5, row 9; glossary "Nitrox planning
- * line"): "32%: stay above 33 m / 110 ft", and only 32% (#3916), for a diver whose verified nitrox
+ * **The nitrox MOD line on `/ready`** (glossary "Nitrox planning line"): "32%: stay above 33 m /
+ * 110 ft", and only 32%, for a diver whose verified nitrox
  * card backs their nitrox request. A planning aid for the dive briefing and the
  * diver's own computer, **never a fill authorization**: the fill gate is
- * `authorizesNitroxFill` (`src/db/nitrox.ts`), the mix the diver breathes is the
+ * `authorizesNitroxFill` (`src/db/gear/nitrox.ts`), the mix the diver breathes is the
  * one they analyze at the dock, and nothing here is read by a fill, the prep
  * list, readiness or the manifest.
  *
@@ -25,7 +25,7 @@
 export const NITROX_PLANNING_PPO2_TENTHS = 14;
 
 /**
- * The one mix the line names: 32%, the mix every nitrox card covers (#3916).
+ * The one mix the line names: 32%, the mix every nitrox card covers.
  * A card records no oxygen range and the shop records no fill mixes, so naming
  * 36% beside "Your nitrox card is verified" would read as permission to a
  * diver trained to EAN32 only. A richer mix comes back only with a card's

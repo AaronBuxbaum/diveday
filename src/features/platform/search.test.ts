@@ -1,8 +1,17 @@
 import { and, eq, ilike, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, diveSites, gearItems, orders, people, shops, trips } from "../../db/schema/index";
-import { HOUR_MS } from "../../lib/clock";
-import { fileScopedShopContext, seededShopContext } from "../../test/db";
+import {
+  courses,
+  diveSites,
+  gearItems,
+  orders,
+  people,
+  shops,
+  trips,
+  workOrders,
+} from "@/db/schema/index";
+import { HOUR_MS } from "@/lib/time/clock";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { resolveRecentRecords, searchShop } from "./search";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -29,11 +38,27 @@ describe("searchShop", () => {
     expect(byNameSubstring.divers.map((d) => d.fullName)).toContain("Priya Sharma");
   });
 
+  it("finds a diver whatever the accents, typed or stored", async () => {
+    const { db, shop } = ctx;
+    const [diver] = await db
+      .select({ id: people.id })
+      .from(people)
+      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Priya Sharma")))
+      .limit(1);
+    if (!diver) throw new Error("seed has no Priya Sharma");
+    await db.update(people).set({ fullName: "José Muñoz" }).where(eq(people.id, diver.id));
+
+    const plain = await searchShop(db, shop.id, "jose munoz", "America/New_York", "en-US");
+    expect(plain.divers.map((d) => d.fullName)).toContain("José Muñoz");
+    const accented = await searchShop(db, shop.id, "Muñóz", "America/New_York", "en-US");
+    expect(accented.divers.map((d) => d.fullName)).toContain("José Muñoz");
+  });
+
   /**
    * **The tag is what a wet hand reaches for.** `gear_items.label` carries a
    * schema comment saying so in as many words — and it was the one identifier
    * the shop's own search box could not find, because `searchShop` queried five
-   * tables and gear was not among them (issue #719).
+   * tables and gear was not among them.
    */
   it("finds a gear unit by its tag, its serial and its brand, with the status", async () => {
     const { db, shop } = ctx;
@@ -99,7 +124,7 @@ describe("searchShop", () => {
   /**
    * **Digits to digits.** `people.phone` is free text — the seed holds
    * `"+1 305 555 0142"` — so a staffer typing what caller ID showed them
-   * matched nothing at all (issue #719).
+   * matched nothing at all.
    */
   it("finds a diver by the bare digits of a formatted phone number", async () => {
     const { db, shop } = ctx;
@@ -222,8 +247,8 @@ describe("searchShop", () => {
    * is a forward-looking table, so ordering the search's trips group by
    * `desc(startsAt)` returned the eight furthest-future matches and truncated
    * everything nearer — today's boat, the single most likely thing a staffer
-   * opening the palette is looking for, was never in the results at all
-   * (issue #772). It also hid the past, so nobody could reach last Tuesday's
+   * opening the palette is looking for, was never in the results at all.
+   * It also hid the past, so nobody could reach last Tuesday's
    * departure to write up its log.
    *
    * Its own shop with **more than `PER_GROUP`** matching trips on both sides of
@@ -312,7 +337,50 @@ describe("searchShop", () => {
       courses: [],
       orders: [],
       gear: [],
+      workOrders: [],
     });
+  });
+
+  it("finds a ticket on the bench by its number, its customer or the unit, collected or open", async () => {
+    const { db, shop } = ctx;
+    const [diver] = await db
+      .select({ id: people.id })
+      .from(people)
+      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Priya Sharma")))
+      .limit(1);
+    if (!diver) throw new Error("seed has no Priya Sharma");
+    const [ticket] = await db
+      .insert(workOrders)
+      .values({
+        shopId: shop.id,
+        personId: diver.id,
+        number: 52,
+        status: "picked_up",
+        reportedProblem: "Second stage free-flows",
+        pickedUpAt: new Date("2026-03-14T15:00:00Z"),
+      })
+      .returning({ id: workOrders.id });
+    if (!ticket) throw new Error("ticket insert failed");
+
+    for (const query of ["52", "#52", "priya sharma"]) {
+      const found = await searchShop(db, shop.id, query, "America/New_York", "en-US");
+      expect(found.workOrders).toContainEqual({
+        id: ticket.id,
+        label: "#52 · Priya Sharma",
+        detail: "Second stage free-flows",
+      });
+    }
+    const spanish = await searchShop(db, shop.id, "52", "America/New_York", "es-ES");
+    expect(spanish.workOrders.find((hit) => hit.id === ticket.id)?.label).toBe(
+      "N.º 52 · Priya Sharma",
+    );
+
+    await db
+      .update(workOrders)
+      .set({ deletedAt: new Date("2026-03-20T00:00:00Z") })
+      .where(eq(workOrders.id, ticket.id));
+    const gone = await searchShop(db, shop.id, "52", "America/New_York", "en-US");
+    expect(gone.workOrders.some((hit) => hit.id === ticket.id)).toBe(false);
   });
 
   it("finds a dive site by a substring of its name", async () => {
@@ -385,7 +453,7 @@ describe("CR-018 trigram search indexes", () => {
       "courses_title_trgm_idx",
       "dive_sites_location_trgm_idx",
       "dive_sites_name_trgm_idx",
-      // The shop's own gear, by the tag written on the unit (issue #719).
+      // The shop's own gear, by the tag written on the unit.
       "gear_items_brand_model_trgm_idx",
       "gear_items_label_trgm_idx",
       "gear_items_serial_trgm_idx",

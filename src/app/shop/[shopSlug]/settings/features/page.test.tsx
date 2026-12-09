@@ -1,18 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 import { SubmitButton } from "@/components/SubmitButton";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { claudeUsage } from "@/db/schema";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import {
   setShopCrewScheduleEnabled,
   setShopDivingOptions,
   setShopFeature,
-} from "@/db/shops.test-support";
-import type { DiveDaySession } from "@/lib/auth";
-import type { Role } from "@/lib/authz";
+} from "@/db/shop-setup/shops.test-support";
+import { listShopStaff } from "@/features/accounts/staff-accounts";
+import type { Role } from "@/lib/accounts/authz";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements, hrefsIn, inputNamesIn } from "@/test/jsx-inspect";
 import { nextHeadersStub } from "@/test/next-headers";
-import { listShopStaff } from "../../../../../features/accounts/staff-accounts";
 
 const ctx = fileScopedShopContext();
 
@@ -23,11 +25,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const FeaturesPage = (await import("./page")).default;
@@ -78,6 +80,7 @@ describe("the Features page", () => {
       "buddyTeams",
       "hotelPickup",
       "publicConditions",
+      "morningReport",
       "fieldGuide",
       "conservation",
       "publicStaffProfiles",
@@ -123,6 +126,7 @@ describe("the Features page", () => {
       "feature:buddyTeams",
       "feature:hotelPickup",
       "feature:publicConditions",
+      "feature:morningReport",
       "feature:fieldGuide",
       "feature:conservation",
       "feature:publicStaffProfiles",
@@ -170,7 +174,7 @@ describe("the Features page", () => {
     expect(findElements(page, SubmitButton)).toHaveLength(1);
     // Every row the page drew is named, so the save knows which rows it may write.
     const [form] = findElements<{ children: unknown }>(page, "form");
-    expect(rowsIn(form)).toHaveLength(39);
+    expect(rowsIn(form)).toHaveLength(40);
   });
 
   it("does not render at all for a divemaster", async () => {
@@ -181,7 +185,7 @@ describe("the Features page", () => {
     const base = `/shop/${SHOP_SLUG}`;
     // The seeded demo plans its crew and runs boats.
     const on = hrefsIn(await renderFeatures("owner"));
-    expect(on).toContain(`${base}/settings#crew-schedule`);
+    expect(on).toContain(`${base}/settings#crewSchedule`);
     expect(on).toContain(`${base}/boats`);
 
     const off = hrefsIn(
@@ -194,7 +198,7 @@ describe("the Features page", () => {
         });
       }),
     );
-    expect(off).not.toContain(`${base}/settings#crew-schedule`);
+    expect(off).not.toContain(`${base}/settings#crewSchedule`);
     expect(off).not.toContain(`${base}/boats`);
   });
 
@@ -215,6 +219,48 @@ describe("the Features page", () => {
       setShopFeature(db, shopId, "claudeSuggestions", false).then(() => undefined),
     );
     expect(lines(off).join(" ")).not.toMatch(/stay hidden/);
+  });
+});
+
+describe("the AI allowance", () => {
+  const lit = () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-anthropic-key");
+    vi.stubEnv("DIVEDAY_DISABLE_EXTERNAL_HTTP", "0");
+  };
+  const spent = (costMicroUsd: number) => async (db: AppDb, shopId: string) => {
+    await setShopFeature(db, shopId, "claudeSuggestions", true);
+    await db.insert(claudeUsage).values({
+      shopId,
+      feature: "inbox_draft",
+      model: "claude-sonnet-5-5",
+      outcome: "ok",
+      costMicroUsd,
+      createdAt: nowDate(),
+    });
+  };
+  const lines = (page: unknown) =>
+    findElements<{ children?: unknown }>(page, "p").map((p) => String(p.props.children));
+
+  it("says what this month has spent of the cap", async () => {
+    lit();
+    try {
+      const page = await renderFeatures("owner", spent(4_100_000));
+      expect(lines(page)).toContain("This month: $4.10 of $15.00");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("names the shop's own day the suggestions come back once the month is spent", async () => {
+    lit();
+    try {
+      const page = await renderFeatures("owner", spent(15_000_000));
+      const text = lines(page).join(" ");
+      expect(text).toMatch(/Suggestions come back on [A-Z][a-z]{2}\s1,\s\d{4}\./);
+      expect(text).not.toMatch(/UTC/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

@@ -133,8 +133,7 @@ describe("one seat, one row", () => {
 
 /**
  * Each row says what was notable about its trip, not the norm: "waiver
- * signed" down every boat ahead told staff nothing (UX review 2026-10-10,
- * item 28).
+ * signed" down every boat ahead told staff nothing.
  */
 describe("what each row says about its trip", () => {
   const EARLIER_AT = new Date("2026-05-02T13:00:00.000Z");
@@ -321,8 +320,8 @@ describe("the story's bounds and its foot", () => {
    * **The surface agreeing with the door.** `orders?add=1` gates on
    * `canPersonManageOrders` and bounces a staffer without it to the Orders
    * index with `notice=not-authorized` — so the link offered a captain an act
-   * they cannot perform, and answered by taking the person off the screen
-   * (issue #1920). The route guard is the boundary and stays; this is the foot
+   * they cannot perform, and answered by taking the person off the screen.
+   * The route guard is the boundary and stays; this is the foot
    * not offering what it knows will be refused.
    *
    * `paymentsConnected` stays `true` here: the shop can take money, and the
@@ -347,7 +346,7 @@ describe("the story's bounds and its foot", () => {
    *
    * `paymentsConnected` stays `true` here deliberately: that prop is a fact
    * about the *shop*, and suppressing the link by lying about it would come
-   * back the moment it gates a second thing (review on #1921).
+   * back the moment it gates a second thing.
    */
   it("offers no invoice door in a reading, at a shop that can take money", () => {
     renderStory(diver({ bookings: [AHEAD] }), true, { offersInvoice: false });

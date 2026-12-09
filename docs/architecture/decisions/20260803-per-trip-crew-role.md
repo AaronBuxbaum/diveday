@@ -17,7 +17,7 @@ gate that refuses enrolment on an unstaffed course session.
 
 The rule itself — instructor = holds `instructor`; certified assistant = holds `divemaster` and not
 `instructor`; `captain`/`crew` count as neither — was written out **five times in three idioms**
-(two SQL, three in-memory): `src/db/bookings.ts`, twice in `src/features/day/today/today-reader.ts`, `src/features/crew-and-boats/staffing/store.ts`,
+(two SQL, three in-memory): `src/db/bookings/bookings/`, twice in `src/features/day/today/today-reader.ts`, `src/features/crew-and-boats/staffing/store.ts`,
 and the trip page. The concept "in-water certified assistant" was named nowhere in `src/lib`.
 
 Two write paths could silently discard a new column: `setTripCrew` is delete-all-then-insert, and
@@ -34,9 +34,9 @@ Two write paths could silently discard a new column: `setTripCrew` is delete-all
    written before this column existed is null and must keep counting exactly as it did: by
    shop-wide inference. The migration is additive with no backfill.
 
-2. **One definition, `src/lib/crew-roles.ts`.** `inWaterCrewRole` / `countInWaterCrew` decide who
+2. **One definition, `src/lib/crew-and-boats/crew-roles.ts`.** `inWaterCrewRole` / `countInWaterCrew` decide who
    is an instructor and who is an in-water certified assistant, and it has its own direct tests
-   (`src/lib/course-ratios.test.ts` takes bare numbers and never exercised the role→count mapping —
+   (`src/lib/training/course-ratios.test.ts` takes bare numbers and never exercised the role→count mapping —
    that was the gap). `effectiveCrewRoles` is the display companion: what someone is doing on this
    sailing beats their standing list on a trip surface.
 

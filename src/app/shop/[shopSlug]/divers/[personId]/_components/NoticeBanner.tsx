@@ -3,9 +3,9 @@ import { FormStatus } from "@/components/ui/form";
 import { ShopNotice } from "@/components/ui/outcome";
 import { noticeRole } from "@/components/ui/tone";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { DiverNotice } from "@/lib/diver-notices";
+import type { DiverNotice } from "@/lib/people/diver-notices";
 
-export type { DiverNotice } from "@/lib/diver-notices";
+export type { DiverNotice } from "@/lib/people/diver-notices";
 
 /**
  * One section's own outcome, in that section's action row.

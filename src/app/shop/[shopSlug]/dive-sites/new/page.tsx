@@ -4,7 +4,7 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { canEditDiveSites } from "@/lib/authz";
+import { canEditDiveSites } from "@/lib/accounts/authz";
 import { NewSitePanel } from "../_components/NewSitePanel";
 
 export const instant = true;
@@ -26,7 +26,7 @@ export default async function NewDiveSitePage({
         description={t("diveSites.new.description")}
       />
       <div className="mt-8">
-        <NewSitePanel surface={surface} shopSlug={shopSlug} t={t} locale={locale} />
+        <NewSitePanel surface={surface} t={t} locale={locale} />
       </div>
     </StaffPage>
   );

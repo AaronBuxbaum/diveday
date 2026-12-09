@@ -11,7 +11,7 @@ six entities — divers, certification cards, dive sites, courses, gear, trips �
 "explain what history is preserved". Two things followed from that, and both are wrong.
 
 The first is coverage. A rule that names six entities is a rule about six entities: `deleteTrip`
-(`src/db/trips-schedule.ts`) hard-deletes a departure and five child tables, guarded only by a
+(`src/db/trips/trips-schedule.ts`) hard-deletes a departure and five child tables, guarded only by a
 refusal when a roster, wait list, or roll-call evidence exists. Every entity added since decided its
 own answer, and the answer drifted.
 
@@ -80,7 +80,7 @@ sitemap, the board, the manifest, the series roll, the report. A reader that for
 not throw and does not fail a test written before the column existed; it shows an anonymous visitor a
 departure the shop took off the board. So the audit is not a promise in a commit message —
 `scripts/check-live-trips.mjs` fails the build on any read of `trips`, or any join from a child table
-that now survives a delete, that neither carries `liveTrip()` (`src/db/trips-live.ts`) nor says
+that now survives a delete, that neither carries `liveTrip()` (`src/db/trips/trips-live.ts`) nor says
 `diveday:allow-deleted-trips: <why>`. Joins from `bookings`, `tripWaitlistEntries` and the roll-call
 tables are deliberately outside the gate: `deleteTrip` still refuses a departure carrying any of
 those, so no such row exists to arrive through. Three reads are exempt and each is a different kind:
@@ -98,7 +98,7 @@ ends at the next anchor, which closes that without shrinking the line count — 
 would trade the hole for the false failures the generous window exists to avoid, and a false failure
 teaches people to reach for `diveday:allow-deleted-trips:`, which is worse than either. Tightening
 the rule turned up no other reads sitting in the same blind spot. The missing predicate is fixed and
-`src/db/readiness.test.ts` pins it; the rule itself is pinned by `scripts/check-live-trips.test.mjs`,
+`src/db/boarding/readiness.test.ts` pins it; the rule itself is pinned by `scripts/check-live-trips.test.mjs`,
 which stages the two-queries-in-one-array shape directly.
 
 ## Alternatives considered

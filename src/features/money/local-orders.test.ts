@@ -1,22 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as authz from "../../db/authz";
-import { createBooking } from "../../db/bookings";
-import { getBookingPayment } from "../../db/payments";
-import { createPerson } from "../../db/people";
-import { activityEvents, collectionEntries, orders, shops } from "../../db/schema";
-import * as currencies from "../../db/stripe-accounts";
-import { getTripRoster } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import * as authz from "@/db/accounts/authz";
+import { createBooking } from "@/db/bookings/bookings";
+import { getBookingPayment } from "@/db/money/payments";
+import * as currencies from "@/db/money/stripe-accounts";
+import { createPerson } from "@/db/people/people";
+import { activityEvents, collectionEntries, orders, shops } from "@/db/schema";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-} from "../../test/staff-session";
-import { anonymizeDiver } from "../records/anonymize";
+} from "@/test/staff-session";
 import { createLocalOrder, recordLocalOrderReceipt, voidLocalOrder } from "./local-orders";
 import { recordPurchaseRefund } from "./recorded-purchases";
 

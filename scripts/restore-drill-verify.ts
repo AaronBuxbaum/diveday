@@ -19,7 +19,7 @@
  *
  * **The seeded staffer signs in the way a visitor does on production**: the seed stores a random
  * hash for each demo login and admits the demo password through the demo bypass
- * (`src/lib/demo-bypass.ts`), which needs `NODE_ENV=production` (or development) and a shop still
+ * (`src/lib/demo/demo-bypass.ts`), which needs `NODE_ENV=production` (or development) and a shop still
  * marked `is_demo`. So this proves the account, its person, its shop and its staff role came back
  * together, through `verifyCredentials`, the same function sign-in calls. A bcrypt compare against
  * a real staffer's own password is the hand step in the runbook's first-run checklist.
@@ -30,18 +30,18 @@
 import { and, asc, eq, gte, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { getTripManifest } from "@/db/boarding/manifests";
+import { verifyCredentials } from "@/db/certifications/credentials";
 import type { AppDb } from "@/db/client";
-import { withExplicitSslMode } from "@/db/connection-string";
-import { verifyCredentials } from "@/db/credentials";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
-import { getTripManifest } from "@/db/manifests";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
+import { withExplicitSslMode } from "@/db/platform/connection-string";
 import { people, personRoles, shops, trips, userAccounts } from "@/db/schema";
-import { liveTrip } from "@/db/trips-live";
-import { listShopDayDepartures } from "@/db/trips-queries";
+import { liveTrip } from "@/db/trips/trips-live";
+import { listShopDayDepartures } from "@/db/trips/trips-queries";
 import { tomorrowNoon } from "@/features/day/today";
-import { isStaff, type Role } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { DEMO_BYPASS_PASSWORD, demoBypassEnabled } from "@/lib/demo-bypass";
+import { isStaff, type Role } from "@/lib/accounts/authz";
+import { DEMO_BYPASS_PASSWORD, demoBypassEnabled } from "@/lib/demo/demo-bypass";
+import { nowDate } from "@/lib/time/clock";
 
 type Departure = { id: string; startsAt: Date };
 

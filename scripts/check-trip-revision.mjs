@@ -22,7 +22,7 @@ import { filesUnder } from "./files-under.mjs";
  * the table, not the column, and that is the whole reason the rule is
  * affordable: `moveTrip` writes `.update(tripScheduleDays).set({ startsAt:
  * shift(day.startsAt), endsAt: shift(day.endsAt) })` three statements below its
- * own bump (`src/db/trips-schedule.ts`), and a rule anchored on `startsAt` would
+ * own bump (`src/db/trips/trips-schedule.ts`), and a rule anchored on `startsAt` would
  * have failed that correct line on day one. A child day has no `SEQUENCE` of its
  * own; only the trip does.
  *
@@ -205,7 +205,7 @@ async function main() {
         .join("\n")}`,
     );
     console.error(
-      "Bump `revision` in the same `.set()` — `moveTrip` (src/db/trips-schedule.ts) shows the unconditional shape, `editTrip` (src/db/trips-record.ts) the conditional one for a statement that may only be renaming. `trips.revision` is published as the RFC 5545 `SEQUENCE` by both calendar surfaces (src/features/trips/trip-calendar.ts), so a departure that moves without a bump is an event every subscribed client already believes it has — and a diver standing at the dock at the old time (issue #1165).",
+      "Bump `revision` in the same `.set()` — `moveTrip` (src/db/trips/trips-schedule.ts) shows the unconditional shape, `editTrip` (src/db/trips/trips-record.ts) the conditional one for a statement that may only be renaming. `trips.revision` is published as the RFC 5545 `SEQUENCE` by both calendar surfaces (src/features/trips/trip-calendar.ts), so a departure that moves without a bump is an event every subscribed client already believes it has — and a diver standing at the dock at the old time (issue #1165).",
     );
     console.error(
       "A write that genuinely moves a departure nobody can subscribe to (an `/api/test/*` fixture re-timing a per-worker test database) says `diveday:allow-flat-revision: <why>` in a comment above it or inside the literal. The reason is not decoration: an exemption with nothing after the colon is refused.",

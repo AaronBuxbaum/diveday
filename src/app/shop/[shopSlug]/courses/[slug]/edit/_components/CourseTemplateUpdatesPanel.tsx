@@ -23,12 +23,10 @@ export function CourseTemplateUpdatesPanel({
     <section className={`mt-6 ${TONE_PANEL_CLASS} border-primary/30 bg-primary/5`}>
       <h2 className="text-base font-semibold">{t("courses.edit.templateUpdates.title")}</h2>
       <p className="mt-1 text-sm text-muted">
-        {update.baselineUnavailable
-          ? t("courses.edit.templateUpdates.baselineUnavailableDescription")
-          : t("courses.edit.templateUpdates.description", {
-              current: update.currentVersion,
-              latest: update.latestVersion,
-            })}
+        {t("courses.edit.templateUpdates.description", {
+          current: update.currentVersion,
+          latest: update.latestVersion,
+        })}
       </p>
       <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
         {update.diff.map((change) => (

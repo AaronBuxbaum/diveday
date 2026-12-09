@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import type { SiteSightings } from "@/lib/sightings";
+import type { SiteSightings } from "@/lib/sites/sightings";
 import { scheduleRowFact } from "./schedule-row-facts";
 
 const now = new Date("2026-07-21T12:00:00Z");

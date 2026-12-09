@@ -17,21 +17,25 @@ import { SummaryCaret } from "@/components/ui/disclosure";
 import { FieldActions, FormStatus } from "@/components/ui/form";
 import type { NoticeTone } from "@/components/ui/tone";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
+import type { DiveDaySession } from "@/db/accounts/auth";
+import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import type { AppDb } from "@/db/client";
-import type { DateInterestRow } from "@/db/interest-dates";
 import { getNewBookingPage } from "@/features/bookings/new-booking-page";
 import { departurePickerWindow } from "@/features/trips/departure-picker-window";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { DiveDaySession } from "@/lib/auth";
-import { calendarDateInTimezone, formatCalendarDate, groupByLocalDay } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { dateRequestsByDay } from "@/lib/date-requests";
-import { formatShortDate, formatTime, formatTimeRange } from "@/lib/format";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
-import { callPanelHref, isCallOutcome } from "@/lib/took-a-call";
-import { seatsOnSale, spotsRemaining } from "@/lib/trips";
-import { uuidParam } from "@/lib/uuid";
+import { dateRequestsByDay } from "@/lib/bookings/date-requests";
+import { callPanelHref, isCallOutcome } from "@/lib/messages/took-a-call";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import {
+  calendarDateInTimezone,
+  formatCalendarDate,
+  groupByLocalDay,
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTime, formatTimeRange } from "@/lib/time/format";
+import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
 import { tookACallAction } from "../../call-actions";
 import { CallNoteSlot } from "./CallNoteSlot";
 import type { DeparturePickerDay } from "./DeparturePicker";
@@ -59,7 +63,7 @@ export type CallPanelSearch = {
 };
 
 /**
- * **"Add a booking" when no departure is known** (#2737): the shop home's
+ * **"Add a booking" when no departure is known**: the shop home's
  * panel, opened by `?call=1` (`callPanelHref`). A door that knows the boat
  * opens that departure's add band instead (`/trips/<id>?add=1`).
  *
@@ -97,8 +101,8 @@ export async function CallPanel({
   // A `?request=` this shop does not have is a 404, as on the departure's
   // band: never a picker that quietly drops what the caller asked for.
   if (request && !requestId) notFound();
-  // Today and tomorrow unless the staffer asked for another day (UX audit
-  // 2026-10-07, item 19): the departures in that window, paged only if a
+  // Today and tomorrow unless the staffer asked for another day: the departures in that window,
+  // paged only if a
   // window ever holds more than a page.
   const pickerWindow = departurePickerWindow({ now: nowDate(), timeZone: shop.timezone, from });
 
@@ -107,7 +111,7 @@ export async function CallPanel({
   // empty window says where the next open seat is, rather than leaving the
   // staffer to step through empty days to find it; nothing open anywhere
   // ahead is the board's empty state below. The date requests are read for
-  // whoever can open this page (issue #1679), scoped to `shop.id`, so a
+  // whoever can open this page, scoped to `shop.id`, so a
   // `?request=` id cannot reach another tenant.
   const {
     tripPage,
@@ -275,7 +279,7 @@ export async function CallPanel({
         </summary>
         <form
           key={draftBinding.scope}
-          action={tookACallAction.bind(null, shopSlug)}
+          action={tookACallAction}
           className="border-t border-border p-5 sm:p-6"
         >
           <FormDraft
@@ -284,7 +288,7 @@ export async function CallPanel({
             actions={draftBinding.actions}
             copy={formDraftCopy(t)}
           />
-          <CallNoteSlot shopId={shop.id} shopSlug={shopSlug} t={t} />
+          <CallNoteSlot shopId={shop.id} t={t} />
           <PersonFieldTrio
             as="div"
             email="optional"

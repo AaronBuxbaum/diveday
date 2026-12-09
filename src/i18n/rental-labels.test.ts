@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import {
   catalogItemLabel,
   rentableItemLabel,

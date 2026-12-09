@@ -1,5 +1,5 @@
 import { INSET_NOTE_BOX } from "@/components/ui/card";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 
 /**
  * One line of the shop's append-only trail. Deliberately structural rather than
@@ -12,15 +12,14 @@ export type ActivityLogEntry = { id: string; message: string; occurredAt: Date }
  * The shop's own account of what has been done, rendered the one way.
  *
  * `message` arrives **already in the reader's language**. A row holds a code
- * and the names its sentence needs (`src/lib/activity.ts`), and the Server
+ * and the names its sentence needs (`src/lib/records/activity.ts`), and the Server
  * Component above this one turns the pair into words through
  * `src/i18n/activity-labels.ts` — the staff bundle never crosses to the client,
- * so the resolution cannot happen here. Until issue #1655 the sentence was
- * built in `src/db` and printed verbatim, which meant a Spanish-speaking shop
- * read its own history in English all day.
+ * so the resolution cannot happen here, and a Spanish-speaking shop reads its
+ * own history in Spanish.
  *
  * An erased diver's lines already read `[redacted]` in the table, rewritten
- * inside the erasure transaction (`src/features/records/anonymize.ts`) — there is no
+ * inside the erasure transaction (`src/features/records/anonymize/`) — there is no
  * read-time filter here, and there must not be one: a second copy of that rule
  * is the copy that gets forgotten.
  *

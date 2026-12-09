@@ -1,4 +1,4 @@
-import type { GuideSkeletonLines } from "./guide";
+import type { GuideSkeletonLines } from "./guide-skeleton";
 
 /*
  * **How far each switching guide's own words wrap**, for `GuideBodySkeleton`:
@@ -9,7 +9,7 @@ import type { GuideSkeletonLines } from "./guide";
  * guides rather than in the skeleton.
  *
  * Counted in en-US, the locale the static shell paints for, on the pixel
- * probe's captures of 2026-09-25 (switching-eve, -fareharbor, -rezdy and
+ * probe's captures (switching-eve, -fareharbor, -rezdy and
  * -spreadsheet): a `text-lg leading-8` line is 32px, a title line 40 (48 from
  * `sm`), a wedge item's line 24.
  *

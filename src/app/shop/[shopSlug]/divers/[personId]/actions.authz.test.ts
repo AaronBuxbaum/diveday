@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { recordInboundMessage } from "@/db/inbound-messages";
+import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import {
   incidentReportPeople,
   incidentReports,
@@ -13,8 +13,8 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { STAFF_ROLES } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -38,7 +38,7 @@ const ctx = fileScopedShopContext();
  * asserts both the refusal notice and that the row is as it was.
  *
  * Erasure has a *second* gate underneath: `anonymizeDiver` re-runs
- * `canPersonErasePersonalData` inside its own transaction (src/features/records/anonymize.ts),
+ * `canPersonErasePersonalData` inside its own transaction (src/features/records/anonymize/),
  * because "the route forgot to check" has no remedy for a one-way write. The
  * action-level gate tested here is the first of the two, and the one that
  * produces the notice staff actually see — deleting it turns these tests red on
@@ -62,16 +62,16 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", async () =>
+vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { replyToDiverAction, savePersonAction } = await import("./details-actions");
 const { deletePersonAction, eraseGuardianEmailAction, erasePersonAction, mergeDiverAction } =
   await import("./record-actions");
-const { mergeDiverRecords } = await import("@/db/diver-merge");
+const { mergeDiverRecords } = await import("@/db/people/diver-merge");
 
 /**
  * A seeded diver — someone with no *staff* role. `anonymizeDiver` refuses to
@@ -155,7 +155,7 @@ describe("removing a diver from the roster", () => {
     const { db, shop, diver, captain } = await context();
     signIn(shop, captain);
 
-    const to = await redirectedTo(() => deletePersonAction(shop.slug, diver, new FormData()));
+    const to = await redirectedTo(() => deletePersonAction(diver, new FormData()));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${diver}?notice=not-authorized-delete&form=remove#remove`,
@@ -167,7 +167,7 @@ describe("removing a diver from the roster", () => {
     const { db, shop, diver, owner } = await context();
     signIn(shop, owner);
 
-    const to = await redirectedTo(() => deletePersonAction(shop.slug, diver, new FormData()));
+    const to = await redirectedTo(() => deletePersonAction(diver, new FormData()));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers?notice=deleted&undo=diver-removal&undoPerson=${diver}&undoFrom=roster`,
@@ -184,7 +184,7 @@ describe("erasing a diver's personal and medical data", () => {
     const formData = new FormData();
     formData.set("confirmName", before.fullName);
 
-    const to = await redirectedTo(() => erasePersonAction(shop.slug, diver, formData));
+    const to = await redirectedTo(() => erasePersonAction(diver, formData));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${diver}?notice=not-authorized-erase&form=erase#erase-heading`,
@@ -205,7 +205,7 @@ describe("erasing a diver's personal and medical data", () => {
     const formData = new FormData();
     formData.set("confirmName", before.fullName);
 
-    const to = await redirectedTo(() => erasePersonAction(shop.slug, diver, formData));
+    const to = await redirectedTo(() => erasePersonAction(diver, formData));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${diver}?notice=not-authorized-erase&form=erase#erase-heading`,
@@ -219,7 +219,7 @@ describe("erasing a diver's personal and medical data", () => {
     const { db, shop, diver, owner } = await context();
     const before = await personRow(db, diver);
     signIn(shop, owner);
-    await redirectedTo(() => deletePersonAction(shop.slug, diver, new FormData()));
+    await redirectedTo(() => deletePersonAction(diver, new FormData()));
     await db
       .update(userAccounts)
       .set({ status: "disabled" })
@@ -227,7 +227,7 @@ describe("erasing a diver's personal and medical data", () => {
     const formData = new FormData();
     formData.set("confirmName", before.fullName);
 
-    const to = await redirectedTo(() => erasePersonAction(shop.slug, diver, formData));
+    const to = await redirectedTo(() => erasePersonAction(diver, formData));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${diver}?notice=not-authorized-erase&form=erase#erase-heading`,
@@ -239,7 +239,7 @@ describe("erasing a diver's personal and medical data", () => {
    * The state gate, which is not an authorization gate and is deliberately
    * tested beside them: erasure is offered on a **deleted** record only, so the
    * owner who may do it is still refused while the diver is on the roster
-   * (ADR 20260802-diver-data-erasure, 2026-08-21 amendment). The record's page
+   * (ADR 20260802-diver-data-erasure). The record's page
    * renders the control by the same rule, but a tab left open on a diver who was
    * deleted and then restored would post this exactly — which is the whole
    * reason the action does not take the page's word for it.
@@ -251,7 +251,7 @@ describe("erasing a diver's personal and medical data", () => {
     const formData = new FormData();
     formData.set("confirmName", before.fullName);
 
-    const to = await redirectedTo(() => erasePersonAction(shop.slug, diver, formData));
+    const to = await redirectedTo(() => erasePersonAction(diver, formData));
 
     // No `&form=`: on a live record the erase section is not rendered, so the
     // refusal reads in the page banner instead of a section that is not there.
@@ -267,11 +267,11 @@ describe("erasing a diver's personal and medical data", () => {
     signIn(shop, owner);
     // Through the real removal, not a hand-written `deleted_at`: the two acts
     // are one sequence now, and this is the order a staffer runs them in.
-    await redirectedTo(() => deletePersonAction(shop.slug, diver, new FormData()));
+    await redirectedTo(() => deletePersonAction(diver, new FormData()));
     const formData = new FormData();
     formData.set("confirmName", before.fullName);
 
-    const to = await redirectedTo(() => erasePersonAction(shop.slug, diver, formData));
+    const to = await redirectedTo(() => erasePersonAction(diver, formData));
 
     expect(to).toMatch(new RegExp(`^/shop/${shop.slug}/divers\\?notice=erased`));
     const after = await personRow(db, diver);
@@ -283,7 +283,7 @@ describe("erasing a diver's personal and medical data", () => {
     const { db, shop, diver, owner } = await context();
     const before = await personRow(db, diver);
     signIn(shop, owner);
-    await redirectedTo(() => deletePersonAction(shop.slug, diver, new FormData()));
+    await redirectedTo(() => deletePersonAction(diver, new FormData()));
     const [trip] = await db
       .select({ id: trips.id })
       .from(trips)
@@ -306,7 +306,7 @@ describe("erasing a diver's personal and medical data", () => {
     const formData = new FormData();
     formData.set("confirmName", before.fullName);
 
-    const to = await redirectedTo(() => erasePersonAction(shop.slug, diver, formData));
+    const to = await redirectedTo(() => erasePersonAction(diver, formData));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${diver}?notice=erase-incident-hold&form=erase#erase-heading`,
@@ -318,7 +318,7 @@ describe("erasing a diver's personal and medical data", () => {
 });
 
 /**
- * **A co-signing guardian's address, erased on its own** (H-20261007-guardian-email-erasure, issue #1673).
+ * **A co-signing guardian's address, erased on its own** (H-20261007-guardian-email-erasure).
  * Owner-only like the diver's erasure, typed back to confirm, and on a live
  * record — the child stays a diver.
  */
@@ -368,7 +368,7 @@ describe("erasing a guardian's email from a diver's releases", () => {
     formData.set("email", "jonas@example.com");
     formData.set("confirmEmail", "jonas@example.com");
 
-    const to = await redirectedTo(() => eraseGuardianEmailAction(shop.slug, diver, formData));
+    const to = await redirectedTo(() => eraseGuardianEmailAction(diver, formData));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${diver}?notice=not-authorized-guardian-email&${anchor}`,
@@ -384,7 +384,7 @@ describe("erasing a guardian's email from a diver's releases", () => {
     formData.set("email", "jonas@example.com");
     formData.set("confirmEmail", "jonas@example.org");
 
-    const to = await redirectedTo(() => eraseGuardianEmailAction(shop.slug, diver, formData));
+    const to = await redirectedTo(() => eraseGuardianEmailAction(diver, formData));
 
     expect(to).toBe(`/shop/${shop.slug}/divers/${diver}?notice=guardian-email-mismatch&${anchor}`);
     expect(await guardianEmailOf(db, id)).toBe("jonas@example.com");
@@ -398,7 +398,7 @@ describe("erasing a guardian's email from a diver's releases", () => {
     formData.set("email", "someone@example.com");
     formData.set("confirmEmail", "someone@example.com");
 
-    const to = await redirectedTo(() => eraseGuardianEmailAction(shop.slug, diver, formData));
+    const to = await redirectedTo(() => eraseGuardianEmailAction(diver, formData));
 
     expect(to).toBe(`/shop/${shop.slug}/divers/${diver}?notice=guardian-email-not-found&${anchor}`);
     expect(await guardianEmailOf(db, id)).toBe("jonas@example.com");
@@ -412,7 +412,7 @@ describe("erasing a guardian's email from a diver's releases", () => {
     formData.set("email", "jonas@example.com");
     formData.set("confirmEmail", " JONAS@example.com ");
 
-    const to = await redirectedTo(() => eraseGuardianEmailAction(shop.slug, diver, formData));
+    const to = await redirectedTo(() => eraseGuardianEmailAction(diver, formData));
 
     expect(to).toBe(`/shop/${shop.slug}/divers/${diver}?notice=guardian-email-erased&${anchor}`);
     expect(await guardianEmailOf(db, id)).toBeNull();
@@ -423,8 +423,8 @@ describe("erasing a guardian's email from a diver's releases", () => {
 });
 
 /**
- * **Answering a diver is open to every live staff role** (issues #1505/#1518,
- * decided 2026-09-10 as an H-20260724-staff-role-reach amendment). `replyToDiverAction` carried
+ * **Answering a diver is open to every live staff role** (decided 2026-09-10 as an
+ * H-20260724-staff-role-reach amendment). `replyToDiverAction` carried
  * `canPersonAnswerShopInbox` on top of the live-staff check until then; with
  * that predicate deleted, this is the test that catches the gate coming back
  * by accident, and the one that names the check still standing —
@@ -492,7 +492,7 @@ describe("answering a diver from their record", () => {
     signIn(shop, captain);
 
     const to = await redirectedTo(() =>
-      replyToDiverAction(shop.slug, diver.id, reply(messageId, "You’re on the 1pm boat now.")),
+      replyToDiverAction(diver.id, reply(messageId, "You’re on the 1pm boat now.")),
     );
 
     expect(to).not.toContain("not-authorized-reply");
@@ -517,7 +517,7 @@ describe("answering a diver from their record", () => {
     signIn(shop, captain);
 
     const to = await redirectedTo(() =>
-      replyToDiverAction(shop.slug, diver.id, reply(messageId, "You’re on the 1pm boat now.")),
+      replyToDiverAction(diver.id, reply(messageId, "You’re on the 1pm boat now.")),
     );
 
     expect(to).toBe(
@@ -562,7 +562,7 @@ describe("merging two diver records", () => {
       const formData = new FormData();
       formData.set("survivorId", twin.id);
 
-      const to = await redirectedTo(() => mergeDiverAction(shop.slug, diver, formData));
+      const to = await redirectedTo(() => mergeDiverAction(diver, formData));
 
       expect(to).toContain("notice=not-authorized-merge");
       const after = await personRow(db, diver);
@@ -571,20 +571,6 @@ describe("merging two diver records", () => {
       expect((await personRow(db, twin.id)).fullName).toBe(before.fullName);
     });
   }
-});
-
-describe("a form posted with another shop's slug bound into it", () => {
-  it("is a 404 and writes nothing, whichever shop the staffer belongs to", async () => {
-    const { db, shop, owner, diver } = await context();
-    const before = await personRow(db, diver);
-    signIn(shop, owner);
-    const formData = new FormData();
-    formData.set("fullName", "Written Under Another Shop's Slug");
-
-    await expect(savePersonAction("another-shop", diver, formData)).rejects.toThrow("NOT_FOUND");
-
-    expect((await personRow(db, diver)).fullName).toBe(before.fullName);
-  });
 });
 
 describe("a form posted on a record merged away while it was open", () => {
@@ -617,7 +603,7 @@ describe("a form posted on a record merged away while it was open", () => {
     const formData = new FormData();
     formData.set("fullName", "Written To The Wrong Record");
 
-    const to = await redirectedTo(() => savePersonAction(shop.slug, diver, formData));
+    const to = await redirectedTo(() => savePersonAction(diver, formData));
 
     expect(to).toBe(`/shop/${shop.slug}/divers/${kept.id}?notice=merged-record-moved`);
     expect((await personRow(db, diver)).fullName).toBe(before.fullName);

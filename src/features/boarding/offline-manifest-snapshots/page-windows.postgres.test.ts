@@ -1,10 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it, onTestFinished, vi } from "vitest";
-import { getTripManifests } from "@/db/manifests";
+import { getTripManifests } from "@/db/boarding/manifests";
 import { bookings, offlineManifestSnapshotRevisions, people } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
-import { getShopBySlug } from "@/db/shops";
-import { createTrip, editTrip } from "@/db/trips";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { createTrip, editTrip } from "@/db/trips/trips";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import {
   issueOfflineManifestSnapshotAtSchedule,

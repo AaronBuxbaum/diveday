@@ -6,9 +6,9 @@ import {
   COURSE_TEMPLATES,
   courseTemplateSnapshot,
   getCourseTemplate,
-} from "../../../content/course-templates";
-import { createBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
+} from "@/content/course-templates";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
 import {
   cards,
   courses,
@@ -16,9 +16,9 @@ import {
   shops,
   tripAssignments,
   tripRequirements,
-} from "../../../db/schema/index";
-import { courseTemplateDisplayTitle } from "../../../db/seed/catalog";
-import { listShopsForSitemap } from "../../../db/shops";
+} from "@/db/schema/index";
+import { courseTemplateDisplayTitle } from "@/db/seed/catalog";
+import { listShopsForSitemap } from "@/db/shop-setup/shops";
 import {
   createTrip,
   getTripWithBooked,
@@ -26,11 +26,11 @@ import {
   listUpcomingSessionsForCourse,
   nextSessionStartByCourse,
   setTripCrew,
-} from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { nowDate, nowMs } from "../../../lib/clock";
-import { canonicalAgency } from "../../../lib/courses";
-import { fileScopedShopContext, unseededTestDb } from "../../../test/db";
+} from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { canonicalAgency } from "@/lib/training/courses";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import {
   courseIdsEverOnBoard,
   editCourse,
@@ -185,7 +185,7 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
     }
   }
 
-  // PADI's published entry-level in-water ratio (H-20260724-certification-levels-agency-rules, src/lib/course-ratios.ts):
+  // PADI's published entry-level in-water ratio (H-20260724-certification-levels-agency-rules, src/lib/training/course-ratios.ts):
   // 8 students per solo instructor, no certified assistant. Open Water training
   // dives, *not* DSD — see the intro-session test below for that stricter cap.
   it("caps an entry-level session's bookings at the instructor ratio, independent of trip capacity", async () => {
@@ -464,9 +464,9 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
       // date of birth rather than a free-typed guess, so the age gate applies
       // outright instead of the fail-open readiness-blocker path an anonymous
       // public booking gets. Written originally against `rescheduleBooking`,
-      // whose destination booking took this same path; that function was
-      // deleted 2026-08-21 (ADR 20260821-the-diver-may-release-their-own-seat)
-      // and `createBooking` is now the only way to reach the property.
+      // whose destination booking took this same path; the diver has no move
+      // (ADR 20260821-the-diver-may-release-their-own-seat)
+      // and `createBooking` is the only way to reach the property.
       const startsAt = new Date(nowMs() + OPEN_TEST_SESSION_OFFSET_MS);
       const { db, shop, trip } = await ageContext(15, startsAt);
       const tenYearsAgo = new Date(nowMs() - 10 * 365.25 * 24 * 60 * 60 * 1000)
@@ -506,7 +506,7 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
     });
   });
 
-  // The sourced ratio (src/lib/course-ratios.ts) is a PADI figure; DiveDay does
+  // The sourced ratio (src/lib/training/course-ratios.ts) is a PADI figure; DiveDay does
   // not have an independently-sourced SSI (or other agency) number, so the
   // gate must not apply PADI's ratio to a course whose own agency isn't PADI.
   it("does not ratio-gate an ungated course from a non-PADI agency", async () => {
@@ -997,7 +997,7 @@ describe("pagedCourses pagination (in-memory PGlite)", () => {
 });
 
 /**
- * **55 courses, findable in one line** (third UX review, item 35): a title
+ * **55 courses, findable in one line**: a title
  * search, and views for a course with a session ahead, one on the catalog with
  * none, and one hidden from divers. The count narrows with the rows.
  */
@@ -1252,7 +1252,7 @@ describe("course content and public pages (in-memory PGlite)", () => {
    * **Two writers, one page, and the second must not silently revert the
    * first.** `editCourseContent` writes every field it is given, so the loss
    * is the whole page — nine sections, pricing, photos, the day-by-day plan and
-   * the FAQ — not one field (issue #820).
+   * the FAQ — not one field.
    */
   it("refuses a save whose generation has moved on", async () => {
     const { db, shop } = ctx;
@@ -1517,10 +1517,10 @@ describe("sitemap queries (in-memory PGlite)", () => {
     });
 
     const shopRows = await listShopsForSitemap(db);
-    // The name rides along for `/llms.txt`, which lists the shops an agent may
-    // read and needs something to call them (issue #1427). The sitemap itself
-    // still reads only the slug.
-    expect(shopRows).toContainEqual({ slug: "live-shop-sitemap", name: "Live Shop" });
+    // `/llms.txt` reads the name; no package, review or Morning Report lists no such page.
+    const off = { packages: false, reviews: false, morningReport: false };
+    const live = { slug: "live-shop-sitemap", name: "Live Shop", ...off };
+    expect(shopRows).toContainEqual(live);
     expect(shopRows.map((row) => row.slug)).not.toContain("demo-shop-sitemap");
 
     const courseRows = await listActiveCoursesForSitemap(db);
@@ -1623,8 +1623,8 @@ describe("course template updates", () => {
 
     // **A pull is a second writer of the prose the editor owns**, so it moves
     // the edit generation like any other. If it did not, an editor opened
-    // before the pull would silently revert it on its next save — issue #820
-    // again, with the template pull as the second tab. It did not until a
+    // before the pull would silently revert it on its next save — the
+    // two-tab overwrite, with the template pull as the second tab. It did not until a
     // `security-reviewer` pass named it.
     expect(updated?.rowVersion).toBe((beforePull?.rowVersion ?? 0) + 1);
     expect(

@@ -14,9 +14,9 @@ import {
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { type PlanTerms, termsFor } from "@/lib/billing/pricing-plans";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
-import { openGraphSite } from "@/lib/site-metadata";
+import { type PlanTerms, termsFor } from "@/lib/money/billing/pricing-plans";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { openGraphSite } from "@/lib/public-site/site-metadata";
 
 // `instant = true` — see the note on `/privacy`, and ADR
 // 20260804-instant-navigation.
@@ -42,13 +42,12 @@ export const metadata: Metadata = {
 };
 
 /**
- * The terms page, published 2026-08-14 alongside `/privacy`
- * (FU-20260812-no-privacy-or-terms-page).
+ * The terms page, beside `/privacy` (FU-20260812-no-privacy-or-terms-page).
  *
  * Written under the same two constraints as its sibling, for the same reasons:
- * **the operating company is named once, in the contact section** (Aaron,
- * 2026-11-11; `src/features/public-site/company-identity.ts`), with Massachusetts law as confirmed on #4323.
- * Every promise is one the
+ * **the operating company is named once, in the contact section**
+ * (`src/features/public-site/company-identity.ts`), with Massachusetts law. Every promise is
+ * one the
  * product already keeps. That second rule is why the "what we do not promise"
  * section exists and says there is no uptime guarantee — printing an SLA
  * before there is a track record to back it would be exactly the unprovable
@@ -56,19 +55,17 @@ export const metadata: Metadata = {
  * more than asserting it.
  *
  * The flat price is **not** restated here. H-20260724-public-founding-shop-price requires one source for that
- * number, which is `earlyAccessPrice` (`src/lib/marketing.ts`) rendered on
+ * number, which is `earlyAccessPrice` (`src/lib/public-site/marketing.ts`) rendered on
  * `/pricing`; this page points there instead. A terms page quoting a stale
  * figure is a worse problem than a terms page that does not quote one.
  *
- * The percent plan's clause (#2947, ADR 20261022-pricing-ab-test) does quote
+ * The percent plan's clause (ADR 20261022-pricing-ab-test) does quote
  * the public rate when one is configured. Other percentage agreements keep
  * their agreed rates rather than inheriting a later public offer.
  * It also covers a shop’s agreed percentage deal when the public offer is monthly-only.
  *
  * Linked from the marketing footer, which carries both legal pages, and from
- * nowhere else — not the marketing nav, not `/onboard`. See the note on
- * `/privacy` for which half of the owner's 2026-08-14 call that leaves
- * standing, and why the remaining gaps are deliberate.
+ * nowhere else; see the note on `/privacy` for why.
  */
 export default async function TermsPage() {
   const locale = await requestLocale();
@@ -165,7 +162,7 @@ async function TermsBody({ locale, percentPlan }: { locale: DiverLocale; percent
         {/* The one action on the page, so it is a real mailto rather than an
             address a reader has to select and copy. `t.rich` because the link
             has to wrap the address *inside* the sentence — the address itself
-            stays `SUPPORT_EMAIL` (src/lib/platform-mail.ts) rather than being
+            stays `SUPPORT_EMAIL` (src/lib/platform/platform-mail.ts) rather than being
             typed into two locale bundles where it could drift. */}
         <p>
           {t.rich("marketing.terms.contact.body", {

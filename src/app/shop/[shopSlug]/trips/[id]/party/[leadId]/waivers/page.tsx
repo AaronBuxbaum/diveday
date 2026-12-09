@@ -13,9 +13,9 @@ import { type PartyChannel, readPartyReached } from "@/features/bookings/party-r
 import { getPartyWaiverQueue, type PartyWaiverState } from "@/features/waivers/party-waiver-queue";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { issuePartyWaiverQrAction } from "./actions";
 
 export const instant = true;
@@ -40,7 +40,7 @@ export default async function PartyWaiversPage({
   ]);
   if (!queue) notFound();
   const t = staffTranslator(locale);
-  // A solo seat nobody can reach signs here too (issue #3984), often on the
+  // A solo seat nobody can reach signs here too, often on the
   // shop's tablet: its own words, never a party's.
   const solo = queue.members.length === 1;
   const states: Record<PartyWaiverState, string> = {
@@ -100,14 +100,15 @@ export default async function PartyWaiversPage({
         <EyebrowWayUp>{t("trips.partyWaiverQueue.back")}</EyebrowWayUp>
         <div>
           <h1 className={PAGE_TITLE_CLASS}>
-            {/* A solo seat nobody can reach signs here too (issue #3984). */}
+            {/* A solo seat nobody can reach signs here too. */}
             {solo ? t("trips.partyWaiverQueue.titleSolo") : t("trips.partyWaiverQueue.title")}
           </h1>
           <p className="mt-1 text-muted">{queue.tripTitle}</p>
           <p className="mt-3">{intro}</p>
         </div>
         <CourseFormsQrProvider
-          action={issuePartyWaiverQrAction.bind(null, shopSlug, id, leadId)}
+          action={issuePartyWaiverQrAction}
+          seat={{ tripId: id, leadBookingId: leadId }}
           copy={copy}
         >
           <ul className="space-y-3">
@@ -146,7 +147,7 @@ export default async function PartyWaiversPage({
                       />
                     ) : null}
                     {/* Referred at the counter: the diver holds no doctor's
-                        page, so the desk prints the form (issue #3984). */}
+                        page, so the desk prints the form. */}
                     {member.state === "medical_review" ? (
                       <Link
                         className={buttonClass({ variant: "secondary" })}

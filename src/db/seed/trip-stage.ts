@@ -1,10 +1,10 @@
 import { and, asc, eq, gte, lte } from "drizzle-orm";
-import { MINUTE_MS, nowDate } from "@/lib/clock";
-import type { TripStage } from "@/lib/trip-stages";
-import { shopDayBounds } from "@/lib/zoned";
-import type { DbExecutor } from "../client";
-import { people, tripAssignments, tripDives, tripStageEvents, trips } from "../schema";
-import { liveTrip } from "../trips-live";
+import type { DbExecutor } from "@/db/client";
+import { people, tripAssignments, tripDives, tripStageEvents, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips/trips-live";
+import { MINUTE_MS, nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
+import type { TripStage } from "@/lib/trips/trip-stages";
 import { DEMO_SHOP_TIMEZONE } from "./clock";
 
 /** Boarding opens this long before the lines come off. */
@@ -19,8 +19,8 @@ const HOME_AFTER_RETURN_MS = 10 * MINUTE_MS;
  * boarding opens thirty minutes before she sails, `underway` is the moment she
  * leaves, and `home` comes a few minutes after her scheduled return. Only the
  * taps whose moment has passed are returned, so a boat five hours out carries
- * none at all. That is the fix for "Boarding since 1:18 PM" on a 6:30 PM boat
- * (UX review 2026-10-10, item 4): a word from the future, or a word said hours
+ * none at all. That is the fix for "Boarding since 1:18 PM" on a 6:30 PM boat:
+ * a word from the future, or a word said hours
  * before anyone could have said it, is not a word the crew said.
  */
 export function demoStageTaps(
@@ -47,7 +47,7 @@ export function demoStageTaps(
  * reads nothing yet, and its stepper falls back to the clock.
  *
  * **The taps are written once, as of the seed (or a reset), and never move
- * after it** (issue #2421). A crew's word is a row, not a clock, so a demo
+ * after it**. A crew's word is a row, not a clock, so a demo
  * seeded while the dawn boat was underway still says Underway after she is
  * back, until `liveStageOf` retires the word two hours past her end
  * (the departure clock's `stage_stale` rung). Nothing re-runs this between resets: a pass once a

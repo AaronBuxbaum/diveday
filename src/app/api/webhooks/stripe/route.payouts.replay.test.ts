@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 // One seeded database for the file and a rolled-back transaction per test.
@@ -34,16 +34,16 @@ async function settleAfter() {
   await Promise.all(work);
 }
 // The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("../../../../features/platform/sentry-dsn", () => ({
+vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { stripePayouts } = await import("@/db/schema");
-const { latestShopPayouts } = await import("../../../../features/money/payouts/store");
+const { latestShopPayouts } = await import("@/features/money/payouts/store");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
-  "@/db/stripe-accounts"
+  "@/db/money/stripe-accounts"
 );
 const { POST } = await import("./route");
 

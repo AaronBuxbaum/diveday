@@ -9,7 +9,7 @@
   sailed. That is the sum of the blocked divers the day's cards count (a card stops showing "N blocked" once the crew taps Home; the badge does not) plus the Aboard rows in Needs you, and the
   blocked clause of the summary under the date says the same figure in words
   (`blockedOnNextBoatDay`, `src/features/boarding/blockers.ts`). Anything past the horizon is Schedule's job, not
-  a triage list's. Defined once in `src/lib/operational-window.ts`; each
+  a triage list's. Defined once in `src/lib/day/operational-window.ts`; each
   surface derives its bounds from there rather than declaring its own. Reports is deliberately
   outside this model — a calendar month is genuinely its job.
 - **Needs you** — the one list of jobs on Today (ADR 20261001-logbook, decision 4): every row from
@@ -122,7 +122,7 @@
   email when there is one; for a phone-only diver it is the confirmation, and the seat's waiver
   reads sent by text. Kept to GSM-7 and two segments.
 - **Counter payment hold** — Cash or Card machine tapped on an open order's Record payment row: a
-  **held send** of kind `counter_payment` (`src/db/counter-payment-hold.ts`) that records the
+  **held send** of kind `counter_payment` (`src/db/money/counter-payment-hold.ts`) that records the
   order's balance only when its eight seconds run out, or as soon as the screen leaves (closed,
   hidden, or a navigation inside the app), with the hourly sweep as the fallback. Every path
   records the tap's own time as `paid_at`. The row reads "Recording $340.00 cash" with Undo; Undo
@@ -130,7 +130,7 @@
   hold is the same hold. A hold that finds the order no longer open records nothing and writes a
   line in the shop's log (issue #3030, H-20261024-counter-payment-undo-hold).
 - **Walk-in party** — several people seated in one counter submission: the first person's own
-  fields plus further rows (`member-<n>-…`, `src/lib/seat-party-form.ts`), each seated by the
+  fields plus further rows (`member-<n>-…`, `src/lib/bookings/seat-party-form.ts`), each seated by the
   walk-in door with every gate its own. A name that reads like someone on file is settled row by
   row (the record, or a new person) before anyone is seated. Staff can open the party's waiver
   queue after seating or from the roster. Each person scans only their own code and signs on their
@@ -150,12 +150,12 @@
   they gave; sign-once holds. There is no diver account and no second waiver flow. **The visitor is
   told nothing about themselves**: one success sentence whether they were created or found, sent a
   waiver or already on file, cleared or referred to a physician, so nobody can type an address and
-  learn who dives with the shop (`src/lib/self-registration.ts`). The page is never indexed.
+  learn who dives with the shop (`src/lib/people/self-registration.ts`). The page is never indexed.
 - **Arrivals window** — the counter's narrower lens on the operational horizon: departures from six
   hours ago through the next thirty-six. The backwards reach is the one deliberate asymmetry (a
   diver still walks up to the desk for a boat that already sailed); forwards it never outruns the
   horizon. It is two rungs on the **departure clock** (`desk_opens`, `desk_closes`; `arrivalsWindow`
-  in `src/lib/departure-clock.ts`). It decides when a departure's guest list carries the arrival desk
+  in `src/lib/trips/departure-clock.ts`). It decides when a departure's guest list carries the arrival desk
   and what the **arrival lookup** searches.
 - **Arrival lookup** — Today's search for "which boat is this diver on?" (`?q=`): a name, phone,
   email or booking ID matched across every departure in the **arrivals window**, each match a row
@@ -163,8 +163,8 @@
 - **Check-in** — a recorded arrival for a booked diver. It confirms the live readiness
   result and appends an `arrived` **arrival event**; the seat's own status stays `booked`, because
   arrival is not a seat word (issue #2702). A diver is checked in while their seat is `booked` and the
-  newest arrival event is `arrived` (`seatCheckedIn`, `src/db/arrival-provenance.ts`; `isCheckedIn`,
-  `src/lib/presence.ts`). It is not boarding, which remains a separate
+  newest arrival event is `arrived` (`seatCheckedIn`, `src/db/boarding/arrival-provenance.ts`; `isCheckedIn`,
+  `src/lib/boarding/presence.ts`). It is not boarding, which remains a separate
   departure-time manifest decision. A staffer's tap at the counter (the departure's guest list, inside the arrivals window) writes it. Readiness is confirmed **wherever the tap is applied**, which
   since the counter went offline-capable is at the desk for a live tap and at reconciliation —
   minutes or hours later, against readiness as it stands *then* — for a queued one.
@@ -212,7 +212,7 @@
   sailed boat: while the boat is still there it is about the seat, and once the boat has gone it is
   about the day, and the disclosure's words change to match (`noShowClaim`). **It removes nobody
   from the manifest.** The roster keeps every non-cancelled booking (`getTripRoster`,
-  `src/db/trips-manifest.ts`), because a diver the desk wrote off is still a name the crew must
+  `src/db/trips/trips-manifest.ts`), because a diver the desk wrote off is still a name the crew must
   account for at roll call; the row wears a mark of its own so it cannot read as somebody merely
   late, and it stays in the expected head count until somebody at the boat speaks for them. **The
   evening's souls count is the one place it does subtract, because that line asks a different
@@ -228,14 +228,14 @@
   sentences**, because the desk's next act differs: a diver counted aboard is fine and there is
   nothing to do, while a diver the crew recorded missing means call the boat and open the manifest
   (`already_boarded` / `already_missing_after_dive`). One reader answers both
-  (`onTheWaterByRollCall`, `src/db/manifests.ts`), over the diver roll call *and* the crew roll
+  (`onTheWaterByRollCall`, `src/db/boarding/manifests/`), over the diver roll call *and* the crew roll
   call — a staffer can hold a seat on a trip they crew, and **missing crew** outranks a missing
-  diver — and it applies `standingResultMeansSailed` (`src/lib/roll-call.ts`), the one predicate
+  diver — and it applies `standingResultMeansSailed` (`src/lib/boarding/roll-call.ts`), the one predicate
   every reader of this question shares rather than inventing a second definition of who is on the
   water. The same word at the **departure** checkpoint is the benign half and stays markable,
   because "never left the dock" is the ordinary absence this mark exists to record. When the crew
   get there second, **both** statements take the released seat straight back rather than refusing a
-  body somebody is looking at (`reclaimReleasedSeat`, `src/db/manifests.ts`): for one slice only
+  body somebody is looking at (`reclaimReleasedSeat`, `src/db/boarding/manifests/`): for one slice only
   the boarding did, which left a mark standing over a diver in the water on the ordering the
   offline manifest makes ordinary — after-dive taps are made with no signal and sync hours later.
   **From both halves of the head count, because the refusal reads both.** `recordCrewRollCall`
@@ -255,7 +255,7 @@
   `booking_turned_away`, the departure log's seat line, and the crew's catch-up strip when Remove
   takes the seat off), reading `turned_away_at`. **Any active staff member, on a blocked row
   only**: the reason is one category from that row's own readiness blockers (`turnAwayReasons`,
-  `src/lib/turn-away.ts`: medical, waiver, card, age, identity, payment), re-read under the seat's
+  `src/lib/boarding/turn-away.ts`: medical, waiver, card, age, identity, payment), re-read under the seat's
   lock, and never the evidence: no medical answer or card detail is stored. The desk's door and the
   writer read one predicate (`turnAwayOffer` / `turnAwayGate`). Open before the boat leaves, unlike
   "Not here", inside the **arrivals window**; **an arrived (checked-in) diver cannot be turned away
@@ -292,13 +292,13 @@
   [20260911-the-confirm-tap-is-the-release](../../architecture/decisions/20260911-the-confirm-tap-is-the-release.md).
 - **Salvage offer** — what the counter offers in the seconds after a seat is released, as a
   precedence rather than a list: the **wait list** first, a rebooking for the diver who missed
-  second, nothing third (`salvageOffer`, `src/lib/no-show.ts`). The wait list leads because those
+  second, nothing third (`salvageOffer`, `src/lib/boarding/no-show.ts`). The wait list leads because those
   divers asked for this exact boat — the offer and the empty seat are the same object — and the
   counter points at the departure's own invite control rather than growing a second sender beside
   it. The second offer is about the **diver**, not the seat: a departure cannot take a seat on
   another departure, so it names the person and links to the door that seats them on a **similar
   departure**, and beside each day carries a one-tap **direct invitation** to it
-  (`offerDepartureToDiver`, `src/db/trip-invitations.ts`): the diver books the seat themselves from
+  (`offerDepartureToDiver`, `src/db/bookings/interest-offers.ts`): the diver books the seat themselves from
   the link, and a diver who turned off shop email is not emailed. Only a day that diver could book
   is named or sent: open, not private, not yet left, with a sellable seat, and one their cards admit
   them to (`departureOpenToDiver`). The third is said plainly, because a surface that invents an
@@ -318,11 +318,11 @@
   marine-life sightings, recap photos, counter sign-up (QR self-registration), the wait list,
   past-diver invites, help requests, partner links, the week-out reminder, public conditions and
   the field guide
-  (`src/lib/shop-features.ts`, one `shops` column each, every one on for a new shop). Off hides the feature on every surface that offers it, redirects
+  (`src/lib/shop-setup/shop-features.ts`, one `shops` column each, every one on for a new shop). Off hides the feature on every surface that offers it, redirects
   its staff pages and deletes nothing (ADR 20261005-optional-shop-features).
 - **Feature coverage** — the one answer, per staff destination and per boolean on `shops`, to "is
   this something a shop could run without?": its Features switch, or `core` with the reason it
-  is not (`src/lib/feature-coverage.ts`). A new destination or column cannot ship unclassified,
+  is not (`src/lib/shop-setup/feature-coverage.ts`). A new destination or column cannot ship unclassified,
   and a destination tied to a switch that is off leaves the nav, the section tabs and ⌘K.
 - **Hotel pickup** — whether the shop collects divers from where they are staying
   (`shops.offers_hotel_pickup`, Settings › Features, on for a new shop and every seeded one
@@ -364,7 +364,7 @@
   `crew_away_acknowledgements.csv` keep the trail.
 - **Boat clash** — one hull on two departures whose windows **overlap** (H-20260916-may-one-hull-carry: one hull, one
   departure at a time). Same half-open predicate as the **Crew clash** below
-  (`src/db/trips-clashes.ts`), so a hull that ties up at 12:00 and takes the 12:00 out is the plan
+  (`src/db/trips/trips-clashes.ts`), so a hull that ties up at 12:00 and takes the 12:00 out is the plan
   rather than a defect, and a departure with no boat clashes with nothing. A shop wanting a course
   group and a fun-dive group on one charter models it as one departure with two groups. Said on the
   Move panel before a move lands one (`boatMoveClashes`), and on both departures' pages while it
@@ -462,7 +462,7 @@
   "Over student ratio: add a DM or AI", "Over student ratio: add an instructor" and "Over intro
   ratio: add an instructor". "Student" says the agency cap rather than the target two rows down;
   each over-ratio chip names who a manager goes to find, which is the gap's `remedy`
-  (`src/lib/course-ratios.ts`): a divemaster or assistant instructor raises the student cap 2 at a
+  (`src/lib/training/course-ratios.ts`): a divemaster or assistant instructor raises the student cap 2 at a
   time, but never past 12 per instructor, so past that ceiling only another instructor adds a seat,
   and an intro session credits an assistant nothing at all. All seven share the same 135px column of
   the staffing week (issues #1125, #1338, #1339, #1677).
@@ -568,8 +568,8 @@
   original, still-unexpired link reads only the ledger and authorizes no booking actions. This
   is the existing booking/payment path, not a separate split-payment or charter concept.
 - **Seat held** — the booking status that counts against a departure's capacity: `booked`, checked
-  in or not, and nothing else (`seatIsHeld`, `src/lib/no-show.ts`,
-  spelled once as a `where` clause in `seatHeld`, `src/db/trips-queries.ts`). `cancelled` never held
+  in or not, and nothing else (`seatIsHeld`, `src/lib/boarding/no-show.ts`,
+  spelled once as a `where` clause in `seatHeld`, `src/db/trips/trips-queries.ts`). `cancelled` never held
   a seat, and `no_show` stopped holding one when the counter gained the power to release it (**seat
   release**). Every seat *count* reads that one predicate — the booking transaction, the restore,
   the walk-in picker, the departure's own record and its capacity floor, the wait-list join, the
@@ -672,7 +672,7 @@
   confirmations, the diver's dock-day rhythm, and every pre-trip reminder, so no surface hardcodes
   "30 minutes".
 - **Crew dock time** — when a crew member should be at the dock for a departure (`crewCallAt`,
-  `src/lib/dock-call.ts`): the shop's crew lead ("Crew arrive N minutes before divers",
+  `src/lib/boarding/dock-call.ts`): the shop's crew lead ("Crew arrive N minutes before divers",
   `shops.crew_lead_minutes`, default 30, H-20261022-crew-arrive-before-divers) before the divers' dock call time, or with none set
   the divers' dock call time, which the line names as the divers'. A shift of their own that starts
   before the departure and is still running at that call wins only when it starts earlier, so the
@@ -701,7 +701,7 @@
   and [20260724-export-bundled-photos](../../architecture/decisions/20260724-export-bundled-photos.md).
 - **Backup destination** — the S3-compatible bucket a shop points its weekly backup at: endpoint,
   region, bucket, optional key prefix, and a credential of the shop's own, whose secret half is
-  sealed at rest (`src/lib/secret-box.ts`) and never shown back to anyone. One per shop, gated
+  sealed at rest (`src/lib/platform/secret-box.ts`) and never shown back to anyone. One per shop, gated
   like the export download because what it receives is the full **export bundle** (with the
   shop-wide `trips.ics` riding along). Configured at Settings → Backups.
   See [20260804-shop-owned-backup-export](../../architecture/decisions/20260804-shop-owned-backup-export.md).
@@ -734,7 +734,7 @@
   and it may visit two sites, the same site twice, or one site with the second tank still open.
   **"One dive site, two dive briefings" is therefore a normal, correct state**, not a mismatch: it
   is a two-tank day whose second site the crew has not chosen yet, and every surface that shows it
-  says so in those words (`summarizeTripDiveSites`, `src/lib/trip-dives.ts` — one answer, shared by
+  says so in those words (`summarizeTripDiveSites`, `src/lib/trips/trip-dives.ts` — one answer, shared by
   the public schedule card, the staff trip page, and the per-dive cards on the booking page).
   A blank dive is a deliberate published plan, never missing data.
 
@@ -879,12 +879,12 @@
   people — a head count is the practice that leaves people behind, which is why no DiveDay surface
   asks for one. The number printed beside each name is a line number and never an identity; see
   **roll-call order**.
-- **Roll-call order** — the order the manifest lists divers in: **oldest seat first, then the diver's name, then the booking id** (`getTripRoster`, `src/db/trips-manifest.ts`). The screen, the departure log and the saved dock copy all read that one query, so the three can never disagree about who sits where in the list. The **number beside each name is a line number, not the diver's number**: it is that row's position in today's list, so it shifts when a seat is cancelled, when a released seat is resold to somebody else, and when a name is corrected inside a group of seats sold in the same instant. It exists so a person can keep their place down a wet list, and for nothing else — **the roll is still called by name** (see **Manifest**), and no note, message, export or radio call ever refers to a diver as a number. A shop wanting a number a diver keeps for the day (a tank station, a group) does not have one: that is a stored fact about a person on a departure, not a position in a list. The order is stable against a re-read and against a fresh seed of the same data; it is not stable against the roster's own contents changing (issue #1720). The rename case is the owner's accepted cost, not an open question: the name stays the tie-break and no monotonic seat number is added (H-20260916-tiebreaker-user-visible-list, issue #1759).
+- **Roll-call order** — the order the manifest lists divers in: **oldest seat first, then the diver's name, then the booking id** (`getTripRoster`, `src/db/trips/trips-manifest.ts`). The screen, the departure log and the saved dock copy all read that one query, so the three can never disagree about who sits where in the list. The **number beside each name is a line number, not the diver's number**: it is that row's position in today's list, so it shifts when a seat is cancelled, when a released seat is resold to somebody else, and when a name is corrected inside a group of seats sold in the same instant. It exists so a person can keep their place down a wet list, and for nothing else — **the roll is still called by name** (see **Manifest**), and no note, message, export or radio call ever refers to a diver as a number. A shop wanting a number a diver keeps for the day (a tank station, a group) does not have one: that is a stored fact about a person on a departure, not a position in a list. The order is stable against a re-read and against a fresh seed of the same data; it is not stable against the roster's own contents changing (issue #1720). The rename case is the owner's accepted cost, not an open question: the name stays the tie-break and no monotonic seat number is added (H-20260916-tiebreaker-user-visible-list, issue #1759).
 - **Meeting point** — where a diver goes for one departure: the trip's own label and address
   (`trips.meeting_point_label`, `trips.meeting_point_address`, free text and never geocoded, since
   "the gravel lot past the ranger station" is exactly what it exists to name), or the shop's own
   address under the shop's name when the trip sets none. One shape, `meetingPointOf` in
-  `src/lib/meeting-point.ts`, feeds every diver surface (the public trip page, `/ready`, the
+  `src/lib/trips/meeting-point.ts`, feeds every diver surface (the public trip page, `/ready`, the
   confirmation, both reminders, the paper pass), and staff read the same fact as "Where we meet" on
   the trip's Edit trip view and first in the manifest's plan (`meetingPointLine`, label then
   address). A change to it is a `meeting_point` line on the catch-up strip, and a reschedule notice
@@ -1009,7 +1009,7 @@
   says everyone is home from this record without the crew roll call. The trip page's pulse is its
   first reader, and only of `boarded` and `blocked` before the boat leaves; the board, the counter
   and the evening station follow.
-- **Seat ladder** — one reading of where a seat stands on the day (`readSeatLadder`, `src/features/bookings/seat-ladder.ts`, issue #2784): **booked**, **arrived** (the desk saw them), **released** (the desk's no-show), **ashore** (the crew's `not_boarded` at the dock, and no after-dive word since), **out** (the crew counted them on the boat: `boarded` at the dock, or any word standing at an after-dive checkpoint) and **missing** (recorded not back after a dive and not counted since), each with the record that put it there. **Out is not back**: a diver counted at the dock and not yet named at the next after-dive checkpoint is out, and is still the **Unfinished head count**; no rung says back. Writes stay where they are; the ladder only reads. **Arrival never reads as aboard**: only a crew count reaches out, and an arrival lifts a seat from booked to arrived and changes nothing else (ADR 20260907-the-counter-survives-offline). The rung is evidence; **Sailed** (below) is the count's rule (`countsAsSailed`), which presumes a seat nobody spoke for went and lets the dock win where it spoke, so a chase-boat diver (left at the dock, counted at a site) is out by the rung and not sailed by the count. The diver's own afterglow asks the ladder's `isAfterTheDive`, which reads the dock word only, and never opens on the clock for a seat nobody counted (**Not counted at the dock**, below) on a departure whose roll call was taken, nor does the recap send (`bookingsNeverCountedAtRollCall`, issue #3822); a departure with no roll call at all keeps the four-hour floor; the hold while someone is not back aboard is the recap's `waiting` state (`src/features/after-the-dive/recap/store.ts`). First reader: the finished departure's **record**.
+- **Seat ladder** — one reading of where a seat stands on the day (`readSeatLadder`, `src/features/bookings/seat-ladder.ts`, issue #2784): **booked**, **arrived** (the desk saw them), **released** (the desk's no-show), **ashore** (the crew's `not_boarded` at the dock, and no after-dive word since), **out** (the crew counted them on the boat: `boarded` at the dock, or any word standing at an after-dive checkpoint) and **missing** (recorded not back after a dive and not counted since), each with the record that put it there. **Out is not back**: a diver counted at the dock and not yet named at the next after-dive checkpoint is out, and is still the **Unfinished head count**; no rung says back. Writes stay where they are; the ladder only reads. **Arrival never reads as aboard**: only a crew count reaches out, and an arrival lifts a seat from booked to arrived and changes nothing else (ADR 20260907-the-counter-survives-offline). The rung is evidence; **Sailed** (below) is the count's rule (`countsAsSailed`), which presumes a seat nobody spoke for went and lets the dock win where it spoke, so a chase-boat diver (left at the dock, counted at a site) is out by the rung and not sailed by the count. The diver's own afterglow asks the ladder's `isAfterTheDive`, which reads the dock word only, and never opens on the clock for a seat nobody counted (**Not counted at the dock**, below) on a departure whose roll call was taken, nor does the recap send (`dockWordForSeat`, issue #3822); a departure with no roll call at all keeps the four-hour floor; the hold while someone is not back aboard is the recap's `waiting` state (`src/features/after-the-dive/recap/store.ts`). First reader: the finished departure's **record**.
 - **Sailed** — how many of a departure's booked divers the boat actually **carried**, as distinct
   from the roster it sold. One rule answers it per seat (`seatSailed`, `src/features/bookings/seat-sailed.ts`),
   reading the shop's statements about that seat strongest first: the crew's own result at the
@@ -1072,7 +1072,7 @@
   they stayed. Spanish: "Sin contar en el muelle".
 - **No roll call taken** — the same silence on a departure with no dock roll call at all, under a
   band that says so rather than a guess. Whether a roll call was taken is read from the events
-  themselves (`departureRollCallTakenTripIds`, `src/db/manifests.ts`: any `departure` checkpoint
+  themselves (`departureRollCallTakenTripIds`, `src/db/boarding/manifests/`: any `departure` checkpoint
   event recording `boarded` or `not_boarded`), never from whether a seat reads boarded now, so a
   departure whose whole roster stayed ashore, or whose boarded seats were later cancelled, never
   reads it. Spanish: "Sin pase de lista".
@@ -1159,7 +1159,7 @@
   and the Reports **Safety** tab. Nothing a diver sees, and never a gate. It is not the
   **departure log**, which prints recorded facts and judges nothing; the report is the shop's
   narrative beside it. Filing a report of kind **missing diver** is also an alarm: it emails every
-  active owner and pushes the manifest's followers at once, naming no one (H-20261016-missing-diver-report-alerts,
+  active owner and pushes the departure's followers at once, naming no one (H-20261016-missing-diver-report-alerts,
   `sendMissingDiverAlerts`), and the filed report says when the owners were alerted or that they
   were not reached yet. The roll-call row's **"Missing diver, alert owners now"** sends the same
   alert before the report is written, raising its draft, which is then never deleted, and says
@@ -1193,13 +1193,19 @@
   from the save (#4060); the link DiveDay mails it only adds a confirmed badge. Changing the address asks
   for both again; clearing it clears them. Their copy names the shop and its phone, the departure,
   the dive and the counts, in the shop's language, with no names and one link, the one that takes
-  the address off the shop (H-20261014-stale-roll-call-recipients, `src/lib/shore-alert-contact.ts`, `src/features/safety/shore-alert-tokens.ts`).
+  the address off the shop (H-20261014-stale-roll-call-recipients, `src/lib/safety/shore-alert-contact.ts`, `src/features/safety/shore-alert-tokens.ts`).
+- **Alerts on this phone** (following a departure) — a staffer's one switch per device per shop,
+  on Me → Email and in the manifest's "On this phone" group. The device then **follows** every
+  departure its person crews, and an owner's follows every departure, read from the roster when a
+  push goes; the stale roll call, the missing-diver report, a manifest change, a diver running late
+  and a day-of help request push the followers. `src/db/messages/push-subscriptions.ts`, ADR
+  20261204-staff-alerts-follow-the-person.
 - **Stale roll call** — an after-dive roll call still open after its departure was due back. The
   hourly crew-notices pass asks from 30 minutes past the end; a count nobody started is open only
   once the boat is due home (the end plus the one-hour return buffer), so it alerts at the first
   hourly pass after that, while a started count or a person recorded not back aboard can alert at
   the first pass past the half hour. Once per departure the owners are emailed ("after the boat was
-  due back at 4:00 PM EDT") and every device following the manifest is pushed
+  due back at 4:00 PM EDT") and every device following the departure is pushed
   (`sendStaleRollCallAlerts`), and the Today row says when. The **shore alert contact** is
   emailed too, from the save, under a claim of its own (H-20261014-stale-roll-call-recipients). It informs and never closes or changes the count.
 - **Unaccounted for** — the six ways a head count can be open, in descending severity. A person is
@@ -1241,7 +1247,7 @@
   actually recorded.
   **Roll-call closure** is the same rule read once per departure that is home, on the Reports
   **Safety** tab (`rollCallClosure`, `src/features/safety/safety-report/rules.ts`; the population predicate is
-  `src/lib/roll-call-population.ts`): **closed** when every seat has a dock result and everybody in
+  `src/lib/boarding/roll-call-population.ts`): **closed** when every seat has a dock result and everybody in
   each after-dive count, divers and crew alike, is recorded back aboard; **open** when any of that
   is missing; **none** when the departure has no roll-call event of either kind. A date nobody
   booked and nobody counted is an empty occurrence and is left out.
@@ -1256,7 +1262,7 @@
   the contact the captain asks for on the spot, written onto the new person.
 - **Emergency reference** — the **shop's** own card of numbers a crew dials *during* an incident:
   its nearest chamber, the dive-accident hotline, the coastguard, the vessel's name, who to raise on
-  shore, and the shop's emergency action plan as prose (`src/lib/emergency-reference.ts`, stored
+  shore, and the shop's emergency action plan as prose (`src/lib/safety/emergency-reference.ts`, stored
   whole on `shops.emergency_reference`). It is **not** the *emergency contact* above, and the two
   are now read within one scroll of each other on the offline manifest, so the distinction is worth
   holding: an emergency contact belongs to **one diver** and is the person you phone *afterwards*;
@@ -1297,7 +1303,7 @@
   short note** (up to `ROLL_CALL_NOTE_MAX`, 300 characters) when the mark raises a "not back
   aboard" or unsays one that stands, so the shop can record *what happened* to a diver who did not
   come back, not only *that* they did not; an ordinary "came back" tap and every mark at the dock
-  carry none (`rollCallNoteAllowed` in `src/lib/roll-call.ts`;
+  carry none (`rollCallNoteAllowed` in `src/lib/boarding/roll-call.ts`;
   [20260828-a-missing-diver-gets-a-sentence](../../architecture/decisions/20260828-a-missing-diver-gets-a-sentence.md)).
   The printed manifest and the saved offline copy carry the note. Its newest event is the current state;
   older events remain evidence of what the crew recorded. **Cleared** is an undo: staff tapped the
@@ -1420,7 +1426,7 @@
   (`bookings.party_lead_booking_id`). On the manifest's buddy panel the divers not yet teamed read
   "Came together: …" and "Came alone: …", and "Team up each party" makes each party of two or
   three a **buddy team** in one tap (`planPartyTeams`, `formPartyTeams` in
-  `src/db/buddy-teams.ts`). **One tap never guesses about who may dive with whom** (dive-domain
+  `src/db/boarding/buddy-teams.ts`). **One tap never guesses about who may dive with whom** (dive-domain
   review of layer r5-4): it leaves for the divemaster, saying why on a "Left for you" line, every
   party on an intro or a course departure, one with a diver under 12, one whose "Under 18" box
   disagrees with a date of birth, one with a minor whose date of birth is not on file, one with a
@@ -1431,7 +1437,7 @@
   tick box, "… are all 18 or over", and is teamed only when the staffer ticks it; the tick names
   that party's exact seats (`partyConfirmKey`), and the sale still asks no age (issue 2808, H-20261013-under-18-on-party,
   H-20260724-minimum-age-gate-fail). Ages are taken on the departure's own local date; the bands are PADI's and SSI's, kept once in
-  `src/lib/age.ts` (`partyLeftReason` in `src/lib/party-teams.ts`, read against **Junior
+  `src/lib/people/age.ts` (`partyLeftReason` in `src/lib/boarding/party-teams.ts`, read against **Junior
   certification**). Only booked and checked-in diver seats that are not held count, and every line
   on the panel and the button's number are drawn from that one plan. A team built by hand carries
   the same age and course reason as a caution, including when crew are deliberately accompanying
@@ -1441,7 +1447,7 @@
   changes readiness, or prevents recording what happened.
 - **Participant type** — what a booked person is doing on a departure: a **diver**, a
   **snorkeler**, or a **rider** (`bookings.participant_type`, codes in
-  `src/lib/participant-types.ts`). Every booking has exactly one, and it defaults to diver. All
+  `src/lib/bookings/participant-types.ts`). Every booking has exactly one, and it defaults to diver. All
   three hold a seat, are counted at every roll-call checkpoint, appear on the manifest, and sign
   the shop's waiver; a diver and a snorkeler are held to its medical, a rider never (H-20261009-rider-snorkeler-medical). Only a
   diver is asked for a certification, may request
@@ -1494,17 +1500,17 @@
   the session. Unassign-then-reassign does not preserve it: the row and its role go together, and
   the picker is how it is set again. The manifest's crew rows, the departure log and the incident
   export print the professional rating beside a set job when the job does not already say it
-  ("Divemaster (Assistant Instructor)", `standingRatingsBesideJob` in `src/lib/crew-roles.ts`), so
+  ("Divemaster (Assistant Instructor)", `standingRatingsBesideJob` in `src/lib/crew-and-boats/crew-roles.ts`), so
   narrowing the job never takes the rating off the record (#1852).
 - **In-water certified assistant** — a Divemaster **or an Assistant Instructor** actually
   supervising students in the water on this trip; each one extends the **entry-level in-water
   ratio** by two students per instructor. A person holding both instructor and divemaster roles is
   counted as the instructor, never as their own assistant; an Assistant Instructor is counted here
-  and never as an instructor, whatever the roster says. One definition, `countInWaterCrew` in `src/lib/crew-roles.ts`, shared by the
+  and never as an instructor, whatever the roster says. One definition, `countInWaterCrew` in `src/lib/crew-and-boats/crew-roles.ts`, shared by the
   booking gate, the trip page, the Today queue, and — through Today's own reader — the shift
   roster's crew-gap count.
 - **Departure clock** — the one ladder of offsets measured from a departure's scheduled start and
-  end (`src/lib/departure-clock.ts`, issue #2714): `week_out` and `day_before` (when the two
+  end (`src/lib/trips/departure-clock.ts`, issue #2714): `week_out` and `day_before` (when the two
   reminders open), `desk_opens` and `desk_closes` (thirty-six hours ahead and six past the start:
   the **arrivals window**), `push_opens` (six hours ahead), `scheduled_start`,
   `sailing_grace_over` and `back_grace_over` (an hour past the scheduled start and return, what
@@ -1578,9 +1584,9 @@
   aboard" that a non-rejected source states — silently demoting a missing diver to "awaiting" is the
   one direction that takes an alarm off the screen — while it still may never resurrect a superseded
   "aboard", which is the stale optimism reconciliation exists to overrule.
-- **Boat mode** — the high-contrast palette (navy and safety yellow, Atkinson Hyperlegible) for reading a screen on deck (ADR 20261001-logbook, decision 6). By day it is light, white ground and navy ink, because sun washes a dark screen out; with the device in its dark scheme it is Night Dive, navy ground and white ink (H-20261006-boat-mode-dark-sun). The roll call always wears it; anyone can put the rest of a device in it from the staff identity menu (`src/lib/boat-mode.ts`). A manual switch only: there is no light sensor, water lock or glare skin. The roll call's **touch guard** is separate from it and always on.
-- **Boarding observation** — the desk's "They're here" for a diver whose seat was released as not here (issue #4474): a `boarding_observations` row, written first in a short transaction that takes no departure, seat or schedule lock and is keyed by the tap's own key, so a retry, a double tap or an offline replay writes one row. The seat comes back in a second step under the departure's lock, measured like any seat (both capacity limits and the course gates): at once with a one-second wait, again after the response, and by the hourly `dock-observations` scan, so a busy departure or a stopped worker leaves a pending row the next pass applies. While open it counts as a held seat, so nobody can sell the place meanwhile. Sightings are measured against the seats actually held, earliest first, so two waiting sightings never hold places from each other. When the boat has no room or the session has no instructor to spare, it stays open as a **conflict** with its reason, shown on the departure's guest list and as a flag on the Trips board, and it takes the next seat to open; a missing course card or an age under the course's, a seat moved, removed or erased, or a called-off boat closes the wait but keeps the row. The automatic passes never seat a diver once the boat has sailed (`boat_left`); a staffer's Try again still may. Every new reason and every dismissal writes a trail line. `src/db/boarding-observations.ts`, `src/lib/boarding-observations.ts`.
-- **Booked twice** — one person on two departures whose hours overlap, with a seat on at least one side (a divemaster booked as a diver on the other boat, or one diver holding two seats): a warning on both departures and on the Trips board, read from committed rows after every move, never a refusal. Crew on two overlapping boats is still refused at the write (**Crew clash**). `personClashesByTrip`, `src/db/person-clashes.ts`.
+- **Boat mode** — the high-contrast palette (navy and safety yellow, Atkinson Hyperlegible) for reading a screen on deck (ADR 20261001-logbook, decision 6). By day it is light, white ground and navy ink, because sun washes a dark screen out; with the device in its dark scheme it is Night Dive, navy ground and white ink (H-20261006-boat-mode-dark-sun). The roll call always wears it; anyone can put the rest of a device in it from the staff identity menu (`src/lib/platform/boat-mode.ts`). A manual switch only: there is no light sensor, water lock or glare skin. The roll call's **touch guard** is separate from it and always on.
+- **Boarding observation** — the desk's "They're here" for a diver whose seat was released as not here (issue #4474): a `boarding_observations` row, written first in a short transaction that takes no departure, seat or schedule lock and is keyed by the tap's own key, so a retry, a double tap or an offline replay writes one row. The seat comes back in a second step under the departure's lock, measured like any seat (both capacity limits and the course gates): at once with a one-second wait, again after the response, and by the hourly `dock-observations` scan, so a busy departure or a stopped worker leaves a pending row the next pass applies. While open it counts as a held seat, so nobody can sell the place meanwhile. Sightings are measured against the seats actually held, earliest first, so two waiting sightings never hold places from each other. When the boat has no room or the session has no instructor to spare, it stays open as a **conflict** with its reason, shown on the departure's guest list and as a flag on the Trips board, and it takes the next seat to open; a missing course card or an age under the course's, a seat moved, removed or erased, or a called-off boat closes the wait but keeps the row. The automatic passes never seat a diver once the boat has sailed (`boat_left`); a staffer's Try again still may. Every new reason and every dismissal writes a trail line. `src/db/boarding/boarding-observations.ts`, `src/lib/boarding/boarding-observations.ts`.
+- **Booked twice** — one person on two departures whose hours overlap, with a seat on at least one side (a divemaster booked as a diver on the other boat, or one diver holding two seats): a warning on both departures and on the Trips board, read from committed rows after every move, never a refusal. Crew on two overlapping boats is still refused at the write (**Crew clash**). `personClashesByTrip`, `src/db/people/person-clashes.ts`.
 - **Boarding** — the fast pre-departure pass: get every ready diver aboard before the boat leaves,
   waiver/cert/payment confirmed at a glance. It is not a separate surface — it is the **Manifest's**
   "Before departure" checkpoint, where readiness pills and a resolve-blockers link show alongside the
@@ -1588,9 +1594,9 @@
   points (Today's departure card, the command palette's "Boarding" jump) open the manifest on that
   checkpoint. Crew, emergency contacts, after-dive roll call, print, and the offline snapshot are all
   on the same page.
-- **Trip phase** — which kind of work a departure is in, for staff only: Prep, Check-in, Aboard or Back (ADR [20261001-logbook](../../architecture/decisions/20261001-logbook.md), decision 3; `src/lib/trip-phase.ts`). Never printed: every chip that names where a boat is shows the **trip stage** through `boatStageOf`, so Today's card, the departure header and the manifest strip say one word (UX review 2026-10-10, item 1). A phase is orientation a surface lays itself out by (a departure that is Back shows its guest list as the record of who sailed) and falls back to the clock when nobody has tapped. The crew's tap still wins while it speaks, and the chip and the phase read one rule (`readTap`): any stage but `home` reads Aboard until the return day is over *and* the hour past the scheduled return (`hasReturned`) has gone, whichever is later, and a `home` from the departure's last day reads Back. **A tap never finishes a departure sooner than silence would**: a word that has stopped speaking hands the question back to the clock, so a 20:00 to 23:30 night boat tapped Underway still reads Aboard, and its chip Underway, at 00:15. On a multi-day course (`starts_at`/`ends_at` bound the whole run) a word from an earlier day, `home` included, speaks only on the day it was said and finishes nothing: day two never reads "Underway since 10:30" with yesterday's time. Today's boats-out list (`outTripIds`) and its blocked-aboard reader both read the phase, so one rule gives one answer. It reads the raw tap rather than `liveStageOf`, because a late boat is exactly when it must not turn Back. A cancelled departure has no phase. Whether the boat has left the dock is its own reading, **At sea**, which does reach the screen.
-- **At sea** — a departure that has left the dock (`departureSailed`, `src/lib/trip-phase.ts`; fourth review item 16). From then on nothing on its pages is for sale or still to pack: the header stops counting seats and prep's sizes and pick prompts go, on the trip header, prep, the guest list and Roll call alike. Back is at sea's end and counts as sailed. Before that the crew's word answers: `underway`, `surface` and `heading_in` are at sea; a course's `home` from an earlier day is tied up for the night. With no word, a single sailing is at sea once its hour and the departure buffer have passed (`hasSailed`); **Boarding yields to the clock the same way**, because the tap a busy dock forgets is Underway and a tap never holds a boat at the dock longer than silence would (review F3). Never by the clock for a multi-day course, whose later days still need their kit. Unlike the **Trip phase**, this reading is drawn on screen (it hides the seats chip), so the clock does reach a word here. **Left aboard** opens later, at `heading_in` or `home`, or once the departure is Back (`leftAboardOpen`): a form for what was found after the trip is no question while the boat is still diving (see **Lost item**, [day-of-the-dive.md](day-of-the-dive.md)).
-- **Clock phase** — which of five phases of work the staff Trip page shows a departure in: Filling, Getting ready, Check-in, On the water, Wrapped up (ADR [20261117-trip-page-clock](../../architecture/decisions/20261117-trip-page-clock.md); `src/lib/trip-clock.ts`). Built on the **trip phase**, never beside it: Prep splits at shop-local midnight of the day before the departure's day (on a multi-day run, the day before the next meeting day) into Filling and Getting ready, and Check-in, Aboard and Back read Check-in, On the water and Wrapped up, so the crew's tap still wins. A cancelled departure has none and opens on Wrapped up. The phase strip names the kind of work, never where people are; that comes only from recorded roll-call evidence and the **trip stage**. Any phase opens with `?phase=`; **Edit trip** (`?view=edit`) is everything about the trip that is not about today.
+- **Trip phase** — which kind of work a departure is in, for staff only: Prep, Check-in, Aboard or Back (ADR [20261001-logbook](../../architecture/decisions/20261001-logbook.md), decision 3; `src/lib/trips/trip-phase.ts`). Never printed: every chip that names where a boat is shows the **trip stage** through `boatStageOf`, so Today's card, the departure header and the manifest strip say one word (UX review 2026-10-10, item 1). A phase is orientation a surface lays itself out by (a departure that is Back shows its guest list as the record of who sailed) and falls back to the clock when nobody has tapped. The crew's tap still wins while it speaks, and the chip and the phase read one rule (`readTap`): any stage but `home` reads Aboard until the return day is over *and* the hour past the scheduled return (`hasReturned`) has gone, whichever is later, and a `home` from the departure's last day reads Back. **A tap never finishes a departure sooner than silence would**: a word that has stopped speaking hands the question back to the clock, so a 20:00 to 23:30 night boat tapped Underway still reads Aboard, and its chip Underway, at 00:15. On a multi-day course (`starts_at`/`ends_at` bound the whole run) a word from an earlier day, `home` included, speaks only on the day it was said and finishes nothing: day two never reads "Underway since 10:30" with yesterday's time. Today's boats-out list (`outTripIds`) and its blocked-aboard reader both read the phase, so one rule gives one answer. It reads the raw tap rather than `liveStageOf`, because a late boat is exactly when it must not turn Back. A cancelled departure has no phase. Whether the boat has left the dock is its own reading, **At sea**, which does reach the screen.
+- **At sea** — a departure that has left the dock (`departureSailed`, `src/lib/trips/trip-phase.ts`; fourth review item 16). From then on nothing on its pages is for sale or still to pack: the header stops counting seats and prep's sizes and pick prompts go, on the trip header, prep, the guest list and Roll call alike. Back is at sea's end and counts as sailed. Before that the crew's word answers: `underway`, `surface` and `heading_in` are at sea; a course's `home` from an earlier day is tied up for the night. With no word, a single sailing is at sea once its hour and the departure buffer have passed (`hasSailed`); **Boarding yields to the clock the same way**, because the tap a busy dock forgets is Underway and a tap never holds a boat at the dock longer than silence would (review F3). Never by the clock for a multi-day course, whose later days still need their kit. Unlike the **Trip phase**, this reading is drawn on screen (it hides the seats chip), so the clock does reach a word here. **Left aboard** opens later, at `heading_in` or `home`, or once the departure is Back (`leftAboardOpen`): a form for what was found after the trip is no question while the boat is still diving (see **Lost item**, [day-of-the-dive.md](day-of-the-dive.md)).
+- **Clock phase** — which of five phases of work the staff Trip page shows a departure in: Filling, Getting ready, Check-in, On the water, Wrapped up (ADR [20261117-trip-page-clock](../../architecture/decisions/20261117-trip-page-clock.md); `src/lib/trips/trip-clock.ts`). Built on the **trip phase**, never beside it: Prep splits at shop-local midnight of the day before the departure's day (on a multi-day run, the day before the next meeting day) into Filling and Getting ready, and Check-in, Aboard and Back read Check-in, On the water and Wrapped up, so the crew's tap still wins. A cancelled departure has none and opens on Wrapped up. The phase strip names the kind of work, never where people are; that comes only from recorded roll-call evidence and the **trip stage**. Any phase opens with `?phase=`; **Edit trip** (`?view=edit`) is everything about the trip that is not about today.
 - **Not yet recorded back** — On the water's list of everyone the latest after-dive count has not recorded back aboard, worst first: an open missing-diver alert, recorded not back aboard, reports that disagree, then not yet recorded (`water-standing.ts`). Read only off the roll call; never "in the water", which no count can say. An open missing-diver alert leads the sentence even when it names nobody.
 - **The day so far** — On the water's timeline of what was recorded, then what the plan still holds: the dock count and boat check, the crew's latest word, each planned dive with its count and log, and Home (said or scheduled). A dive with no count is shown as not counted, never as done.
 - **What's left** — Wrapped up's close-out list (ADR 20261117-trip-page-clock; `wrapped-close-out.ts`): each thing still open on one departure once the boat is back, each with its one door. A roll call with someone not recorded back; a dock count left unfinished, or, on a trip cancelled with people aboard at the dock, the dock count again (never an after-dive count for a dive that was not made); the first dive whose count nobody finished after the latest count recorded people aboard, the dock count skipped or not (naming who it had aboard); or no roll call taken at all; this trip's guests whose flying guidance needs a follow-up (resolved on Today); rental units not back; a counted dive with no log; an incident report left in draft. When the roll call cannot be read, the rest of the list still shows. Not the shop home's **Close-out**, which is the evening state across every departure; "Nothing left to close out" on a trip is said only when this list is empty, never because the clock passed.
@@ -1599,7 +1605,7 @@
   `underway`, `surface`, `heading_in`, `home`) tapped on the **manifest** and then repeated, with
   the time it was tapped, on the shop home’s station chip and the diver’s ready link and wallet pass (ADR
   [20260904-reef-all-the-way-down](../../architecture/decisions/20260904-reef-all-the-way-down.md),
-  decision 2; `src/lib/trip-stages.ts`). **Never inferred and never a position.** A clock implies no
+  decision 2; `src/lib/trips/trip-stages.ts`). **Never inferred and never a position.** A clock implies no
   stage: a departure nobody tapped has none, renders nothing, and never renders "Unknown"; and
   DiveDay follows no vessel, because a position is a promise this app cannot keep. Only an active
   staff member of that shop, on a live departure, records one (`recordTripStage`,
@@ -1653,7 +1659,7 @@
   shop and someone paying to be taken diving, so DiveDay never counts a divemaster or an instructor
   in the exposure figures above and never chases one for a signature — a crew member reaches a
   departure through `trip_crew`, not a booking, and `standingWaiverExposure`
-  (`src/db/waivers.ts`) joins bookings only. What stands behind staff in the water is the
+  (`src/db/waivers/waivers.ts`) joins bookings only. What stands behind staff in the water is the
   employment relationship and the professional liability their agency or the shop carries, not a
   document their employer asks them to sign each season; a release signed by an employee does not
   create employer coverage and asking for one blurs which relationship is which. Answering this by
@@ -1791,7 +1797,7 @@
 - **Medical hold** — a signed release the medical questionnaire **referred** to a physician and no
   physician has cleared: an open referral, or one the physician refused. It is the record's status
   (`medical_review`), never the stored answers, because a paper or status-only hold stores none and
-  still refuses boarding (`isUnresolvedMedicalHold`, `isStandingRefusal` in `src/lib/waivers.ts`).
+  still refuses boarding (`isUnresolvedMedicalHold`, `isStandingRefusal` in `src/lib/waivers/waivers.ts`).
   Only a **physician clearance** ends it, or a clean later release standing over it (below).
   **Superseding never ends a hold**: a fresh link on its seat, a seat claim or retiring a refusal
   moves the hold off that seat and answers nothing, so it still outranks every signature older than
@@ -1871,9 +1877,9 @@
   whoever is at the desk next. A diver re-evaluated three months later gets back on a boat by
   **signing a fresh release** — a new questionnaire, a new record, which is also the honest thing
   to do with a disclosure that is now months old. The act is **Send a new waiver** on the refused
-  diver's roster row: one owner/manager tap (`retireMedicalRefusal` in `src/db/waivers.ts`) that
+  diver's roster row: one owner/manager tap (`retireMedicalRefusal` in `src/db/waivers/waivers.ts`) that
   marks the refused record superseded and emails a fresh link. The refusal stays on file and
-  **keeps outranking every older signature** (`isStandingRefusal` in `src/lib/waivers.ts`), so the
+  **keeps outranking every older signature** (`isStandingRefusal` in `src/lib/waivers/waivers.ts`), so the
   seat stays blocked as not cleared until the new release is signed. **A clean new release clears
   the diver without a second physician, and says so** (H-20261007-after-physician-says-no, Aaron 2026-10-07): it boards them,
   and the roster, the manifest (its offline dock copy too, by date only: issue #2163) and the
@@ -1914,7 +1920,7 @@
   [20260724-import-waiver-acceptance](../../architecture/decisions/20260724-import-waiver-acceptance.md).
 - **Medical questionnaire** — the versioned diver-medical form a waiver presents, selected by the
   shop's **jurisdiction** (the 2026 UHMS/DMSC RSTC participant form by default). Defined as data
-  in `src/lib/medical.ts`; a completed waiver stores the questionnaire id + version and the
+  in `src/lib/waivers/medical.ts`; a completed waiver stores the questionnaire id + version and the
   server-side yes/no answers for the questions that **applied**, so a later edit never
   re-interprets signed evidence. An item in a Box the diver was never asked to open is stored
   absent rather than as a no, which is what the paper form does with it (issue #1135). Questions 3,
@@ -2038,7 +2044,7 @@
 - **Minor unit** — the indivisible unit of a currency, and what every `*_cents` column counts. The
   name is historical: it is 1/100 of a dollar or euro, but a *whole yen* for JPY, which has no
   sub-unit at all. So the divisor between a stored amount and a displayed one comes from the
-  currency (`src/lib/money.ts`), never from a literal 100 — a bare `/ 100` prints a ¥13,000 trip
+  currency (`src/lib/money/money.ts`), never from a literal 100 — a bare `/ 100` prints a ¥13,000 trip
   as ¥130.
 - **Booking checkout** — the pay-at-booking path: right after a public booking (or party) commits,
   the diver is handed one hosted Stripe Checkout session on the shop's connected account for the
@@ -2074,20 +2080,22 @@
   See [20260721-automated-cancellation-refund](../../architecture/decisions/20260721-automated-cancellation-refund.md).
 - **Reminder cadence** — a scheduled pre-trip nudge sent once per booking at a fixed lead time: a
   7-day and a 24-hour reminder, each its own `notification_kind` so it is deduped like any other
-  send. The rule for which reminder is due (`src/lib/reminders.ts`) partitions the run-up to
+  send. The rule for which reminder is due (`src/lib/messages/reminders.ts`) partitions the run-up to
   departure into buckets, so a late booking gets only the accurate reminder, never a stale one. An
   external scheduler drives an idempotent cron endpoint; the app holds no timer. See
   [20260721-scheduled-reminder-cadence](../../architecture/decisions/20260721-scheduled-reminder-cadence.md).
-- **Reschedule notice** — the message sent to booked seats when a staffer moves a departure, on the board (Move) or by changing the start on the trip page. Notification kind `trip_rescheduled`: it gives the current date and time, the meeting point when it moved in the same save, and the diver's own trip-prep link. Delivery history is not tracked per seat, so it does not state a prior time or claim that the recipient already knows the current one. A save that moves only the meeting point says where to meet and gives the current schedule (#2443), by the diver's usual channel (email with a courtesy text, or the text alone for a phone-only diver). The move *holds* it as a **held send** (a held row of `notification_send_queue`, the eight seconds and Undo every staff send takes, ADR 20260906-before-you-ask); a second move inside the hold folds into the first, and a move back to the recorded time sends nothing unless the meeting point moved. A move also re-arms the seat's trip reminders for the new date (#2444). Addressed only to each seat's own person record (a `booked` seat, checked in or not, never a seat whose identity is still held), read off the trip when the hold drains. Rule in `src/lib/held-sends.ts`, the send in `src/db/trip-rescheduled.ts`.
-- **Seat move** — a staffer moving one booked seat to another departure from its roster row ("Move to another departure"). The same booking row changes trip, so its order, payment, waiver, `/ready` link and notes go with it; nothing is charged or refunded, and a paid seat that now lists higher is said back as owed. What was said about the old day (the conditions briefing, the "Anything changed?" answer, a pickup time, running late) is cleared, and a standing **Ask to move** is answered, so the new date's page may be asked about afresh. The new seat is measured as a new staff seat (capacity, divers-only limit, course ratio, a course's card and age on the new session's date, and the certification gate, which refuses), only between departures of the same kind, and never for a seat at roll call, on a buddy team or leading a party. The diver gets a **reschedule notice** worded for a seat ("we moved your seat to…"), sent at once rather than held. `moveBooking` in `src/db/bookings.ts`, consequences in `moveSeat` (`src/features/bookings/seat-diver.ts`); see [20261013-staff-move-a-seat](../../architecture/decisions/20261013-staff-move-a-seat.md).
+- **Reschedule notice** — the message sent to booked seats when a staffer moves a departure, on the board (Move) or by changing the start on the trip page. Notification kind `trip_rescheduled`: it gives the current date and time, the meeting point when it moved in the same save, and the diver's own trip-prep link. Delivery history is not tracked per seat, so it does not state a prior time or claim that the recipient already knows the current one. A save that moves only the meeting point says where to meet and gives the current schedule (#2443), by the diver's usual channel (email with a courtesy text, or the text alone for a phone-only diver). The move *holds* it as a **held send** (a held row of `notification_send_queue`, the eight seconds and Undo every staff send takes, ADR 20260906-before-you-ask); a second move inside the hold folds into the first, and a move back to the recorded time sends nothing unless the meeting point moved. A move also re-arms the seat's trip reminders for the new date (#2444). Addressed only to each seat's own person record (a `booked` seat, checked in or not, never a seat whose identity is still held), read off the trip when the hold drains. Rule in `src/lib/messages/held-sends.ts`, the send in `src/db/trips/trip-rescheduled.ts`.
+- **Seat move** — a staffer moving one booked seat to another departure from its roster row ("Move to another departure"). The same booking row changes trip, so its order, payment, waiver, `/ready` link and notes go with it; nothing is charged or refunded, and a paid seat that now lists higher is said back as owed. What was said about the old day (the conditions briefing, the "Anything changed?" answer, a pickup time, running late) is cleared, and a standing **Ask to move** is answered, so the new date's page may be asked about afresh. The new seat is measured as a new staff seat (capacity, divers-only limit, course ratio, a course's card and age on the new session's date, and the certification gate, which refuses), only between departures of the same kind, and never for a seat at roll call, on a buddy team or leading a party. The diver gets a **reschedule notice** worded for a seat ("we moved your seat to…"), sent at once rather than held. `moveBooking` in `src/db/bookings/bookings/`, consequences in `moveSeat` (`src/features/bookings/seat-diver.ts`); see [20261013-staff-move-a-seat](../../architecture/decisions/20261013-staff-move-a-seat.md).
 - **Inbox seat** (the seat an Inbox message is about) — the open seats a staff Inbox row names for a diver's message. Inside the **running late** window it is the one seat about to sail, and only there may the row offer "Mark running late". Outside it, every seat the sender held when they wrote (booked, on a scheduled departure that has not sailed), soonest first; with more than one, each is named and each gets its own "Move" naming its departure, because only the desk can tell which seat the words are about. A seat booked after the message, a canceled seat and a stranger's message name nothing. Naming a seat opens its roster row; nothing on the Inbox moves a seat (**seat move** does). `inboxSeats` in `src/features/messages/inbox-seats.ts`.
 - **Night-before brief** — the 24-hour reminder's text: the crew's plain-language conditions, a
-  concrete dock-arrival time and who to text on the day, read from `src/lib/notifications/night-before-brief.ts`
-  and sent by SMS or WhatsApp. The 24-hour *email* is not the brief: since issue #2660 it is the
+  concrete dock-arrival time and who to text on the day, read from `src/lib/messages/notifications/night-before-brief.ts`
+  and sent in full over WhatsApp. An SMS is its short form (three GSM-7 parts at most): the dock
+  time, where to meet, the trip-prep link, LATE and STOP; the link's page holds the rest. The 24-hour *email* is not the brief: since issue #2660 it is the
   `tonight` **diver state message**, one sentence and the thread link, and the thread holds the
   forecast, what to bring, who to text and the first-timer note. The 7-day text stays a light nudge.
 - **Diver state message** — every reminder email takes one shape: a subject that names the state,
-  one sentence, the one link and the shop's name as its line (issue #2660, decided by Aaron
+  one sentence, the one link and the shop's name as its line (the recap adds the greeting, the
+  thanks and the crew's highlight of the day above its fly-safe sentence) (issue #2660, decided by Aaron
   2026-10-17). A state is a notification kind, so the once-per-booking dedup rows stay exact:
   `trip_reminder_7d` is `week_out`, `trip_reminder_24h` is `tonight` and `trip_recap` is `home`.
   Booking sends one message, `booking_confirmation`, the `booked` state: the waiver rides in it as
@@ -2097,11 +2105,11 @@
   exception is `tonight` before a diver's last boat with the shop: a second paragraph under the
   dock time says the fly-safe rule in hours (H-20261022-reminder-fly-safe-in, see **Earliest flight**). The 7-day
   and 24-hour cadences and the recap's four-hour floor are unchanged. Renderer in
-  `src/lib/notifications/diver-state-email.ts`. The booked message still carries the Sign step,
+  `src/lib/messages/notifications/diver-state-email.ts`. The booked message still carries the Sign step,
   the course's materials and the terms the diver agreed to, which no thread page has to repeat
   before the diver has opened it, so it keeps its own renderer.
-- **Desk hours** and the **after-hours ping** — when somebody is at the shop's desk: one window every day in the shop's own zone (`shops.desk_opens_minute`, `shops.desk_closes_minute`, 08:00–18:00 until the shop changes it under Settings → Messages; once saved, `shops.desk_hours_confirmed_at` lets the public footer print them). A diver message filed by the inbound email or WhatsApp webhook while the desk is closed sends a `desk_after_hours` email to each staffer who wants it: on by default for an owner or a manager, off for everyone else, and each staffer's own answer (`user_accounts.after_hours_ping`) wins, from their Email settings. At most one per person per half hour (`user_accounts.after_hours_pinged_at`, claimed by one conditional update), naming how many divers (distinct senders) wrote in since the desk closed and are still unanswered, with a link to the Inbox. Only a message whose sender the channel vouched for (`inbound_messages.sender_authenticated`) and that SES did not flag as spam (`inbound_messages.spam_flagged`) pings or is counted. A message batched behind a ping gets one trailing catch-up from the hourly `/api/cron/desk-pings` sweep once that staffer's half hour has run out, if it is still unanswered and the desk is still closed. The webhooks run the ping after they have answered (`after()`). Never the sender, the subject or a word of the message. Staff operational mail under H-20260724-channel-sends-booking-waiver: no unsubscribe, no postal footer, not queued for retry, and never from a demo shop. Rule in `src/lib/desk-hours.ts`, reads and the send in `src/features/messages/desk-pings.ts`.
-- **Monday email** (weekly digest) — the owner's service email about their own shop's week, sent once per person per shop-local week on Monday between 08:00 and 20:00 shop time (`/api/cron/weekly-digest`, hourly). Sections, each a count and a link into the staff app (but one, below), appear only when they have something to say: last week's bookings made and seats filled against capacity (Reports' own query), this week's departures and seat fill and the divers still owing a waiver (the shared readiness horizon), reviews received and waiting on moderation, date requests still waiting, and Today rows that are past due. For someone Reports' gate admits, one more section is names rather than a count: **medical alerts opened in an emergency** last week (issue #2990, H-20261023-medical-alert-for-the), with the total, how many each reader opened, up to 50 lines of who opened whose alert on which departure and when, and how many more; a blank name is said as "a diver", "a staffer" or "a departure", never failing the email, and the section stays out of the `monday` assist's opening sentences. An emergency read by itself is reason enough to send. A week with none of these sends nothing. Last week's figures and Today's money and platform chores go only to someone Reports' gate admits (`canViewShopReports`, read from live roles); anyone else who opts in gets the rest. On by default for an owner, off for everyone else, and each staffer's own answer (`user_accounts.weekly_digest`) wins; it is turned off from the staffer's Email settings or the email's own one-click link (a `weekly_digest_unsubscribe` capability, kept apart from the send claim so it outlives the claim's prune). Transactional under H-20260724-channel-sends-booking-waiver (staff, about their own operation), so it carries no commercial postal footer. Demo shops never send; any staffer can preview this week's at `/shop/<slug>/me/email/preview`. Logic in `src/lib/weekly-digest.ts`, reads and the send claim (`weekly_digest_sends`) in `src/features/reports/weekly-digest/store.ts`.
+- **Desk hours** and the **after-hours ping** — when somebody is at the shop's desk: one window every day in the shop's own zone (`shops.desk_opens_minute`, `shops.desk_closes_minute`, 08:00–18:00 until the shop changes it under Settings → Messages; once saved, `shops.desk_hours_confirmed_at` lets the public footer print them). A diver message filed by the inbound email or WhatsApp webhook while the desk is closed sends a `desk_after_hours` email to each staffer who wants it: on by default for an owner or a manager, off for everyone else, and each staffer's own answer (`user_accounts.after_hours_ping`) wins, from their Email settings. At most one per person per half hour (`user_accounts.after_hours_pinged_at`, claimed by one conditional update), naming how many divers (distinct senders) wrote in since the desk closed and are still unanswered, with a link to the Inbox. Only a message whose sender the channel vouched for (`inbound_messages.sender_authenticated`) and that SES did not flag as spam (`inbound_messages.spam_flagged`) pings or is counted. A message batched behind a ping gets one trailing catch-up from the hourly `/api/cron/desk-pings` sweep once that staffer's half hour has run out, if it is still unanswered and the desk is still closed. The webhooks run the ping after they have answered (`after()`). Never the sender, the subject or a word of the message. Staff operational mail under H-20260724-channel-sends-booking-waiver: no unsubscribe, no postal footer, not queued for retry, and never from a demo shop. Rule in `src/lib/messages/desk-hours.ts`, reads and the send in `src/features/messages/desk-pings.ts`.
+- **Monday email** (weekly digest) — the owner's service email about their own shop's week, sent once per person per shop-local week on Monday between 08:00 and 20:00 shop time (`/api/cron/weekly-digest`, hourly). Sections, each a count and a link into the staff app (but one, below), appear only when they have something to say: last week's bookings made and seats filled against capacity (Reports' own query), this week's departures and seat fill and the divers still owing a waiver (the shared readiness horizon), reviews received and waiting on moderation, date requests still waiting, and Today rows that are past due. For someone Reports' gate admits, one more section is names rather than a count: **medical alerts opened in an emergency** last week (issue #2990, H-20261023-medical-alert-for-the), with the total, how many each reader opened, up to 50 lines of who opened whose alert on which departure and when, and how many more; a blank name is said as "a diver", "a staffer" or "a departure", never failing the email, and the section stays out of the `monday` assist's opening sentences. An emergency read by itself is reason enough to send. A week with none of these sends nothing. Last week's figures and Today's money and platform chores go only to someone Reports' gate admits (`canViewShopReports`, read from live roles); anyone else who opts in gets the rest. On by default for an owner, off for everyone else, and each staffer's own answer (`user_accounts.weekly_digest`) wins; it is turned off from the staffer's Email settings or the email's own one-click link (a `weekly_digest_unsubscribe` capability, kept apart from the send claim so it outlives the claim's prune). Transactional under H-20260724-channel-sends-booking-waiver (staff, about their own operation), so it carries no commercial postal footer. Demo shops never send; any staffer can preview this week's at `/shop/<slug>/me/email/preview`. Logic in `src/lib/reports/weekly-digest.ts`, reads and the send claim (`weekly_digest_sends`) in `src/features/reports/weekly-digest/store.ts`.
 - **Post-trip recap** — the per-diver-per-trip reading of the day, delivered once per booking as the
   `trip_recap` kind no earlier than four hours after the departure ends. It rides the same
   delivery-row dedup as the reminders, and the hourly shop tick's recap scan (`/api/cron/shop-tick`) keeps
@@ -2153,7 +2161,7 @@
 - **Dive day** — the counted unit of a diver's history with one shop: what "Your 3rd dive day with
   Blue Mantis" counts, and what a **milestone stamp** is awarded for. One calendar day in the shop's
   own zone, merged across the diver's own DiveDay bookings and the **prior visit** rows a shop imported
-  from wherever it kept them before (`mergeShopHistory`, `src/lib/prior-visits.ts`) — so a two-tank
+  from wherever it kept them before (`mergeShopHistory`, `src/lib/people/prior-visits.ts`) — so a two-tank
   morning and an afternoon single on one date are one day, not two. A diver's numbered days (the
   recap's count, the **milestone** and **Your days**) count only their **diver** seats that are not
   held (`numberedDiveDay`): a day they rode along is not one of theirs.
@@ -2167,10 +2175,10 @@
   the only writer of that status, it is one staffer's deliberate tap on one seat, and check-in
   refuses anything but a `booked` seat — so the sighting is always the older statement, and the
   escape only ever let 06:40 beat 07:15. **The rule is one predicate**, `diveDay()` in
-  `src/db/dive-days.ts` (issue #1694, ruled H-20260916-may-diveday-assert-about), and every reader applies it; the recap's own count
+  `src/db/trips/dive-days.ts` (issue #1694, ruled H-20260916-may-diveday-assert-about), and every reader applies it; the recap's own count
   (`getRecapPageData`, `src/features/after-the-dive/recap/store.ts`), the counter's name-match prompt
   (`SimilarDiver.lastDiveDayAt`, `src/features/people/divers/store.ts`) call `diveDay()` whole, and the fly-safe
-  reader (`peopleWhoDivedBefore`, `src/db/executed-dives.ts`) calls its halves apart. **A cancelled departure the crew logged a
+  reader (`peopleWhoDivedBefore`, `src/db/after-the-dive/executed-dives.ts`) calls its halves apart. **A cancelled departure the crew logged a
   live dive on is a dive day** to all three: a logged dive is affirmative evidence that beats a
   status changed afterwards for a refund or a blow-out called after the first tank, so the count
   that feeds `visitMilestone`'s exact equality can never refuse a day the counter names. **The
@@ -2188,11 +2196,11 @@
 - **Lapsed regular** — a diver with three or more **dive days** with the shop, counted the way the
   recap counts them (imported visits merged, a morning and an afternoon boat one day), and none in
   the last twelve months (`isLapsedRegular`, `LAPSED_REGULAR_MIN_DAYS`, `LAPSED_REGULAR_MONTHS` in
-  `src/lib/prior-visits.ts`; issue #4246). A view on the staff divers roster, "Lapsed regulars";
+  `src/lib/people/prior-visits.ts`; issue #4246). A view on the staff divers roster, "Lapsed regulars";
   staff decide whether to reach out, and nothing is sent because someone is on it. Narrower than
   "Not back in 12 months", which takes anyone who dived once.
 - **Milestone stamp** — the drawn double-ring roundel beside the dive record, on the dive days
-  `src/lib/visit-milestones.ts` names and no others: the 1st, 10th, 25th, 50th and 100th. Exact
+  `src/lib/people/visit-milestones.ts` names and no others: the 1st, 10th, 25th, 50th and 100th. Exact
   equality, not "at least", so a miscounted day does not blur a milestone — it skips it permanently.
   Primary ink, never coral (the thread spends its accent three times and this is not one of them),
   and on every other visit the plain ordinal line renders in its place.
@@ -2203,8 +2211,8 @@
   Divers." on the diver's booked moment, and only on a link mailed to the contact on file, never a
   booking redirect. One number for every reader: the distinct days in the shop's zone, merged
   across the diver's own diver seats that are not held (`numberedDiveDay` in
-  `src/db/dive-days.ts`) and imported visits (`mergeShopHistory`), up to and including this
-  departure's own local day (`diveDayOrdinal` in `src/lib/prior-visits.ts`), so an afternoon boat
+  `src/db/trips/dive-days.ts`) and imported visits (`mergeShopHistory`), up to and including this
+  departure's own local day (`diveDayOrdinal` in `src/lib/people/prior-visits.ts`), so an afternoon boat
   after a morning one is the same day, two future boats on different dates are two different
   counts, and a day they rode along or snorkeled is not counted. The recap's ordinal and the rows
   of **Your days** count the same days. Silent on every other count, and on a snorkeler's or a
@@ -2270,7 +2278,7 @@
 - **Courtesy message** — the short text that rides alongside a trip reminder or post-trip recap, and
   the *only* channel for a diver who gave a phone number but no email. It goes out over exactly one
   of two channels, never both, chosen per shop by `sendCourtesyMessage()`
-  (`src/lib/notifications/courtesy.ts`): the shop's **WhatsApp sender** when it has connected one,
+  (`src/lib/messages/notifications/courtesy.ts`): the shop's **WhatsApp sender** when it has connected one,
   and the **SMS channel** otherwise. Any WhatsApp failure — most often a diver who simply isn't on
   WhatsApp — falls back to SMS immediately rather than being retried, because a reminder that lands
   after the boat leaves is worth nothing.
@@ -2281,8 +2289,8 @@
   in the diver's language, carried by the shop's approved **courtesy message** template. Recorded
   on `staff_replies` without answering the message, and one per silence: a WhatsApp reply sent a
   full window after the diver last wrote can only be one, so `whatsAppReopenSentAt`
-  (`src/lib/inbox.ts`) finds it without a column. The diver's answer opens a fresh window and
-  the composer is back. Send path `sendWhatsAppReopen` in `src/db/staff-reply.ts`.
+  (`src/lib/messages/inbox.ts`) finds it without a column. The diver's answer opens a fresh window and
+  the composer is back. Send path `sendWhatsAppReopen` in `src/db/messages/staff-reply.ts`.
 - **STOP list** — the phone numbers that replied STOP to DiveDay's texting number (`sms_opt_outs`,
   ADR [20261007-sms-stop-and-help](../../architecture/decisions/20261007-sms-stop-and-help.md)). One
   list for the platform, because every shop texts from the one number. A listed number gets no SMS
@@ -2359,7 +2367,7 @@
   manifest roster, and since the counter could release a seat the two have drifted further apart
   than a filter. The manifest still lists every non-cancelled booking, no-shows included, because a
   name the desk wrote off is a name the crew must account for at roll call (`getTripRoster`,
-  `src/db/trips-manifest.ts`) — but the seat behind that name may since have been sold to somebody
+  `src/db/trips/trips-manifest.ts`) — but the seat behind that name may since have been sold to somebody
   else, so one departure can carry two names for one seat and count it once. Fill rate is a
   commercial measure of seats that earned; the manifest is a head count of who may come aboard,
   which is why carrying more bodies than seats is something it *says* (`summary.overCapacity`)
@@ -2403,7 +2411,7 @@
   (`getStaffingView`'s `gapTrips`). When reads "At the dock 6:00 AM · leaves 7:00 AM" from the
   crew dock time (the shop's crew lead, or an earlier shift of their own still running at it); with
   no crew lead set and no earlier shift it reads "Divers at the dock 6:30 AM · leaves 7:00 AM",
-  because the divers' call is not the crew's (`crewCallAt` in `src/lib/dock-call.ts`). A call on
+  because the divers' call is not the crew's (`crewCallAt` in `src/lib/boarding/dock-call.ts`). A call on
   an earlier day than the departure names its own weekday. The window is tomorrow and the six days after it in the shop's zone;
   today's boat is already badged on the spine, including one that has already sailed. Shown to any
   reader with a crew assignment, whatever their role, at a shop that plans its crew
@@ -2430,13 +2438,13 @@
   lapse the crew editor's supervision claim already shows on the departure. A credential with no
   renewal date counts as current, a renewal date is good through the end of that day, and a kind
   the shop has never recorded for anybody raises nothing. Pure logic in
-  `src/lib/staffing-warnings.ts`; words in `src/i18n/staffing-warning-labels.ts`.
-- **Decompression card reminder** — one line per departure, on the staff roster, the roll call at the dock checkpoint, the printed packet and the offline copy, telling crew to check each diver's and guide's decompression card because DiveDay records no technical card ([H-20261017-decompression-departure-reminds-crew](../human-decisions/H-20261017-decompression-departure-reminds-crew.md)). Shown when the departure is marked `exceeds_no_deco_limits` and someone aboard dives; never on a finished departure's record. It informs and never gates: `needsDecompressionCardReminder` in `src/lib/decompression-reminder.ts`, read by none of readiness, trip admission or the roll-call readiness.
+  `src/lib/crew-and-boats/staffing-warnings.ts`; words in `src/i18n/staffing-warning-labels.ts`.
+- **Decompression card reminder** — one line per departure, on the staff roster, the roll call at the dock checkpoint, the printed packet and the offline copy, telling crew to check each diver's and guide's decompression card because DiveDay records no technical card ([H-20261017-decompression-departure-reminds-crew](../human-decisions/H-20261017-decompression-departure-reminds-crew.md)). Shown when the departure is marked `exceeds_no_deco_limits` and someone aboard dives; never on a finished departure's record. It informs and never gates: `needsDecompressionCardReminder` in `src/lib/safety/decompression-reminder.ts`, read by none of readiness, trip admission or the roll-call readiness.
 - **Seat** — one passenger place, the thing a diver buys and the trip offers, said by staff and divers alike ([H-20261014-seat-is-the-word](../human-decisions/H-20261014-seat-is-the-word.md)): "3 seats left", "Book 2 seats", "Cancel my seat". Sellable seats subtract one boat-occupant place for each assigned crew member. Never "spot" for capacity. its row in `config/vocabulary.mjs` refuses "spot" in every en-US bundle (`scripts/check-vocabulary.mjs`), and its `allow` keeps words that are not the thing bought (a marine-life "spot", "on the spot").
-- **Ask to move** — a diver's request, from their own `/ready`, that the shop move their seat to another date ([H-20261014-ask-to-move](../human-decisions/H-20261014-ask-to-move.md)). Offered on a paid seat the diver may still release where cancelling would return nothing right away: past the free-cancellation window, or on a trip with none. It is a request, not a move: it files one Inbox row per booking and departure on the `page` channel, naming the booking (`inbound_messages.booking_id`, `recordMoveAsk` in `src/db/inbound-messages.ts`), and the page then says it was asked while that row stands. Staff decide, and a move is a **seat move**, which answers the ask; one staff answered or deleted no longer stands, and asking again files it anew.
+- **Ask to move** — a diver's request, from their own `/ready`, that the shop move their seat to another date ([H-20261014-ask-to-move](../human-decisions/H-20261014-ask-to-move.md)). Offered on a paid seat the diver may still release where cancelling would return nothing right away: past the free-cancellation window, or on a trip with none. It is a request, not a move: it files one Inbox row per booking and departure on the `page` channel, naming the booking (`inbound_messages.booking_id`, `recordMoveAsk` in `src/db/messages/inbound-messages.ts`), and the page then says it was asked while that row stands. Staff decide, and a move is a **seat move**, which answers the ask; one staff answered or deleted no longer stands, and asking again files it anew.
 - **Reply notes** — what AI should know when it drafts a reply to a diver, in the shop's own words: where to park, which wetsuits it rents, what to bring. One box under the AI switch in Settings → Features ("Notes for AI"), drawn only while the shop's AI suggestions are lit, and an owner or manager changes it with the page’s one Save (Aaron, 2026-10-23; it began at the foot of the Inbox); and the `inbox-draft` assist reads it beside the schedule, prices and desk hours, so a time or price written there is one a draft may quote. Never a diver's details. Column `shops.reply_notes`, read by `replyFacts` (`src/features/ai/inbox-assists.ts`).
 - **Weather day** — on Reports, a shop-local day with at least one departure the weather called
-  off and that stayed called off (`weatherCallsInWindow`, `src/db/blowouts.ts`; fifth loop, item
+  off and that stayed called off (`weatherCallsInWindow`, `src/db/trips/blowouts/reads.ts`; fifth loop, item
   27). A departure reinstated after the call and sailed is not counted (dive-domain review F2). One
   afternoon boat called while three others ran still makes it a day, so the words are "days with a
   weather call", never "days lost" (N4). "Moved to another date" counts a diver from a called-off
@@ -2461,22 +2469,22 @@
   names Claude.
 - **Unfinished work** — work DiveDay or the shop still has to finish for someone, in one grammar
   (issue #2703): `pending` until it is done or attested, `in_flight` while a call is out, then
-  `done` or `failed` with a reason. Each ledger keeps its own status word and `src/lib/attempts.ts`
+  `done` or `failed` with a reason. Each ledger keeps its own status word and `src/lib/platform/attempts.ts`
   places it (`LEDGER_STATES`); the rule for when each kind is stuck, and when Today raises it, is
   `ATTEMPT_RULES`. Five kinds today: payment operations still in flight past five minutes, media
   deletes that failed or died mid-call, processor erasures still owed to a diver, a
   shop-cancellation refund (a seat still holding its money on a departure the shop called off,
   except a diver who cancelled and forfeited), and a **failed refund**. One reader,
-  `listUnfinished` / `readUnfinished` in `src/db/unfinished.ts`, answers for all of them; each
+  `listUnfinished` / `readUnfinished` in `src/db/platform/unfinished.ts`, answers for all of them; each
   surface shows its own kinds in its own words (Orders the money, Settings' Data group the erasure
   halves, Today the stuck payments, failed deletes and day-old cancellation refunds). The
   notification send queue is not one of them: its parked rows go to operator logging (#1826).
 
 - **Crew thanks** — a diver's thank-you to one crew member of that departure, picked with one tap on the recap's review form, with an optional line ("Keiko made my first wreck easy") (loop 5, row 6; issue #4261). It is `trip_reviews.crew_thanks_person_id` with the optional `crew_thanks` (at most 200 characters, never without a person), and it is never published. It reaches that crew member only once an owner or manager passed it on from the review moderation queue (`crew_thanks_ruling` = `passed`, with `crew_thanks_ruled_at` and `crew_thanks_ruled_by_person_id`): until then it waits there beside the reviews, and one kept back (`held`) stays with the shop. A revision by the diver that changes who or what sends it back to waiting, so no words reach the crew that staff have not read. The crew member sees passed thanks on their Today, beside the tips line, newest two of the last 14 days, without the diver's name. A person not on the departure's crew is dropped at the write. A diver's erasure clears it with their review. The words are the diver's, not the crew member's: erasing the crew member a line names keeps the line and its pointer, as erasure keeps a person's name in other people's words (Aaron, 2026-11-05, #3913). The recap sends a `crewThanksChoice` (`src/features/after-the-dive/crew-thanks-choice.ts`), a digest of the departure and the crew member, never their person id; the writer resolves it against that departure's crew (#3912). `src/features/after-the-dive/crew-thanks.ts`.
-- **Sold elsewhere** — a departure with no price (`trips.price_cents` is null) and no course price behind it (`soldElsewhere`, `src/lib/trips.ts`): DiveDay takes no money for it, so the shop sells its seats somewhere else (a booking tool, the phone, paper) and uses DiveDay to get the guests ready ("Try it Saturday", 2026-11-24). Read off the price, with no setting: a shop trying DiveDay on one trip pastes the list and never names a price, and setting one turns the trip back into one DiveDay sells. A shop that has simply not priced a trip yet gets the same view; a price of zero is a price, so a free dive is not sold elsewhere. On the trip page its **Filling** leads with readiness ("8 of 10 ready", the bar counts ready guests and no "booked" line sits beside it; a guest with no readiness reading counts as not ready) and draws no past guests, demand banner or booking link (who asked for the departure stays); with nobody booked the sentence adds "Type them in, or paste your list" beside the page's one primary, "Add a guest", and the add card is drawn only while it holds the open form, someone who asked, or the wait-list carry. It changes no gate: readiness, admission and capacity read the same either way, and the public page still lists it.
-- **Seat-sold alert** — one email an hour, at most, to a shop's owners and managers while seats are selling (loop 5, row 8): "3 seats sold in the last hour" with a line per departure, never a diver or an amount. It is a Features switch, `seatSoldAlerts`, and the one that starts **off** for a new shop (owner decision 2026-11-05); a seat a staffer put on the boat is not news to the desk, and a cancelled seat is not a sale. The hourly `seat-sold-alerts` scan claims `shops.seat_sold_alerted_through` with a compare-and-set so a batch is sent once, and gives it back if nobody could be reached. `src/features/bookings/seat-sold-alerts.ts`.
-- **Out of service** — a boat in the yard: one window of shop-local calendar days, both ends inclusive, with the shop's own one-line reason ("Hull repaint", at most 120 characters), set on the boat's papers under Settings → Boats (loop 5, row 5). Every path that puts a departure on that hull refuses it when any day the departure *holds the hull* is in the window: the builder's add and the pattern's second departure (`createTripOrRefusal`), a trip's details save (`boat_out_of_service` from `editTrip`/`editTripSection`), a move (`moveTrip`), a copy (`duplicateTrip`; Copy last year’s week leaves that departure off), a reinstatement of a called-off departure (`reinstateTrip`, which names the yard day; #4027), and a series, which is refused whole when any week it would put on the board lands in the window (#3915). Every refusal names the first yard day, which need not be the day the departure leaves (#4026). A trip page section save asks the yard only when it can move the days or the hull (Timing, Boat), of the stored meeting days when it does not move them; a title or meeting-point fix on a departure whose hull went to the yard later is saved. A soft-deleted hull takes no new departure at all (`validateBoat`, #4027). The nightly roll leaves a yard week off the board without storing a skip, so the week returns on the first roll after the window moves; a trip's Repeats row names the run's hull and its window's last day, those weeks, and the weeks still on the board inside the window, read within the roll's horizon when the page is drawn, and says nothing for a run whose course is archived, since its roll fails anyway (#3948, #3988, #4010); and the roll reads the window under a share lock. The week board warns, as for a window set after the departure was, on every column a departure holds the hull in the window: a one-day departure, a course bar's meeting days, a liveaboard's middle day and the morning a night dive comes back, even one that left the week before (`weekBoard`'s `held`, #4025). Saving a window never refuses: a hull that must go to the yard goes. A row naming a boat this shop does not own reads as always in the yard (`HULL_NOT_IN_SHOP`): the roll puts nothing on it and names no yard week, a move refuses it, and a series on one is refused as a bad form (#3994). Every one of those doors reads the window inside its write, under the same share lock as the roll, so a window saved mid-write makes the write wait and then refuse (#4009). It is `boats.out_of_service_from` / `_until` / `_reason`, both dates or neither. It is not readiness, admission or the manifest. `src/lib/service-window.ts`.
-- **Holds the hull** — the shop-local calendar days a departure has its boat; held is nights aboard (Aaron's decision of 2026-11-06, #3994). Each meeting day holds every day from the one it leaves the dock through the one it ties up, both inclusive, in the shop's zone. A Friday-to-Sunday liveaboard holds Saturday; a night dive back at 02:00 Sunday holds Sunday, and one back at exactly 00:00 does not. Days between meeting days are not held, so a course on two Saturdays holds those two days, not the week between. A departure with no meeting-day rows is one meeting day, its own span. What every Out of service check reads (`hullHeldSpans`). Not the roll-call *Held* mark. `src/lib/service-window.ts`.
+- **Sold elsewhere** — a departure with no price (`trips.price_cents` is null) and no course price behind it (`soldElsewhere`, `src/lib/trips/trips.ts`): DiveDay takes no money for it, so the shop sells its seats somewhere else (a booking tool, the phone, paper) and uses DiveDay to get the guests ready ("Try it Saturday", 2026-11-24). Read off the price, with no setting: a shop trying DiveDay on one trip pastes the list and never names a price, and setting one turns the trip back into one DiveDay sells. A shop that has simply not priced a trip yet gets the same view; a price of zero is a price, so a free dive is not sold elsewhere. On the trip page its **Filling** leads with readiness ("8 of 10 ready", the bar counts ready guests and no "booked" line sits beside it; a guest with no readiness reading counts as not ready) and draws no past guests, demand banner or booking link (who asked for the departure stays); with nobody booked the sentence adds "Type them in, or paste your list" beside the page's one primary, "Add a guest", and the add card is drawn only while it holds the open form, someone who asked, or the wait-list carry. It changes no gate: readiness, admission and capacity read the same either way, and the public page still lists it.
+- **Seat-sold alert** — one email an hour, at most, to a shop's owners and managers while seats are selling (loop 5, row 8): "3 seats sold in the last hour" with a line per departure, never a diver or an amount. It is a Features switch, `seatSoldAlerts`, and the one that starts **off** for a new shop (owner decision 2026-11-05); a seat a staffer put on the boat is not news to the desk, and a cancelled seat is not a sale. The hourly `seat-sold-alerts` scan claims `shops.seat_sold_alerted_through` with a compare-and-set so a batch is sent once, and gives it back if nobody could be reached. Each owner or manager can turn it off for themselves under Email settings (`user_accounts.seat_sold_email`, null meaning on); the email's own link goes there. `src/features/bookings/seat-sold-alerts.ts`.
+- **Out of service** — a boat in the yard: one window of shop-local calendar days, both ends inclusive, with the shop's own one-line reason ("Hull repaint", at most 120 characters), set on the boat's papers under Settings → Boats (loop 5, row 5). Every path that puts a departure on that hull refuses it when any day the departure *holds the hull* is in the window: the builder's add and the pattern's second departure (`createTripOrRefusal`), a trip's details save (`boat_out_of_service` from `editTrip`/`editTripSection`), a move (`moveTrip`), a copy (`duplicateTrip`; Copy last year’s week leaves that departure off), a reinstatement of a called-off departure (`reinstateTrip`, which names the yard day; #4027), and a series, which is refused whole when any week it would put on the board lands in the window (#3915). Every refusal names the first yard day, which need not be the day the departure leaves (#4026). A trip page section save asks the yard only when it can move the days or the hull (Timing, Boat), of the stored meeting days when it does not move them; a title or meeting-point fix on a departure whose hull went to the yard later is saved. A soft-deleted hull takes no new departure at all (`validateBoat`, #4027). The nightly roll leaves a yard week off the board without storing a skip, so the week returns on the first roll after the window moves; a trip's Repeats row names the run's hull and its window's last day, those weeks, and the weeks still on the board inside the window, read within the roll's horizon when the page is drawn, and says nothing for a run whose course is archived, since its roll fails anyway (#3948, #3988, #4010); and the roll reads the window under a share lock. The week board warns, as for a window set after the departure was, on every column a departure holds the hull in the window: a one-day departure, a course bar's meeting days, a liveaboard's middle day and the morning a night dive comes back, even one that left the week before (`weekBoard`'s `held`, #4025). Saving a window never refuses: a hull that must go to the yard goes. A row naming a boat this shop does not own reads as always in the yard (`HULL_NOT_IN_SHOP`): the roll puts nothing on it and names no yard week, a move refuses it, and a series on one is refused as a bad form (#3994). Every one of those doors reads the window inside its write, under the same share lock as the roll, so a window saved mid-write makes the write wait and then refuse (#4009). It is `boats.out_of_service_from` / `_until` / `_reason`, both dates or neither. It is not readiness, admission or the manifest. `src/lib/trips/service-window.ts`.
+- **Holds the hull** — the shop-local calendar days a departure has its boat; held is nights aboard (Aaron's decision of 2026-11-06, #3994). Each meeting day holds every day from the one it leaves the dock through the one it ties up, both inclusive, in the shop's zone. A Friday-to-Sunday liveaboard holds Saturday; a night dive back at 02:00 Sunday holds Sunday, and one back at exactly 00:00 does not. Days between meeting days are not held, so a course on two Saturdays holds those two days, not the week between. A departure with no meeting-day rows is one meeting day, its own span. What every Out of service check reads (`hullHeldSpans`). Not the roll-call *Held* mark. `src/lib/trips/service-window.ts`.
 - **Site closure** — a dive site closed for a window of shop-local calendar days with a reason (a marine-park closure, a storm-damaged mooring; loop 5, row 5), set on the site's page under Dive sites. While the shop's own day is inside it, the public site page answers not found, the sitemap leaves it out and a departure's day plan drops the link; the week board warns on a departure that visits it. It is `dive_sites.closed_from` / `closed_until` / `closure_reason`; the window is never read by readiness or the manifest. `src/features/sites/dive-site-closures.ts`.
 - **Referral student** — a course seat whose diver finished theory and pool with another instructor and comes here for the open-water dives (loop 5, row 10). Marked on the course roster; the desk then collects the referral form and the other instructor's training record, each stamped with who collected it and when (`bookings.referred_in_at`, `referral_form_at`, `referral_record_at`, each with its staffer). Only on a course departure. What is still owed shows on the seat until both are in. `src/features/training/referral-student.ts`, `src/features/training/referral-students.ts`.
 - **Charter inquiry** — a date request that asks for the whole boat for a group (loop 5, row 11): a box on the date-request form when the shop dives from a boat and the `privateCharters` Features switch is on, never on a course ask (`interests.charter`). Staff answer it from Date requests with a reply that can open with a whole-boat quote in the shop's currency, written in the diver's language, from an owner or manager only (`canQuoteCharter`), and counted in the reply's 1,000 characters; the quote is recorded on the request (`charter_quote_cents`, `_currency`, `_quoted_at`, `_quoted_by_person_id`) only once the reply went. A departure built from it is private, whatever the Private box said, and the builder's brief says so; the builder's brief shows the quote under that request, above the price box, and the staffer sets the price (#3917). Inquiry to quote to booking, with the booking itself the ordinary private departure. `src/features/bookings/charter-quote.ts`, `src/features/bookings/interest-replies.ts`.
@@ -2493,3 +2501,12 @@
 - **Group seat link** — one invitation an organizer shares for an existing booking party. The separate `group_claim` capability opens only a picker of unclaimed companion seats on the organizer’s departure. Each choice enters the existing single-seat claim transaction; it never exposes the organizer’s readiness link, private preparation, medical answers or payment details. An unnamed companion starts as a fresh Guest record, held for identity until claimed, never matched by an organizer-supplied email.
 
 - **Course preparation follow-up** — A staff member’s responsibility for helping one booked student finish preparation for one course session. Claiming the follow-up records ownership and shows work in progress; completing preparation is derived from the existing forms, card, payment, and materials records. The claim is private to authorized staff and does not certify training, verify an agency record, or authorize boarding.
+- **Group list** — a trip leader's free list for getting their group ready for someone else's boat,
+  with no shop behind it (`src/features/groups/`). The leader starts it at `/groups` and holds it by
+  the emailed link; divers join by one shared link and answer behind their own: card, nitrox card,
+  last dive, gear and sizes, weights, and an emergency contact, as the diver gave them and never
+  checked. Never a waiver, medical answers, a seat or a payment. The leader sees one status word
+  per diver (**Ready**, **Halfway**, **Needs a card**, **Not started**); Ready means every answer is
+  in, never cleared to dive. The leader sends **the boat's list**, a printable page and CSV of every
+  answer, whose link dies 14 days after the trip. The list is purged 30 days after the trip. Not the shop's
+  **party** (a booking's guests) and not the manifest.

@@ -13,7 +13,7 @@ import {
   type WorkOrderStatus,
   type WorkOrderSubject,
   workOrderMoves,
-} from "@/lib/work-orders";
+} from "@/lib/gear/work-orders";
 import { restoreWorkOrderAction, setWorkOrderStatusAction } from "../actions";
 
 /**

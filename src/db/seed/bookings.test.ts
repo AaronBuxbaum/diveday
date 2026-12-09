@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { trips } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
-import { trips } from "../schema";
 import { DEMO_REEF_DIVER_INDEXES } from "./bookings";
 import { customerDefs } from "./cast";
 import { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart, sailsAfterDayBoats } from "./clock";
@@ -16,7 +16,7 @@ import { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart, sailsAfterDayBoats } from 
  * demo *and* for every shop minted through `privateShop` (a `mint` through `/api/test/shop`)
  * (ADR 20260815-per-test-private-shops), so a shop name written into this prose
  * lands on a recap belonging to a shop of an entirely different name — which is
- * what a diver reads, verbatim, on `/recap/[token]` (issue #1513).
+ * what a diver reads, verbatim, on `/recap/[token]`.
  */
 describe("the seeded crew shout-out", () => {
   it("names no shop, because the same seed mints shops of other names", async () => {
@@ -44,10 +44,10 @@ describe("the seeded crew shout-out", () => {
 });
 
 /**
- * **No child on a night boat** (UX review 2026-10-13, item 40). A demo seeded
+ * **No child on a night boat**. A demo seeded
  * in the evening sailed today's reef boat at 11:30 PM, with its
  * thirteen-year-old aboard until 3:00 AM. The reef boat is a day boat at every
- * hour now (market sheet 2026-10-22, item 1), so her seat is always hers.
+ * hour now, so her seat is always hers.
  */
 describe("the reef boat's divers", () => {
   const LENA = customerDefs.findIndex((diver) => diver.fullName === "Lena Fischer");

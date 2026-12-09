@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   bookingCheckoutBookings,
   bookings,
@@ -9,9 +10,8 @@ import {
   shops,
   trips,
 } from "@/db/schema";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
-import { createTrip } from "@/db/trips-create";
-import { HOUR_MS, nowDate } from "@/lib/clock";
+import { createTrip } from "@/db/trips/trips-create";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
@@ -20,7 +20,7 @@ import { fileScopedShopContext } from "@/test/db";
  * `bookSpot` persists each party member's priced gear as their rental fit the
  * moment the seat exists (ADR 20260801-checkout-upsells-rental-gear). Another
  * name on an existing diver's email is another diver on a shared inbox
- * (H-20260724-one-person-per-email, Aaron 2026-11-06), on a record of their
+ * (H-20260724-one-person-per-email), on a record of their
  * own, so a rented wetsuit ticked there never clears the matched diver's
  * `dives_dry` and, with it, the drysuit weight check on every later trip
  * (`security-reviewer`, layer 2 of the H-20260916-rental-fit-describe-shop work).
@@ -48,16 +48,16 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications")>();
+vi.mock("@/lib/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: vi.fn(() => "https://diveday.test") };
 });
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US" as const),
   requestFirstHandLocale: vi.fn(async () => "en-US" as const),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
 
 const { getDb } = await import("@/db/client");
 const { bookSpot } = await import("./actions");
@@ -195,8 +195,8 @@ describe("gear ticked at checkout", () => {
 });
 
 /**
- * **What the card is charged for gear, read off the checkout itself** (issue
- * #2795). Stripe is faked at its HTTP edge: a test key, and a `fetch` that
+ * **What the card is charged for gear, read off the checkout itself**. Stripe is faked at its HTTP
+ * edge: a test key, and a `fetch` that
  * records each Checkout Session request and answers it as Stripe would. The
  * per-seat `gear_cents` snapshot is the checkout total's gear half.
  */

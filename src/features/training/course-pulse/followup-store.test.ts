@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { activityEvents, bookings, people, shops, trips, userAccounts } from "@/db/schema";
-import { getTripRoster, listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { nowDate } from "@/lib/clock";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { claimCourseFollowup } from "./followup-store";
 import { getCoursePulse } from "./store";

@@ -5,14 +5,15 @@ import { dismissDemoStartsAction, switchDemoRoleAction } from "@/app/actions/dem
 import { createDiverFromSearchAction } from "@/app/actions/divers";
 import { setLocaleAction } from "@/app/actions/set-locale";
 import { LazyDemoBanner } from "@/components/LazyDemoBanner";
-import { OfflineManifestAutoSave } from "@/components/OfflineManifestAutoSave";
 import { ShopNav, ShopNavSidebar } from "@/components/ShopNav";
 import { SkipLink } from "@/components/SkipLink";
 import { StaffActivity } from "@/components/StaffActivity";
+import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
-import { shopRenderFacts } from "@/db/shop-render-facts";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
+import { shopRenderFacts } from "@/db/shop-setup/shop-render-facts";
 import { listShopRolesPresent } from "@/features/accounts/shop-roles";
+import { OfflineManifestAutoSave } from "@/features/boarding/offline-auto-save";
 import { shopClock } from "@/features/day/shop-clock";
 import {
   countBlockedDiversNextBoatDay,
@@ -24,19 +25,18 @@ import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { auth } from "@/lib/auth";
-import { isStaff, staffDestinationGates } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo-roles";
-import { formatTime } from "@/lib/format";
-import { reportRenderQueries } from "@/lib/observability/query-timing";
-import { ALL_SWITCHES_ON, shopSwitchesOn } from "@/lib/shop-features";
+import { isStaff, staffDestinationGates } from "@/lib/accounts/authz";
+import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo/demo-roles";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
+import { ALL_SWITCHES_ON, shopSwitchesOn } from "@/lib/shop-setup/shop-features";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime } from "@/lib/time/format";
 import { settingsShortcutsFor } from "../settings/settings-groups";
 
 /**
  * **Everything above a staff page that has to be asked of this request** — the
  * session, the shop row, the negotiated locale, the demo roles, the tenant
- * gate, the nav and its badge (issue #1446).
+ * gate, the nav and its badge.
  *
  * It lives here rather than in `layout.tsx` for one reason: a layout wraps its
  * page, so no `<Suspense>` boundary can be placed between the two. Every await
@@ -85,15 +85,10 @@ const loadShopChrome = cache(async (shopSlug: string) => {
   // the page, so the page's request boundary cannot protect this read.
   await connection();
   const db = await getDb();
-  // The shop row and the session don't depend on one another — resolve them
-  // together instead of serially, and nothing else is read until the two
-  // refusals below have run — so the gate's correctness does not depend on
-  // where a later line happens to sit in this file.
-  //
-  // `shopBySlugCached`, the per-request memo every other reader of the shop by
-  // its slug shares (`src/features/platform/shops-cached.ts`), so a page beside the chrome
-  // that asks for the same slug in the same pass costs no second read (code
-  // review 2026-10-10, item 26).
+  // The shop row and the session don't depend on one another, so they resolve together, and
+  // nothing else is read until the two refusals below have run. `shopBySlugCached` is the
+  // per-request memo every reader of the shop by its slug shares, so a page beside the chrome
+  // costs no second read.
   const [shop, session] = await Promise.all([shopBySlugCached(shopSlug), auth()]);
 
   // INVARIANT: staff chrome and counts are scoped to the session's own shop —
@@ -118,7 +113,7 @@ const loadShopChrome = cache(async (shopSlug: string) => {
   // the "slug and session agree" invariant above.
   if (session?.user && !shop) notFound();
   // The shell renders in a pass of its own (`src/features/boarding/blockers.ts`), so it
-  // reports its own line; see `src/lib/observability/query-timing.ts`.
+  // reports its own line; see `src/lib/platform/observability/query-timing.ts`.
   if (ownShop) reportRenderQueries("/shop/[shopSlug] (chrome)", after, { fallback: true });
 
   const showBanner = shop?.isDemo ?? false;
@@ -159,46 +154,34 @@ const loadShopChrome = cache(async (shopSlug: string) => {
   // today (`verifyCredentials` refuses a non-staff sign-in and the proxy
   // bounces one), but neither of those is this file's boundary to lean on.
   const showNav = ownShop && session?.user ? isStaff(session.user.roles) : false;
-  // The blocked-diver count for Today's nav badge (task 83) and the
-  // boat-boarding link, gated the same way the nav itself is so a render that
-  // shows no nav never pays for them. They do not depend on one another, so
-  // they resolve together rather than serially.
-  //
-  // **The count stays here rather than streaming into the badge separately.**
-  // It is the chrome's one expensive read — about ten queries and ~37ms on the
-  // seeded fixture (`src/features/boarding/blockers.ts`) — so a slot was the obvious next
-  // optimisation, and it is the wrong one: the number is also the `{count}` of
-  // the badge's pluralised accessible label (`shared.shopNavLinks.badgeBlocked`
-  // in `ShopNavLinks`), so an opaque ReactNode would leave a screen reader
-  // hearing "0 blocked" until it arrived, on a badge that counts divers held
-  // back by medical review. The whole chrome already streams beside the page,
-  // which is what issue #1446 was about; buying 37ms off the chrome by
-  // mislabelling a safety count is not a trade worth making.
-  //
-  // Whether the shop teaches and keeps a fleet decides whether Courses and
-  // Gear are rows in the nav (ADR 20261001-logbook); two existence reads,
-  // in the same round trip.
+  // **The blocked-diver count for Today's nav badge streams into the badge** rather than
+  // holding the nav: it is the chrome's one expensive read, a readiness pass of about twenty
+  // statements. Until it lands there is no badge at all, so a screen reader never hears
+  // "0 blocked" for an unknown count. The pass is the one Today reads
+  // (`sharedInHorizonReadiness`), so on the shop home the badge and the page share it.
   const now = nowDate();
   // One clock for the badge and the boarding door, so both read the same day.
   const clock = shop ? shopClock(shop, now) : null;
-  const [navBlockersCount, todays, facts] =
+  const staffT = staffTranslator(locale);
+  const navBlocked =
+    showNav && shop && clock
+      ? countBlockedDiversNextBoatDay(db, shop.id, clock).then(({ total }) => ({
+          count: total,
+          label: staffT("shared.shopNavLinks.badgeBlocked", { count: total }),
+        }))
+      : undefined;
+  // Courses and Gear stand in the nav by Features switch (desk-ops-02); only a shop that
+  // switched the bench off is asked whether it keeps a fleet, from the facts Today shares
+  // (`shopRenderFacts`).
+  const [todays, facts] =
     showNav && shop && clock
       ? await Promise.all([
-          countBlockedDiversNextBoatDay(db, shop.id, clock).then((blocked) => blocked.total),
           // Today's boats: the boarding door below, and ⌘K's "Today" group
-          // before anything is typed (fifth loop, item 13), from one read.
+          // before anything is typed, from one read.
           todaysDepartures(db, shop.id, clock),
-          // The shop's facts, one statement shared with Today (`shopRenderFacts`). The gear row
-          // shows for the fleet **or** the bench: a shop that services customers' regulators and
-          // owns no rental kit of its own still has a Gear section (ADR
-          // 20261008-gear-work-orders). A shop that switched gear servicing off counts its
-          // fleet alone.
-          shopRenderFacts(db, shop.id),
+          shop.workOrdersEnabled ? null : shopRenderFacts(db, shop.id),
         ])
-      : [0, [], null];
-  const gearCount = facts
-    ? facts.gearItemCount + (shop?.workOrdersEnabled ? facts.workOrderCount : 0)
-    : 0;
+      : [[], null];
   const boardingTripId = nextOfTodaysDepartures(todays, now);
   // The manifest opens on its "Before departure" checkpoint — the boarding pass.
   const boatBoardingHref = boardingTripId
@@ -231,13 +214,12 @@ const loadShopChrome = cache(async (shopSlug: string) => {
     availableRoles,
     currentRole,
     showNav,
-    navBlockersCount,
+    navBlocked,
     boatBoardingHref,
     todayBoats,
     navGates,
     navOffers: {
-      courses: facts?.hasActiveCourses ?? false,
-      gear: gearCount > 0,
+      gearFleet: (facts?.gearItemCount ?? 0) > 0,
       switches: shop ? shopSwitchesOn(shop) : ALL_SWITCHES_ON,
     },
   };
@@ -254,7 +236,7 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
     availableRoles,
     currentRole,
     showNav,
-    navBlockersCount,
+    navBlocked,
     boatBoardingHref,
     todayBoats,
     navGates,
@@ -334,7 +316,7 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
           readerId={session.user.personId}
           navGates={navGates}
           navOffers={navOffers}
-          navCounts={{ blockers: navBlockersCount }}
+          navBlocked={navBlocked}
           locale={locale}
           setLocale={setLocaleAction}
           createDiverAction={createDiverFromSearchAction}
@@ -350,7 +332,11 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
           20260726-shopwide-offline-manifest-priming. `ownShop` (the tenant
           invariant above) keeps staff of a *different* shop from silently
           saving their own shop's roster while the visible page is this one. */}
-      {ownShop && session?.user && isStaff(session.user.roles) ? <OfflineManifestAutoSave /> : null}
+      {ownShop && session?.user && isStaff(session.user.roles) ? (
+        <OfflineManifestAutoSave
+          copy={{ savingToApp: staffT("shared.offlineManifest.savingToApp") }}
+        />
+      ) : null}
     </>
   );
 }
@@ -363,8 +349,7 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
  */
 export async function ShopSidebarSlot({ params }: { params: Promise<{ shopSlug: string }> }) {
   const { shopSlug } = await params;
-  const { shop, showNav, navGates, navOffers, navBlockersCount, locale } =
-    await loadShopChrome(shopSlug);
+  const { shop, showNav, navGates, navOffers, navBlocked, locale } = await loadShopChrome(shopSlug);
   if (!showNav || !shop) return null;
   return (
     <aside data-staff-sidebar="" className={SIDEBAR_CLASS}>
@@ -372,7 +357,7 @@ export async function ShopSidebarSlot({ params }: { params: Promise<{ shopSlug: 
         shopSlug={shopSlug}
         navGates={navGates}
         navOffers={navOffers}
-        navCounts={{ blockers: navBlockersCount }}
+        navBlocked={navBlocked}
         locale={locale}
       />
     </aside>
@@ -407,7 +392,7 @@ export function ShopSidebarSkeleton() {
  * where a reserved band is simply the page starting where it will stay.
  *
  * **Marked `data-suspense-placeholder`**, which `capture()` in
- * `e2e/visual-harness.ts` waits to see gone (issue #2514). The band stands above
+ * `e2e/visual-harness.ts` waits to see gone. The band stands above
  * `<main>`, where the wait for the page's own skeleton cannot see it, so a
  * shot could fire while it stood: `today-empty` at 390 came back on one run
  * with a blank band for the header and no tab bar, 62px shorter for the tab

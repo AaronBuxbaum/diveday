@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { bookings, mediaDeletionAttempts } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { retireRejectedRecapPhoto } from "./store";
+import { retireRejectedRecapPhoto } from "./recap-photos.store";
 
 const ctx = fileScopedShopContext();
 

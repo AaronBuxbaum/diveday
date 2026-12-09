@@ -17,13 +17,13 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow } from "@/components/ui/ledger";
 import { menuRowClass } from "@/components/ui/menu";
 import type { AppDb } from "@/db/client";
-import { listDivePackages } from "@/db/dive-packages";
+import { listDivePackages } from "@/db/money/dive-packages";
 import { packageDivesOwedAt } from "@/features/reports/report-lines";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { MAX_PACKAGE_DIVE_COUNT } from "@/lib/dive-packages";
-import { formatMoneyScanned } from "@/lib/format";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { MAX_PACKAGE_DIVE_COUNT } from "@/lib/money/dive-packages";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatMoneyScanned } from "@/lib/time/format";
 import { createDivePackageAction, deleteDivePackageAction } from "../../settings/package-actions";
 import { divePackageNoticeMessages } from "../../settings/sub-page-notices";
 import { TripDealLedger, type TripDealRow } from "./PromoLedger";
@@ -88,8 +88,8 @@ export function TripDealsSection({
 
 /**
  * **Prepaid packages are the third price this tab holds** (ADR
- * 20261001-logbook), listed here rather than behind a door (visual review
- * 2026-10-24, A26): a row per package (name, dives, price, scope) ending on
+ * 20261001-logbook), listed here rather than behind a door: a row per package (name, dives, price,
+ * scope) ending on
  * one "⋯" that holds its Delete (a red word wrapped under each row at 390), what the shop still owes in dives, and "Add a package" opening the
  * form. Packages have no edit: a package is
  * a price already sold against, so a change is a new package and a Delete.
@@ -109,7 +109,7 @@ export async function DivePackagesSection({
   notice: string | undefined;
   locale: string;
 }) {
-  // What the shop still owes in dives (fourth UX review, item 20): sold, not
+  // What the shop still owes in dives: sold, not
   // yet taken, at what each was bought for. The month report's figure, at now.
   const [packages, owed] = await Promise.all([
     listDivePackages(db, shop.id),

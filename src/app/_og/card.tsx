@@ -127,8 +127,8 @@ export const OG_WORDMARK = (
 );
 
 /**
- * **How long a CDN may hold a public link-preview card** (code review
- * 2026-10-13b, item 27). Next answers a dynamic `opengraph-image` with
+ * **How long a CDN may hold a public link-preview card**. Next answers a dynamic `opengraph-image`
+ * with
  * `public, max-age=0, must-revalidate`, so every crawler fetch read the shop,
  * the trip and its booked list, fetched the logo and rasterized. The shop's
  * card names the shop and shows its logo, which change rarely: an hour, and a
@@ -157,7 +157,7 @@ export function ogFooter(text: string = OG_TAGLINE) {
  * tagline — so a dive shop posting its own departure to its own audience got a
  * card whose loudest element was its software vendor's logo, and whose last
  * line was that vendor's marketing sentence spliced onto the shop's own "3
- * spots left" with a middot, reading as one claim (issue #810).
+ * spots left" with a middot, reading as one claim.
  *
  * `docs/design/brand.md` already had the answer: the product may be the actor
  * when it acts on someone's behalf, and "otherwise, let the shop and the

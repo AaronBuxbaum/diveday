@@ -39,14 +39,14 @@ function sendLeave(url: string, heldId: string): void {
 }
 
 /**
- * **Cash / Card machine: one tap with an eight-second Undo hold** (issue
- * #3030, decided 2026-10-25; H-20260906-diveday-fill-already-knows). The shared `SendHold`: the tap holds the
+ * **Cash / Card machine: one tap with an eight-second Undo hold**
+ * (H-20260906-diveday-fill-already-knows). The shared `SendHold`: the tap holds the
  * payment on the server and the row reads "Recording $340.00 cash" with Undo
  * where the buttons stood; the hold running out records it and the page
  * shows the outcome; Undo leaves the order untouched. While the hold drains,
  * the room charge steps aside, so the order cannot be settled twice.
  *
- * Review of #3061 (dde-a F1, F2):
+ * The hold's rules:
  * - **Leaving commits.** Closing the tab, hiding it, or navigating inside the
  *   app while the hold drains sends `leaveUrl`, and the server records the
  *   payment then, at the tap's time; the hourly sweep is only the fallback.

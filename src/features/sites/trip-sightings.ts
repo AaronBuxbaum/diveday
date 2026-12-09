@@ -1,10 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
-import { livePublicTripForShop, liveTrip, notRehearsal } from "@/db/trips";
-import { hasSailed } from "@/lib/trips";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { isMarineLifeSlug } from "../../db/marine-life-catalog";
-import { queryAll } from "../../db/query-helpers";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   diveSiteCreatures,
   diveSites,
@@ -12,14 +9,17 @@ import {
   people,
   tripSightings,
   trips,
-} from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
+} from "@/db/schema/index";
+import { livePublicTripForShop, liveTrip, notRehearsal } from "@/db/trips/trips";
+import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import {
   rankSiteSightings,
   type SiteSightings,
   type SiteSightingTally,
   sightingWindowStart,
-} from "../../lib/sightings";
+} from "@/lib/sites/sightings";
+import { nowDate } from "@/lib/time/clock";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **The living reef** — what a crew saw, per departure and per site, and what a

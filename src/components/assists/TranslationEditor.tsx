@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { Field, FieldActions, FormStatus, textareaClassFor } from "@/components/ui/form";
-import { translationSourceId } from "@/lib/assists/shop-translate";
+import { translationSourceId } from "@/lib/ai/assists/shop-translate";
 import { AssistFillButton } from "./AssistFillButton";
 
 export type TranslationEditorCopy = {

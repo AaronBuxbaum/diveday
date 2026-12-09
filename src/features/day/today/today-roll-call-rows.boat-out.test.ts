@@ -1,24 +1,25 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { recordRollCall } from "@/db/manifests";
-import { listTripReadiness } from "@/db/readiness";
+import { recordRollCall } from "@/db/boarding/manifests";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import { bookings as bookingsTable, rollCallEvents, trips as tripsTable } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
+import { shopClock } from "@/features/day/shop-clock";
+import { recordTripStage } from "@/features/trips/trip-stages";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate, nowMs } from "@/lib/clock";
-import { formatDateTimeTz } from "@/lib/format";
-import { shopDayBounds } from "@/lib/zoned";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,
   HOUR,
   returnedTrip,
-} from "../../../test/substrate-fixtures/db/roll-call-test-fixtures";
-import { recordTripStage } from "../../trips/trip-stages";
-import { shopClock } from "../shop-clock";
+} from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { sortStationRows } from "./today";
-import { countBlockedDiversNextBoatDay, getTodayWork } from "./today-reader";
+import { countBlockedDiversNextBoatDay } from "./today-departure-reads";
+import { getTodayWork } from "./today-reader";
 import { afterDiveRow, rollCallRow, rollCallRows } from "./today-roll-call-test-fixtures";
 
 const EN = staffTranslator("en-US");
@@ -105,8 +106,8 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
     });
 
     /**
-     * **A blocked diver aboard stays on the list until the boat is home**
-     * (issue #2064). The readiness rows behind the "Aboard" row come from the
+     * **A blocked diver aboard stays on the list until the boat is home**.
+     * The readiness rows behind the "Aboard" row come from the
      * forward-looking horizon, which drops a departure an hour after it sails,
      * so a diver who boarded on a medical hold vanished while the boat was
      * still out and they may have been in the water. Ashore blockers for a boat
@@ -434,7 +435,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
       });
 
       /**
-       * **Boarded after the dock count** (issue #2142). A two-site day where a
+       * **Boarded after the dock count**. A two-site day where a
        * diver is picked up at the second site, or rides out on a chase boat:
        * the crew's first word about them is `boarded` at `after_dive_1`, and
        * their dock result is empty or `not_boarded`. They are aboard, on a
@@ -594,7 +595,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
 
       it("keeps the Aboard row when the desk cancels the departure after it boarded", async () => {
         // The roll call outranks a later desk word, as for the fly-safe reader
-        // (#1836): the boarding was recorded before the cancel and the diver is
+        //: the boarding was recorded before the cancel and the diver is
         // on that boat whatever the status column now says.
         const { db, shop } = ctx;
         const { trip, boarded } = await sailedNinetyMinutesAgo();
@@ -719,7 +720,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
     });
 
     /**
-     * Issue #2251. The roll call counts every seat aboard, snorkelers and
+     * The roll call counts every seat aboard, snorkelers and
      * riders included (ADR 20261007-participant-types), so its sentences say
      * people: a rider not accounted for is not "a diver not back aboard".
      */

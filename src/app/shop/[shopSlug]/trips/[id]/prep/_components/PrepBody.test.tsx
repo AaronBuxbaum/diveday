@@ -3,7 +3,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
-import { buildDivePrepChecklist } from "@/lib/dive-prep";
+import { buildDivePrepChecklist } from "@/lib/trips/dive-prep";
 import { PrepBody } from "./PrepBody";
 import {
   byText,
@@ -144,7 +144,7 @@ describe("a refused gear form", () => {
 /**
  * The "Sizes still missing" card no longer explains the list to itself, and
  * the gas-analysis disclaimer left the tab for the pre-departure checklist
- * settings (UX review 2026-10-10, item 26).
+ * settings.
  */
 describe("the sizes card on the Gear tab", () => {
   it("says no sentence about the list, and nothing about gas analysis", () => {
@@ -242,7 +242,7 @@ describe("a held seat on the Gear tab (issue #2144)", () => {
 });
 
 /**
- * **A boat at sea packs nothing more** (fourth review, item 16). "6 people
+ * **A boat at sea packs nothing more**. "6 people
  * missing rental sizes" is a question for the dock; the tanks and kit that
  * went out stay, because they are what has to come back.
  */

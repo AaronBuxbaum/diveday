@@ -3,12 +3,12 @@ import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import type { InviteSuggestions } from "@/features/crew-and-boats/invite-suggestions";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatPastMonth } from "@/lib/format";
+import { nowDate } from "@/lib/time/clock";
+import { formatPastMonth } from "@/lib/time/format";
 import { RosterGroupBand } from "./RosterGroupBand";
 
 /**
- * **Who to ask, under the guests** (fifth-loop ideas, item 44; H-20261014-one-to-one-invite): the
+ * **Who to ask, under the guests** (H-20261014-one-to-one-invite): the
  * past divers of this departure's site, each with an "Invite" that emails
  * them one invitation for this departure. The list already leaves out anyone
  * aboard, invited here, or contacted inside the 30-day cooldown; the send

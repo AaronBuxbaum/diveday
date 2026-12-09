@@ -1,9 +1,10 @@
 import { and, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { countUnansweredMessages } from "@/db/inbound-messages";
+import { countUnansweredMessages } from "@/db/messages/inbound-messages";
 import { bookings, inboundMessages, shops } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { messageSeats } from "@/features/boarding/running-late";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -12,12 +13,11 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { messageSeats } from "../../../../features/boarding/running-late";
 
 const ctx = fileScopedShopContext();
 
 /**
- * **Deleting a stranger's message** (issue #1506).
+ * **Deleting a stranger's message**.
  *
  * The row this action deletes holds an address and a message from someone the
  * shop has no record of, which is why it is worth an authz test of its own
@@ -31,7 +31,7 @@ const ctx = fileScopedShopContext();
  * component declines to draw the button on a diver's row, but the action takes
  * a posted id, and the reply composer prints one into a hidden input on every
  * diver record. The captain case pins the open gate the 2026-09-10 amendment
- * (issues #1505/#1518) decided on, so a predicate cannot come back by
+ * decided on, so a predicate cannot come back by
  * accident.
  */
 
@@ -48,9 +48,9 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { deleteInboxMessageAction, markInboxSenderLateAction, setInboxMessageDoneAction } =
   await import("./actions");
 
@@ -141,7 +141,7 @@ describe("deleting a message from a sender nobody on the roster holds", () => {
     // That assert is the outer of two refusals, not a replacement for the
     // inner one: `deleteStrangerInboundMessage`'s own `where` still refuses a
     // foreign `shopId`, pinned directly in
-    // `src/db/inbound-messages.test.ts` ("refuses to answer or delete another
+    // `src/db/messages/inbound-messages.test.ts` ("refuses to answer or delete another
     // shop's message"), so removing either one leaves a test red.
     const { db, shop, message, owner } = await context();
     const otherShop = { id: "00000000-0000-4000-8000-000000000000", slug: "other-shop" };
@@ -300,7 +300,7 @@ describe("marking a message done, and taking it back", () => {
  * person and the seat come from the server's own reads.
  */
 describe("marking a message's sender running late", () => {
-  /** The late form posts the message and the seat the desk chose (issue #2551). */
+  /** The late form posts the message and the seat the desk chose. */
   function lateForm(messageId: string, bookingId: string): FormData {
     const formData = form(messageId);
     formData.set("bookingId", bookingId);

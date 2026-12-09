@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { people, personRoles, shops as shopsTable, tripAssignments } from "@/db/schema";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { shopClock } from "../shop-clock";
 import { getTodayWork } from "./today-reader";
 
 const EN = staffTranslator("en-US");

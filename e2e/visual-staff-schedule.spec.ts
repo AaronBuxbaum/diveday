@@ -6,7 +6,7 @@
  */
 import type { Page, Request, Route } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { weekStartOf } from "../src/lib/week-board";
+import { weekStartOf } from "../src/lib/crew-and-boats/week-board";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   addDiverFormPath,
@@ -351,6 +351,13 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto("/shop/blue-mantis/schedule/boats");
         await page.getByRole("heading", { level: 1 }).waitFor();
         await capture(page, "schedule-boats-day", scheme);
+      });
+
+      // The month: each day's departures with their seats, for planning a season.
+      test(`the month view draws each day's boats (${scheme})`, async ({ page }) => {
+        await page.goto("/shop/blue-mantis/schedule/month");
+        await page.getByRole("heading", { level: 1 }).waitFor();
+        await capture(page, "schedule-month", scheme);
       });
 
       test(`the multi-day course shows its first-session time (${scheme})`, async ({ page }) => {

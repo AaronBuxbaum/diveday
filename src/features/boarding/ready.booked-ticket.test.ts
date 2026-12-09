@@ -1,11 +1,11 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import { diveSites, people, shops, tripSightings, trips as tripTable } from "../../db/schema/index";
-import { listTripDives } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import { createBooking } from "@/db/bookings/bookings";
+import { diveSites, people, shops, tripSightings, trips as tripTable } from "@/db/schema/index";
+import { listTripDives } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { getBookedCard } from "./ready";
 
 const ctx = fileScopedShopContext();
@@ -29,7 +29,7 @@ async function unpaidBooking() {
 }
 
 describe("getBookedCard's ticket", () => {
-  // Issue #4386: the card is a ticket, with the day's first photo and one line
+  // The card is a ticket, with the day's first photo and one line
   // from the crews' public sightings log, or neither.
   it("carries the day's first site photo and its latest sighting, and nothing when sightings are off", async () => {
     const { db, shop, open, bookingId } = await unpaidBooking();

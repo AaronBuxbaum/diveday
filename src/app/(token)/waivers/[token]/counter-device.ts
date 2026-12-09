@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
-import { CAPABILITY_POLICY } from "@/lib/capabilities";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { CAPABILITY_POLICY } from "@/lib/accounts/capabilities";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
- * **The phone a counter link was saved on** (issue #4064). Any phone opens a
+ * **The phone a counter link was saved on**. Any phone opens a
  * counter QR; the first to save a step through it claims it
  * (`claimCounterLink`) and keeps the secret in this cookie, scoped to that one
  * link's path, so only that phone is shown the medical answers it saved.

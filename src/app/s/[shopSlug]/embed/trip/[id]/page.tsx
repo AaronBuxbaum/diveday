@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 import { EmbedChromeCollapse } from "../../../_components/EmbedChromeCollapse";
 import { publicTripMetadata } from "../../../trips/[id]/_lib/page-metadata";
 import { TripDetailPage } from "../../../trips/[id]/TripDetail";
@@ -19,10 +19,10 @@ export function generateMetadata(props: {
 }
 
 /**
- * **The framed trip page** (K-382; ADR 20260726-schedule-embed, amendment
- * 2026-11-03). A shop's calendar rows and a departure's lightbox open this
+ * **The framed trip page** (K-382, ADR 20260726-schedule-embed). A shop's calendar rows and a
+ * departure's lightbox open this
  * path; it is framable because of where it is (`isEmbedRoute` in
- * `src/lib/embed-routes.ts`), and nothing in its query can make it otherwise.
+ * `src/lib/public-site/embed-routes.ts`), and nothing in its query can make it otherwise.
  *
  * It is the trip page itself, in embed mode, and nothing else: the booking,
  * its capacity check and its server actions stay in one place.

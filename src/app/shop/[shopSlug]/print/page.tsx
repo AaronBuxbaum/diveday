@@ -10,12 +10,12 @@ import { settleWithLimit } from "@/features/platform/settle-with-limit";
 import { dayLoadOutLine } from "@/i18n/load-out-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { trackEvent } from "@/lib/analytics";
-import { nowDate } from "@/lib/clock";
-import { formatDateWithYear } from "@/lib/format";
-import { PACKET_PAPER } from "@/lib/print-sheets";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { shopPath } from "@/lib/staff-notices";
+import { trackEvent } from "@/lib/platform/analytics";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateWithYear } from "@/lib/time/format";
 import { formatPaperDateTime } from "../trips/[id]/_components/DeparturePaperIdentity";
 import { keptSheets } from "../trips/[id]/_components/packet/kept-sheets";
 import {
@@ -39,7 +39,7 @@ export const instant = true;
  * Three, against a pool of five connections and roughly forty reads per
  * departure: enough to keep the pool busy, small enough that one captain's
  * printout cannot hold the whole instance's database access while a twenty-boat
- * day assembles (issue #1598). The reasoning in full, and the ordering and
+ * day assembles. The reasoning in full, and the ordering and
  * failure guarantees this relies on, are in `src/features/platform/settle-with-limit.ts`.
  */
 const DEPARTURES_IN_FLIGHT = 3;
@@ -70,7 +70,7 @@ const DEPARTURES_IN_FLIGHT = 3;
  * There is no `?date=`. This prints today, which is the day anyone wants on
  * paper at the counter, and it keeps an attacker-supplied date off a document
  * that carries every diver's emergency contact. **The one other day is a fixed
- * word, `?day=tomorrow`** (fifth-loop ideas, item 2): the evening close's
+ * word, `?day=tomorrow`**: the evening close's
  * "Print tomorrow", for the fill station and the gear room working tonight,
  * and a permanent door on today's sheet (a night boat's evening close comes
  * late; dive-domain review N1). Any other value prints today; there is still
@@ -99,7 +99,7 @@ export default async function ShopDayPrintPage({
   const { departures, loadOut } = await getDayPrintPage(db, shop, dayAt, now);
   // **A few boats at a time, and `settled` rather than `all`.**
   //
-  // The ceiling first, because it is the newer half (issue #1598). Each packet
+  // The ceiling first, because it is the newer half. Each packet
   // is roughly forty database round trips — `getTripOverview`'s fifteen, the
   // manifest page's twelve and its field-guide follow-up, the prep page's own —
   // and the pool this instance holds is five connections
@@ -143,7 +143,7 @@ export default async function ShopDayPrintPage({
 
   // **Counted here, on the document, rather than on the door.** The per-trip
   // packet records its click from a form because that button has to
-  // `window.open` (issue #1599); the day's door is an ordinary link precisely
+  // `window.open`; the day's door is an ordinary link precisely
   // so a popup blocker has nothing to refuse, and a link tap that opens a new
   // tab leaves no server call behind on the page that held it. The page itself
   // is the honest place: it counts an open however it was reached — the spine's

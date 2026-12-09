@@ -125,7 +125,7 @@ it down) for each of:
 
 - **Pricing: recommend the meet-the-market posture and close H-20260724-public-founding-shop-price.** Land on **$99 flat per
   location / month, everything included, no setup fee, no per-seat math, no platform fee, cancel
-  anytime with the export button** — exactly where `src/lib/marketing.ts` already sits, now made
+  anytime with the export button** — exactly where `src/lib/public-site/marketing.ts` already sits, now made
   official. Rationale is already argued in
   [competitive-analysis.md](archive/assessments/competitive-analysis.md#pricing-posture): DiveAdmin tops
   out at $119, DiveShop360 starts at ~$149–199 *plus* $1,000–3,000 setup, and "no add-ons, no
@@ -305,7 +305,7 @@ serves it. Computed nightly and mailed to the founder each Monday with the activ
 - **Retention:** weekly active shop-days; month-1 and month-3 logo retention (≥90% / ≥80%
   targets for the founding cohort). Retention over feature count, per the vision.
 - **Funnel:** `/switching` guide visits → trial shops created → pilot/founding conversions
-  (instrumented via the existing `src/lib/analytics.ts` seam).
+  (instrumented via the existing `src/lib/platform/analytics.ts` seam).
 - **Quality:** open safety-severity defects (must be zero to exit any phase); support hours per
   shop per week (caps the cohort).
 

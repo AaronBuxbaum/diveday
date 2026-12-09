@@ -1,11 +1,11 @@
 import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { personSearchMatch } from "../../../db/person-search";
-import { queryAll } from "../../../db/query-helpers";
-import { bookings, people, trips } from "../../../db/schema/index";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { personSearchMatch } from "@/db/people/person-search";
+import { queryAll } from "@/db/platform/query-helpers";
+import { bookings, people, trips } from "@/db/schema/index";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
-import { HOUR_MS } from "../../../lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { type CheckInQueueRow, hasArrivals, listCheckInQueue } from "./store";
 
 /** How many people the fall-through names: a lookup, not a directory. */

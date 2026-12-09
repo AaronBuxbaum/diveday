@@ -1,13 +1,9 @@
 /**
  * **The heading ramp, named once.**
  *
- * ADR 20260827-clearwater-surface-language decision 3 closes the type ramp, and
- * a grep on 2026-09-01 found fourteen heading spellings still typed at the call
- * site. Reading them, they are not fourteen drifting levels of one ramp — they
- * are **two ramps**, one of which the ADR deliberately excludes from itself
- * ("the marketing, legal and error surfaces are also outside every
- * recomposition here"), and which was uniform already: the marketing section
- * heading is byte-identical at twenty-odd call sites. Unnamed, not broken.
+ * ADR 20260827-clearwater-surface-language decision 3 closes the type ramp. The heading
+ * spellings at call sites are **two ramps**, one of which the ADR deliberately excludes from
+ * itself ("the marketing, legal and error surfaces are also outside every recomposition here").
  *
  * So both are named here, and `pnpm check:type-ramp` refuses a new spelling in
  * either. A level is chosen by what the heading *is*, never by what it should
@@ -57,14 +53,11 @@
  * `leading-[1.1]` gives a 44px line box, which `<ShopPageHeader pending>`'s
  * `h-11` matches.
  *
- * Landed in `ShopPageHeader.tsx` with #1286 and moved here on the merge: this
- * module exists so a rung has one name in one place (#1229), and the header
- * that owns the rung is not that place — `ShopfrontHero` reaches for it too.
- * `EYEBROW_CLASS` stays over there on purpose; an eyebrow is not a title.
- *
+ * It lives here rather than in `ShopPageHeader.tsx` because `ShopfrontHero` reaches for it
+ * too. `EYEBROW_CLASS` stays there on purpose; an eyebrow is not a title.
  * `min(…, 12vw)`: 40px at every ordinary size (12vw is 47px at 390), but
  * enlarged text no longer doubles the title past a phone's width, where 200%
- * broke "Regístrate" and "Register" mid-word (phone polish, 2026-11-20).
+ * broke "Regístrate" and "Register" mid-word (phone polish).
  */
 export const PAGE_TITLE_CLASS =
   "text-[min(2.5rem,12vw)] leading-[1.1] font-bold tracking-[-0.02em] text-balance";
@@ -73,10 +66,6 @@ export const PAGE_TITLE_CLASS =
  * One step up from the title, for the one page whose title is a greeting rather
  * than a name: the shop home's "Good morning" (the board draws it at 44/700).
  * Same 44px line box as the title, so the two share a skeleton.
- *
- * #1286 called this `DISPLAY_TITLE_CLASS`, which collided with the marketing
- * hero below — two different rungs under one name, which is the drift this
- * module exists to end. Renamed to what its own docblock already called it.
  */
 export const GREETING_TITLE_CLASS =
   "text-[2.75rem] leading-none font-bold tracking-[-0.028em] text-balance";
@@ -100,8 +89,7 @@ export const SHELL_TITLE_CLASS = "text-3xl font-bold tracking-tight";
 
 /**
  * A hero that wraps: the marketing `<h1>`s, stepped up at `sm:` by each page.
- * Distinct from `GREETING_TITLE_CLASS` above, which is the staff home's
- * greeting — #1286 gave both the same name for a few hours.
+ * Distinct from `GREETING_TITLE_CLASS` above, which is the staff home's greeting.
  */
 export const DISPLAY_TITLE_CLASS = "text-4xl font-semibold tracking-[-0.045em] text-balance";
 
@@ -127,11 +115,6 @@ export const SUB_TITLE_CLASS = "text-xl font-semibold tracking-tight text-pretty
  * speaks at one volume whether its heading sits inside one card or above five,
  * and a tone never changes it (docs/design/forms-and-controls.md, "Where a
  * heading goes").
- *
- * Until #1966 this was 18px while `SectionCard`'s own `h2` was 24px, so a
- * page's sections came in two sizes depending on who drew the heading (the
- * team page's "Current team" under its invite card, the prep page's warning
- * panels beside its plain sections). Aaron picked 24px for all of them.
  */
 export const SECTION_TITLE_CLASS = "text-2xl font-semibold tracking-tight";
 
@@ -144,9 +127,6 @@ export const SECTION_TITLE_CLASS = "text-2xl font-semibold tracking-tight";
  */
 export const ITEM_TITLE_CLASS = "text-lg font-semibold";
 
-/** The one number a surface exists to show — the counter's queue length. */
-export const FIGURE_HERO_CLASS = "text-4xl font-semibold tabular-nums";
-
 /** A number a surface leads with: a month's takings, the next boat's countdown. */
 export const FIGURE_LARGE_CLASS = "text-3xl font-semibold tracking-tight tabular-nums";
 
@@ -158,8 +138,8 @@ export const FIGURE_INLINE_CLASS = "text-lg font-semibold tabular-nums";
 
 /**
  * **The number inside a dial** — the roll call's head count and the day
- * spine's seat count, the two places Reef draws a figure over standing water
- * (#1286). Bold rather than semibold, because the glass and the fill are
+ * spine's seat count, the two places Reef draws a figure over standing water.
+ * Bold rather than semibold, because the glass and the fill are
  * competing with it, and `leading-none` because it is centred in a circle
  * rather than sitting on a line.
  *

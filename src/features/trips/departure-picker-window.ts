@@ -3,13 +3,13 @@ import {
   calendarDateInTimezone,
   isValidCalendarDate,
   shiftCalendarDate,
-} from "../../lib/calendar-date";
-import { wallTimeToUtc } from "../../lib/zoned";
+} from "@/lib/time/calendar-date";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
  * How many shop days the Add-a-booking picker shows at once: today and
  * tomorrow by default, because "someone just called" is almost always about
- * the next boat or the one after it (UX audit 2026-10-07, item 19). The
+ * the next boat or the one after it. The
  * global door used to page through every upcoming departure, 48 of them over
  * three pages with no way to jump to a date.
  */

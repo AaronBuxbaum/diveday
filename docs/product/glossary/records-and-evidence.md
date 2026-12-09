@@ -18,7 +18,7 @@
   one signed after the boat left proves nothing about the morning. Not the **incident export**, which
   is the sealed record for an investigator or physician.
 - **Marine-life catalog** — DiveDay's own list of wider-Caribbean species
-  (`src/db/marine-life-catalog.ts`): a slug, a Latin binomial, a category and a photo, and no prose
+  (`src/lib/sites/marine-life-catalog.ts`): a slug, a Latin binomial, a category and a photo, and no prose
   at all. Every word a person reads about one is DiveDay's, written once in every language and
   resolved at render (`src/i18n/marine-life-labels.ts`, ADR 20260813-marine-life-is-diveday-copy). A
   shop **picks** from it and never writes into it; a species we do not carry is refused by the picker
@@ -102,7 +102,7 @@
   promises: a site's summary counts *logged* dives in a trailing month, dates itself to the
   departure rather than to the tap, and says what was logged and when, never what a diver will see.
 - **Earliest flight** — the instant DiveDay's fixed preflight wait ends, after the day's diving
-  (`src/lib/fly-safe.ts`, issue #1425). **Never a clearance, and since #1433 the copy does not
+  (`src/lib/safety/fly-safe.ts`, issue #1425). **Never a clearance, and since #1433 the copy does not
   read as one**: whether a diver may fly is between them, their profile and their physician, and a
   shop knows one interval — so the sentence asks them to wait at least until this instant rather
   than telling them they may go, and attributes both the number and the practice. DiveDay's fixed hours
@@ -123,7 +123,7 @@
   repetitive can never shorten one, because the fixed `repetitive` is longer than the fixed `single`.
   A record that is short of its plan, or missing its last exit, anchors on the return, never on an
   earlier dive. Rendered on the thread's after-state and in the recap email, in the shop's zone; and
-  before the dive on `/ready`, in a **planned** form (`plannedFlySafeFrom`, `src/lib/fly-safe.ts`)
+  before the dive on `/ready`, in a **planned** form (`plannedFlySafeFrom`, `src/lib/safety/fly-safe.ts`)
   for a visitor booking the flight before the boat sails. The planned form anchors on the scheduled
   end plus an hour, and its sentence says that hour ("plus an hour in case we run late"). It goes
   repetitive when the departure plans more than one dive or the diver holds another dive day here
@@ -135,7 +135,7 @@
   late boat would make a time wrong (H-20261022-reminder-fly-safe-in): "Plan to fly no earlier than 24 hours after your last
   dive, and longer if you make decompression stops", only when this is the diver's last seat with
   the shop (any later seat, however far ahead, silences it) and silent wherever the planned form
-  is (`readReminderFlySafeHours`, `src/db/fly-safe-plan.ts`). A seat that email told records the
+  is (`readReminderFlySafeHours`, `src/db/safety/fly-safe-plan.ts`). A seat that email told records the
   hours (`bookings.fly_safe_hours_told`) and a sealed ledger of each recipient and interval. A
   possible exposure is reserved before sending; confirmed provider acceptance is recorded separately.
   After a move, reminder delivery, or trip edit, each uncorrected exposure is compared to the
@@ -243,7 +243,7 @@
   professional's recorded ratings read (`courseCrewCountsByTrip`, `getTripOverview`). A rung is
   **lapsed** when at least one `instructor_rating` (for the instructor rung) or dive-professional
   rating (for the certified-assistant rung) is on file and every one of them renewed before the
-  departure's last shop-local day (`lapsedRungs`, `src/lib/crew-roles.ts`); nothing on file, or no
+  departure's last shop-local day (`lapsedRungs`, `src/lib/crew-and-boats/crew-roles.ts`); nothing on file, or no
   date on file, is not a lapse. Distinct from the **roster's claim** — the same count with no
   credential read — which the booking gate, the seat cap and the crew editor's refusals use, because
   H-20260825-staff-credentials-renewal-clock keeps a locally recorded renewal date from ever refusing a sale or an assignment (issue
@@ -274,7 +274,7 @@
   drills held in it, each with who logged it and when; the Safety tab's own gate (Reports) is the
   gate to log or delete one. A wrong entry is deleted softly, and the row keeps who deleted it
   (`deleted_by_person_id`). A record for an insurer renewal; it informs and never gates. Rule in
-  `src/lib/safety-drills.ts`, writer and readers in `src/features/safety/safety-drills.ts`.
+  `src/lib/safety/safety-drills.ts`, writer and readers in `src/features/safety/safety-drills.ts`.
 - **Safety year** — the Safety report over a whole year (`/shop/<slug>/safety?year=`; fifth loop,
   item 33), the one page an insurer or broker is handed at renewal instead of twelve. Figures only,
   summing the year's months except the credentialed crew figure, which counts each person once across

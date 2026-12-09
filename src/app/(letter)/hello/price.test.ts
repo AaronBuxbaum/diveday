@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { planCopyParams } from "@/features/money/billing";
 import { diverTranslator } from "@/i18n/messages";
 import { DIVER_LOCALES } from "@/i18n/settings";
-import { configuredPricing, type PricingConfig } from "@/lib/billing/pricing-plans";
+import { configuredPricing, type PricingConfig } from "@/lib/money/billing/pricing-plans";
 
 /**
  * `/hello`'s price line takes its figures from the pricing configuration, as

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { promptLanguage, VOICE_RULES } from "../../lib/assists/facts";
-import type { StructuredCall } from "../../lib/claude/structured";
+import { promptLanguage, VOICE_RULES } from "@/lib/ai/assists/facts";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
 
 /**
  * **themes**: once a month, the last ninety days of *published* reviews become

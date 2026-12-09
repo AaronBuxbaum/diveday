@@ -2,8 +2,8 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
-import { reviewNitroxCertification } from "@/db/nitrox";
-import { reviewCertification, reviewSpecialtyCertification } from "@/db/readiness";
+import { reviewCertification, reviewSpecialtyCertification } from "@/db/boarding/readiness";
+import { reviewNitroxCertification } from "@/db/gear/nitrox";
 import { diveSpecialty } from "@/db/schema";
 import {
   addAgencyListedCards,
@@ -11,19 +11,26 @@ import {
   certificationForAgencyCheck,
   certificationForAgencyOffer,
   listedCardForAgencyCheck,
+  recordAgencyCheckVerdict,
   undoAgencyCheck,
 } from "@/features/certifications/agency-check";
-import { readForm } from "@/features/platform/form-parse";
+import { defineAnswer } from "@/features/platform/server-action";
 import {
+  AGENCY_CHECK_VERDICT_LOG_EVENT,
+  type AgencyCheckVerdict,
   type AgencyListedKind,
   agencyListedCards,
+  isJudgedAgency,
   judgeAgencyListedCard,
   judgeAgencyPage,
+  nameOverride,
   PAGE_TEXT_MAX_LENGTH,
-} from "@/lib/agency-check";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { requireDiverActionContext } from "./action-helpers";
+} from "@/lib/certifications/agency-check";
+import { versionAtLeast } from "@/lib/certifications/cert-check-extension";
+import { log } from "@/lib/platform/log";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { diverBound, requireDiverActionContext } from "./action-helpers";
 import type { MarkCertifiedResult } from "./card-actions";
 import { cardForm, cardIdFromForm } from "./card-form";
 
@@ -62,7 +69,7 @@ export type AgencyCheckResult =
       verdict: "level_unconfirmed" | "limited_card" | "junior_under_15";
       evidence: string;
       /**
-       * Set when the card checked is a nitrox or specialty card (issue #2592):
+       * Set when the card checked is a nitrox or specialty card:
        * "not at this level" is then "not this certification".
        */
       listedCard?: true;
@@ -103,109 +110,130 @@ export type AgencyCheckOffer = { kind: AgencyListedKind; words: string };
  * so a departure is not re-rendered after every card it certifies. That field
  * changes only when the page repaints, never what is written.
  */
-export async function agencyCheckAction(
-  shopSlug: string,
-  personId: string,
-  _previous: AgencyCheckResult,
-  formData: FormData,
-): Promise<AgencyCheckResult> {
-  const fields = readForm(cardForm, formData);
-  const context = await requireDiverActionContext(shopSlug, personId, "not-authorized-cards");
-  personId = context.personId;
-  const { base, db, staff } = context;
-  const certificationId = cardIdFromForm(formData);
-  if (!certificationId) return { ok: false, reason: "invalid" };
-  const shopId = staff.user.shopId;
-  // The table the card is in: the level ladder unless the form names a nitrox
-  // or specialty card (issue #2592). Anything else is a hand-built post.
-  const checkedKind = z
-    .enum(["level", "nitrox", "specialty"])
-    .safeParse(fields.cardType ?? "level");
-  if (!checkedKind.success) return { ok: false, reason: "invalid" };
-  const cardType = checkedKind.data === "level" ? undefined : checkedKind.data;
+export const agencyCheckAction = defineAnswer({
+  gate: "staff",
+  bound: diverBound,
+  input: cardForm,
+  takes: "state",
+  run: async (ctx, fields, personId): Promise<AgencyCheckResult> => {
+    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
+    personId = context.personId;
+    const { base, db, staff } = context;
+    const certificationId = cardIdFromForm(ctx.form);
+    if (!certificationId) return { ok: false, reason: "invalid" };
+    const shopId = staff.user.shopId;
+    // The table the card is in: the level ladder unless the form names a nitrox
+    // or specialty card. Anything else is a hand-built post.
+    const checkedKind = z
+      .enum(["level", "nitrox", "specialty"])
+      .safeParse(fields.cardType ?? "level");
+    if (!checkedKind.success) return { ok: false, reason: "invalid" };
+    const cardType = checkedKind.data === "level" ? undefined : checkedKind.data;
 
-  if (fields.intent === "undo") {
-    // Only the review a check made, on this diver: never a sighting or a
-    // one-tap review, which have their own Undo. The cards its page listed
-    // that still wait for Mark certified go with it (layer 3).
-    const undone = await undoAgencyCheck(db, {
+    if (fields.intent === "undo") {
+      // Only the review a check made, on this diver: never a sighting or a
+      // one-tap review, which have their own Undo. The cards its page listed
+      // that still wait for Mark certified go with it (layer 3).
+      const undone = await undoAgencyCheck(db, {
+        shopId,
+        personId,
+        certificationId,
+        undoneByPersonId: staff.user.personId,
+        cardType,
+      });
+      ctx.revalidate(base);
+      refresh();
+      return undone.ok ? { ok: true, verdict: "undone" } : { ok: false, reason: "not-undoable" };
+    }
+
+    const pageText = fields.pageText;
+    if (typeof pageText !== "string") return { ok: false, reason: "invalid" };
+    // "Try another spelling": the names the staffer typed, judged as typed. A
+    // match still needs the birth date or number the shop holds on the record.
+    const namesPosted = fields.firstName != null || fields.lastName != null;
+    const typed = namesPosted ? nameOverride(fields.firstName, fields.lastName) : null;
+    if (namesPosted && !typed) return { ok: false, reason: "invalid" };
+    const judgedCheck = {
       shopId,
-      personId,
-      certificationId,
-      undoneByPersonId: staff.user.personId,
-      cardType,
+      byPersonId: staff.user.personId,
+      version: fields.version,
+    };
+    if (cardType) {
+      return agencyCheckListedCard(context, {
+        cardType,
+        certificationId,
+        pageText,
+        typed,
+        judgedCheck,
+        refresh: fields.refresh !== "later",
+      });
+    }
+    const card = await certificationForAgencyCheck(db, { shopId, personId, certificationId });
+    if (!card) return { ok: false, reason: "invalid" };
+    // SSI is filled for the staffer and read by them, never judged from posted
+    // text (ADR 20261008-cert-check-extension, the SSI amendment).
+    const agency = card.query.agency;
+    if (!isJudgedAgency(agency)) return { ok: false, reason: "invalid" };
+    const judged = judgeAgencyPage({
+      ...card.query,
+      ...typed,
+      agency,
+      ...card.identity,
+      level: card.level,
+      // A junior rating's age is read on the earliest calendar day anywhere,
+      // so a diver is never taken for 15 a day early.
+      today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),
+      pageText: pageText.slice(0, PAGE_TEXT_MAX_LENGTH),
     });
-    revalidatePath(base);
-    refresh();
-    return undone.ok ? { ok: true, verdict: "undone" } : { ok: false, reason: "not-undoable" };
-  }
+    await keepVerdict(context, { ...judgedCheck, agency, certificationId, judged });
+    if (
+      judged.verdict === "level_unconfirmed" ||
+      judged.verdict === "limited_card" ||
+      judged.verdict === "junior_under_15"
+    ) {
+      return { ok: true, verdict: judged.verdict, evidence: judged.evidence };
+    }
+    if (judged.verdict !== "match") return { ok: true, verdict: judged.verdict };
 
-  const pageText = fields.pageText;
-  if (typeof pageText !== "string") return { ok: false, reason: "invalid" };
-  if (cardType) {
-    return agencyCheckListedCard(context, {
-      cardType,
+    const outcome = await reviewCertification(db, {
+      shopId,
       certificationId,
-      pageText,
-      refresh: fields.refresh !== "later",
+      status: "verified",
+      reviewedByPersonId: staff.user.personId,
+      reviewNote: judged.evidence,
+      agencyChecked: true,
     });
-  }
-  const card = await certificationForAgencyCheck(db, { shopId, personId, certificationId });
-  if (!card) return { ok: false, reason: "invalid" };
-  const judged = judgeAgencyPage({
-    ...card.query,
-    ...card.identity,
-    level: card.level,
-    // A junior rating's age is read on the earliest calendar day anywhere,
-    // so a diver is never taken for 15 a day early.
-    today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),
-    pageText: pageText.slice(0, PAGE_TEXT_MAX_LENGTH),
-  });
-  if (
-    judged.verdict === "level_unconfirmed" ||
-    judged.verdict === "limited_card" ||
-    judged.verdict === "junior_under_15"
-  ) {
-    return { ok: true, verdict: judged.verdict, evidence: judged.evidence };
-  }
-  if (judged.verdict !== "match") return { ok: true, verdict: judged.verdict };
-
-  const outcome = await reviewCertification(db, {
-    shopId,
-    certificationId,
-    status: "verified",
-    reviewedByPersonId: staff.user.personId,
-    reviewNote: judged.evidence,
-    agencyChecked: true,
-  });
-  revalidatePath(base);
-  if (fields.refresh !== "later") refresh();
-  if (!outcome.ok) return { ok: false, reason: "invalid" };
-  // The page's other cards for this diver, offered and never filed here. A
-  // card with no number on file has none to lend them, so it offers nothing.
-  const offers = card.identity.cardNumber
-    ? agencyListedCards({
-        ...card.query,
-        ...card.identity,
-        level: card.level,
-        today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),
-        pageText: pageText.slice(0, PAGE_TEXT_MAX_LENGTH),
-        held: await agencyListedKindsHeld(db, { shopId, personId }),
-      }).map(({ kind, words }) => ({ kind, words }))
-    : [];
-  return {
-    ok: true,
-    verdict: "match",
-    // An imported card was already `verified` on arrival: the agency's page
-    // confirmed it rather than certifying it.
-    effect: outcome.certification.importedAt ? "confirmed" : "certified",
-    undo: { certificationId },
-    ...(offers.length > 0 ? { offers } : {}),
-  };
-}
+    ctx.revalidate(base);
+    if (fields.refresh !== "later") refresh();
+    if (!outcome.ok) return { ok: false, reason: "invalid" };
+    // The page's other cards for this diver, offered and never filed here. A
+    // card with no number on file has none to lend them, so it offers nothing.
+    const offers = card.identity.cardNumber
+      ? agencyListedCards({
+          ...card.query,
+          ...typed,
+          agency,
+          ...card.identity,
+          level: card.level,
+          today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),
+          pageText: pageText.slice(0, PAGE_TEXT_MAX_LENGTH),
+          held: await agencyListedKindsHeld(db, { shopId, personId }),
+        }).map(({ kind, words }) => ({ kind, words }))
+      : [];
+    return {
+      ok: true,
+      verdict: "match",
+      // An imported card was already `verified` on arrival: the agency's page
+      // confirmed it rather than certifying it.
+      effect: outcome.certification.importedAt ? "confirmed" : "certified",
+      undo: { certificationId },
+      ...(offers.length > 0 ? { offers } : {}),
+    };
+  },
+});
 
 /**
- * **The agency check of one nitrox or specialty card** (issue #2592): the
+ * **The agency check of one nitrox or specialty card**: the
  * level check's rule on the other two card tables. The card and diver are read
  * again from the database (`listedCardForAgencyCheck`), the page is judged by
  * the closed per-agency wording for this kind (`judgeAgencyListedCard`), and
@@ -220,6 +248,8 @@ async function agencyCheckListedCard(
     cardType: "nitrox" | "specialty";
     certificationId: string;
     pageText: string;
+    typed: { firstName: string; lastName: string } | null;
+    judgedCheck: JudgedCheck;
     refresh: boolean;
   },
 ): Promise<AgencyCheckResult> {
@@ -232,12 +262,22 @@ async function agencyCheckListedCard(
     cardType: input.cardType,
   });
   if (!card) return { ok: false, reason: "invalid" };
+  const agency = card.query.agency;
+  if (!isJudgedAgency(agency)) return { ok: false, reason: "invalid" };
   const judged = judgeAgencyListedCard({
     ...card.query,
+    ...input.typed,
+    agency,
     ...card.identity,
     kind: card.kind,
     today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),
     pageText: input.pageText.slice(0, PAGE_TEXT_MAX_LENGTH),
+  });
+  await keepVerdict(context, {
+    ...input.judgedCheck,
+    agency,
+    certificationId: input.certificationId,
+    judged,
   });
   if (
     judged.verdict === "level_unconfirmed" ||
@@ -273,6 +313,43 @@ async function agencyCheckListedCard(
   };
 }
 
+/** Who ran a judged check, and with which copy of the extension, for its log line and its card. */
+type JudgedCheck = { shopId: string; byPersonId: string; version: unknown };
+
+/**
+ * **What a judged check came to, kept** (extension-certs-05, -12): one log
+ * line per verdict (agency, verdict code, extension version, shop; never the
+ * page's words or the diver), so a page that changed shows up as a run of
+ * `unreadable` for one agency; and the card's last verdict short of a match,
+ * so the next staffer, or this one after a reload, sees it was checked.
+ */
+async function keepVerdict(
+  context: Awaited<ReturnType<typeof requireDiverActionContext>>,
+  input: JudgedCheck & {
+    agency: string;
+    certificationId: string;
+    judged: AgencyCheckVerdict;
+  },
+): Promise<void> {
+  const version =
+    typeof input.version === "string" && versionAtLeast(input.version, "0.0.0")
+      ? input.version
+      : null;
+  log(AGENCY_CHECK_VERDICT_LOG_EVENT, "info", {
+    shopId: input.shopId,
+    agency: input.agency,
+    verdict: input.judged.verdict,
+    version,
+  });
+  await recordAgencyCheckVerdict(context.db, {
+    shopId: input.shopId,
+    personId: context.personId,
+    certificationId: input.certificationId,
+    verdict: input.judged.verdict,
+    byPersonId: input.byPersonId,
+  });
+}
+
 const agencyListedKindSchema = z.enum(["nitrox", ...diveSpecialty.enumValues]);
 
 /** What filing the page's other cards did, for the panel that asked. */
@@ -295,46 +372,51 @@ export type AgencyListedAddResult = null | { ok: true; added: AgencyListedKind[]
  * a staffer's one-tap confirm: a nitrox card authorizes a fill and a
  * specialty opens a site, so the page alone never certifies them.
  */
-export async function addAgencyListedCardsAction(
-  shopSlug: string,
-  personId: string,
-  _previous: AgencyListedAddResult,
-  formData: FormData,
-): Promise<AgencyListedAddResult> {
-  const fields = readForm(cardForm, formData);
-  const context = await requireDiverActionContext(shopSlug, personId, "not-authorized-cards");
-  personId = context.personId;
-  const { base, db, staff } = context;
-  const certificationId = cardIdFromForm(formData);
-  const pageText = fields.pageText;
-  const kinds = z.array(agencyListedKindSchema).min(1).safeParse(formData.getAll("kind"));
-  if (!certificationId || typeof pageText !== "string" || !kinds.success) return { ok: false };
-  const ticked = new Set(kinds.data);
-  if (ticked.size !== kinds.data.length) return { ok: false };
-  const shopId = staff.user.shopId;
+export const addAgencyListedCardsAction = defineAnswer({
+  gate: "staff",
+  bound: diverBound,
+  input: cardForm,
+  takes: "state",
+  run: async (ctx, fields, personId): Promise<AgencyListedAddResult> => {
+    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
+    personId = context.personId;
+    const { base, db, staff } = context;
+    const certificationId = cardIdFromForm(ctx.form);
+    const pageText = fields.pageText;
+    const kinds = z.array(agencyListedKindSchema).min(1).safeParse(ctx.form.getAll("kind"));
+    if (!certificationId || typeof pageText !== "string" || !kinds.success) return { ok: false };
+    const ticked = new Set(kinds.data);
+    if (ticked.size !== kinds.data.length) return { ok: false };
+    const shopId = staff.user.shopId;
 
-  const card = await certificationForAgencyOffer(db, { shopId, personId, certificationId });
-  if (!card) return { ok: false };
-  const offered = agencyListedCards({
-    ...card.query,
-    ...card.identity,
-    level: card.level,
-    today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),
-    pageText: pageText.slice(0, PAGE_TEXT_MAX_LENGTH),
-    held: card.held,
-  });
-  const chosen = offered.filter((offer) => ticked.has(offer.kind));
-  if (chosen.length !== ticked.size) return { ok: false };
+    const card = await certificationForAgencyOffer(db, { shopId, personId, certificationId });
+    if (!card) return { ok: false };
+    const agency = card.query.agency;
+    if (!isJudgedAgency(agency)) return { ok: false };
+    const typed = nameOverride(fields.firstName, fields.lastName);
+    const offered = agencyListedCards({
+      ...card.query,
+      ...typed,
+      agency,
+      ...card.identity,
+      level: card.level,
+      today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),
+      pageText: pageText.slice(0, PAGE_TEXT_MAX_LENGTH),
+      held: card.held,
+    });
+    const chosen = offered.filter((offer) => ticked.has(offer.kind));
+    if (chosen.length !== ticked.size) return { ok: false };
 
-  const added = await addAgencyListedCards(db, {
-    shopId,
-    personId,
-    certificationId,
-    filedByPersonId: staff.user.personId,
-    cards: chosen,
-  });
-  if (!added.ok) return { ok: false };
-  revalidatePath(base);
-  refresh();
-  return { ok: true, added: added.added };
-}
+    const added = await addAgencyListedCards(db, {
+      shopId,
+      personId,
+      certificationId,
+      filedByPersonId: staff.user.personId,
+      cards: chosen,
+    });
+    if (!added.ok) return { ok: false };
+    ctx.revalidate(base);
+    refresh();
+    return { ok: true, added: added.added };
+  },
+});

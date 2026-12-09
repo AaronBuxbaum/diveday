@@ -48,7 +48,7 @@ describe("certificationSummaryText", () => {
   /**
    * **A card a staffer typed and nobody verified** carries no self-declared
    * stamp, and used to print as a plain "Open Water", identical to a card the
-   * shop checked (#2428). Nobody has seen it, so it says so.
+   * shop checked. Nobody has seen it, so it says so.
    */
   it("marks a staff-typed card nobody has verified, in words", () => {
     expect(certificationSummaryText(t, summary({ verifiedLevel: null }), "en-US")).toBe(

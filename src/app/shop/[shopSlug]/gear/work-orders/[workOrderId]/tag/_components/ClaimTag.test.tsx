@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { PACKET_PAPER } from "@/lib/print-sheets";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
 import { ShopSheet } from "../../../../../print/_components/ShopSheet";
 import { ClaimTag } from "./ClaimTag";
 

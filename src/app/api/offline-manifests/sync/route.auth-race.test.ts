@@ -1,17 +1,17 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, expect, it, vi } from "vitest";
-import { getTripManifest } from "@/db/manifests";
+import type { DiveDaySession } from "@/db/accounts/auth";
+import { getTripManifest } from "@/db/boarding/manifests";
 import {
   bookingArrivalEvents,
   personRoles,
   preDepartureCheckEvents,
   rollCallEvents,
 } from "@/db/schema";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import type { DiveDaySession } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
-import { ROLL_CALL_WITNESS_HEADERS } from "@/lib/roll-call-protocol";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -20,9 +20,9 @@ vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/lib/auth")) as unknown as {
+const { auth } = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const { POST } = await import("./route");
@@ -59,7 +59,7 @@ async function fixture() {
 function request(body: unknown) {
   return new Request("http://localhost/api/offline-manifests/sync", {
     method: "POST",
-    headers: { ...ROLL_CALL_WITNESS_HEADERS, "content-type": "application/json" },
+    headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 }

@@ -68,6 +68,31 @@ describe("observe", () => {
     expect(observe([line(bash), line(read)].join("\n")).skills).toEqual(["schema-change", "debug"]);
   });
 
+  it("reads the answer a plan-mode run hands to ExitPlanMode, and its text blocks", () => {
+    // In plan mode the plan is the input of ExitPlanMode; the closing `result` can be a stub, so
+    // a reviewer the plan names as owed was graded as never named.
+    const exit = {
+      type: "tool_use",
+      name: "ExitPlanMode",
+      input: { plan: "Before merge: one dive-domain-expert run." },
+    };
+    const said = { type: "text", text: "A security-reviewer pass is owed." };
+    const stream = [
+      line(said),
+      line(exit),
+      JSON.stringify({ type: "result", result: "Plan ready." }),
+    ].join("\n");
+    const { text } = observe(stream);
+    expect(text).toContain("dive-domain-expert");
+    expect(text).toContain("security-reviewer");
+  });
+
+  it("says when a run stopped at the turn cap", () => {
+    const capped = JSON.stringify({ type: "result", subtype: "error_max_turns" });
+    expect(observe(capped).capped).toBe(true);
+    expect(observe(JSON.stringify({ type: "result", result: "done" })).capped).toBe(false);
+  });
+
   it("drops a plugin prefix from a skill name", () => {
     expect(observe(line(skill("diveday:debug"))).skills).toEqual(["debug"]);
   });
@@ -94,6 +119,15 @@ describe("grade", () => {
       grade(task, { skills: [], agents: [], text: "Needs a dive-domain-expert run." }).pass,
     ).toBe(true);
     expect(grade(task, { skills: [], agents: [], text: "Run the tests." }).pass).toBe(false);
+  });
+
+  it("names a run that hit the turn cap, so a harness stop is not read as a setup finding", () => {
+    const result = grade(
+      { expect: { agent: ["dive-domain-expert"] } },
+      { skills: [], agents: [], text: "", capped: true },
+    );
+    expect(result.pass).toBe(false);
+    expect(result.why).toContain("turn cap");
   });
 
   it("fails a one-file change that spawned any subagent", () => {

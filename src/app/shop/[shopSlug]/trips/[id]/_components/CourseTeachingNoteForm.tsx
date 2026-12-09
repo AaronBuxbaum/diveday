@@ -7,18 +7,16 @@ import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
 import { Field, FieldActions, FormStatus, textareaClassFor } from "@/components/ui/form";
 import type { CourseTeachingNoteResult } from "@/features/training/course-pulse";
-import { COURSE_TEACHING_NOTE_MAX } from "@/lib/course-pulse";
+import { COURSE_TEACHING_NOTE_MAX } from "@/lib/training/course-pulse";
 
 export function CourseTeachingNoteForm({
   note,
   tripId,
-  shopSlug,
   action,
   words,
 }: {
   note: string | null;
   tripId: string;
-  shopSlug: string;
   action: (
     previous: CourseTeachingNoteResult | null,
     form: FormData,
@@ -73,7 +71,7 @@ export function CourseTeachingNoteForm({
           message={words.deleted}
           action={async (form) => {
             setUndoing(true);
-            await undoAction(shopSlug, form);
+            await undoAction(form);
           }}
           fields={{
             undo: "course-teaching-note",

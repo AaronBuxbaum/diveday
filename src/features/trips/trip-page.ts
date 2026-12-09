@@ -1,3 +1,6 @@
+import { canPersonRefund, canPersonRetireMedicalRefusal } from "@/db/accounts/authz";
+import type { AppDb } from "@/db/client";
+import { mayStartTripIncidentReport } from "@/db/safety/incident-reports";
 import { getBoatById, listBoats } from "@/features/crew-and-boats/boats";
 import { getCoursePulse } from "@/features/training/course-pulse";
 import {
@@ -10,10 +13,7 @@ import { getTripOverview, type TripOverviewShop } from "@/features/trips/trip-ov
 import { gearToPack, getTripPrep, type TripPrepShop } from "@/features/trips/trip-prep";
 import { loadTripSharedReads } from "@/features/trips/trip-shared-reads";
 import { latestTripStage } from "@/features/trips/trip-stages";
-import { canPersonRefund, canPersonRetireMedicalRefusal } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { mayStartTripIncidentReport } from "../../db/incident-reports";
-import type { Role } from "../../lib/authz";
+import type { Role } from "@/lib/accounts/authz";
 
 export type TripManifestShop = TripOverviewShop &
   TripGuestsShop & {
@@ -22,7 +22,7 @@ export type TripManifestShop = TripOverviewShop &
   };
 
 /**
- * The departure page's Divers and Details tabs, in one call (issue #2757): the
+ * The departure page's Divers and Details tabs, in one call: the
  * overview and the guests share one read of the trip, its requirements,
  * readiness and prep list (`./trip-shared-reads`), the latest stage and what
  * the reader may do. Details-only inputs have a separate deferred reader. `null` when there is no such departure in this shop.

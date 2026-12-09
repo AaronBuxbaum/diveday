@@ -1,7 +1,7 @@
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { boundLockWaits, isLockWaitRefusal } from "../../db/lock-bounds";
-import { shopBackupDeliveries, shopBackupDeliveryClaims } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
+import { shopBackupDeliveries, shopBackupDeliveryClaims } from "@/db/schema/index";
 
 /** A shop cron pass is bounded to five minutes; ten minutes leaves room for a slow upload. */
 export const SHOP_BACKUP_DELIVERY_LEASE_MS = 10 * 60_000;

@@ -1,11 +1,11 @@
 import { and, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { recordSeatChange } from "../../db/operations";
-import { bookings, people, personRoles, trips } from "../../db/schema/index";
-import { liveTrip } from "../../db/trips-live";
-import { seatNotCancelled } from "../../db/trips-queries";
-import { initializeTodayCatchUp } from "../../features/day/today-catch-up";
-import { shopDayBounds } from "../../lib/zoned";
+import type { AppDb } from "@/db/client";
+import { recordSeatChange } from "@/db/platform/operations";
+import { bookings, people, personRoles, trips } from "@/db/schema/index";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { initializeTodayCatchUp } from "@/features/day/today-catch-up";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { FactRefused } from "./refusal";
 
 /**

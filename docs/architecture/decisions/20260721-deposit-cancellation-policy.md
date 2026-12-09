@@ -27,7 +27,7 @@ sets it, and the specific dollar amounts and hours a shop chooses are theirs, no
   the balance still owed. A deposit at or above the fare, or non-positive, is treated as no deposit
   and charges full — checkout is never a partial that leaves nothing due, and never a "deposit"
   equal to the whole trip. All of this lives in one framework-free helper, `checkoutCharge`
-  (`src/lib/deposits.ts`), so the rule has a single definition and a single test surface.
+  (`src/lib/money/deposits.ts`), so the rule has a single definition and a single test surface.
 - **The checkout row records what it charged.** `booking_checkouts.is_deposit` snapshots whether the
   session was a deposit, so completion settles to `deposit_paid` vs `paid` from Stripe's own
   evidence — not from re-deriving the trip's current deposit, which a shop may have edited since.

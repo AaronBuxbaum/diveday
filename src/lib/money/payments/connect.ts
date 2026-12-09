@@ -1,0 +1,191 @@
+import { z } from "zod";
+import { configuredValue } from "@/lib/platform/configured";
+import { stripeAnsweredStatus, stripeRequest } from "./stripe-client";
+import { logStripeRequestThrew } from "./stripe-request-log";
+
+/**
+ * The Stripe Connect seam: let a shop authorize its own Standard Stripe
+ * account (not a platform-controlled sub-account) and read back its status.
+ * Through the SDK's request path in ./stripe-client.ts (docs ADR
+ * 20260719-stripe-connect-orders, ADR 20261102-stripe-sdk-adapters). Once a shop completes OAuth, the
+ * platform secret key can act on its behalf with a `Stripe-Account` header;
+ * no per-shop credential needs to be stored beyond the returned account id.
+ */
+
+export type ConnectAccountStatus = {
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  detailsSubmitted: boolean;
+  /** The account's own settlement currency (e.g. "usd", "eur"); "usd" when Stripe omits it. */
+  defaultCurrency: string;
+};
+
+export type ConnectOAuthResult =
+  | { status: "connected"; stripeAccountId: string }
+  | { status: "not_configured" }
+  | { status: "failed" };
+
+export type AccountStatusResult =
+  | { status: "ok"; account: ConnectAccountStatus }
+  | { status: "not_configured" }
+  | { status: "failed" };
+
+export type DeauthorizeResult = { status: "ok" | "not_configured" | "failed" };
+
+export interface StripeConnectProvider {
+  /** Null when Connect isn't configured — callers should hide the connect button, not link to a dead redirect. */
+  authorizeUrl(input: { redirectUri: string; state: string }): string | null;
+  exchangeCode(code: string, redirectUri: string): Promise<ConnectOAuthResult>;
+  retrieveAccountStatus(stripeAccountId: string): Promise<AccountStatusResult>;
+  deauthorize(stripeAccountId: string): Promise<DeauthorizeResult>;
+}
+
+type Fetch = typeof fetch;
+type PaymentEnvironment = Readonly<Record<string, string | undefined>>;
+
+/**
+ * DiveDay's Connect application, from the platform's own Stripe Connect OAuth
+ * settings. Not a secret and not per-deployment -- it names the application a
+ * shop is connecting *to* -- so it is compiled in rather than deployed as
+ * configuration (see `src/lib/platform/configured.ts`). `STRIPE_CONNECT_CLIENT_ID`
+ * still overrides it, which is what a fork with its own Connect application
+ * sets; the paired secret key stays an environment secret, so a fork that sets
+ * only one of the two still gets `disabledConnectProvider` rather than a
+ * mismatched pair.
+ */
+export const CONNECT_CLIENT_ID = "ca_UvlITl41g1jCgVxyi3vqYguVm8l2dliH";
+
+/** The one OAuth callback registered with Stripe for every self-service shop. */
+const STRIPE_CONNECT_CALLBACK_PATH = "/api/stripe/connect/callback";
+export const STRIPE_CONNECT_STATE_COOKIE = "stripe_connect_state";
+
+/**
+ * Builds the fixed OAuth callback URL from the configured public origin.
+ * The authenticated staff session identifies the shop once Stripe returns.
+ */
+export function stripeConnectCallbackUrl(appHost: string): string {
+  return `${appHost}${STRIPE_CONNECT_CALLBACK_PATH}`;
+}
+
+const connectConfigSchema = z.object({
+  secretKey: z.string().trim().min(1),
+  clientId: z.string().trim().min(1),
+});
+
+const oauthTokenResponseSchema = z.object({ stripe_user_id: z.string().min(1) });
+const accountResponseSchema = z.object({
+  charges_enabled: z.boolean(),
+  payouts_enabled: z.boolean(),
+  details_submitted: z.boolean(),
+  // Optional so a fixture or a future Stripe response missing the field
+  // still parses — mapped to a "usd" fallback below rather than failing the
+  // whole status lookup over one non-critical field.
+  default_currency: z.string().optional(),
+});
+
+type ConnectConfig = z.infer<typeof connectConfigSchema>;
+
+function stripeConnectProvider(config: ConnectConfig, fetchImpl: Fetch): StripeConnectProvider {
+  /** Logs only what Stripe never answered; an error status is an answer. */
+  const threw = (operation: string, error: unknown) => {
+    if (stripeAnsweredStatus(error) === null) logStripeRequestThrew(operation, error);
+  };
+  return {
+    authorizeUrl({ redirectUri, state }) {
+      const params = new URLSearchParams({
+        response_type: "code",
+        client_id: config.clientId,
+        scope: "read_write",
+        redirect_uri: redirectUri,
+        state,
+      });
+      return `https://connect.stripe.com/oauth/authorize?${params.toString()}`;
+    },
+
+    async exchangeCode(code, redirectUri) {
+      try {
+        const body = oauthTokenResponseSchema.safeParse(
+          await stripeRequest(config.secretKey, fetchImpl, {
+            method: "POST",
+            path: "/oauth/token",
+            connectHost: true,
+            params: {
+              client_secret: config.secretKey,
+              code,
+              grant_type: "authorization_code",
+              redirect_uri: redirectUri,
+            },
+          }),
+        );
+        if (!body.success) return { status: "failed" };
+        return { status: "connected", stripeAccountId: body.data.stripe_user_id };
+      } catch (error) {
+        threw("exchange_connect_code", error);
+        return { status: "failed" };
+      }
+    },
+
+    async retrieveAccountStatus(stripeAccountId) {
+      try {
+        const body = accountResponseSchema.safeParse(
+          await stripeRequest(config.secretKey, fetchImpl, {
+            method: "GET",
+            path: `/v1/accounts/${encodeURIComponent(stripeAccountId)}`,
+          }),
+        );
+        if (!body.success) return { status: "failed" };
+        return {
+          status: "ok",
+          account: {
+            chargesEnabled: body.data.charges_enabled,
+            payoutsEnabled: body.data.payouts_enabled,
+            detailsSubmitted: body.data.details_submitted,
+            defaultCurrency: body.data.default_currency ?? "usd",
+          },
+        };
+      } catch (error) {
+        threw("retrieve_account_status", error);
+        return { status: "failed" };
+      }
+    },
+
+    async deauthorize(stripeAccountId) {
+      try {
+        await stripeRequest(config.secretKey, fetchImpl, {
+          method: "POST",
+          path: "/oauth/deauthorize",
+          connectHost: true,
+          params: { client_id: config.clientId, stripe_user_id: stripeAccountId },
+        });
+        return { status: "ok" };
+      } catch (error) {
+        threw("deauthorize_account", error);
+        return { status: "failed" };
+      }
+    },
+  };
+}
+
+const disabledConnectProvider: StripeConnectProvider = {
+  authorizeUrl: () => null,
+  async exchangeCode() {
+    return { status: "not_configured" };
+  },
+  async retrieveAccountStatus() {
+    return { status: "not_configured" };
+  },
+  async deauthorize() {
+    return { status: "not_configured" };
+  },
+};
+
+export function connectProviderFromEnvironment(
+  env: PaymentEnvironment = process.env,
+  fetchImpl: Fetch = fetch,
+): StripeConnectProvider {
+  const config = connectConfigSchema.safeParse({
+    secretKey: env.STRIPE_SECRET_KEY,
+    clientId: configuredValue(env.STRIPE_CONNECT_CLIENT_ID, CONNECT_CLIENT_ID),
+  });
+  return config.success ? stripeConnectProvider(config.data, fetchImpl) : disabledConnectProvider;
+}

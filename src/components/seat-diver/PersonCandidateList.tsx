@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
-import type { BookableDiver } from "../../lib/diver-choice-types";
+import type { BookableDiver } from "@/lib/people/diver-choice-types";
 
 /** Who the list offers, what seating or inviting one does, and the words for both. */
 export type PersonCandidateContext = {
@@ -18,8 +18,8 @@ export type PersonCandidateContext = {
   tripId: string;
   seatAction?: (formData: FormData) => void;
   /**
-   * The date request this seating answers, when the door was opened from one
-   * (third UX review, item 13). Posted beside the seat so the request closes
+   * The date request this seating answers, when the door was opened from one.
+   * Posted beside the seat so the request closes
    * as booked.
    */
   requestId?: string;
@@ -144,7 +144,7 @@ export function PersonCandidateList({
                 <p className="font-medium">{person.fullName}</p>
               )}
               {/* `wrap-anywhere`: an address has nowhere to break, and a long one ran
-                  on under the row's buttons (owner, 2026-10-06). */}
+                  on under the row's buttons. */}
               <p className="text-sm text-muted wrap-anywhere">{person.email ?? noEmailOnFile}</p>
               {extraLine?.(candidate)}
             </div>

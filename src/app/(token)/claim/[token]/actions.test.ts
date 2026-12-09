@@ -4,8 +4,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 
 /**
- * **The claim page says what happened** (Aaron, 2026-11-06, superseding the
- * same-answer rule of #2381). These drive the real action against a real
+ * **The claim page says what happened** (superseding the same-answer rule of #2381). These drive
+ * the real action against a real
  * database: a claim that worked, an address that already holds a seat on the
  * trip, and a spent link each land on their own answer.
  */
@@ -31,18 +31,18 @@ vi.mock("@/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/client")>()),
   getDb: vi.fn(async () => ctx.db),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/i18n/request", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/i18n/request")>()),
   requestFirstHandLocale: vi.fn(async () => "en-US"),
 }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/platform/rate-limit")>()),
   checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
 }));
 // The real senders, handed a recording provider instead of SES.
-vi.mock("@/db/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/notifications")>();
+vi.mock("@/db/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return {
     ...actual,
     sendClaimedSeatConfirmation: (
@@ -59,12 +59,12 @@ vi.mock("@/db/notifications", async (importOriginal) => {
 });
 
 const { eq } = await import("drizzle-orm");
-const { createBookingParty } = await import("@/db/bookings");
-const { verifyBookingCapability } = await import("@/db/booking-capabilities");
+const { createBookingParty } = await import("@/db/bookings/bookings");
+const { verifyBookingCapability } = await import("@/db/bookings/booking-capabilities");
 const { bookings, people, waiverRecords } = await import("@/db/schema");
-const { nowDate } = await import("@/lib/clock");
-const { issuePartySeatClaims } = await import("../../../../features/bookings/seat-claims/store");
-const { upcomingTripsWithCounts } = await import("@/db/trips-queries.test-support");
+const { nowDate } = await import("@/lib/time/clock");
+const { issuePartySeatClaims } = await import("@/features/bookings/seat-claims/store");
+const { upcomingTripsWithCounts } = await import("@/db/trips/trips-queries.test-support");
 const { claimSeatAction } = await import("./actions");
 
 async function party() {

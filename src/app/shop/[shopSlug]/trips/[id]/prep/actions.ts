@@ -1,8 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getDb } from "@/db/client";
 import {
   checkOutTripGearSet,
   type GearReservationActionOutcome,
@@ -12,15 +10,20 @@ import {
   returnTripGearSet,
   returnTripGearUnit,
   TRIP_UNIT_RETURN_OUTCOMES,
-} from "@/db/gear";
-import { getShopById } from "@/db/shops";
-import { getTripWithBooked } from "@/db/trips";
-import { requireStaffSession } from "@/features/accounts/session";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+} from "@/db/gear/gear";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getTripWithBooked } from "@/db/trips/trips";
+import {
+  type ActionContext,
+  defineAction,
+  defineAnswer,
+  type InvalidForm,
+  land,
+} from "@/features/platform/server-action";
 import { screenGearPicks } from "@/features/trips/trip-prep";
-import { PREP_SECTION_ID } from "@/lib/element-id";
-import { GEAR_RETURN_OUTCOMES, tripReservationWindow } from "@/lib/gear";
-import { type NoticeCodeOf, noticeUrl, shopPath } from "@/lib/staff-notices";
+import { GEAR_RETURN_OUTCOMES, tripReservationWindow } from "@/lib/gear/gear";
+import type { NoticeCodeOf } from "@/lib/platform/staff-notices";
+import { PREP_SECTION_ID } from "@/lib/trips/element-id";
 
 /**
  * A gear refusal's `?notice=` code, one entry per reason the domain can answer.
@@ -70,19 +73,19 @@ const assignSchema = z.object({
  * redirect and the `revalidatePath` beside it naming different paths is a
  * staffer watching a stale count.
  */
-function departureOf(shopSlug: string, tripId: string) {
-  return shopPath(shopSlug, "trips", tripId, "prep");
+function departureOf({ path }: Pick<ActionContext, "path">, tripId: string) {
+  return path("trips", tripId, "prep");
 }
 
 /**
  * The Gear tab, landing on the list rather than the top of the page: a counter
  * working down twenty-one divers at 06:15 gets the section they tapped in, with
- * the answer to that tap in it (dive-domain review 20260920).
+ * the answer to that tap in it.
  * `revalidatePath` takes the bare path: a fragment is the browser's business
  * and names no route.
  */
-function packingListOf(shopSlug: string, tripId: string) {
-  return `${departureOf(shopSlug, tripId)}#${PREP_SECTION_ID}`;
+function packingListOf(ctx: Pick<ActionContext, "path">, tripId: string) {
+  return `${departureOf(ctx, tripId)}#${PREP_SECTION_ID}`;
 }
 
 /**
@@ -91,16 +94,10 @@ function packingListOf(shopSlug: string, tripId: string) {
  * names a departure, else to the register. Never a silent tap (inventory item
  * 22). The departure is only a landing: nothing is read or written for it.
  */
-function refusedParse(slug: string, postedTripId: FormDataEntryValue | null): never {
-  const tripId = z.uuid().safeParse(postedTripId);
-  if (tripId.success) {
-    revalidateAndRedirect(
-      departureOf(slug, tripId.data),
-      noticeUrl(packingListOf(slug, tripId.data), "invalid"),
-    );
-  }
-  const gear = shopPath(slug, "gear");
-  revalidateAndRedirect(gear, noticeUrl(gear, "invalid"));
+function refusedParse(ctx: ActionContext, { form }: InvalidForm) {
+  const tripId = z.uuid().safeParse(form.get("tripId"));
+  if (tripId.success) return land(packingListOf(ctx, tripId.data), "invalid");
+  return land(ctx.path("gear"), "invalid");
 }
 
 /**
@@ -131,7 +128,7 @@ export type AssignGearUnitResult =
  * twenty-one times and say what happened in a banner at the top, away from
  * the row that did it. So the picker commits on change and this hands the
  * outcome back, letting the row revert its own select and say why on the spot
- * (issue #802, docs/design/principles.md §10's "edit in place where safe").
+ * (docs/design/principles.md §10's "edit in place where safe").
  *
  * The guards, in order: the session, the parse, the shop and trip re-read by
  * `session.user.shopId` rather than by anything the client sent, the pick held
@@ -151,91 +148,85 @@ export type AssignGearUnitResult =
  * unit, the dock decides (H-20260724-initial-gear-policy-sizing), but a life-support unit asks first
  * (`needs_care_confirm`) and goes through only with `assignAnyway`.
  */
-export async function assignGearUnit(input: {
-  tripId: string;
-  bookingId: string;
-  gearItemId: string;
-  proposed?: boolean;
-  assignAnyway?: boolean;
-}): Promise<AssignGearUnitResult> {
-  const session = await requireStaffSession();
-  const parsed = assignSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, reason: "invalid" };
+export const assignGearUnit = defineAnswer({
+  gate: "staff",
+  // Typed for the picker, read as untrusted: a pick that does not parse answers `invalid`.
+  bound: z.custom<z.input<typeof assignSchema>>(),
+  run: async (ctx, _input, pickInput): Promise<AssignGearUnitResult> => {
+    const session = ctx.session;
+    const parsed = assignSchema.safeParse(pickInput);
+    if (!parsed.success) return { ok: false, reason: "invalid" };
 
-  const db = await getDb();
-  const [shop, trip] = await Promise.all([
-    getShopById(db, session.user.shopId),
-    getTripWithBooked(db, session.user.shopId, parsed.data.tripId),
-  ]);
-  if (!shop || !trip || trip.status === "cancelled") return { ok: false, reason: "invalid" };
-  // The same screen "Assign all" uses (`screenGearPicks`): a stale tab cannot
-  // give a diver a second unit of a kind they already hold, nor reserve a
-  // proposed unit whose care changed since the page loaded.
-  const pick = {
-    bookingId: parsed.data.bookingId,
-    gearItemId: parsed.data.gearItemId,
-  };
-  const screened = await screenGearPicks(db, shop, parsed.data.tripId, [pick], {
-    proposed: parsed.data.proposed === true,
-  });
-  if (screened.held > 0) return { ok: false, reason: "identity_held" };
-  if (screened.needsCare > 0) return { ok: false, reason: "needs_care" };
-  if (screened.alreadyHeld > 0) return { ok: false, reason: "already_holds_kind" };
-  if (screened.kept.length === 0) return { ok: false, reason: "not_wanted" };
-
-  const window = tripReservationWindow(trip, shop.timezone);
-  // The screen again, under the booking's row lock and in the write's own
-  // transaction: a second tablet that passed the screen above at the same
-  // instant is refused here rather than handed a second unit (issue #2215).
-  const outcome = await reserveGearUnit(db, {
-    shopId: shop.id,
-    gearItemId: parsed.data.gearItemId,
-    bookingId: parsed.data.bookingId,
-    tripId: parsed.data.tripId,
-    reservedFrom: window.from,
-    reservedUntil: window.until,
-    screen: {
+    const db = ctx.db;
+    const [shop, trip] = await Promise.all([
+      getShopById(db, session.user.shopId),
+      getTripWithBooked(db, session.user.shopId, parsed.data.tripId),
+    ]);
+    if (!shop || !trip || trip.status === "cancelled") return { ok: false, reason: "invalid" };
+    // The same screen "Assign all" uses (`screenGearPicks`): a stale tab cannot
+    // give a diver a second unit of a kind they already hold, nor reserve a
+    // proposed unit whose care changed since the page loaded.
+    const pick = {
+      bookingId: parsed.data.bookingId,
+      gearItemId: parsed.data.gearItemId,
+    };
+    const screened = await screenGearPicks(db, shop, parsed.data.tripId, [pick], {
       proposed: parsed.data.proposed === true,
-      assignAnyway: parsed.data.assignAnyway === true,
-    },
-  });
-  if (!outcome.ok) return { ok: false, reason: outcome.reason };
-  // The rest of the page holds counts and a "still to assign" list that this
-  // pick just changed, so the server tree is refreshed — without the redirect
-  // that would throw the staffer back to the top of a long page.
-  revalidatePath(departureOf(session.user.shopSlug, parsed.data.tripId));
-  return { ok: true };
-}
+    });
+    if (screened.held > 0) return { ok: false, reason: "identity_held" };
+    if (screened.needsCare > 0) return { ok: false, reason: "needs_care" };
+    if (screened.alreadyHeld > 0) return { ok: false, reason: "already_holds_kind" };
+    if (screened.kept.length === 0) return { ok: false, reason: "not_wanted" };
+
+    const window = tripReservationWindow(trip, shop.timezone);
+    // The screen again, under the booking's row lock and in the write's own
+    // transaction: a second tablet that passed the screen above at the same
+    // instant is refused here rather than handed a second unit.
+    const outcome = await reserveGearUnit(db, {
+      shopId: shop.id,
+      gearItemId: parsed.data.gearItemId,
+      bookingId: parsed.data.bookingId,
+      tripId: parsed.data.tripId,
+      reservedFrom: window.from,
+      reservedUntil: window.until,
+      screen: {
+        proposed: parsed.data.proposed === true,
+        assignAnyway: parsed.data.assignAnyway === true,
+      },
+    });
+    if (!outcome.ok) return { ok: false, reason: outcome.reason };
+    // The rest of the page holds counts and a "still to assign" list that this
+    // pick just changed, so the server tree is refreshed — without the redirect
+    // that would throw the staffer back to the top of a long page.
+    ctx.revalidate(departureOf(ctx, parsed.data.tripId));
+    return { ok: true };
+  },
+});
 
 const releaseSchema = z.object({ tripId: z.uuid(), reservationId: z.uuid() });
 
 /** Un-assign a unit that never left the counter; an out unit gets returned instead. */
-export async function releaseGearUnitAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const parsed = releaseSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    const postedTripId = formData.get("tripId");
-    refusedParse(session.user.shopSlug, postedTripId);
-  }
-  const departure = departureOf(session.user.shopSlug, parsed.data.tripId);
-  const landing = packingListOf(session.user.shopSlug, parsed.data.tripId);
-
-  const outcome = await releaseGearReservation(await getDb(), {
-    shopId: session.user.shopId,
-    reservationId: parsed.data.reservationId,
-    releasedByPersonId: session.user.personId,
-  });
-  revalidateAndRedirect(
-    departure,
-    noticeUrl(landing, outcome.ok ? "gear-released" : RESERVATION_ACTION_NOTICE[outcome.reason]),
-  );
-}
+export const releaseGearUnitAction = defineAction({
+  gate: "staff",
+  input: releaseSchema,
+  invalid: refusedParse,
+  run: async (ctx, { tripId, reservationId }) => {
+    const outcome = await releaseGearReservation(ctx.db, {
+      shopId: ctx.shopId,
+      reservationId,
+      releasedByPersonId: ctx.personId,
+    });
+    return land(
+      packingListOf(ctx, tripId),
+      outcome.ok ? "gear-released" : RESERVATION_ACTION_NOTICE[outcome.reason],
+    );
+  },
+});
 
 const gearSetSchema = z.object({ tripId: z.uuid(), bookingId: z.uuid() });
 
 /**
- * **Hand one diver's whole rental set across in one act** (issue #1185,
- * delight report D25).
+ * **Hand one diver's whole rental set across in one act**.
  *
  * The mirror of `returnTripGearSetAction` below, and deliberately the plainer
  * of the two: a hand-over asks nothing, because the moment a diver walks off
@@ -246,32 +237,22 @@ const gearSetSchema = z.object({ tripId: z.uuid(), bookingId: z.uuid() });
  * return path makes, and for the same reason: on this page the reservations
  * are visibly there.
  */
-export async function checkOutTripGearSetAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const parsed = gearSetSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    const postedTripId = formData.get("tripId");
-    refusedParse(session.user.shopSlug, postedTripId);
-  }
-  const departure = departureOf(session.user.shopSlug, parsed.data.tripId);
-  const landing = packingListOf(session.user.shopSlug, parsed.data.tripId);
-
-  const outcome = await checkOutTripGearSet(await getDb(), {
-    shopId: session.user.shopId,
-    bookingId: parsed.data.bookingId,
-  });
-  revalidateAndRedirect(
-    departure,
-    noticeUrl(
-      landing,
+export const checkOutTripGearSetAction = defineAction({
+  gate: "staff",
+  input: gearSetSchema,
+  invalid: refusedParse,
+  run: async (ctx, { tripId, bookingId }) => {
+    const outcome = await checkOutTripGearSet(ctx.db, { shopId: ctx.shopId, bookingId });
+    return land(
+      packingListOf(ctx, tripId),
       outcome.ok
         ? "gear-handed-over"
         : outcome.reason === "not_found"
           ? "gear-nothing-to-hand-over"
           : RESERVATION_ACTION_NOTICE[outcome.reason],
-    ),
-  );
-}
+    );
+  },
+});
 
 const returnSetSchema = gearSetSchema.extend({
   outcome: z.enum(GEAR_RETURN_OUTCOMES),
@@ -279,8 +260,7 @@ const returnSetSchema = gearSetSchema.extend({
 });
 
 /**
- * **Bring one diver's whole rental set home, with how it went** (issue #1186,
- * delight report D26).
+ * **Bring one diver's whole rental set home, with how it went**.
  *
  * The set rather than the piece, because that is what a counter is handed: an
  * armful, at 4pm, by somebody who wants to go home. Asking for an outcome per
@@ -295,37 +275,32 @@ const returnSetSchema = gearSetSchema.extend({
  * surface the reservation plainly exists, and the honest thing to say is that
  * somebody else already brought it back.
  */
-export async function returnTripGearSetAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const parsed = returnSetSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    const postedTripId = formData.get("tripId");
-    refusedParse(session.user.shopSlug, postedTripId);
-  }
-  const departure = departureOf(session.user.shopSlug, parsed.data.tripId);
-  const landing = packingListOf(session.user.shopSlug, parsed.data.tripId);
+export const returnTripGearSetAction = defineAction({
+  gate: "staff",
+  input: returnSetSchema,
+  invalid: refusedParse,
+  run: async (ctx, parsed) => {
+    const landing = packingListOf(ctx, parsed.tripId);
 
-  // The units ticked "Needs service" under a concern (issue #2205): a repeated
-  // field, so it is read on its own rather than through `fromEntries`. Anything
-  // that is not a unit id is dropped; the writer only reaches units this
-  // return closes, so a forged id pulls nothing.
-  const pullGearItemIds = formData
-    .getAll("pull")
-    .filter((value): value is string => typeof value === "string")
-    .filter((value) => z.uuid().safeParse(value).success);
-  // A set with a unit just pulled for service is not "back on the wall", so
-  // that return answers with its own notice, and only when a unit really
-  // moved: a tick on a unit already on the bench pulls nothing (issue #2345).
-  const outcome = await returnTripGearSet(await getDb(), {
-    shopId: session.user.shopId,
-    bookingId: parsed.data.bookingId,
-    outcome: parsed.data.outcome,
-    note: parsed.data.note,
-    pullGearItemIds,
-  });
-  revalidateAndRedirect(
-    departure,
-    noticeUrl(
+    // The units ticked "Needs service" under a concern: a repeated
+    // field, so it is read on its own rather than through `fromEntries`. Anything
+    // that is not a unit id is dropped; the writer only reaches units this
+    // return closes, so a forged id pulls nothing.
+    const pullGearItemIds = ctx.form
+      .getAll("pull")
+      .filter((value): value is string => typeof value === "string")
+      .filter((value) => z.uuid().safeParse(value).success);
+    // A set with a unit just pulled for service is not "back on the wall", so
+    // that return answers with its own notice, and only when a unit really
+    // moved: a tick on a unit already on the bench pulls nothing.
+    const outcome = await returnTripGearSet(ctx.db, {
+      shopId: ctx.shopId,
+      bookingId: parsed.bookingId,
+      outcome: parsed.outcome,
+      note: parsed.note,
+      pullGearItemIds,
+    });
+    return land(
       landing,
       outcome.ok
         ? outcome.pulled > 0
@@ -334,10 +309,10 @@ export async function returnTripGearSetAction(formData: FormData) {
         : outcome.reason === "not_found"
           ? "gear-nothing-out"
           : RESERVATION_ACTION_NOTICE[outcome.reason],
-      { count: outcome.ok && outcome.pulled > 0 ? outcome.pulled : undefined },
-    ),
-  );
-}
+      { extra: { count: outcome.ok && outcome.pulled > 0 ? outcome.pulled : undefined } },
+    );
+  },
+});
 
 const returnUnitSchema = z.object({
   tripId: z.uuid(),
@@ -347,49 +322,44 @@ const returnUnitSchema = z.object({
 });
 
 /**
- * **One unit back from the boat** (fifth-loop ideas, item 5): the Gear tab's
+ * **One unit back from the boat**: the Gear tab's
  * "Back from the boat" list, once the boat is home. "Back" closes the unit;
  * "Back with a problem" closes it as a service concern with the words, the
  * flag a technician answers on the unit's page. The writer proves the unit was
  * out on this departure, so a forged id from another departure closes nothing.
  */
-export async function returnTripGearUnitAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const parsed = returnUnitSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    const postedTripId = formData.get("tripId");
-    refusedParse(session.user.shopSlug, postedTripId);
-  }
-  const departure = departureOf(session.user.shopSlug, parsed.data.tripId);
-  const landing = packingListOf(session.user.shopSlug, parsed.data.tripId);
-  // The one unit's "Pull for service" box, read as the set return reads its
-  // ticks; the writer pulls only the unit this return closes.
-  const pullGearItemIds = formData
-    .getAll("pull")
-    .filter((value): value is string => typeof value === "string")
-    .filter((value) => z.uuid().safeParse(value).success);
-  const outcome = await returnTripGearUnit(await getDb(), {
-    shopId: session.user.shopId,
-    tripId: parsed.data.tripId,
-    reservationId: parsed.data.reservationId,
-    outcome: parsed.data.outcome,
-    note: parsed.data.note,
-    pullGearItemIds,
-  });
-  revalidateAndRedirect(
-    departure,
-    noticeUrl(
+export const returnTripGearUnitAction = defineAction({
+  gate: "staff",
+  input: returnUnitSchema,
+  invalid: refusedParse,
+  run: async (ctx, parsed) => {
+    const landing = packingListOf(ctx, parsed.tripId);
+    // The one unit's "Pull for service" box, read as the set return reads its
+    // ticks; the writer pulls only the unit this return closes.
+    const pullGearItemIds = ctx.form
+      .getAll("pull")
+      .filter((value): value is string => typeof value === "string")
+      .filter((value) => z.uuid().safeParse(value).success);
+    const outcome = await returnTripGearUnit(ctx.db, {
+      shopId: ctx.shopId,
+      tripId: parsed.tripId,
+      reservationId: parsed.reservationId,
+      outcome: parsed.outcome,
+      note: parsed.note,
+      pullGearItemIds,
+    });
+    return land(
       landing,
       outcome.ok
         ? outcome.pulled > 0
           ? "gear-returned-set-pulled"
-          : parsed.data.outcome === "service_concern"
+          : parsed.outcome === "service_concern"
             ? "gear-returned-flagged"
             : "gear-returned-set"
         : outcome.reason === "not_found"
           ? "gear-already-returned"
           : RESERVATION_ACTION_NOTICE[outcome.reason],
-      { count: outcome.ok && outcome.pulled > 0 ? outcome.pulled : undefined },
-    ),
-  );
-}
+      { extra: { count: outcome.ok && outcome.pulled > 0 ? outcome.pulled : undefined } },
+    );
+  },
+});

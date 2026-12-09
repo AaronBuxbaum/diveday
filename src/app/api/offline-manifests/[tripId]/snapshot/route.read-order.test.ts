@@ -3,26 +3,26 @@ import "fake-indexeddb/auto";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getTripManifests } from "@/db/manifests";
+import type { DiveDaySession } from "@/db/accounts/auth";
+import { getTripManifests } from "@/db/boarding/manifests";
 import { bookings, people, trips } from "@/db/schema";
-import { meetingWindowsByTrip } from "@/db/trip-meeting-windows";
-import {
-  nextOfflineManifestSnapshotRevision,
-  readOfflineManifestRoster,
-} from "@/features/boarding/offline-manifest-snapshots";
-import type { DiveDaySession } from "@/lib/auth";
-import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import {
   appendOfflineRollCall,
   loadOfflineManifest,
   saveOfflineManifest,
-} from "@/lib/offline-manifest-store";
+} from "@/features/boarding/offline";
+import {
+  nextOfflineManifestSnapshotRevision,
+  readOfflineManifestRoster,
+} from "@/features/boarding/offline-manifest-snapshots";
+import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
   claimOfflineManifestSnapshot,
   OFFLINE_MANIFEST_STALE_READ,
   type OfflineManifestPayload,
   serializeManifests,
-} from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -32,13 +32,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
-const { POST } = await import("./v2/route");
+const { POST } = await import("./route");
 
 const TITLE = "Two-Tank Reef — Molasses & French";
 const WALK_UP = "Wren Walk-Up";
@@ -64,7 +64,7 @@ describe("a page save that lands after a newer copy (dock-operator review, issue
     });
     // The page's claim goes to the real route handler.
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-      const tripId = /\/api\/offline-manifests\/([^/]+)\/snapshot\/v2$/.exec(url)?.[1] ?? "";
+      const tripId = /\/api\/offline-manifests\/([^/]+)\/snapshot$/.exec(url)?.[1] ?? "";
       return POST(new Request(`http://localhost${url}`, init), {
         params: Promise.resolve({ tripId }),
       });

@@ -41,7 +41,7 @@
   person, a sign-in account, or one of the shop's own addresses named by the address the link was
   mailed to), whether it belongs to a shop or to DiveDay itself (`scope`; a platform row has no
   `shop_id`), how long it lives, whether a fresh one supersedes the live one and whether a use
-  spends it: one record per purpose in `src/lib/capabilities.ts`. A token minted for one purpose
+  spends it: one record per purpose in `src/lib/accounts/capabilities.ts`. A token minted for one purpose
   never verifies under another. The purposes are the email-unsubscribe and stop links
   (`interest_unsubscribe`, `courtesy_email_unsubscribe`, `weekly_digest_unsubscribe`,
   `shore_alert_stop`, `bookkeeper_stop`), the shore contact's `shore_alert_confirm`, and the

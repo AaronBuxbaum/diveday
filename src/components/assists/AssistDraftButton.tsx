@@ -123,6 +123,20 @@ export function AssistDraftButton({
 }
 
 /** Puts `text` into the field the way typing would, then hands the field focus. */
+/**
+ * Notes, in the field's form, the words Claude put in the field (`assistDraft`), so the send can
+ * record whether they went out as drafted, edited or replaced. `onlyIfDrafted` follows a draft
+ * through a change of language without starting one for words the staffer wrote.
+ */
+export function noteDraft(fieldId: string, text: string, onlyIfDrafted = false): void {
+  const field = document.getElementById(fieldId);
+  if (!(field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement)) return;
+  const note = field.form?.elements.namedItem("assistDraft");
+  if (!(note instanceof HTMLInputElement)) return;
+  if (onlyIfDrafted && !note.value) return;
+  note.value = text;
+}
+
 export function fillField(fieldId: string, text: string): void {
   const field = document.getElementById(fieldId);
   if (!(field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement)) return;

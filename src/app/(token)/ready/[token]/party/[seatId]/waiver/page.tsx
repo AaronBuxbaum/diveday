@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
-import { getTripDiveSitesPeek } from "@/db/trips";
-import { doctorPageOpen, getWaiverForToken } from "@/db/waivers";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getTripDiveSitesPeek } from "@/db/trips/trips";
+import { doctorPageOpen, getWaiverForToken } from "@/db/waivers/waivers";
 import { partySeatWaiverKey } from "@/features/bookings/seat-claims";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { uuidParam } from "@/lib/uuid";
-import { isUnresolvedMedicalHold } from "@/lib/waivers";
+import { uuidParam } from "@/lib/platform/uuid";
+import { isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 import { completedMedicalState } from "../../../../../waivers/[token]/completed-medical-state";
 import {
   completedWaiverRail,
@@ -30,7 +30,7 @@ export const instant = true;
 
 /**
  * **A child's release, signed by their parent on the parent's own link**
- * (issue #2743, H-20261014-parent-signs-minor-release). The lead's readiness
+ * (H-20261014-parent-signs-minor-release). The lead's readiness
  * link opens it, and the seat must be one the lead's party panel offers to
  * sign (`partySeatWaiverKey`, re-read on every render): the same form the
  * waiver link draws, which asks for the guardian's card for a declared minor.
@@ -98,7 +98,7 @@ export default async function PartySeatWaiverPage({
   return waiverSigningForm({
     db,
     record: state.record,
-    // The thread's own draft, never one a counter code or a mailed link saved (issue #4130).
+    // The thread's own draft, never one a counter code or a mailed link saved.
     draft: state.draft,
     shop,
     locale,

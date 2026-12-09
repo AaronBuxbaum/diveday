@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people } from "@/db/schema";
-import { privatePersonPhotoId } from "@/lib/person-photo";
+import { privatePersonPhotoId } from "@/lib/people/person-photo";
 
 /** Only the current private asset on a live person in this shop may be read. */
 export async function currentPrivatePersonPhoto(

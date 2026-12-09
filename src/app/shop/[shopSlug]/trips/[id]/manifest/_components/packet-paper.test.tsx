@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LostItemRow } from "@/components/lost-found/LostItemRow";
 import { lostItemRowCopy } from "@/components/lost-found/lost-found-copy";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { RollCallRecord, TripManifest } from "@/lib/manifests";
+import type { RollCallRecord, TripManifest } from "@/lib/boarding/manifests";
 import { CrewRollCall } from "./CrewRollCall";
 import { DiverRollCall } from "./DiverRollCall";
 import { diver, diverContext } from "./diver-roll-call-test-fixtures";
@@ -12,7 +12,7 @@ import { PreDepartureCheckList, type PreDepartureCheckListCopy } from "./PreDepa
 import { PrintedStage } from "./PrintedStage";
 
 /**
- * **The packet's paper** (visual review 2026-10-24, B03, B55): the trip
+ * **The packet's paper**: the trip
  * packet composes the manifest as paper, and its screen view is then the
  * sheet. Adversarial on the three things a safety sheet must never do when it
  * is reorganized: lose a soul, lose a recorded mark or who made it, or lose a

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { TripStageReading } from "@/lib/trip-stages";
+import type { TripStageReading } from "@/lib/trips/trip-stages";
 import { tripManifest } from "./manifest-page-test-fixtures";
 import { stageStripProps } from "./stage-strip-props";
 
@@ -24,7 +24,7 @@ const read = (stage: TripStageReading | null, now: string) =>
     locale: "en-US",
   });
 
-/** The strip selects the word Today's card and the header print (UX review 2026-10-10, item 1). */
+/** The strip selects the word Today's card and the header print. */
 describe("stageStripProps", () => {
   it("names every tap in the one stage vocabulary", () => {
     expect(read(null, "2026-10-10T11:00:00Z").copy.taps.map((tap) => tap.label)).toEqual([

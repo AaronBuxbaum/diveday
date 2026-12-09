@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import type { DateInterestRow, DepartureOnTheBoard } from "@/db/interest-dates";
+import type { DateInterestRow, DepartureOnTheBoard } from "@/db/bookings/interest-dates";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { RequestDayPlan } from "./RequestDayPlan";
 

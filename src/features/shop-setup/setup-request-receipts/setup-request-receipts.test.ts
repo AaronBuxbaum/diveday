@@ -2,21 +2,21 @@ import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setupRequests } from "@/db/schema";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { recordSetupRequest } from "@/features/reports/funnel";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext } from "@/test/db";
-import { recordSetupRequest } from "../../reports/funnel";
 
 vi.mock("@/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("@/lib/notifications", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/notifications")>()),
+vi.mock("@/lib/messages/notifications", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/messages/notifications")>()),
   notificationProviderFromEnvironment: vi.fn(),
 }));
 const { getDb } = await import("@/db/client");
 const { notificationProviderFromEnvironment, sesNotificationProvider } = await import(
-  "@/lib/notifications"
+  "@/lib/messages/notifications"
 );
 const { sendSetupRequestReceipt } = await import("@/features/shop-setup/setup-request-receipts");
 const ctx = fileScopedShopContext();
@@ -200,7 +200,7 @@ describe("requester receipt saved-ID boundary", () => {
     });
     await sendSetupRequestReceipt(old.id);
     const gone = await saved("en-US", "gone@reef.mail");
-    const { deleteSetupRequestsByEmail } = await import("../../reports/funnel");
+    const { deleteSetupRequestsByEmail } = await import("@/features/reports/funnel");
     await deleteSetupRequestsByEmail(db, gone.email);
     await sendSetupRequestReceipt(gone.id);
     expect(send).toHaveBeenCalledTimes(1);

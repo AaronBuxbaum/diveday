@@ -5,8 +5,8 @@ import { fakeEmail } from "@/test/fakes";
 
 /**
  * **An already-booked address, or a party rolled back because one member holds
- * a seat, lands on one neutral page** (issue #2691, Aaron's 2026-10-24
- * decision). The public form is anonymous: whoever types an address proves
+ * a seat, lands on one neutral page** (Aaron's 2026-10-24 decision). The public form is anonymous:
+ * whoever types an address proves
  * nothing about it, so the screen must not say whether that address holds a
  * seat, and must not name the member who does. The answer goes by email: the
  * holder hears about the seat they already hold, the lead hears the party did
@@ -42,24 +42,23 @@ vi.mock("@/db/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/client")>()),
   getDb: vi.fn(async () => ctx.db),
 }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US" as const),
   requestFirstHandLocale: vi.fn(async () => "en-US" as const),
 }));
-vi.mock("@/lib/log", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/log")>()),
+vi.mock("@/lib/platform/log", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/platform/log")>()),
   log: vi.fn(),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/platform/rate-limit")>()),
   checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })),
 }));
 // The real senders, handed a recording provider instead of SES.
-vi.mock("../../../../../features/bookings/seat-already-held", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../../../../features/bookings/seat-already-held")>();
+vi.mock("@/features/bookings/seat-already-held", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/bookings/seat-already-held")>();
   return {
     ...actual,
     tellSeatAlreadyHeld: (db: never, input: Parameters<typeof actual.tellSeatAlreadyHeld>[1]) =>
@@ -75,10 +74,10 @@ vi.mock("../../../../../features/bookings/seat-already-held", async (importOrigi
 
 const { eq } = await import("drizzle-orm");
 const { bookings, people } = await import("@/db/schema");
-const { createTrip } = await import("@/db/trips-create");
-const { HOUR_MS, nowDate } = await import("@/lib/clock");
-const { log } = await import("@/lib/log");
-const { messageFor } = await import("@/lib/notifications/render");
+const { createTrip } = await import("@/db/trips/trips-create");
+const { HOUR_MS, nowDate } = await import("@/lib/time/clock");
+const { log } = await import("@/lib/platform/log");
+const { messageFor } = await import("@/lib/messages/notifications/render");
 const { bookSpot } = await import("./actions");
 
 async function freeDeparture() {

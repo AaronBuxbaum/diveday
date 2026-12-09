@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { getDb } from "@/db/client";
-import { recordInboundMessage, shopIdForInboundEmailToken } from "@/db/inbound-messages";
+import { recordInboundMessage, shopIdForInboundEmailToken } from "@/db/messages/inbound-messages";
 import { triageInboundMessagesSafely } from "@/features/ai/inbox-assists";
 import { pingDeskAfterHoursSafely } from "@/features/messages/desk-pings";
 import { parseSesInboundNotification } from "@/features/messages/email-events";
@@ -8,10 +8,14 @@ import { parseInboundEmail } from "@/features/messages/inbound-email";
 import { inboundMailStoreFromEnvironment } from "@/features/messages/inbound-mail-store";
 import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
-import { nowDate } from "@/lib/clock";
-import { normalizeEmailAddress, parseInboundReplyToken, sesMessageIdFromHeader } from "@/lib/inbox";
-import { log } from "@/lib/log";
-import { inboundEmailDomain } from "@/lib/notifications/inbound-address";
+import {
+  normalizeEmailAddress,
+  parseInboundReplyToken,
+  sesMessageIdFromHeader,
+} from "@/lib/messages/inbox";
+import { inboundEmailDomain } from "@/lib/messages/notifications";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Mail a diver sent back (ADR 20260907-two-way-inbox). SES's receipt rule
@@ -163,7 +167,7 @@ export async function POST(request: Request) {
     // actually filed from a sender whose domain checks passed (a spoofed burst
     // to the reply-to address must not page the owner) and that SES did not
     // flag as spam, and never able to fail this webhook. After the response
-    // (#2311): a slow mail provider must not hold SNS's request open and
+    //: a slow mail provider must not hold SNS's request open and
     // earn a retry of a message that is already filed.
     if (senderAuthenticated && !notification.spamFlagged) {
       const receivedAt = notification.receivedAt;

@@ -1,10 +1,10 @@
 import { and, asc, eq, gte, lt, notInArray } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
+import type { AppDb } from "@/db/client";
+import { boats, shops, staffShifts, tripAssignments, trips } from "@/db/schema/index";
+import { liveTrip } from "@/db/trips/trips";
 import { getStaffingView } from "@/features/crew-and-boats/staffing";
 import type { StaffGapCode } from "@/features/crew-and-boats/staffing-week";
-import type { AppDb } from "../../db/client";
-import { boats, shops, staffShifts, tripAssignments, trips } from "../../db/schema/index";
-import { type CrewCall, crewCallAt } from "../../lib/dock-call";
+import { type CrewCall, crewCallAt } from "@/lib/boarding/dock-call";
 
 /** How many departures "Your week" names: the next three, never a list. */
 export const CREW_WEEK_LINES = 3;
@@ -24,7 +24,7 @@ export type CrewWeekLine = {
    */
   gap: StaffGapCode | null;
   /**
-   * When to be at the dock (item 47), and whose time it is: the shop's crew
+   * When to be at the dock, and whose time it is: the shop's crew
    * time (H-20261022-crew-arrive-before-divers), else the divers' dock call, unless a shift of this person's
    * already running at that call starts earlier (`crewCallAt`); null when
    * none leads the departure.

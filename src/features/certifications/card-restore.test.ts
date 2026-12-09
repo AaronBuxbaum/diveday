@@ -1,21 +1,21 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { mergeDiverRecords } from "../../db/diver-merge";
 import {
   createCertification,
   createSpecialtyCertification,
   deleteCertification,
   deleteSpecialtyCertification,
-} from "../../db/readiness";
-import { cards, people, personRoles, shops } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
-import { readinessFixturesFor } from "../../test/substrate-fixtures/db/readiness-test-fixtures";
+} from "@/db/boarding/readiness";
+import type { AppDb } from "@/db/client";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
+import { cards, people, personRoles, shops } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
+import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import { restoreCard } from "./card-restore";
 
 /**
- * **A card's Undo against the number index** (moved from `readiness.test.ts`
- * with issue #3701): the same archived card comes back, and a number re-used
+ * **A card's Undo against the number index**: the same archived card comes
+ * back, and a number re-used
  * since, in any case, refuses the restore rather than being clobbered. The
  * window and who archived it are `undo.action.test.ts`'s.
  */

@@ -1,30 +1,29 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { liveTrip, notRehearsal } from "@/db/trips";
-import type { AppDb } from "../../db/client";
-import { notificationProviderForDb, sendNotification } from "../../db/notifications";
-import { certificationAgency, courses, people, shops, trips } from "../../db/schema/index";
-import { stopListedSmsProvider } from "../../db/sms-opt-outs";
-import { whatsAppProvidersForShops } from "../../db/whatsapp-accounts";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import type { CertificationLevel } from "../../lib/certification-levels";
-import { canonicalAgency } from "../../lib/courses";
-import { isJuniorOnDate } from "../../lib/depth-ceiling";
-import { courseCertifiedText } from "../../lib/notifications/course-certified";
-import { type CourtesyProvider, sendCourtesyMessage } from "../../lib/notifications/courtesy";
+import type { AppDb } from "@/db/client";
+import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
+import { certificationAgency, courses, people, shops, trips } from "@/db/schema/index";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import { isJuniorOnDate } from "@/lib/certifications/depth-ceiling";
 import {
+  type CourtesyProvider,
+  courseCertifiedText,
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "../../lib/notifications/index";
-import {
   type SmsProvider,
+  sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "../../lib/notifications/sms";
-import { publicCoursePath } from "../../lib/public-routes";
+} from "@/lib/messages/notifications";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { canonicalAgency } from "@/lib/training/courses";
 
 /**
- * **Becoming certified is told to the student** (third UX review, item 14).
+ * **Becoming certified is told to the student**.
  *
  * The instructor's Certify tap writes a verified level card; until now the
  * student learned of it from a recap sentence, if the tap came before the

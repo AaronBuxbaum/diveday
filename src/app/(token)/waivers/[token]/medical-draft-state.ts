@@ -1,5 +1,9 @@
 import type { MedicalAnswers } from "@/db/schema";
-import { type MedicalQuestionnaire, medicalProgress, medicalQuestionField } from "@/lib/medical";
+import {
+  type MedicalQuestionnaire,
+  medicalProgress,
+  medicalQuestionField,
+} from "@/lib/waivers/medical";
 
 /**
  * **Where the saved medical draft already stands, so the first paint is

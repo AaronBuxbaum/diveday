@@ -90,7 +90,7 @@ comment, and a test pins the rule.
 
 | Slice | Status | Lands in | Pinned by |
 | --- | --- | --- | --- |
-| 18a — the physics: the three rungs as theme tokens, `motionMs()` for the ten copied timers, the press on every tappable primitive, principle 5's ladder and event table | shipped | `src/lib/motion.ts` | `src/app/motion-tokens.test.ts` |
+| 18a — the physics: the three rungs as theme tokens, `motionMs()` for the ten copied timers, the press on every tappable primitive, principle 5's ladder and event table | shipped | `src/lib/platform/motion.ts` | `src/app/motion-tokens.test.ts` |
 | 18b — a figure rolls: `RollingFigure` on the counter's instrument line and settled count and on the held send's seconds; the never-list held by test over the roll call and the manifest | dropped | shipped, then removed by ADR 20261001-logbook: every count is a plain tabular number and the held send says "Sending…" with Undo | — |
 | 18c — a row closes its own gap: `SettledRows` on the counter's working queue and its settled group, Undo reversed (the manifest roster still waits on H-20260907-diveday-move-like-thing c) | dropped | shipped, then removed: its last list, the trip's Check-in tab, folded into Divers on 2026-10-05, and the component went with it on 2026-10-12 | — |
 | 18d — the sheet follows the thumb: `useDragSheet` on the dock's More sheet, with the grab handle; the scrim tracks the sheet's travel | dropped | built, never wired to a sheet, and deleted on 2026-10-13 (H-20260815-no-legacy) | — |
@@ -171,10 +171,10 @@ Read, in this order, before writing code:
    acceptance tests, and the must-nots.
 4. The current code the slice touches: src/app/(token)/ready/[token]/page.tsx and
    src/app/s/[shopSlug]/trips/[id]/_components/TripActions.tsx (where Add to calendar lives),
-   src/db/booking-capabilities.ts (verifyBookingCapability), src/features/boarding/ready.ts (getReadyPageData),
-   src/features/trips/trip-stages.ts (latestTripStage), src/features/trips/trip-calendar.ts and src/lib/trip-revision.ts
-   (how the calendar reads trips.revision), src/lib/brand.ts (deriveBrandTheme),
-   src/lib/bearer-tokens.ts, src/features/crew-and-boats/calendar-sync/ (the feature-module shape and README to
+   src/db/bookings/booking-capabilities.ts (verifyBookingCapability), src/features/boarding/ready.ts (getReadyPageData),
+   src/features/trips/trip-stages.ts (latestTripStage), src/features/trips/trip-calendar.ts and src/lib/trips/trip-revision.ts
+   (how the calendar reads trips.revision), src/lib/shop-setup/brand.ts (deriveBrandTheme),
+   src/lib/accounts/bearer-tokens.ts, src/features/crew-and-boats/calendar-sync/ (the feature-module shape and README to
    copy), src/app/api/cron/trip-series/route.ts (the cron pattern: CRON_SECRET gate, Sentry
    monitor), config/env-registry.mjs, the manual-actions registry in infra/lib/infra-stack.ts §17,
    infra/lib/observability.ts, src/features/records/anonymize.ts (the erasure hook),

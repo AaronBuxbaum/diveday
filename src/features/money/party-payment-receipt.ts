@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import { bookingRecipient } from "../../db/booking-address";
-import { settledPartyPayment } from "../../db/checkouts";
-import type { AppDb } from "../../db/client";
-import { sendNotification } from "../../db/notifications";
+import { bookingRecipient } from "@/db/bookings/booking-address";
+import type { AppDb } from "@/db/client";
+import { sendNotification } from "@/db/messages/notifications";
+import { settledPartyPayment } from "@/db/money/checkouts";
 import {
   type BookingCheckout,
   bookingCheckoutBookings,
@@ -10,13 +10,13 @@ import {
   people,
   shops,
   trips,
-} from "../../db/schema/index";
-import { log } from "../../lib/log";
-import { type NotificationProvider, recipientLocale } from "../../lib/notifications/index";
+} from "@/db/schema/index";
+import { type NotificationProvider, recipientLocale } from "@/lib/messages/notifications/index";
+import { log } from "@/lib/platform/log";
 
 /**
  * **A group's card checkout, told to the lead once Stripe says it is paid**
- * (#2566, Aaron's option A). The booking confirmation goes out at booking time,
+ *. The booking confirmation goes out at booking time,
  * before Stripe reports the payment, so it cannot name the total; this is the
  * one short receipt that does.
  *

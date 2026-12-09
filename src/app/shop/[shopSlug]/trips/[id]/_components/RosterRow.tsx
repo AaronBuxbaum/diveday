@@ -4,9 +4,9 @@ import { AutoOpenDetails } from "@/components/AutoOpenDetails";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { StatusMark } from "@/components/ui/StatusMark";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CalendarDate } from "@/lib/calendar-date";
-import { BLOCKER_CATEGORY } from "@/lib/readiness";
-import type { CountedAboardBlocked } from "@/lib/roll-call-readiness";
+import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 import { OpenedGuest } from "./OpenedGuest";
 import type { PaymentStatusControlCopy } from "./PaymentStatusControl";
 import { RosterRecordBlocked } from "./RosterRecordBlocked";
@@ -35,18 +35,17 @@ export type RosterRowContext = {
   actions: RosterActions;
   arrival: RosterArrival | undefined;
   /**
-   * The departure is finished and this ledger is its record (UX review
-   * 2026-10-10, item 10): the row says who, never what is left to do.
+   * The departure is finished and this ledger is its record: the row says who, never what is left
+   * to do.
    */
   record: boolean;
   /** The record's seats counted aboard while blocked (`RosterRecord`). */
   countedAboardBlocked?: ReadonlyMap<string, CountedAboardBlocked>;
-  /** Under a seat on that record, the diver's next dive (fifth-loop ideas, item 4). */
+  /** Under a seat on that record, the diver's next dive. */
   recordBelow?: ReadonlyMap<string, ReactNode>;
   /**
    * Getting ready only: under a seat readiness clears, its paper pass, for the
-   * diver without a phone (issue #4683; the counter's own pass door stays at
-   * Check-in, ADR 20260908-one-hand, decision 6).
+   * diver without a phone (the counter's own pass door stays at Check-in, ADR 20260908-one-hand).
    */
   readyBelow?: ReadonlyMap<string, ReactNode>;
   /** Depth sentences much of the boat shares, said once in the group band. */
@@ -98,7 +97,7 @@ export function RosterRow({
   const s3 = { ...s2, ...rowReasonLines(s2) };
   const s4 = { ...s3, ...rowIdentity(s3) };
   const s5 = { ...s4, ...rowReasonList(s4) };
-  // The training marks are the departure's (issue #2275), read here beside the seat.
+  // The training marks are the departure's, read here beside the seat.
   const partyLeadId =
     entry.booking.partyLeadBookingId ??
     (context.rows.roster.some((other) => other.booking.partyLeadBookingId === entry.booking.id)
@@ -280,19 +279,15 @@ export function RosterRow({
       {record ? null : reEntryNote}
       {arrivalBelow}
       {/* The Inbox's "Move to another departure" lands on `#move-booking-…`,
-          which opens this row and the move inside it (fourth review, item 32). */}
+          which opens this row and the move inside it. */}
       <AutoOpenDetails
         openOnHash={[`booking-${booking.id}`, `move-booking-${booking.id}`]}
         open={holdOpen}
         className="group"
       >
         {markSummary}
-        {/* **One panel per seat** (owner, 2026-10-05: "confusing and ugly").
-            It used to be a loose stack — fixes, then facts, each fact with
-            its own fold, a note fold, a rule and a lone Remove — read
-            straight off the row's white. Now it is one sunken card: what
-            the seat still needs, then what is true about it, then notes,
-            then the seat's own actions, each a band of its own. */}
+        {/* **One panel per seat**: one sunken card, what the seat still needs, then what is
+            true about it, then notes, then the seat's own actions, each a band of its own. */}
         <div className="mb-3 rounded-lg border border-border bg-surface-sunken/50 p-4 sm:p-5">
           {(hasWork ||
             (!waiverPlaced && s6.waiverControl.action !== null) ||

@@ -496,7 +496,7 @@ describe("buttonClass", () => {
     });
 
     it("keeps 8px around a ghost's label, outdented by the same 8px, because its hover paints the box", () => {
-      // The pixel probe (2026-09-25): "Delete Morgan Vale" and a gear unit's
+      // The pixel probe: "Delete Morgan Vale" and a gear unit's
       // "Delete" are `danger-ghost` + `flush`, and their hover tint measured
       // 0px either side of the words — `px-0` had taken the room along with
       // the indent. The label still has to line up with the text above it,

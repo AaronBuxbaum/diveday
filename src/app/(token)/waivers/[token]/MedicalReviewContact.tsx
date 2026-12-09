@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import type { DiverTranslator } from "@/i18n/messages";
-import { telHref } from "@/lib/contact-links";
+import { telHref } from "@/lib/messages/contact-links";
 
 /**
  * Who a diver on a medical hold talks to next, in the shop's own channels: a
  * phone and an email, either alone, or neither (then the shop by name). The
  * completed waiver's held state renders it under "a doctor must confirm".
  * On the doctor's sheet (`paper`) each channel is its words, with nothing to
- * tap (issue #2745).
+ * tap.
  */
 export function MedicalReviewContact({
   shop,

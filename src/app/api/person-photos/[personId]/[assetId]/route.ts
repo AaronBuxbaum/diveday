@@ -1,14 +1,14 @@
+import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { isLiveShopStaff } from "@/features/accounts/session";
 import { currentPrivatePersonPhoto } from "@/features/people/person-photo";
-import { auth } from "@/lib/auth";
 import {
   PRIVATE_PERSON_PHOTO_PREFIX,
   privatePersonPhotoNotFound,
   privatePersonPhotoResponse,
-} from "@/lib/person-photo";
-import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/storage";
-import { isUuid } from "@/lib/uuid";
+} from "@/lib/people/person-photo";
+import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/platform/storage";
+import { isUuid } from "@/lib/platform/uuid";
 
 export async function GET(
   _request: Request,

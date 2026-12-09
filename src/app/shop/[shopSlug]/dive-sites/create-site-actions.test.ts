@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { diveSites, shops } from "@/db/schema";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -30,10 +30,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { createDiveSiteAction } = await import("./create-site-actions");
 
 async function signedIn() {

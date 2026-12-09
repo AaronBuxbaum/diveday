@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { clearShopNameReview } from "../../db/shops.test-support";
-import { staffTranslator } from "../../i18n/staff-messages";
+import { clearShopNameReview } from "@/db/shop-setup/shops.test-support";
+import { getShopSubscription } from "@/features/money/shop-subscriptions";
+import { recordSetupRequest } from "@/features/reports/funnel";
+import { staffTranslator } from "@/i18n/staff-messages";
+import { shopSenderOf } from "@/lib/messages/notifications/sender";
 import {
   DEFAULT_PRICING_CONFIG,
   type PricingConfig,
   type PricingPlan,
-} from "../../lib/billing/pricing-plans";
-import { shopSenderOf } from "../../lib/notifications/sender";
-import { unseededTestDb } from "../../test/db";
-import { getShopSubscription } from "../money/shop-subscriptions";
-import { recordSetupRequest } from "../reports/funnel";
+} from "@/lib/money/billing/pricing-plans";
+import { unseededTestDb } from "@/test/db";
 import { issueSetupLink } from "./setup-links";
 import { createSignedUpShop } from "./shop-signup";
 
@@ -54,7 +54,7 @@ async function signUp(
 
 const off = { EMAIL_INBOUND_DOMAIN: "" };
 
-/** Issue #2450: a sign-up name that could pass for a brand is held, and a human clears it. */
+/** A sign-up name that could pass for a brand is held, and a human clears it. */
 describe("a shop name held for review at sign-up", () => {
   it("flags a name that reads as a brand, and mails as plain DiveDay until cleared", async () => {
     const db = await unseededTestDb();

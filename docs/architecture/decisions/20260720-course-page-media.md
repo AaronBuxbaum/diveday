@@ -17,7 +17,7 @@ free-form image URLs from the certification forms?
 
 - **Typed sections, not a block builder.** `courses` gains named columns and `jsonb` arrays for the
   page (`summary`, `overview`, `schedule_days`, `includes`, `excludes`, `faqs`, `image_urls`, the
-  spec chips). Shapes and their textarea parsers live in `src/lib/courses.ts`. Repeatable sections
+  spec chips). Shapes and their textarea parsers live in `src/lib/training/courses.ts`. Repeatable sections
   are edited as blank-line-separated blocks in a `<textarea>` — the same server-rendered shape
   `dive_sites.landmarks` already uses, and no client-side reordering UI.
   _Amended 2026-08-06 (review finding DATA-L4): the gallery is one `gallery_photos` array of
@@ -46,7 +46,7 @@ free-form image URLs from the certification forms?
   import step and the `global_courses` tables were removed. Every course is now pre-filled with the
   default page copy at creation — the default is the starting point, no catalog to import from._
 - **Course media reuses the storage seam with its own key prefix.** `storeCourseImage` sits beside
-  `storeCardImage` in `src/lib/storage/`, sharing validation (≤5 MB, JPG/PNG/WebP/HEIC) and writing
+  `storeCardImage` in `src/lib/platform/storage/`, sharing validation (≤5 MB, JPG/PNG/WebP/HEIC) and writing
   under `courses/` rather than `cards/`.
 - **Course pages may carry image URLs; cards still may not.** 20260719-card-photo-only stands for
   certification evidence. Marketing photos are not evidence: a template ships bundled art as a
@@ -72,7 +72,7 @@ A `dive-domain-expert` review of the shipped template copy found two modelling g
 rather than quietly working around:
 
 - **No `adventure_diver` rung.** PADI's own Rescue Diver floor is Adventure Diver with the
-  Underwater Navigation Adventure Dive; `CERTIFICATION_LEVEL_LABELS` (`src/lib/readiness.ts`) jumps
+  Underwater Navigation Adventure Dive; `CERTIFICATION_LEVEL_LABELS` (`src/lib/boarding/readiness/`) jumps
   Open Water → Advanced Open Water, so the gate is forced one level up. The template copy now says
   plainly that this is *our* setting, not the agency's, so a diver holding a valid Adventure Diver
   card is invited to talk to the shop instead of being told they are ineligible. Adding the rung is

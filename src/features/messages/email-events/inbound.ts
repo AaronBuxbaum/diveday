@@ -71,7 +71,7 @@ export type SesInboundNotification =
       /**
        * SES's spam verdict was anything but PASS (absent included). The
        * message is still filed (see the note in the parser), but it never
-       * pages the desk after hours (#2311).
+       * pages the desk after hours.
        */
       spamFlagged: boolean;
       receivedAt: Date;

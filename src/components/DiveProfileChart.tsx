@@ -3,8 +3,8 @@ import {
   type ProfileSample,
   profileStats,
   thinProfile,
-} from "@/lib/dive-profile";
-import { FEET_PER_METER } from "@/lib/dive-profile-sample";
+} from "@/lib/after-the-dive/dive-profile";
+import { FEET_PER_METER } from "@/lib/after-the-dive/dive-profile-sample";
 
 const WIDTH = 320;
 const HEIGHT = 164;

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import {
   bookings,
   computerDives,
@@ -12,13 +12,16 @@ import {
   shops,
   tripSightings,
 } from "@/db/schema";
-import { createTrip } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
 import { diverTranslator } from "@/i18n/messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { getRecapPageData, type RecapPageData } from "./recap/store";
+import type { RecapPageData } from "./recap/recap-types";
+import { getRecapPageData } from "./recap/store";
 import { buildAfterStateProps, recapBuddyLinkUrl } from "./recap-after-state";
 
 const ctx = fileScopedShopContext();
@@ -103,16 +106,14 @@ describe("buildAfterStateProps", () => {
         batchId: batch.id,
         fingerprint: randomUUID(),
         annotation: "private annotation",
-        record: {
+        record: storedDiveRecord({
           localStart: `${day}T${time}`,
-          startInstant: null,
-          offsetMinutes: null,
           device: "Own computer",
           durationSeconds: 1800,
           maxDepthMeters: 12,
           sourceId: "private-source-id",
-          gases: [{ private: "not for recap" }],
-        },
+          gases: [{ private: "not for recap" }] as unknown as ParsedComputerDive["gases"],
+        }),
       });
     }
     const build = (recap: RecapPageData, id: string) =>
@@ -151,14 +152,7 @@ describe("buildAfterStateProps", () => {
     await ctx.db
       .update(computerDives)
       .set({
-        record: {
-          localDate: day,
-          localStart: null,
-          startInstant: null,
-          device: null,
-          maxDepthMeters: null,
-          durationSeconds: null,
-        },
+        record: storedDiveRecord({ localDate: day }),
       })
       .where(eq(computerDives.batchId, batch.id));
     const dateOnly = await build(data, bookingId);
@@ -252,7 +246,7 @@ describe("buildAfterStateProps", () => {
   });
 
   it("stamps the level a certifying session issued on the saved postcard", async () => {
-    // Fourth review, item 55: the peak of a course, on the image the diver keeps.
+    // The peak of a course, on the image the diver keeps.
     const { data, bookingId } = await recapData();
     const certified = {
       ...data,
@@ -299,7 +293,7 @@ describe("buildAfterStateProps", () => {
   });
 
   /**
-   * **Never a seat they already hold** (fifth-loop ideas, item 37). The seat is
+   * **Never a seat they already hold**. The seat is
    * said on `/ready`, which only its holder opens; the forwardable recap link
    * says nothing about the diver's other bookings.
    */
@@ -473,7 +467,7 @@ describe("the recap with sightings switched off", () => {
   });
 });
 
-// Issue #4328: one quiet row, a course before a package, nothing when neither.
+// One quiet row, a course before a package, nothing when neither.
 describe("the what's-next row", () => {
   async function whatsNext(data: RecapPageData, bookingId: string) {
     const props = await buildAfterStateProps({

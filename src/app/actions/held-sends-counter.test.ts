@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { people, personRoles } from "@/db/schema";
-import { nowMs } from "@/lib/clock";
-import { SEND_HOLD_MS } from "@/lib/held-sends";
+import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { heldRows, insertHeldRow } from "@/test/held-sends";
 
@@ -13,17 +13,17 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("../../features/accounts/step-up", () => ({ hasRequiredStepUp: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/features/accounts/step-up", () => ({ hasRequiredStepUp: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../features/accounts/session");
-const { hasRequiredStepUp } = await import("../../features/accounts/step-up");
+const { requireStaffSession } = await import("@/features/accounts/session");
+const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
 const { releaseHeldSendAction, undoHeldSendAction } = await import("./held-sends");
 
 /**
- * **Undo and early release of a counter payment ask no step-up** (#4063).
+ * **Undo and early release of a counter payment ask no step-up**.
  * Money coming in is not money going out: the tap asks none, so neither does
  * taking it back inside the hold or recording it sooner.
  */

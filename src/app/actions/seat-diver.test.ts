@@ -3,25 +3,25 @@ import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 
 /**
  * The seat action's answer when the seat transaction gave up waiting for a
- * held departure: `55P03` after five seconds (`src/db/lock-bounds.ts`). A
+ * held departure: `55P03` after five seconds (`src/db/platform/lock-bounds.ts`). A
  * staffer at the counter reads "tap again" on the page they were on, never a
  * crash page (layer B domain review, Q5).
  */
 
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));
-vi.mock("../../features/people/divers/store", () => ({ findSimilarDivers: vi.fn(async () => []) }));
-vi.mock("../../features/bookings/seat-diver", () => ({ seatDiver: vi.fn() }));
-vi.mock("../../features/platform/navigation", () => ({
+vi.mock("@/features/people/divers/store", () => ({ findSimilarDivers: vi.fn(async () => []) }));
+vi.mock("@/features/bookings/seat-diver", () => ({ seatDiver: vi.fn() }));
+vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((_path: string, to: string) => {
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 
-const { seatDiver } = await import("../../features/bookings/seat-diver");
-const { findSimilarDivers } = await import("../../features/people/divers/store");
-const { verifyTripAdmissionGate } = await import("@/lib/trip-admission-gate");
-const { requireShopSurface } = await import("../../features/accounts/session");
+const { seatDiver } = await import("@/features/bookings/seat-diver");
+const { findSimilarDivers } = await import("@/features/people/divers/store");
+const { verifyTripAdmissionGate } = await import("@/lib/bookings/trip-admission-gate");
+const { requireShopSurface } = await import("@/features/accounts/session");
 const { seatExistingDiverAction, seatNewDiverAction } = await import("./seat-diver");
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
@@ -84,7 +84,7 @@ describe("seatExistingDiverAction under a held departure", () => {
  * **Every refusal still refuses**, from the one door that carries a boat in its
  * landing: the notice names the gate, nothing is written past the transaction's
  * answer, and the signed `?gate=` rides only the certification refusal, bound to
- * this departure (src/lib/trip-admission-gate.ts).
+ * this departure (src/lib/bookings/trip-admission-gate.ts).
  */
 describe("every refusal lands on the boat with its own words", () => {
   const refusals = [
@@ -192,7 +192,7 @@ describe("a held seat is announced as held", () => {
   });
 });
 
-/** A name is enough: email and phone are optional on a boat (Aaron, 2026-11-05). */
+/** A name is enough: email and phone are optional on a boat. */
 describe("adding a diver to a boat", () => {
   it("seats a diver typed with a name alone, as an ordinary add", async () => {
     vi.mocked(seatDiver).mockResolvedValue({

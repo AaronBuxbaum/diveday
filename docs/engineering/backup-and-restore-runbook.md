@@ -7,7 +7,7 @@ How DiveDay's production data is protected and how it comes back. Three DiveDay-
    §1.
 2. **A scheduled logical export** built on the existing per-shop export seam
    (`loadShopExportBundleInput` in `src/db/export/index.ts` → `buildExportBundle` → `zipExportBundle` in
-   `src/lib/export.ts`) written to the private, versioned `DatabaseBackupBucket` in
+   `src/lib/records/export.ts`) written to the private, versioned `DatabaseBackupBucket` in
    `infra/lib/infra-stack.ts` §11. §2. The reasoning for both of the above is
    [ADR 20260802-backup-and-restore-posture](../architecture/decisions/20260802-backup-and-restore-posture.md).
 3. **A weekly full-cluster `pg_dump`** into its own bucket (`diveday-database-dumps`) under `dumps/`,
@@ -85,7 +85,7 @@ branch overrides is a trap.
 
 During ordinary reconnect, a witnessed seat or crew observation syncs automatically only while its meeting, assignment and causal context still match. An ambiguous observation remains on the device for review; it is not proof the server accepted it. Staff can review the current roster and explicitly record a new live mark, or use manual roll call. Checklist observations retain their existing status-aware sync; a vessel change is not currently checked for them, so staff must verify the current vessel's checklist. Independent observations can sync. The saved envelope and its pending grace still expire at the existing ceiling, after which only a loss notice remains.
 
-A meeting or seat generation is a random fingerprint, not a counter (`nextOfflineGeneration`, `src/db/offline-generation.ts`), so a restore that rewinds a meeting will not re-issue the number a lost branch used (a collision has about a one-in-two-billion chance per edit): a device that saved a copy of the lost edit sends a witness that no longer matches, and its mark stays on the device for review; staff work that review, and until then the dock uses manual roll call. The restore drill (`src/features/boarding/offline-manifest-snapshots/restore-drill.postgres.test.ts`, real PostgreSQL) puts every table back to its backup-instant rows (a row copy, not a Neon branch restore) and shows this, a lost receipt retried to a single stored row, and the operator pause leaving the queue and database untouched. It proves what the application does; it does not prove the external fence, which stays the stop above. A device that saved its copy before the backup instant still matches a restored meeting that really is identical, which is correct.
+A meeting or seat generation is a random fingerprint, not a counter (`nextOfflineGeneration`, `src/db/boarding/offline-generation.ts`), so a restore that rewinds a meeting will not re-issue the number a lost branch used (a collision has about a one-in-two-billion chance per edit): a device that saved a copy of the lost edit sends a witness that no longer matches, and its mark stays on the device for review; staff work that review, and until then the dock uses manual roll call. The restore drill (`src/features/boarding/offline-manifest-snapshots/restore-drill.postgres.test.ts`, real PostgreSQL) puts every table back to its backup-instant rows (a row copy, not a Neon branch restore) and shows this, a lost receipt retried to a single stored row, and the operator pause leaving the queue and database untouched. It proves what the application does; it does not prove the external fence, which stays the stop above. A device that saved its copy before the backup instant still matches a restored meeting that really is identical, which is correct.
 
 Sync requires protocol 3; an older client receives a whole-request refusal before any event is written or settled. Current snapshot, upcoming and medical readers continue to use their existing protocol. Keep the same stable `AUTH_SECRET` across serving revisions: changing it invalidates outstanding witnesses, which must remain for review. Roll back only to code that enforces the same witness and generation checks; an older writer can accept an unverified mark or change a meeting without invalidating it. The restore stop above remains in force: automatic replay after restore is unsupported.
 
@@ -138,7 +138,7 @@ rather than a backup-only path that rots.
 
 ### The two gaps, stated plainly
 
-**Credentials are deliberately excluded.** `NOT_INCLUDED` in `src/lib/export.ts` says it outright:
+**Credentials are deliberately excluded.** `NOT_INCLUDED` in `src/lib/records/export.ts` says it outright:
 login accounts, password hashes, email-verification/password-reset/invite tokens, and staff
 calendar-subscription links are never exported. That is *correct* for a portability export — a shop
 walking away should not receive password hashes — and it is a **genuine hole for disaster
@@ -315,7 +315,7 @@ Operationally distinct from §2 in every way that matters during an incident:
 
 | Property | Reality |
 | --- | --- |
-| Who holds it | The shop. Endpoint, bucket, and credentials are the shop's own (AWS S3, Cloudflare R2, Backblaze B2, MinIO — anything SigV4). DiveDay stores the secret key AES-sealed (`src/lib/secret-box.ts`, same posture as WhatsApp tokens) and never returns it, even to the shop. |
+| Who holds it | The shop. Endpoint, bucket, and credentials are the shop's own (AWS S3, Cloudflare R2, Backblaze B2, MinIO — anything SigV4). DiveDay stores the secret key AES-sealed (`src/lib/platform/secret-box.ts`, same posture as WhatsApp tokens) and never returns it, even to the shop. |
 | Coverage | Only shops that configured a destination. This is a product feature, not a platform guarantee — never count it as "DiveDay has offsite backups". |
 | Cadence / idempotency | Weekly, at most one succeeded scheduled delivery per shop per ISO week. Scheduled objects include the attempt number (`<prefix>/diveday-backup-<slug>-<ISO week>-attempt-<n>.zip`), and manual objects include the delivery id (`<prefix>/diveday-backup-<slug>-<ISO week>-manual-<delivery-id>.zip`), so overlapping or expired uploads cannot replace a newer attempt. |
 | Failure handling | Every attempt is a row in `shop_backup_deliveries` with a coded outcome, shown in the shop's own delivery history. A live claim skips another scheduled run; an expired claim can be retried, and a late attempt is marked Replaced with its object key if its upload already landed. Manual runs remain independent and each has a unique object key. A failed week is retried on the next weekly tick — never inside the same pass. A Sentry cron monitor (`diveday-backup-export`) plus a per-failure Sentry event cover the DiveDay side. |
@@ -489,8 +489,8 @@ Photos are still the gap §3 describes: the dump carries the blob *URLs*, not th
 ## 3. Media object storage posture
 
 The `diveday-media` S3 bucket is where every uploaded image and imported waiver document lives,
-written through the seam in `src/lib/storage/` and recognised by `isManagedStorageUrl`
-(`src/lib/storage/blob-host.ts`), which matches the configured bucket's own origins and nothing
+written through the seam in `src/lib/platform/storage/` and recognised by `isManagedStorageUrl`
+(`src/lib/platform/blob-host.ts`), which matches the configured bucket's own origins and nothing
 else. It replaced Vercel Blob on 2026-08-26 (AWS-8).
 
 The stack enables versioning and expires noncurrent versions after 30 days. Current objects do
@@ -712,11 +712,11 @@ It should take under an hour.
 | Symptom | Look at |
 | --- | --- |
 | The branch you need is older than Neon will go | The PITR window at the top of this file — if it is unrecorded, that is the finding. Fall back to the newest export bundle in S3 and accept its gaps (no credentials, possibly missing photos) |
-| Restored app boots but nobody can sign in | Expected when restoring from export bundles alone: `user_accounts` and the account tokens in `capabilities` are never exported (`NOT_INCLUDED`, `src/lib/export.ts`). Restore the newest dump from `s3://diveday-database-dumps/dumps/` first (§2c) and layer the bundles on top; re-inviting staff and forcing password resets is now the fallback for when no dump is available, not the standard procedure |
+| Restored app boots but nobody can sign in | Expected when restoring from export bundles alone: `user_accounts` and the account tokens in `capabilities` are never exported (`NOT_INCLUDED`, `src/lib/records/export.ts`). Restore the newest dump from `s3://diveday-database-dumps/dumps/` first (§2c) and layer the bundles on top; re-inviting staff and forcing password resets is now the fallback for when no dump is available, not the standard procedure |
 | No dump in `diveday-database-dumps` at all | Either the `diveday/database-url-unpooled` secret was never filled in, so every build refused (§2c, and the weekly watchdog alarms on exactly this — check the `diveday-database-dump` project's last build log for the named refusal), or no dump has run since the 2026-08-15 bucket split. Start one by hand; do **not** reach for `s3://diveday-backups/dumps/`, whose contents are abandoned pre-split dumps of demo data (§2c) |
 | `pg_restore` fails on ownership or grants | The dump is taken `--no-owner --no-privileges`; pass both on the way in too — the target branch's roles are not the source cluster's |
 | A waiver renders but its integrity hash does not verify | Compare `waiver_templates.csv`'s `body` for that `template_version` against what the app is rendering — a restore that mixed a current template with an old record is the usual cause |
-| `photos/` is short of what the CSVs reference | `fetchExportPhotos` dropped them silently (`src/lib/export.ts`). Check whether the blob objects still exist; if they do, re-run the export for that shop, if they do not, the document is gone and the incident is a data-loss incident |
-| Export bundle is missing a table you expected | The table was never added to the export (`src/db/export/tables.ts` for the read, `src/db/export/shop-files.ts` for the file). Confirm against `EXPORT_FILE_NOTES` in `src/lib/export.ts` — a table absent there is absent from every historical bundle too |
+| `photos/` is short of what the CSVs reference | `fetchExportPhotos` dropped them silently (`src/lib/records/export.ts`). Check whether the blob objects still exist; if they do, re-run the export for that shop, if they do not, the document is gone and the incident is a data-loss incident |
+| Export bundle is missing a table you expected | The table was never added to the export (`src/db/export/tables.ts` for the read, `src/db/export/shop-files.ts` for the file). Confirm against `EXPORT_FILE_NOTES` in `src/lib/records/export.ts` — a table absent there is absent from every historical bundle too |
 | App still points at the old database after a cutover | `DATABASE_URL`/`DATABASE_URL_UNPOOLED` are read at boot in `src/db/client.ts`; changing them in Vercel requires a redeploy, not just a save |
 | `cdk destroy` ran and you need the backups | They are still there — `RemovalPolicy.RETAIN` leaves **both** `DatabaseBackupBucket` and `DatabaseDumpBucket` behind on purpose. Re-adopt them by name (`backup-bucket-readoption` in [manual-actions.md](manual-actions.md)) or read them directly from the console |

@@ -5,8 +5,8 @@ import {
   type TideStationEcho,
 } from "@/features/sites/tide-stations";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { DepthUnit } from "@/lib/depth-units";
-import { TIDE_PREFERENCES } from "@/lib/tides";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { TIDE_PREFERENCES } from "@/lib/sites/tides";
 import type { SiteFieldValues } from "./SiteFields";
 
 /**
@@ -25,32 +25,17 @@ export function SiteForecastFields({
   values?: SiteFieldValues;
   tideStation?: TideStationEcho | null;
 }) {
-  // Seven digits, and until issue #1468 nothing on this form said what they
-  // named: a station typed for the wrong end of the Keys answered every
-  // prediction request and read as an ordinary tide sentence on every
-  // departure. The first line is NOAA's own answer to the id, so a wrong one
-  // is legible as a wrong *place*; the second is advice about a station that
-  // sits implausibly far from the coordinates two fields up, and it refuses
-  // nothing — the save above it never waits on this lookup and a failed one
-  // renders neither line.
+  // The first line is NOAA's own answer to the id, so a wrong one is legible as a wrong
+  // *place*; the second is advice about a station implausibly far from the coordinates two
+  // fields up, worded as what the distance costs on the water (eighty kilometres down a chain
+  // moves the predicted turn by the better part of an hour). It refuses nothing, and a failed
+  // lookup renders neither line.
   //
-  // That second sentence names what the distance costs on the water, not the
-  // distance alone: a divemaster acts on consequence, and eighty kilometres
-  // down a chain moves the predicted turn by the better part of an hour —
-  // which is the difference between a fact about a row and a fact about
-  // whether the plan holds. The turn is already a height turn rather than
-  // slack (ADR 20260907's 2026-09-07 amendment), so the hour is the second
-  // error stacked on the first.
-  //
-  // **And it can be answered** (issue #1731). A genuinely remote site has no
-  // nearer station to pick — Flower Garden Banks reads Galveston at about 190
-  // km and is right — so without an answer that shop reads the prompt on every
-  // visit forever, and a warning that is always wrong is one a crew learns to
-  // click past. The cost lands on the next warning, which may be the Key Largo
-  // reef reading Vaca Key. So the box below the fields is the answer, the
-  // sentence stops once it is ticked, and the box stays on the page so the shop
-  // can take the answer back. Still a prompt and never a refusal: the id saves
-  // either way, and nothing here reaches a readiness or admission rule.
+  // **And it can be answered.** A genuinely remote site has no nearer station to pick, and a
+  // warning that is always wrong is one a crew learns to click past. So the box below the fields
+  // is the answer, the sentence stops once it is ticked, and the box stays so the shop can take
+  // the answer back. The id saves either way, and nothing here reaches a readiness or admission
+  // rule.
   const stationFar = Boolean(tideStation?.far && tideStation.distanceKm !== null);
   const stationConfirmed = values?.tideStationConfirmed ?? false;
   const tideStationNote = tideStation ? (

@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ReadyPageData } from "../../../../features/boarding/ready";
+import type { ReadyPageData } from "@/features/boarding/ready";
 
 /**
  * The server's half of the Your days gate (security review of layer r5-4,
  * F1): a hand-made post from the link a booking or a seat claim redirected to
  * opens nothing, whatever booking it names. A delivered link opens the day
- * directly (#4059).
+ * directly.
  */
 
 const openYourDay = vi.fn();
-vi.mock("../../../../features/bookings/your-days", () => ({ openYourDay }));
+vi.mock("@/features/bookings/your-days", () => ({ openYourDay }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);

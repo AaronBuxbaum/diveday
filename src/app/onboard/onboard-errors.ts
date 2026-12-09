@@ -1,12 +1,16 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type OnboardErrorCode } from "@/lib/onboarding";
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  type OnboardErrorCode,
+} from "@/lib/shop-setup/onboarding";
 
 /**
  * Every code `onboardAction`'s `backToForm` can hand back, resolved to a
  * diver-bundle message right here — never earlier. `onboardSchema`'s
  * validation messages are codes for exactly this reason (Zod has no
  * request-scoped locale to translate with at schema-definition time; see
- * src/lib/onboarding.ts), and the rate limiter's rejection and the action's
+ * src/lib/shop-setup/onboarding.ts), and the rate limiter's rejection and the action's
  * business-rule refusals (shop link taken, email taken, create/sign-in
  * failure) are the same kind of code. Every path is covered: an unknown
  * `?error=` value falls back to the generic invalid-input message rather

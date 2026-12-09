@@ -6,15 +6,15 @@ switches, integrations, the website and embeds.
 ## Owns
 
 - Starting: `shop-signup.ts`, `setup-links.ts`, `setup-request-receipts/`,
-  `first-run.ts`, `first-day/`.
+  `first-run.ts` (with `setup-facts.ts`, its reads and the hide), `first-day/`.
 - Configuring: `features-page.ts`, `shop-contact-email.ts`, `shop-activity-page.ts`,
   `website-setup.ts`, `embed-settings-page.ts`.
 - Connecting: `integrations/`, `integration-backfill.ts`, `connections/`.
 
 ## Does not own
 
-The feature switches and their coverage (`src/lib/shop-features.ts`, `src/lib/feature-coverage.ts`),
-and the shop row (`src/db/shops.ts`).
+The feature switches and their coverage (`src/lib/shop-setup/shop-features.ts`, `src/lib/shop-setup/feature-coverage.ts`),
+and the shop row (`src/db/shop-setup/shops.ts`).
 
 ## Invariants
 

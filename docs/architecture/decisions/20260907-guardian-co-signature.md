@@ -2,9 +2,9 @@
 
 - **Status:** Accepted
 - **Date:** 2026-09-07
-- **Scope:** `src/lib/guardian.ts`, `waiver_records`' six guardian columns and its
-  `draft_guardian` draft, `/waivers/[token]`, `src/lib/readiness.ts`'s
-  `guardian_signature_missing`, `src/lib/waiver-integrity.ts` (both versions), the paper-release
+- **Scope:** `src/lib/people/guardian.ts`, `waiver_records`' six guardian columns and its
+  `draft_guardian` draft, `/waivers/[token]`, `src/lib/boarding/readiness/`'s
+  `guardian_signature_missing`, `src/lib/waivers/waiver-integrity.ts` (both versions), the paper-release
   form on the three staff surfaces that carry it, `src/db/export/index.ts` and `src/features/records/anonymize.ts`
 
 ## Context
@@ -39,7 +39,7 @@ guardian signs the same release beside them, and the release is not usable until
 
 1. **One page, two signatures.** `/waivers/[token]` renders a second card for a minor: the
    guardian's full name, who they are to the diver, an email, and their own consent box — the same
-   typed-consent evidence (`src/lib/signatures.ts`) the diver's own signature takes, which is the
+   typed-consent evidence (`src/lib/waivers/signatures.ts`) the diver's own signature takes, which is the
    assurance level H-20260724-current-typed-name-explicit is still weighing for both. The page's single Sign button moves into that
    card, so nobody signs above a section they have not read. No second token and no second visit:
    a minor at a counter or a kitchen table is with an adult, and a second link is a second thing to
@@ -220,7 +220,7 @@ when the signed evidence changes.
 **Escape hatch.** If H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit comes back with a minor-specific template or a different signer
 model, the six columns stay (they are the evidence) and the *rule* moves —
 `guardianSignatureRequired` is one function over a date of birth and a calendar date, and the age of
-majority it reads is `src/lib/age.ts`'s single constant. If the co-signature turns out to be wrong
+majority it reads is `src/lib/people/age.ts`'s single constant. If the co-signature turns out to be wrong
 for a jurisdiction, deleting the readiness arm and the page's second card is a day's work; the
 columns would be left in place rather than dropped, because they hold signed evidence.
 
@@ -267,6 +267,6 @@ every writer and reader answers it. It gates nothing at the sale.
 Since 2026-10-24 (issue #2553, Option A) the readers with no seat in hand (the diver record's
 standing and its paper release, a counter rental) read the stamp off any of the person's seats that
 still stands: not cancelled, on a live, scheduled departure not yet over
-(`minorDeclaredOnLiveUpcomingSeat`, `src/db/minor-declared.ts`). The record then asks the staffer
+(`minorDeclaredOnLiveUpcomingSeat`, `src/db/bookings/minor-declared.ts`). The record then asks the staffer
 for a date of birth. Nothing writes a date of birth from the stamp. A canceled day's carried
 preparation reads the stamp on that day's own seat too, called off or not.

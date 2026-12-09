@@ -1,22 +1,22 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBookingParty } from "../../db/bookings";
+import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import {
   markCheckoutExpiredBySessionId,
   markCheckoutPaidBySessionId,
   startBookingCheckout,
-} from "../../db/checkouts";
-import { bookingCheckoutBookings, bookingCheckouts, bookings, people } from "../../db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { editTrip } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeCheckout, fakeEmail } from "../../test/fakes";
+} from "@/db/money/checkouts";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { bookingCheckoutBookings, bookingCheckouts, bookings, people } from "@/db/schema/index";
+import { editTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeCheckout, fakeEmail } from "@/test/fakes";
 import { type ReportedSettlement, sendPartyPaymentReceipt } from "./party-payment-receipt";
 
 /**
- * **The lead hears the group total once Stripe says it is paid** (#2566). The
+ * **The lead hears the group total once Stripe says it is paid**. The
  * confirmation goes out before the payment exists, so this is the one message
  * that names what Stripe settled. The webhook sends it only on the delivery
  * that completes the checkout (`firstCompletion`), so these tests drive the

@@ -2,10 +2,10 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ThreadEntry } from "@/db/inbound-messages";
+import type { ThreadEntry } from "@/db/messages/inbound-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { HOUR_MS } from "@/lib/clock";
-import type { DiverNotice } from "@/lib/diver-notices";
+import type { DiverNotice } from "@/lib/people/diver-notices";
+import { HOUR_MS } from "@/lib/time/clock";
 import { ConversationSection } from "./ConversationSection";
 
 vi.mock("../details-actions", () => ({
@@ -72,7 +72,6 @@ function renderSection(entries: ThreadEntry[], removed = false, status?: DiverNo
     <ConversationSection
       entries={entries}
       diverName="Priya Sharma"
-      shopSlug="blue-mantis"
       personId="af000000-1111-4222-8333-444444444444"
       locale="en-US"
       timezone="America/Cancun"

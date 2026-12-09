@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { choiceGridClass } from "@/components/ui/choice-grid";
 import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { disconnectIntegrationAction } from "./actions";
 import { EVENT_OPTIONS, type EventLabelKey } from "./event-options";
 
@@ -35,8 +35,8 @@ export function EventCheckboxes({
 }
 
 /**
- * A card's description, then its state as a line of text under it (visual
- * review 2026-10-24, A20): a pill on every card that said the same thing was
+ * A card's description, then its state as a line of text under it: a pill on every card that said
+ * the same thing was
  * a row of labels, not news. Only a connection that needs attention takes ink.
  */
 export function describedWithStatus(

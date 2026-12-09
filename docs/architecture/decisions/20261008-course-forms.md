@@ -16,8 +16,8 @@ Constraints that shaped this decision:
 
 - **DiveDay ships no agency text** (H-20261007-request-supported-c-card). The words are the shop's own, pasted in, exactly as with
   the release (H-20260730-jurisdiction-waiver-text-medical, H-20260724-current-typed-name-explicit: legal and medical wording stays English and is never reflowed).
-- **Booking-time admission is weaker than boarding** (`src/lib/trip-admission.ts` against
-  `src/lib/readiness.ts`). A student may always buy a place on a course before signing its forms.
+- **Booking-time admission is weaker than boarding** (`src/lib/bookings/trip-admission.ts` against
+  `src/lib/boarding/readiness/`). A student may always buy a place on a course before signing its forms.
 - Forms are personal records. Export, erasure and merge have to treat them the way they treat
   signed releases (H-20260730-evidence-retention-period-deletion).
 - Whether an unsigned form should *block* a student or only *warn* is the owner's call. The owner
@@ -35,7 +35,7 @@ Constraints that shaped this decision:
 - `course_form_records` holds one signature, **for one booking**. It snapshots the title, version
   number and body the student saw, the course title, the session (`trip_id`) and its instructors'
   names, the typed name, and the guardian's name, relationship and timestamps. The signing method
-  is the release's vocabulary (`src/lib/signatures.ts`): `typed_consent` when the student signed on
+  is the release's vocabulary (`src/lib/waivers/signatures.ts`): `typed_consent` when the student signed on
   their own link, `in_person_attested` when a staffer recorded a paper copy (and then
   `recorded_by_person_id` names who), and `in_person_attested_namesake` when the staffer attested a
   guardian whose name reads as the student's. A paper copy may carry the date written on it
@@ -51,7 +51,7 @@ or changing a crew never rewrites what was agreed to. Any other brace is left as
 booking, the same person and a version the session asks for, plus a guardian co-signature when the
 student was a minor on the day they signed (ADR 20260907-guardian-co-signature, measured in the
 shop's zone, or on the paper's own date when staff gave one). `signatureSatisfies` in
-`src/lib/course-forms.ts` checks all of this and fails closed. Signing a form on one course never
+`src/lib/training/course-forms.ts` checks all of this and fails closed. Signing a form on one course never
 carries over to the next course.
 
 A minor's signature without a guardian is its own blocker, `course_form_guardian_missing`, because
@@ -123,7 +123,7 @@ sent, owed or blocking. The waivers page marks it "Needs your text", and the cou
 course list say "Paste the agency's wording". Pasting the text in is a normal save, a new version
 that names the staffer who saved it, and from that moment it is asked like any other form.
 
-**Gating is one switch.** `COURSE_FORMS_BLOCK_BOARDING` in `src/lib/course-forms.ts` is `true`.
+**Gating is one switch.** `COURSE_FORMS_BLOCK_BOARDING` in `src/lib/training/course-forms.ts` is `true`.
 An unsigned required form then adds the `course_form_unsigned` blocker (or
 `course_form_guardian_missing`) and the student reads as Blocked, using the words in
 `src/i18n/readiness-labels.ts`. With the switch at `false`, the form is still owed and still named
@@ -191,7 +191,7 @@ Risks Acknowledgment (10615) at 11.
   one (issue #790) and forms could take the same one later.
 - Form records carry the release's integrity seal (issue #2266): `integrity_hash` and
   `integrity_version` over the signed evidence, version 2 after erasure, re-sealed only over a
-  record whose seal verified the moment before (`src/lib/course-form-integrity.ts`). `person_id`
+  record whose seal verified the moment before (`src/lib/training/course-form-integrity.ts`). `person_id`
   is inside it, so a diver merge moves the records through `refileCourseFormRecords`, which
   re-seals only a record that verified before the move. Records signed before the seal shipped
   read `unsealed`; there is no backfill.

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { DEMO_SHOP_SLUG } from "../src/db/demo-shop";
-import { DEV_STAFF_LOGINS } from "../src/db/dev-credentials";
+import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
+import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import {
   acceptAgeAttestation,

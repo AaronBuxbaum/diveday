@@ -1,11 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { createCertification, createSpecialtyCertification } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { createNitroxCertification } from "@/db/nitrox";
-import { addDiverNote, listDiverRecordNotes } from "@/db/operations";
-import { createCertification, createSpecialtyCertification } from "@/db/readiness";
+import { createNitroxCertification } from "@/db/gear/nitrox";
+import { addDiverNote, listDiverRecordNotes } from "@/db/platform/operations";
 import { activityEvents, cards, internalNotes, people } from "@/db/schema";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
+import { readUndoOffer } from "@/features/platform/undo";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -14,10 +15,9 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { readUndoOffer } from "../../features/platform/undo";
 
 /**
- * **One Undo, three removals** (issue #2764). Each removal on the diver record
+ * **One Undo, three removals**. Each removal on the diver record
  * lands with an offer; the page posts that offer, unchanged, to the one
  * `undoAction`. These tests take the offer from the real landing URL (never a
  * hand-built one), post it, and read the row back: an Undo is only worth
@@ -41,13 +41,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../features/accounts/session", async () =>
+vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { undoAction } = await import("./undo");
 const { deleteCertificationAction, deleteSpecialtyAction } = await import(
   "@/app/shop/[shopSlug]/divers/[personId]/card-actions"
@@ -95,8 +95,8 @@ function offerFrom(landing: string): Record<string, string> {
   return { ...offer };
 }
 
-async function undo(slug: string, fields: Record<string, string>) {
-  return redirectedTo(() => undoAction(slug, form(fields)));
+async function undo(fields: Record<string, string>) {
+  return redirectedTo(() => undoAction(form(fields)));
 }
 
 async function rowOf(db: AppDb, id: string) {
@@ -118,7 +118,7 @@ describe("an Undo puts back exactly what was removed", () => {
     const before = await rowOf(db, card.id);
 
     const removed = await redirectedTo(() =>
-      deleteCertificationAction(shop.slug, personId, form({ certificationId: card.id })),
+      deleteCertificationAction(personId, form({ certificationId: card.id })),
     );
     expect((await rowOf(db, card.id))?.deletedAt).not.toBeNull();
     const offer = offerFrom(removed);
@@ -129,7 +129,7 @@ describe("an Undo puts back exactly what was removed", () => {
       cardType: "level",
     });
 
-    const landed = await undo(shop.slug, offer);
+    const landed = await undo(offer);
 
     expect(landed).toContain("notice=card-restored");
     const after = await rowOf(db, card.id);
@@ -159,12 +159,12 @@ describe("an Undo puts back exactly what was removed", () => {
     ] as const) {
       const before = await rowOf(db, card.id);
       const removed = await redirectedTo(() =>
-        deleteSpecialtyAction(shop.slug, personId, form({ certificationId: card.id, cardType })),
+        deleteSpecialtyAction(personId, form({ certificationId: card.id, cardType })),
       );
       const offer = offerFrom(removed);
       expect(offer).toMatchObject({ undo: "diver-card", undoCard: card.id, cardType });
 
-      expect(await undo(shop.slug, offer)).toContain("notice=card-restored");
+      expect(await undo(offer)).toContain("notice=card-restored");
       const after = await rowOf(db, card.id);
       expect({ ...after, deletedByPersonId: before?.deletedByPersonId }).toEqual(before);
     }
@@ -182,7 +182,7 @@ describe("an Undo puts back exactly what was removed", () => {
     const [before] = await db.select().from(internalNotes).where(eq(internalNotes.id, note.id));
 
     const removed = await redirectedTo(() =>
-      deleteDiverNoteAction(shop.slug, personId, form({ noteId: note.id })),
+      deleteDiverNoteAction(personId, form({ noteId: note.id })),
     );
     expect(await listDiverRecordNotes(db, shop.id, personId)).toEqual([]);
     const [kept] = await db.select().from(internalNotes).where(eq(internalNotes.id, note.id));
@@ -191,7 +191,7 @@ describe("an Undo puts back exactly what was removed", () => {
     expect(offer).toEqual({ undo: "diver-note", undoPerson: personId, undoNote: note.id });
     expect(removed).not.toContain("starboard");
 
-    expect(await undo(shop.slug, offer)).toContain("notice=note-restored");
+    expect(await undo(offer)).toContain("notice=note-restored");
     const [after] = await db.select().from(internalNotes).where(eq(internalNotes.id, note.id));
     expect(after).toEqual(before);
   });
@@ -206,11 +206,11 @@ describe("an Undo puts back exactly what was removed", () => {
     if (!note) throw new Error("note insert failed");
 
     const landed = await redirectedTo(() =>
-      deleteDiverNoteAction(shop.slug, personId, form({ noteId: note.id })),
+      deleteDiverNoteAction(personId, form({ noteId: note.id })),
     );
 
     expect(landed).toContain("notice=note-deleted");
-    expect(await undo(shop.slug, offerFrom(landed))).toContain("notice=note-restored");
+    expect(await undo(offerFrom(landed))).toContain("notice=note-restored");
     expect(await listDiverRecordNotes(db, shop.id, personId)).toHaveLength(1);
   });
 
@@ -218,20 +218,20 @@ describe("an Undo puts back exactly what was removed", () => {
     const { db, shop, personId } = await context();
     const [before] = await db.select().from(people).where(eq(people.id, personId));
 
-    const removed = await redirectedTo(() => deletePersonAction(shop.slug, personId, form({})));
+    const removed = await redirectedTo(() => deletePersonAction(personId, form({})));
     const offer = offerFrom(removed);
     expect(offer).toEqual({ undo: "diver-removal", undoPerson: personId, undoFrom: "roster" });
 
-    expect(await undo(shop.slug, offer)).toBe(`/shop/${shop.slug}/divers?notice=restored`);
+    expect(await undo(offer)).toBe(`/shop/${shop.slug}/divers?notice=restored`);
     const [after] = await db.select().from(people).where(eq(people.id, personId));
     expect(after).toEqual(before);
   });
 
   it("a removed diver restored from the record's own card lands on the record", async () => {
     const { db, shop, personId } = await context();
-    await redirectedTo(() => deletePersonAction(shop.slug, personId, form({})));
+    await redirectedTo(() => deletePersonAction(personId, form({})));
 
-    const landed = await undo(shop.slug, {
+    const landed = await undo({
       undo: "diver-removal",
       undoPerson: personId,
       undoFrom: "record",
@@ -244,24 +244,6 @@ describe("an Undo puts back exactly what was removed", () => {
 });
 
 describe("an Undo is an endpoint, so every field of it is refused when it is wrong", () => {
-  it("refuses another shop's slug before reading the offer", async () => {
-    const { db, shop, personId } = await context();
-    const card = await createCertification(db, {
-      shopId: shop.id,
-      personId,
-      agency: "padi",
-      level: "rescue",
-      identifier: "UNDO-X-1",
-    });
-    if (!card) throw new Error("card insert failed");
-    const removed = await redirectedTo(() =>
-      deleteCertificationAction(shop.slug, personId, form({ certificationId: card.id })),
-    );
-
-    await expect(undoAction("another-shop", form(offerFrom(removed)))).rejects.toThrow("NOT_FOUND");
-    expect((await rowOf(db, card.id))?.deletedAt).not.toBeNull();
-  });
-
   it.each([
     ["no kind", { undoPerson: "11111111-1111-4111-8111-111111111111" }],
     ["an unknown kind", { undo: "booking", undoPerson: "11111111-1111-4111-8111-111111111111" }],
@@ -293,23 +275,21 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
       },
     ],
   ])("refuses an offer with %s as no such page", async (_label, fields) => {
-    const { shop } = await context();
-    await expect(undoAction(shop.slug, form(fields as Record<string, string>))).rejects.toThrow(
-      "NOT_FOUND",
-    );
+    await context();
+    await expect(undoAction(form(fields as Record<string, string>))).rejects.toThrow("NOT_FOUND");
   });
 
   it("refuses to restore a removed diver for a role the removal itself refuses", async () => {
     const { db, shop, captain, personId } = await context();
-    await redirectedTo(() => deletePersonAction(shop.slug, personId, form({})));
+    await redirectedTo(() => deletePersonAction(personId, form({})));
     signIn(shop, captain);
 
-    const fromRoster = await undo(shop.slug, {
+    const fromRoster = await undo({
       undo: "diver-removal",
       undoPerson: personId,
       undoFrom: "roster",
     });
-    const fromRecord = await undo(shop.slug, {
+    const fromRecord = await undo({
       undo: "diver-removal",
       undoPerson: personId,
       undoFrom: "record",
@@ -337,10 +317,10 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
     });
     if (!card) throw new Error("card insert failed");
     await redirectedTo(() =>
-      deleteCertificationAction(shop.slug, other.id, form({ certificationId: card.id })),
+      deleteCertificationAction(other.id, form({ certificationId: card.id })),
     );
 
-    const landed = await undo(shop.slug, {
+    const landed = await undo({
       undo: "diver-card",
       undoPerson: personId,
       undoCard: card.id,
@@ -361,7 +341,7 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
     });
     if (!written) throw new Error("note insert failed");
     const noteId = written.id;
-    await redirectedTo(() => deleteDiverNoteAction(shop.slug, personId, form({ noteId })));
+    await redirectedTo(() => deleteDiverNoteAction(personId, form({ noteId })));
     const card = await createCertification(db, {
       shopId: shop.id,
       personId,
@@ -371,7 +351,7 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
     });
     if (!card) throw new Error("card insert failed");
     await redirectedTo(() =>
-      deleteCertificationAction(shop.slug, personId, form({ certificationId: card.id })),
+      deleteCertificationAction(personId, form({ certificationId: card.id })),
     );
     const erasedAt = new Date();
     await db
@@ -379,13 +359,13 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
       .set({ deletedAt: erasedAt, anonymizedAt: erasedAt })
       .where(eq(people.id, personId));
 
-    const card_ = await undo(shop.slug, {
+    const card_ = await undo({
       undo: "diver-card",
       undoPerson: personId,
       undoCard: card.id,
       cardType: "level",
     });
-    const note = await undo(shop.slug, {
+    const note = await undo({
       undo: "diver-note",
       undoPerson: personId,
       undoNote: noteId,
@@ -399,7 +379,7 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
 });
 
 /**
- * Issue #3701 (Aaron, 2026-11-03): a card's Undo puts back only a card a
+ * Issue #3701: a card's Undo puts back only a card a
  * staffer deleted by hand in the last 15 minutes. Anything older, and any card
  * the system archived (an agency check taken back, a self-declared claim a
  * sighted card replaced), is re-entered and sighted instead, because a typed
@@ -419,7 +399,7 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
     });
     if (!card) throw new Error("card insert failed");
     const removed = await redirectedTo(() =>
-      deleteCertificationAction(shop.slug, personId, form({ certificationId: card.id })),
+      deleteCertificationAction(personId, form({ certificationId: card.id })),
     );
     return { ...base, cardId: card.id, offer: offerFrom(removed) };
   }
@@ -432,28 +412,28 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
   }
 
   it("restores a card deleted 14 minutes ago", async () => {
-    const { db, shop, cardId, offer } = await deletedLevelCard("UNDO-W-1");
+    const { db, cardId, offer } = await deletedLevelCard("UNDO-W-1");
     await deletedMinutesAgo(db, cardId, 14);
 
-    expect(await undo(shop.slug, offer)).toContain("notice=card-restored");
+    expect(await undo(offer)).toContain("notice=card-restored");
     expect((await rowOf(db, cardId))?.deletedAt).toBeNull();
   });
 
   it("answers a double-tapped Undo with its own notice, never the number conflict", async () => {
-    const { db, shop, cardId, offer } = await deletedLevelCard("UNDO-W-3");
+    const { db, cardId, offer } = await deletedLevelCard("UNDO-W-3");
 
-    expect(await undo(shop.slug, offer)).toContain("notice=card-restored");
-    const second = await undo(shop.slug, offer);
+    expect(await undo(offer)).toContain("notice=card-restored");
+    const second = await undo(offer);
     expect(second).toContain("notice=card-restore-gone");
     expect(second).not.toContain("card-restore-conflict");
     expect((await rowOf(db, cardId))?.deletedAt).toBeNull();
   });
 
   it("refuses a card deleted 16 minutes ago, with its own notice", async () => {
-    const { db, shop, cardId, offer } = await deletedLevelCard("UNDO-W-2");
+    const { db, cardId, offer } = await deletedLevelCard("UNDO-W-2");
     await deletedMinutesAgo(db, cardId, 16);
 
-    expect(await undo(shop.slug, offer)).toContain("notice=card-restore-expired");
+    expect(await undo(offer)).toContain("notice=card-restore-expired");
     expect((await rowOf(db, cardId))?.deletedAt).not.toBeNull();
   });
 
@@ -502,7 +482,7 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
         .set({ deletedAt: new Date(nowMs()), deletedByPersonId: owner })
         .where(eq(cards.id, card.id));
 
-      const landed = await undo(shop.slug, {
+      const landed = await undo({
         undo: "diver-card",
         undoPerson: personId,
         undoCard: card.id,
@@ -518,7 +498,7 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
     const { db, shop, captain, personId, cardId, offer } = await deletedLevelCard("UNDO-W-3");
     signIn(shop, captain);
 
-    expect(await undo(shop.slug, offer)).toContain("notice=card-restored");
+    expect(await undo(offer)).toContain("notice=card-restored");
     const lines = await db
       .select({
         actor: activityEvents.actorPersonId,
@@ -541,7 +521,7 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
     const { db, shop, cardId, offer } = await deletedLevelCard("UNDO-W-4");
     await deletedMinutesAgo(db, cardId, 60);
 
-    await undo(shop.slug, offer);
+    await undo(offer);
     const lines = await db
       .select({ id: activityEvents.id })
       .from(activityEvents)
@@ -565,9 +545,9 @@ describe("a note's Undo names a note of this record, by id", () => {
       body: "Olga's own note.",
     });
     if (!note) throw new Error("note insert failed");
-    await redirectedTo(() => deleteDiverNoteAction(shop.slug, other.id, form({ noteId: note.id })));
+    await redirectedTo(() => deleteDiverNoteAction(other.id, form({ noteId: note.id })));
 
-    const landed = await undo(shop.slug, {
+    const landed = await undo({
       undo: "diver-note",
       undoPerson: personId,
       undoNote: note.id,
@@ -588,9 +568,9 @@ describe("a note's Undo names a note of this record, by id", () => {
     });
     if (!note) throw new Error("note insert failed");
 
-    expect(
-      await undo(shop.slug, { undo: "diver-note", undoPerson: personId, undoNote: note.id }),
-    ).toContain("notice=invalid");
+    expect(await undo({ undo: "diver-note", undoPerson: personId, undoNote: note.id })).toContain(
+      "notice=invalid",
+    );
     expect(await listDiverRecordNotes(db, shop.id, personId)).toHaveLength(1);
   });
 });

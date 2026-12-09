@@ -1,6 +1,6 @@
-import type { AppDb } from "../../db/client";
-import { marineLifeRequests } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
+import type { AppDb } from "@/db/client";
+import { marineLifeRequests } from "@/db/schema/index";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Species a shop asked for and DiveDay's catalog does not carry.

@@ -3,18 +3,24 @@
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
 import { getDb } from "@/db/client";
-import { listDiveSitesForSitemap } from "@/db/dive-sites";
-import { listShopsForSitemap } from "@/db/shops";
+import { listShopsForSitemap } from "@/db/shop-setup/shops";
+import { listDiveSitesForSitemap } from "@/db/sites/dive-sites";
+import { WATER_AREAS } from "@/features/public-site/water-areas";
 import { listActiveCoursesForSitemap } from "@/features/training/courses";
-import { FEATURE_PAGE_SLUGS, featurePagePath } from "@/lib/feature-pages";
-import { MIGRATION_GUIDE_SLUGS } from "@/lib/migration-guides";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { FEATURE_PAGE_SLUGS, featurePagePath } from "@/lib/public-site/feature-pages";
+import { MIGRATION_GUIDE_SLUGS } from "@/lib/public-site/migration-guides";
 import {
   FIND_YOUR_BOOKING_PATH,
+  publicConditionsPath,
   publicCoursePath,
   publicDiveSitePath,
+  publicPackagesPath,
+  publicReviewsPath,
   publicSchedulePath,
-} from "@/lib/public-routes";
+  WATER_INDEX_PATH,
+  waterAreaPath,
+} from "@/lib/public-site/public-routes";
 
 /**
  * The public marketing surface (the pages in docs/product/marketing.md plus
@@ -46,15 +52,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: Array<{ path: string; priority: number }> = [
     { path: "/", priority: 1 },
     { path: "/product", priority: 0.9 },
-    // One page per job a shop hires DiveDay for (`src/lib/feature-pages.ts`):
+    // One page per job a shop hires DiveDay for (`src/lib/public-site/feature-pages.ts`):
     // the entry a shop owner searching for "dive shop waiver software" lands
     // on, so they sit just under the pages that sell the whole.
     ...FEATURE_PAGE_SLUGS.map((slug) => ({ path: featurePagePath(slug), priority: 0.8 })),
     { path: "/pricing", priority: 0.9 },
     { path: "/about", priority: 0.6 },
-    // The diver's door back to a lost link (fourth review, item 50): what a
+    // The diver's door back to a lost link: what a
     // diver searching "DiveDay booking" should land on.
     { path: FIND_YOUR_BOOKING_PATH, priority: 0.5 },
+    // The water today: a page per area a diver opens in the morning.
+    { path: WATER_INDEX_PATH, priority: 0.6 },
+    ...WATER_AREAS.map((area) => ({ path: waterAreaPath(area.slug), priority: 0.6 })),
     { path: "/switching", priority: 0.7 },
     { path: "/switching/spreadsheet", priority: 0.8 },
     { path: "/switching/alongside", priority: 0.8 },
@@ -69,6 +78,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
   for (const shop of shopRows) {
     entries.push({ path: publicSchedulePath(shop.slug), priority: 0.7 });
+    // The price list and the review archive, each only with something on it.
+    if (shop.packages) entries.push({ path: publicPackagesPath(shop.slug), priority: 0.5 });
+    if (shop.reviews) entries.push({ path: publicReviewsPath(shop.slug), priority: 0.4 });
+    if (shop.morningReport) entries.push({ path: publicConditionsPath(shop.slug), priority: 0.5 });
   }
   for (const course of courseRows) {
     entries.push({

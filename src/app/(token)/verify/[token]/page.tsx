@@ -5,7 +5,7 @@ import { DeadLink } from "@/components/DeadLink";
 import { FlashParams } from "@/components/FlashParams";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import { checkAccountToken, wasAccountTokenConsumed } from "@/db/account-tokens";
+import { checkAccountToken, wasAccountTokenConsumed } from "@/db/accounts/account-tokens";
 import { getDb } from "@/db/client";
 import { connectionForRoute } from "@/features/platform/render-connection";
 import { diverTranslator } from "@/i18n/messages";
@@ -64,17 +64,14 @@ export default async function VerifyAccountPage({
   }
 
   const check = await checkAccountToken(db, { token, purpose: "email_verification" });
-  // **Terse on purpose, and decided rather than inherited** (issue #801).
+  // **Terse on purpose, and decided rather than inherited**.
   //
   // Same as /reset-password: an account token belongs to a person, not a shop,
   // so there is nobody to name — and a fresh verification email is one tap from
   // signing in.
   if (!check) {
-    // Task 45: this used to be a dead end with nothing else to click — a
-    // sibling of the same no-link problem the waiver token pages had. There
-    // is no shop to attribute an account-lifecycle token to, but there is
-    // always a way back to sign in, the same recovery `/invite` and
-    // `/reset-password` already offer their own dead links.
+    // No shop to attribute an account token to, but always a way back to sign in, the same
+    // recovery `/invite` and `/reset-password` offer their own dead links.
     return (
       <DeadLink t={t} next={t("account.verify.unavailableText")} diveDayDoor={false}>
         <Link href="/sign-in" className="font-medium text-primary hover:underline">
@@ -84,8 +81,8 @@ export default async function VerifyAccountPage({
     );
   }
 
-  // One question, one button — a panel around a single control is chrome
-  // (docs/design/principles.md #10), so the shell renders none.
+  // One question, one button: a panel around a single control is chrome
+  // (docs/design/principles.md, principle 10), so the shell renders none.
   return (
     <EntryShell wordmark panel={false} title={t("account.verify.title")}>
       <form action={confirmEmailVerification.bind(null, token)}>

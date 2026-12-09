@@ -13,11 +13,11 @@ import { ScrollToHash } from "@/components/ScrollToHash";
 import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { needsDecompressionCardReminder } from "@/lib/decompression-reminder";
-import { signingDate } from "@/lib/guardian";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { paperPassPath } from "@/lib/print-sheets";
+import { signingDate } from "@/lib/people/guardian";
+import { paperPassPath } from "@/lib/platform/print-sheets";
+import { needsDecompressionCardReminder } from "@/lib/safety/decompression-reminder";
+import { nowDate } from "@/lib/time/clock";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { issueCourseFormQrAction } from "../course-form-qr-action";
 import { CourseFormsQrProvider } from "./CourseFormsQr";
 import { GuestFixList } from "./GuestFixList";
@@ -147,7 +147,8 @@ export function RosterSection({
     : [];
   const section = (
     <CourseFormsQrProvider
-      action={issueCourseFormQrAction.bind(null, trip.shopSlug, trip.tripId)}
+      action={issueCourseFormQrAction}
+      seat={{ tripId: trip.tripId }}
       copy={{
         show: t("trips.roster.courseForms.showQr"),
         showFor: t("trips.roster.courseForms.showQrFor", { name: "{name}" }),
@@ -214,7 +215,7 @@ export function RosterSection({
                 {t("trips.roster.recordHomeNotCounted", { count: record.homeNotCounted })}
               </p>
             ) : null}
-            {/* The record's groups (UX review 2026-10-10, item 10): empty
+            {/* The record's groups: empty
           unless the departure is finished, and then the only ones. */}
             <RosterSeatGroup
               label={t("trips.roster.groupUnaccounted")}
@@ -286,6 +287,8 @@ export function RosterSection({
       action={actions.agencyCheckAction}
       addListedAction={actions.agencyListedAction}
       copies={agencyCheckCopies(t)}
+      locale={locale}
+      timeZone={shopTimezone}
     >
       {section}
     </AgencyCheckHost>
@@ -308,7 +311,7 @@ function crewNotCountedLines(
 }
 
 /**
- * **Paper passes, the day before** (issue #4683): each seat readiness clears,
+ * **Paper passes, the day before**: each seat readiness clears,
  * not released and not held for an identity check, carries the door to its
  * pass, so the desk can print one for a diver without a phone ahead of the
  * morning. Never a pass for a seat readiness refuses, as at the counter.

@@ -49,7 +49,7 @@ describe("env-manual", () => {
   // The case that lived here covered a checked-in constant being carried into
   // .env.manual only when it differed from the default. There are no checked-in
   // constants any more -- DiveDay's own origin, sender, Connect client id and
-  // Sentry DSN moved into the code that reads them (src/lib/configured.ts) --
+  // Sentry DSN moved into the code that reads them (src/lib/platform/configured.ts) --
   // so .env.manual carries exactly the manual keys, which the cases around
   // this one already cover.
 

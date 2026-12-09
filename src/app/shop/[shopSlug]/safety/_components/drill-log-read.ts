@@ -1,23 +1,23 @@
 import type { AppDb } from "@/db/client";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { lastSafetyDrills, listSafetyDrills } from "@/features/safety/safety-drills";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { isoDate, type MonthRef } from "@/lib/calendar";
-import {
-  calendarDateInTimezone,
-  calendarDateToUtcMidnight,
-  calendarDaysBetween,
-  shiftCalendarDateMonths,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
 import {
   DRILL_BACKDATE_MONTHS,
   DRILL_KINDS,
   DRILL_NOTE_MAX,
   type DrillKind,
-} from "@/lib/safety-drills";
+} from "@/lib/safety/safety-drills";
+import { isoDate, type MonthRef } from "@/lib/time/calendar";
+import {
+  calendarDateInTimezone,
+  calendarDateToUtcMidnight,
+  calendarDaysBetween,
+  shiftCalendarDateMonths,
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /** The words for one drill kind, DiveDay's, from the incidents bundle. */
 function drillKindLabel(t: StaffTranslator, kind: DrillKind): string {
@@ -25,7 +25,7 @@ function drillKindLabel(t: StaffTranslator, kind: DrillKind): string {
 }
 
 /**
- * **The drill log on the Safety tab** (loop 5, row 2): how long since each
+ * **The drill log on the Safety tab**: how long since each
  * kind of drill, the drills held in the month being read, and what the
  * "Log a drill" form needs (the shop's staff, today). Composed once for the
  * screen and the printed sheet; the sheet draws no form.

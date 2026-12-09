@@ -13,7 +13,7 @@
  * marks are plain buttons) has every click inside it dropped at the document,
  * in the capture phase, before React sees it.
  *
- * **A refusal is never silent** (issue #2328). Both ways in answer it through
+ * **A refusal is never silent**. Both ways in answer it through
  * {@link refusePress}: the control the press landed on carries
  * `data-touch-refused` for a moment (the outline in globals.css), and a
  * {@link TOUCH_REFUSED_EVENT} bubbles from it to the surface's
@@ -68,7 +68,7 @@ function listen() {
   };
   document.addEventListener("pointerup", lift, { capture: true });
   document.addEventListener("pointercancel", lift, { capture: true });
-  // **A lift the page never heard** (dive-domain review of #2328). Leaving
+  // **A lift the page never heard**. Leaving
   // the app mid-touch can swallow the pointerup and the pointercancel both,
   // and a contact left counted makes every later single tap read as a palm.
   // Every way out of the page forgets what was down: no finger survives it.
@@ -93,7 +93,7 @@ export function wasMultiTouch(): boolean {
   return most > 1;
 }
 
-/** The event a refused press sends up from its control (issue #2328). */
+/** The event a refused press sends up from its control. */
 export const TOUCH_REFUSED_EVENT = "diveday:roll-call-touch-refused";
 /** The attribute a refused control wears while its cue shows. */
 export const TOUCH_REFUSED_ATTRIBUTE = "data-touch-refused";

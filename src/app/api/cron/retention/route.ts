@@ -2,7 +2,7 @@ import { getDb } from "@/db/client";
 import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
 import { pruneExpiredRecords } from "@/features/records/retention";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 
 /** The 45s batch-admission budget is intended to leave room under the 60s
  * platform limit for the last batch and completion log; an in-flight batch can

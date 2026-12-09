@@ -1,6 +1,6 @@
-import type { DiveParticipation } from "@/lib/dive-participation";
-import type { RollCallCheckpoint, TripManifest } from "@/lib/manifests";
-import { rollCallCheckpointOrdinal } from "@/lib/roll-call";
+import type { DiveParticipation } from "@/lib/after-the-dive/dive-participation";
+import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
+import { rollCallCheckpointOrdinal } from "@/lib/boarding/roll-call";
 import type { bindManifestActions } from "./bound-actions";
 import type { CrewRollCall } from "./CrewRollCall";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
@@ -39,9 +39,9 @@ export function manifestRollCallProps({
   actions: ManifestActions;
   copies: ReturnType<typeof rollCallCopies>;
   buddyTeamLabel: DiverRollCallContext["buddyTeamLabel"];
-  /** The shop's name, for the drafted emergency text (issue #4256). */
+  /** The shop's name, for the drafted emergency text. */
   shopName: string;
-  /** The newest participation note per seat and dive (issue #4307). */
+  /** The newest participation note per seat and dive. */
   diveParticipation: ReadonlyMap<string, ReadonlyMap<number, DiveParticipation>>;
   t: DiverRollCallContext["t"];
 }): { divers: DiverRollCallContext; crew: CrewRollCallProps } {

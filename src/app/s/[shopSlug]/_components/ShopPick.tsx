@@ -7,9 +7,9 @@ import type { AppDb } from "@/db/client";
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import { readShopPick } from "@/features/public-site/shop-pick";
 import type { DiverTranslator } from "@/i18n/messages";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate, formatTime } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
+import { toShopCurrency } from "@/lib/money/money";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 import { seatPriceLabel, shelfCourseCards } from "./schedule-rows";
 import { scheduleDayWords, scheduleSeatState, scheduleTripHref } from "./schedule-view";
 
@@ -19,7 +19,7 @@ type Shop = NonNullable<Awaited<ReturnType<typeof shopBySlugCached>>>;
 const joinFacts = (...parts: (string | null)[]) => parts.filter(Boolean).join(" · ");
 
 /**
- * **The shop's pick** (#4823): the one departure or course the shop chose to put first, a card
+ * **The shop's pick**: the one departure or course the shop chose to put first, a card
  * between the welcome and the schedule. It reads behind its own boundary, so a shop with no pick
  * costs the page nothing and one with a pick never holds the schedule up. Screen only.
  */

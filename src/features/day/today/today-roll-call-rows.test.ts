@@ -1,20 +1,20 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking } from "@/db/bookings";
-import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
-import { crewSubject } from "@/db/roll-call-subject";
+import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
+import { crewSubject } from "@/db/boarding/roll-call-subject";
+import { cancelBooking } from "@/db/bookings/bookings";
 import { rollCallEvents as rollCallEventsTable, tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,
   HOUR,
   returnedTrip,
-} from "../../../test/substrate-fixtures/db/roll-call-test-fixtures";
-import { shopClock } from "../shop-clock";
+} from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import type { TodayAction } from "./today";
 import { sortStationRows } from "./today";
 import { getTodayWork } from "./today-reader";
@@ -65,7 +65,7 @@ describe("pushRollCallRows", () => {
   });
 });
 
-/** Batch 6, item 6: the row for a count the owners were alerted about says so. */
+/** The row for a count the owners were alerted about says so. */
 describe("pushRollCallRows after the stale-roll-call alert", () => {
   const gap = {
     tripId: "t-1",
@@ -123,7 +123,7 @@ describe("pushRollCallRows after the stale-roll-call alert", () => {
     );
   });
 
-  // #2557 review M1: a course puts out one row per meeting day, so two days
+  // A course puts out one row per meeting day, so two days
   // with the same open checkpoint are two rows, never one id twice.
   it("gives each meeting day's row of a course its own id", () => {
     const actions: TodayAction[] = [];
@@ -264,7 +264,7 @@ describe("unclosed roll call (DOM-H3)", () => {
 
     /**
      * The rule `listUnaccountedForByTrip` and `homewardCheckpointGap` keep: the
-     * latest after-dive checkpoint speaks for a seat (issue #2404). Missing after
+     * latest after-dive checkpoint speaks for a seat. Missing after
      * dive 1 and counted aboard after dive 2 is back, so Today does not keep the
      * loudest row in the app up for a diver the crew have since counted. Still
      * missing after dive 2, or nobody has counted them since, stays the row.
@@ -358,8 +358,8 @@ describe("unclosed roll call (DOM-H3)", () => {
     });
 
     /**
-     * The two surfaces must not disagree about who is still in the water, and
-     * until 2026-08-15 nothing made that a property of the data. Both readers
+     * The two surfaces must not disagree about who is still in the water, so
+     * that is a property of the data. Both readers
      * order by `occurred_at` then `created_at` and keep the last row; both of
      * those tie exactly when two events are written inside one transaction
      * (`created_at` is `defaultNow()` — *transaction* time), so the winner was
@@ -440,7 +440,7 @@ describe("unclosed roll call (DOM-H3)", () => {
   });
 
   /**
-   * Review 20260803, D1. The per-person crew half reached this function not at
+   * The per-person crew half reached this function not at
    * all: a crew member tapped "not back aboard" against a divemaster, the
    * manifest went red with `crew_not_back_aboard` — its own comment calls it
    * "the loudest thing on this list" — and Today showed nothing, the schedule

@@ -54,16 +54,16 @@ system is not clearance under this shop's waiver.
   - **People match by email**, so a re-import updates the roster instead of duplicating it; a card
     number already on file is left untouched so an import never disturbs already-verified evidence.
 - Layering mirrors the export: CSV parsing, column mapping, validation, and the honesty table are
-  framework-free and DB-free in `src/lib/import.ts` — the same pure preparation runs in the browser
+  framework-free and DB-free in `src/lib/records/import/` — the same pure preparation runs in the browser
   for an instant preview and again on the server before any write, so the client is never trusted to
   have enforced the rules. The write is `commitContactImport` in `src/features/records/import/store.ts`, one
   transaction, scoped by the session's shop, never the URL.
-- Access: **owner/manager only** (`canImportShopData` in `src/lib/authz.ts`, delegating to the
+- Access: **owner/manager only** (`canImportShopData` in `src/lib/accounts/authz.ts`, delegating to the
   export predicate), re-checked against the **database** on every commit
   (`canPersonImportShopData`) — a bulk write to the whole roster carries the same accountability
   weight as the export, and a demoted or disabled manager must lose it immediately, not at token
   expiry.
-- **No new runtime dependency.** The RFC-4180 reader in `src/lib/import.ts` is symmetric with the
+- **No new runtime dependency.** The RFC-4180 reader in `src/lib/records/import/` is symmetric with the
   export's writer (quoting, CRLF, the formula-injection apostrophe guard), so the bundle round-trips
   without a CSV library.
   > Superseded by [20261102-papaparse-csv-reader](20261102-papaparse-csv-reader.md): the shared
@@ -110,5 +110,5 @@ Specialty cards (deep/wreck/night/drysuit) are not part of the contact file and 
 the honesty table states this so a migrating shop re-enters them by hand rather than discovering the
 gap on the boat. A schema change touching people/certifications/
 nitrox/rental-fit now has an import decision as well as an export one; the drift test in
-`src/lib/import.test.ts` pins the agency/level enums so a new rung can't silently fall out of the
+`src/lib/records/import.test.ts` pins the agency/level enums so a new rung can't silently fall out of the
 importer.

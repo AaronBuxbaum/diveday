@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { callTripBlowout, getTripBlowout } from "../../../db/blowouts";
-import { createBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { createTrip } from "../../../db/trips";
-import { nowDate } from "../../../lib/clock";
-import { fakeEmail } from "../../../test/fakes";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "../../../test/staff-session";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { callTripBlowout, getTripBlowout } from "@/db/trips/blowouts";
+import { createTrip } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
+import { fakeEmail } from "@/test/fakes";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { createRecoveryActivity } from "./store";
 
 export async function classroomFixture(db: AppDb, shop: { id: string }, ownerId?: string) {

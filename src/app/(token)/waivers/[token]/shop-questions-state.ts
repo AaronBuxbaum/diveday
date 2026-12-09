@@ -1,11 +1,11 @@
 import type { DbExecutor } from "@/db/client";
-import { getWaiverTemplateQuestions } from "@/db/waivers";
+import { getWaiverTemplateQuestions } from "@/db/waivers/waivers";
 import type { DiverTranslator } from "@/i18n/messages";
 import {
   type DraftShopAnswers,
   restoreDraftShopAnswers,
   type ShopQuestion,
-} from "@/lib/waiver-questions";
+} from "@/lib/waivers/waiver-questions";
 import { shopQuestionAnchor } from "./ShopQuestionsSection";
 import type { WaiverFieldError } from "./waiver-fields";
 

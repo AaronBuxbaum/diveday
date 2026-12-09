@@ -13,7 +13,7 @@ export type SaveResult = { ok: false; reason: "conflict" } | null;
  * day-by-day plan, the FAQ — so two people with it open do not overwrite one
  * field between them: the second save reverts every section to whatever the row
  * held when that tab opened. It used to do that silently, and the first
- * writer's work was gone with no record it had existed (issue #820).
+ * writer's work was gone with no record it had existed.
  *
  * The save is refused now, and the refusal has to leave the typed text on
  * screen — otherwise the message announcing that nothing was lost is itself

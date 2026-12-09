@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { cards } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { cards } from "@/db/schema/index";
 import {
   heldBy,
   insertShop,
@@ -11,7 +11,7 @@ import {
   rented,
   staffer,
   unit,
-} from "../../test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
+} from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import {
   checkOutCounterRental,
   correctCounterTankFill,
@@ -21,7 +21,7 @@ import {
 } from "./gear-counter-rentals";
 
 /**
- * **The gas in a counter-rented tank** (issue #2257, Aaron 2026-10-13).
+ * **The gas in a counter-rented tank**.
  * Safety-critical: EANx goes across the counter only to a person whose nitrox
  * card authorizes a fill (`authorizesNitroxFill`), and every refusal writes
  * nothing.

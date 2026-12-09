@@ -20,7 +20,7 @@ import { filesUnder } from "./files-under.mjs";
  * `.from(bookingCheckouts)`, `.update(bookingCheckouts)`, a join to it, and the
  * same three shapes on `bookingCheckoutBookings` (a tip links its one booking
  * there too). A query passes when `fareCheckout()` or `tipCheckout()`
- * (`src/db/checkout-purpose.ts`) appears inside it, within {@link QUERY_WINDOW}
+ * (`src/db/money/checkout-purpose.ts`) appears inside it, within {@link QUERY_WINDOW}
  * lines and before the next anchor (the lesson `check-live-trips.mjs` learned in
  * issue #635).
  *
@@ -44,7 +44,7 @@ const PROOF = /fareCheckout\(\)|tipCheckout\(\)|diveday:any-checkout-purpose:[ \
 const IS_TEST = /\.test\.tsx?$|\.test-support\.ts$/;
 
 /** A file that writes every purpose by construction: the demo refresh (the seeds are `SEED_DIRECTORY`). */
-const SKIPPED_FILES = new Set(["src/db/demo-refresh.ts"].map((file) => path.normalize(file)));
+const SKIPPED_FILES = new Set(["src/db/demo/demo-refresh.ts"].map((file) => path.normalize(file)));
 const SKIPPED_DIRECTORY = path.normalize("src/app/api/test/");
 
 export function findUnnamedCheckoutReads(source) {
@@ -105,7 +105,7 @@ async function main() {
         .join("\n")}`,
     );
     console.error(
-      "Add `fareCheckout()` or `tipCheckout()` (src/db/checkout-purpose.ts) to the query's where clause. A seat's checkout and a post-trip tip share the table (issue #2718); a fare reader that sees a tip settles, refunds, recovers or reports a seat nobody bought.",
+      "Add `fareCheckout()` or `tipCheckout()` (src/db/money/checkout-purpose.ts) to the query's where clause. A seat's checkout and a post-trip tip share the table (issue #2718); a fare reader that sees a tip settles, refunds, recovers or reports a seat nobody bought.",
     );
     console.error(
       "A query that genuinely means both (a lookup by Stripe id that branches on `purpose`, the export bundle, erasure) says `diveday:any-checkout-purpose: <why>` in a comment inside it.",

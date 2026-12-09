@@ -1,7 +1,7 @@
 # Stripe contract fixtures
 
 Real-shaped Stripe payloads, pinned to one API version, that the **production**
-parsers in `src/lib/payments/` and `src/app/api/webhooks/stripe/route.ts` are
+parsers in `src/lib/money/payments/` and `src/app/api/webhooks/stripe/route.ts` are
 driven with.
 
 ## Why these exist
@@ -83,8 +83,8 @@ type, or whenever the guard test goes red.
    urls, `client_secret`, `request.id`, and anything else identifying. Keep the
    key set and types exactly as returned — scrubbing a *value* is fine, deleting
    a *field* defeats the purpose.
-5. Re-run `pnpm test src/lib/payments/stripe-contract.test.ts --reporter=dot`
-   and `pnpm test src/lib/payments/stripe-api-version.test.ts --reporter=dot`.
+5. Re-run `pnpm test src/lib/money/payments/stripe-contract.test.ts --reporter=dot`
+   and `pnpm test src/lib/money/payments/stripe-api-version.test.ts --reporter=dot`.
    A parser that no longer accepts a re-captured payload is the finding, not a
    fixture to bend back into shape.
 
@@ -92,7 +92,7 @@ type, or whenever the guard test goes red.
 
 Worth stating plainly, because it is the reason a fixture set alone is not
 enough: **no code in this repo sends a `Stripe-Version` header.** Every call in
-`src/lib/payments/` goes to `https://api.stripe.com/v1/...` with only
+`src/lib/money/payments/` goes to `https://api.stripe.com/v1/...` with only
 `Authorization`, `Content-Type`, `Stripe-Account` and `Idempotency-Key`. Stripe
 therefore serves whichever version the platform account's dashboard is set to,
 and a webhook endpoint delivers at whichever version that endpoint is set to —

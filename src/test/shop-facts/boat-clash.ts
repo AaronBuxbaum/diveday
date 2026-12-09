@@ -1,12 +1,12 @@
 import { and, eq, gte, isNull, or } from "drizzle-orm";
-import type { getDb } from "../../db/client";
-import { boats, trips } from "../../db/schema/index";
-import { moveTrip } from "../../db/trips";
-import { liveTrip } from "../../db/trips-live";
-import { HOUR_MS } from "../../lib/clock";
+import type { getDb } from "@/db/client";
+import { boats, trips } from "@/db/schema/index";
+import { moveTrip } from "@/db/trips/trips";
+import { liveTrip } from "@/db/trips/trips-live";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
- * **Two departures on one hull at the same hours** (H-20260916-may-one-hull-carry, issue #2135): the
+ * **Two departures on one hull at the same hours** (H-20260916-may-one-hull-carry): the
  * first two upcoming departures that do not overlap are put on the shop's
  * first boat, then the later one is moved onto the earlier one. Returns the
  * departure that moved and the one it landed on.

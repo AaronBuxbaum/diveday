@@ -6,10 +6,10 @@ import {
 } from "@/components/arrival-card-facts";
 import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatDateTimeTz, formatDateWithYear, formatTimeRangeTz } from "@/lib/format";
-import { publicAppUrl } from "@/lib/notifications";
-import { PACKET_PAPER, printSheetPageRule, storefrontAddress } from "@/lib/print-sheets";
-import { siteRunsLine } from "@/lib/site-runs";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { PACKET_PAPER, printSheetPageRule, storefrontAddress } from "@/lib/platform/print-sheets";
+import { siteRunsLine } from "@/lib/sites/site-runs";
+import { formatDateTimeTz, formatDateWithYear, formatTimeRangeTz } from "@/lib/time/format";
 import { MastheadDays, type MastheadFacts, mastheadArrivalLine } from "./ReadyMasthead";
 
 function Fact({ label, value }: { label: string; value: string | null }) {
@@ -23,7 +23,7 @@ function Fact({ label, value }: { label: string; value: string | null }) {
 }
 
 /**
- * **The diver's day on paper** (issue #2745): what the readiness thread
+ * **The diver's day on paper**: what the readiness thread
  * prints, before the dive. The thread's screen never reaches a printer: this
  * sheet is drawn under it, shown only to the printer (`data-paper-print-only`),
  * and on paper a page holding a sheet is its sheets (`globals.css`). So Ctrl+P

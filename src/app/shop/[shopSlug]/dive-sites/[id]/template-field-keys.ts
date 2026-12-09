@@ -1,5 +1,5 @@
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import type { DiveSiteTemplateField } from "@/lib/dive-site-template-sync";
+import type { DiveSiteTemplateField } from "@/lib/sites/dive-site-template-sync";
 
 /** The words for each field a template update can change, keyed so a new field fails typecheck. */
 export const TEMPLATE_FIELD_KEYS: Record<DiveSiteTemplateField, StaffMessageKey> = {

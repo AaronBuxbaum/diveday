@@ -43,7 +43,7 @@ describe("ConnectivityStatus", () => {
    * card raises. On Today and the counter queue it is not: a permanently green
    * badge under the page title says nothing a reader could get wrong without
    * it, on the two screens a shop looks at most. What earns its room there is
-   * the warning (issue #819).
+   * the warning.
    */
   it("renders nothing at all while online, when the surface asked it not to", () => {
     setOnline(true);

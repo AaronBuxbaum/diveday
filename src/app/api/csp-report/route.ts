@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { parseCspReports } from "@/features/platform/csp-reports";
 import { flushLogs } from "@/features/platform/log-shipping";
-import { log } from "@/lib/log";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { utf8ByteLength } from "@/lib/platform/text";
 
 /**
- * Where a browser posts what the Content-Security-Policy blocked (issue #718).
+ * Where a browser posts what the Content-Security-Policy blocked.
  * One line per violation, and the metric filter in `infra/lib/observability.ts`
  * counts and alarms on them.
  *
@@ -28,10 +29,6 @@ const MAX_BODY_BYTES = 16_384;
 /** One posted body can carry a batch; this bounds what one caller can write. */
 const MAX_REPORTS_PER_BODY = 20;
 
-function byteLength(value: string): number {
-  return new TextEncoder().encode(value).length;
-}
-
 export async function POST(request: Request): Promise<NextResponse> {
   const ip = await clientIp();
   const limit = await checkRateLimit(rateLimitKey("csp-report", ip), RATE_LIMITS.cspReport);
@@ -47,7 +44,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const raw = await request.text().catch(() => "");
-  if (raw.length === 0 || byteLength(raw) > MAX_BODY_BYTES) {
+  if (raw.length === 0 || utf8ByteLength(raw) > MAX_BODY_BYTES) {
     return new NextResponse(null, { status: 204 });
   }
 

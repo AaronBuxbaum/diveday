@@ -1,23 +1,28 @@
-import type { upcomingSessionsByCourse } from "@/db/trips";
+import type { upcomingSessionsByCourse } from "@/db/trips/trips";
 import { type listShelfCourses, SHELF_COURSE_COUNT } from "@/features/training/courses";
 import type { listTripLenses } from "@/features/trips/trip-lenses";
 import type { DiverTranslator } from "@/i18n/messages";
 import { tripRequirementMarkers } from "@/i18n/readiness-labels";
 import { courseDepthFormat } from "@/i18n/unit-labels";
+import type { ShopCurrency } from "@/lib/money/money";
+import { embedTripPath } from "@/lib/public-site/embed-routes";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { SiteSightings } from "@/lib/sites/sightings";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
+import {
+  formatDayParts,
+  formatMoneyScanned,
+  formatShortDate,
+  formatTimeRange,
+} from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import {
   courseTotalCents,
   perDiverBookingPriceCents,
   resolveCourseDepths,
   resolveImageAlt,
-} from "@/lib/courses";
-import type { DepthUnit } from "@/lib/depth-units";
-import { embedTripPath } from "@/lib/embed-routes";
-import { formatDayParts, formatMoneyScanned, formatShortDate, formatTimeRange } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
-import type { ShopCurrency } from "@/lib/money";
-import { publicCoursePath } from "@/lib/public-routes";
-import type { SiteSightings } from "@/lib/sightings";
-import type { TemperatureUnit } from "@/lib/temperature-units";
+} from "@/lib/training/courses";
 import type { listedDepartureSummaries } from "./schedule-reads";
 import { scheduleRowFact } from "./schedule-row-facts";
 import {
@@ -41,7 +46,7 @@ import type { WeekLedgerRow } from "./WeekLedger";
 /**
  * A departure's per-seat price as a schedule row shows it: the booking's own
  * figure, so a course session reads the course total the booking charges and
- * never the trip row's price (fourth UX review item 2, H-20261014-course-session-price). Null when
+ * never the trip row's price (H-20261014-course-session-price). Null when
  * nothing is priced.
  */
 export function seatPriceLabel(
@@ -95,7 +100,7 @@ export function weekLedgerRows({
 }): WeekLedgerRow[] {
   const lensById = new Map(lenses.map((entry) => [entry.id, entry.name]));
   // The sighting sentences already on rows above, so a list does not say the
-  // same thing under every boat (#4932).
+  // same thing under every boat.
   const shownFacts = new Map<string, number>();
   return listedTrips.map((trip) => {
     const diveSites = diveSitesByTrip.get(trip.id) ?? { sites: [], undecidedDives: 0 };
@@ -171,14 +176,14 @@ export function weekLedgerRows({
       ) : null,
       requirements: requirement ? tripRequirementMarkers(t, requirement) : [],
       // Marked, never removed, unless the reader asked for the shorter list
-      // (issue #696) — and the word is what gives the dimming a name.
+      // — and the word is what gives the dimming a name.
       aboveLevel: aboveStatedLevel.has(trip.id) ? t("schedule.filters.aboveLevelChip") : null,
       insufficientSeats: !isEmbed && trip.capacity - trip.booked < partySize,
       capacityText,
       departed,
       capacityTone: departed ? "full" : seats.tone,
       // A course session reads the course total the booking charges, never
-      // the trip row's own figure (fourth UX review item 2, H-20261014-course-session-price).
+      // the trip row's own figure (H-20261014-course-session-price).
       price: seatPriceLabel(trip, currency, locale),
     };
   });

@@ -12,7 +12,7 @@ const SHARED_COMPONENTS = path.join(import.meta.dirname, "..", "components");
  * A split moves a section out of `page.tsx` into the route's `_components/`, or a component up
  * into `src/components`; the pin should follow it without the test counting `..` segments to
  * get there. Four tests each carried their own copy of this, counting three, five and six
- * levels (2026-10-13 review). The file is looked for beside the test, then in its
+ * levels. The file is looked for beside the test, then in its
  * `_components/`, then in `src/components`, and a miss names every place it looked.
  *
  * @param from the test's `import.meta.url` or `import.meta.dirname`

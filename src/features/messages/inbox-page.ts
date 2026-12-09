@@ -1,7 +1,7 @@
+import type { AppDb } from "@/db/client";
+import { pagedInboxMessages } from "@/db/messages/inbound-messages";
 import { assistsAvailable } from "@/features/ai/assists";
 import { inboxSeats } from "@/features/messages/inbox-seats";
-import type { AppDb } from "../../db/client";
-import { pagedInboxMessages } from "../../db/inbound-messages";
 
 /** The triage the page schedules after its response, while assists are on. */
 export { awaitsTriage, triageInboundMessagesSafely } from "@/features/ai/inbox-assists";

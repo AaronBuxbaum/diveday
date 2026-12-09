@@ -1,8 +1,8 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { leftAboardOpen } from "@/lib/trip-phase";
-import type { TripStage } from "@/lib/trip-stages";
-import { hasSailed } from "@/lib/trips";
+import { nowDate } from "@/lib/time/clock";
+import { leftAboardOpen } from "@/lib/trips/trip-phase";
+import type { TripStage } from "@/lib/trips/trip-stages";
+import { hasSailed } from "@/lib/trips/trips";
 import { addDockRiderAction } from "../dock-rider-actions";
 import { DockRiderForm } from "./DockRiderForm";
 import { dockRiderDoorOpen } from "./dock-rider-door";
@@ -15,7 +15,7 @@ import { LostItemsSection } from "./LostItemsSection";
  * and never on a cancelled departure (`dockRiderDoorOpen`). After it sails:
  * what the crew found aboard (J2). The two never show together, because the
  * one is over before the other begins. "Left aboard" waits for "Heading in"
- * (`leftAboardOpen`; fourth review, item 16): while the boat is still diving,
+ * (`leftAboardOpen`): while the boat is still diving,
  * a form for what was found after the trip is a question nobody can answer.
  */
 export function DockDesk({

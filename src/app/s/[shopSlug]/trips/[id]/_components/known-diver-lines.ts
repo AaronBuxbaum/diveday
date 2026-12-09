@@ -2,7 +2,7 @@ import type { KnownDiver } from "@/features/bookings/booking-handoff";
 import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_CERT_LEVEL_KEYS } from "@/i18n/next-dive-labels";
 import type { DiverLocale } from "@/i18n/settings";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
  * The known diver's facts as sentences (ADR 20260906-before-you-ask, decision
@@ -38,8 +38,8 @@ export function knownDiverFactLines(
 
 /**
  * The booking form's known-diver panel, built from the handoff's read: who it
- * is, their facts said in their language, and the gear they took last time
- * (fifth-loop ideas, item 40). Null when the handoff named nobody.
+ * is, their facts said in their language, and the gear they took last time.
+ * Null when the handoff named nobody.
  */
 export function knownDiverPanelFor(
   knownDiver: KnownDiver | null,

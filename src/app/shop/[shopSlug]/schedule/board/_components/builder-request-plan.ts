@@ -1,8 +1,8 @@
-import type { listDateInterestsByIds } from "@/db/interest-dates";
+import type { listDateInterestsByIds } from "@/db/bookings/interest-dates";
 import { adviseRequests, departureShapeFor } from "@/features/bookings/request-advisor";
 import type { listBoats } from "@/features/crew-and-boats/boats";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyScanned } from "@/lib/format";
+import { formatMoneyScanned } from "@/lib/time/format";
 import type { BuilderRequestPlan } from "./ScheduleBuilder";
 
 /**
@@ -56,7 +56,7 @@ export function builderRequestPlan({
             : charterAsk(st, request),
           divers: Math.max(1, request.partySize ?? 1),
           // Shown beside the price box and nothing more: a whole-boat quote is
-          // not a per-seat price, so the staffer sets the price (#3917).
+          // not a per-seat price, so the staffer sets the price.
           quote:
             request.charterQuoteCents !== null && request.charterQuoteCurrency
               ? st("requests.charterQuotedInBrief", {
@@ -74,7 +74,7 @@ export function builderRequestPlan({
 
 /**
  * A dive ask in the builder's brief, saying so when it asked for the whole
- * boat (loop 5, row 11): the departure built from it is private whatever the
+ * boat: the departure built from it is private whatever the
  * box says, so the staffer reads that before they press Add.
  */
 function charterAsk(

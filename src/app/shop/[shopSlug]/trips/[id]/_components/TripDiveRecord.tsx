@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { DAY_MS } from "@/lib/clock";
-import { scopedHash } from "@/lib/element-id";
-import { utcToWallTime } from "@/lib/zoned";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { DAY_MS } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
+import { scopedHash } from "@/lib/trips/element-id";
 import { ExecutedDiveLog } from "../manifest/_components/ExecutedDiveLog";
 import { executedDiveLogView } from "../manifest/_components/executed-dive-copy";
 import { manifestSpecies } from "../manifest/_components/manifest-species";
@@ -32,6 +32,7 @@ type LogInput = {
     timezone: string;
     depthUnit: Parameters<typeof executedDiveLogView>[0]["depthUnit"];
     sightingsEnabled: boolean;
+    morningReportEnabled: boolean;
   };
   tripId: string;
   locale: string;
@@ -88,12 +89,9 @@ function diveLogs({ view, dives, shop, tripId, locale, t }: LogInput) {
             DAY_MS
           }
           checkpoint={manifest.checkpoint}
-          action={saveExecutedDiveAction.bind(null, {
-            shopSlug: shop.slug,
-            tripId,
-            checkpoint: manifest.checkpoint,
-          })}
+          action={saveExecutedDiveAction.bind(null, { tripId, checkpoint: manifest.checkpoint })}
           sightingsOn={shop.sightingsEnabled}
+          morningReportOn={shop.morningReportEnabled}
         />
       );
     },

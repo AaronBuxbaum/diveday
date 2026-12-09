@@ -12,15 +12,15 @@ import { buddyAlertText } from "@/i18n/buddy-labels";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffJobWithRatings } from "@/i18n/staff-role-labels";
-import { crewRowId, scopedId } from "@/lib/element-id";
-import { formatDateTimeTz } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
 import {
   type ManifestBuddyTeam,
   type RollCallCheckpoint,
   rollCallLabel,
   type TripManifest,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import { crewRowId, scopedId } from "@/lib/trips/element-id";
 import { EmergencyTextLink } from "./EmergencyTextLink";
 import type { EmergencyTextFacts } from "./emergency-text";
 import { MissingDiverControls, type MissingDiverRowActions } from "./missing-diver-controls";
@@ -67,7 +67,7 @@ function CrewFacts({
 }: {
   member: TripManifest["crew"][number];
   labelled: boolean;
-  /** "Draft a text" under the contact (issue #4256), on the screen's sheet only. */
+  /** "Draft a text" under the contact, on the screen's sheet only. */
   textDraft?: EmergencyTextFacts;
   t: StaffTranslator;
 }) {
@@ -150,12 +150,12 @@ export function CrewRollCall({
   crewRollCallButtonCopy: RollCallButtonCopy;
   /**
    * "Start a missing diver report" and "Missing diver, alert owners now"
-   * (issue #2694) for a crew member marked not back aboard, bound to the
+   * for a crew member marked not back aboard, bound to the
    * departure; each null for a reader who may not start a report.
    */
   missingDiver?: MissingDiverRowActions;
   /**
-   * A cancelled departure nobody counted on (#2285): every roll-call write is
+   * A cancelled departure nobody counted on: every roll-call write is
    * refused, so no row or sheet draws a roll-call control.
    */
   rollCallClosed?: boolean;
@@ -166,7 +166,7 @@ export function CrewRollCall({
    * its name line and its printed facts, and neither crew link renders.
    */
   paper?: boolean;
-  /** "Draft a text" under each crew contact on the sheet (issue #4256). Absent on paper. */
+  /** "Draft a text" under each crew contact on the sheet. Absent on paper. */
   emergencyText?: EmergencyTextFacts;
   t: StaffTranslator;
 }) {
@@ -174,11 +174,9 @@ export function CrewRollCall({
     ? crew.filter((member) => member.id === selectedPersonId)
     : crew;
   const crewAssigned = visibleCrew.length;
-  // How many named crew another departure still claims (issue #1779), on the
-  // same terms as each row's own line below: at the departure checkpoint and
-  // only for somebody nobody has tapped yet. The instruction is said once,
-  // here; the rows say only which other boat (UX audit 2026-10-07, item 3 —
-  // two crew members carried the same three-line paragraph each).
+  // How many named crew another departure still claims, on the same terms as each row's own
+  // line below: at the departure checkpoint and only for somebody nobody has tapped yet. The
+  // instruction is said once, here; the rows say only which other boat.
   const crewToConfirm = isDeparture
     ? visibleCrew.filter((member) => !member.rollCall && (member.clashes ?? []).length > 0).length
     : 0;
@@ -186,18 +184,11 @@ export function CrewRollCall({
     <section>
       <h2 className={SECTION_TITLE_CLASS}>{t("manifest.crewHeading")}</h2>
       {crewAssigned === 0 ? (
-        // An empty crew list holds the checkpoint open (`crew_none_assigned`),
-        // so the one thing to say here is how to close it. This replaces the
-        // typed "how many crew are aboard" attestation the manifest used to
-        // ask for — a number that named nobody, on a page whose whole point is
-        // naming people (ADR 20260804-crew-roll-call-is-per-person).
-        // The card itself is on the sheet: the paper the boat carries must not
-        // show a "Crew" heading with blank space under it on exactly the
-        // departures whose crew half is open (dive-domain review 20260804).
-        // Only the link stays off it — a link is not an action on paper.
-        // It stands where the crew list's card would, under the same heading,
-        // so it is that card in a tone (`TONE_PANEL_CLASS`), not a box of its
-        // own shape: a hand-rolled `p-4` with no step and no bed.
+        // An empty crew list holds the checkpoint open (`crew_none_assigned`), so the one thing
+        // to say here is how to close it (ADR 20260804-crew-roll-call-is-per-person). The card is
+        // on the sheet: the paper the boat carries must not show a "Crew" heading with blank
+        // space under it on exactly the departures whose crew half is open. Only the link stays
+        // off it, because a link is not an action on paper.
         <div className={`mt-3 ${TONE_PANEL_CLASS} border-warning/50 bg-warning/10`}>
           <p className="max-w-prose text-sm">{t("manifest.noCrew")}</p>
           {paper ? null : (
@@ -283,11 +274,10 @@ export function CrewRollCall({
               ) : null;
               /**
                * **Printed aboard another boat too, and only while that is still
-               * a question** (issue #1779).
+               * a question**.
                *
                * At the **departure** checkpoint and only for a crew member
-               * nobody has tapped yet. Two reasons, both from the
-               * `dive-domain-expert` review of this change:
+               * nobody has tapped yet:
                *
                * 1. A result on this boat is the authority. Once somebody has
                *    said "aboard", a sheet still reading "also rostered on"
@@ -295,12 +285,10 @@ export function CrewRollCall({
                * 2. **After a dive it would be an excuse.** An unaccounted-for
                *    crew member at an after-dive count is a body in the water
                *    until proven otherwise, and a pre-written reason for their
-               *    absence is exactly the sentence that stops a search for
-               *    somebody who went back down for a weight belt.
+               *    absence is exactly the sentence that stops a search.
                *
-               * It marks and gates nothing: #1345 settled that the owner
-               * assigns crew, and a safety document that declines to print is
-               * the wrong direction from every angle.
+               * It marks and gates nothing: the owner assigns crew, and a
+               * safety document that declines to print is the wrong direction.
                */
               const clashes = isDeparture && !rc ? (member.clashes ?? []) : [];
               const crewTrigger = (
@@ -312,7 +300,7 @@ export function CrewRollCall({
                     {/* The reader's own words, never the enum: this
                         sheet goes ashore, and a role code with an
                         underscore in it is a database value on a safety
-                        document (issue #1680, dive-domain review). */}
+                        document. */}
                     <span className="text-sm text-muted">
                       {staffJobWithRatings(t, member.roles, member.standingRatings)}
                     </span>
@@ -438,7 +426,7 @@ export function CrewRollCall({
                             />
                           ) : null}
                           {/* The report, from the row that raised it, on the
-                            same terms as a diver's (domain review 2026-10-16):
+                            same terms as a diver's:
                             the staffer is named in it as affected. */}
                           <MissingDiverControls
                             actions={missingDiver}

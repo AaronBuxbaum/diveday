@@ -16,7 +16,7 @@ import { filesUnder } from "./files-under.mjs";
  *   executing a query is deprecated and will be removed in pg@9.
  *
  * This has reached production twice. Issue #517 found it in
- * `src/db/trips-schedule.ts`; it came back on 2026-08-14 in the counter
+ * `src/db/trips/trips-schedule.ts`; it came back on 2026-08-14 in the counter
  * check-in, where `checkInBooking` → `getBookingReadiness(tx)` →
  * `listTripReadiness(tx)` ran a six-query `Promise.all` that had been written
  * for the pool. Both times the only symptom was a warning in a log nobody
@@ -31,7 +31,7 @@ import { filesUnder } from "./files-under.mjs";
  * a transaction, which in this codebase means a parameter typed `DbExecutor`
  * (the union) or `AppTransaction`.
  *
- * The fix is never "make it sequential" either. `queryAll` (`src/db/query-helpers.ts`)
+ * The fix is never "make it sequential" either. `queryAll` (`src/db/platform/query-helpers.ts`)
  * asks the executor which one it is and fans out only when that is real, so a
  * reader shared between a page render and a transaction does not have to
  * choose. That is what this check points at.
@@ -91,8 +91,8 @@ const FAN_OUT_MEMBERS = new Set(["all", "allSettled"]);
  */
 const ESCAPE_HATCH = /diveday:allow-db-concurrency:\s*\S/;
 
-/** `src/db/query-helpers.ts` is where `queryAll` decides this, so it is where the fan-out lives. */
-const ALLOWED_FILES = new Set([path.normalize("src/db/query-helpers.ts")]);
+/** `src/db/platform/query-helpers.ts` is where `queryAll` decides this, so it is where the fan-out lives. */
+const ALLOWED_FILES = new Set([path.normalize("src/db/platform/query-helpers.ts")]);
 
 async function walk(relativeDirectory) {
   return filesUnder(
@@ -148,7 +148,40 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
   const templateBraces = [];
   // `SyntaxKind.EndOfFile`, not the classic `EndOfFileToken` — that name reads
   // `undefined` in TypeScript 7, and a loop testing against it never ends.
+  // A bare scanner reads every `/` as division, so a regex literal (`/^#?\d+$/`) is scanned
+  // as operators, and TypeScript 7's scanner stops advancing on the `#` it then meets. Where a
+  // value cannot end, a `/` opens a regex: re-read it as one, the way the parser does.
+  const endsValue = new Set([
+    SyntaxKind.Identifier,
+    SyntaxKind.NumericLiteral,
+    SyntaxKind.BigIntLiteral,
+    SyntaxKind.StringLiteral,
+    SyntaxKind.RegularExpressionLiteral,
+    SyntaxKind.NoSubstitutionTemplateLiteral,
+    SyntaxKind.TemplateTail,
+    SyntaxKind.CloseParenToken,
+    SyntaxKind.CloseBracketToken,
+    SyntaxKind.CloseBraceToken,
+  ]);
+  let previous = null;
+  let lastStart = -1;
   for (let kind = scanner.scan(); kind !== SyntaxKind.EndOfFile; kind = scanner.scan()) {
+    if (
+      (kind === SyntaxKind.SlashToken || kind === SyntaxKind.SlashEqualsToken) &&
+      !endsValue.has(previous)
+    ) {
+      kind = scanner.reScanSlashToken();
+    }
+    const start = scanner.getTokenStart();
+    if (
+      start <= lastStart &&
+      kind !== SyntaxKind.TemplateMiddle &&
+      kind !== SyntaxKind.TemplateTail
+    ) {
+      throw new Error(`the scanner stopped advancing at offset ${start}`);
+    }
+    lastStart = start;
+    if (kind < SyntaxKind.FirstTriviaToken || kind > SyntaxKind.LastTriviaToken) previous = kind;
     if (kind === SyntaxKind.OpenBraceToken) {
       braceDepth += 1;
     } else if (kind === SyntaxKind.CloseBraceToken) {
@@ -411,7 +444,7 @@ async function main() {
       "A transaction is one checked-out pg client, so this fan-out is not parallel — pg queues it and warns that pg@9 will refuse it (issue #517, then the 2026-08-14 counter check-in).",
     );
     console.error(
-      "Use `queryAll(db, [...])` from src/db/query-helpers.ts, which fans out on the pool and runs sequentially in a transaction — do not serialize a hot roster read by hand.",
+      "Use `queryAll(db, [...])` from src/db/platform/query-helpers.ts, which fans out on the pool and runs sequentially in a transaction — do not serialize a hot roster read by hand.",
     );
     console.error(
       "If the Promise.all is genuinely not over queries on that executor, say so on the line: `diveday:allow-db-concurrency: <why>`.",

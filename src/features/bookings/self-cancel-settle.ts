@@ -1,14 +1,14 @@
+import type { PartyCancelOutcome } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { recordDiverSelfCancel } from "@/db/platform/operations";
 import {
   type CancellationRefundSeen,
   sendBookingCancelledNotice,
 } from "@/features/bookings/booking-cancelled-notice";
-import type { PartyCancelOutcome } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { recordDiverSelfCancel } from "../../db/operations";
-import { refundBookingOnCancellation } from "../../db/refunds";
-import { trackEvent } from "../../lib/analytics";
-import { log } from "../../lib/log";
-import type { NotificationProvider } from "../../lib/notifications/index";
+import { refundCancelledSeat } from "@/features/money/owed-cancellation-refunds";
+import type { NotificationProvider } from "@/lib/messages/notifications/index";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
 
 type NoticeOptions = { provider?: NotificationProvider; now?: Date };
 
@@ -35,8 +35,8 @@ export function partyCounts(
  * diver's link is already revoked, so a refund failure (a transient DB error,
  * say) must never turn an already-successful cancellation into an error
  * response — the diver would see a generic failure with no way to tell the
- * destructive action actually went through. Staff can still see and fix a
- * missed refund from the booking's payment record; the diver just needs the
+ * destructive action actually went through. A refund that needs a person is
+ * listed on Orders and Today (`refundCancelledSeat`); the diver just needs the
  * confirmation either way.
  */
 export async function settleSelfCancelledSeat(
@@ -54,7 +54,7 @@ export async function settleSelfCancelledSeat(
   const { shopId, bookingId } = input;
   let refund: CancellationRefundSeen = { status: "not_attempted" };
   try {
-    refund = await refundBookingOnCancellation(db, { shopId, bookingId });
+    refund = await refundCancelledSeat(db, { shopId, bookingId, by: "diver" });
     if (
       refund.status !== "no_policy" &&
       refund.status !== "unpaid" &&
@@ -79,7 +79,7 @@ export async function settleSelfCancelledSeat(
       party: input.party,
     });
     // Null when the departure was deleted under the diver: no trail to write
-    // on, so the act is at least in the log for a disputed refund (#2471).
+    // on, so the act is at least in the log for a disputed refund.
     if (!recorded) log("booking.self_cancel_activity_skipped", "warn", { bookingId });
   } catch (error) {
     log("booking.self_cancel_activity_failed", "error", {
@@ -107,7 +107,7 @@ export async function settleSelfCancelledSeat(
 }
 
 /**
- * **Each party seat that went with its lead's cancel** (batch 6 item 10),
+ * **Each party seat that went with its lead's cancel**,
  * refunded under the same policy and named on the trail as the lead's act.
  * A seat with an address of its own is that diver's to hear about, so it gets
  * its own cancellation notice (glossary "Cancellation notice"); a seat on the

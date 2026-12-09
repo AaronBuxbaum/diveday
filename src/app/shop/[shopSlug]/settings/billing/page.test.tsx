@@ -3,11 +3,11 @@ import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Badge } from "@/components/ui/badge";
 import { SectionCard } from "@/components/ui/card";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { shopSubscriptions, shops } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { STAFF_MESSAGES } from "@/i18n/staff-messages";
-import type { DiveDaySession } from "@/lib/auth";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
 import { nextHeadersStub } from "@/test/next-headers";
@@ -21,11 +21,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const BillingSettingsPage = (await import("./page")).default;
@@ -72,7 +72,12 @@ async function render(
   const [card] = findElements<{ description?: unknown; actions?: unknown }>(tree, SectionCard);
   const forms = findElements<{ action?: unknown }>(tree, "form");
   const lines = findElements<{ children?: unknown }>(tree, "p").map((p) => p.props.children);
-  return { card: card as ReactElement<{ description?: unknown; actions?: unknown }>, forms, lines };
+  return {
+    card: card as ReactElement<{ description?: unknown; actions?: unknown }>,
+    forms,
+    lines,
+    tree,
+  };
 }
 
 const notDemo = async (db: AppDb, shopId: string) => {
@@ -226,6 +231,23 @@ describe("the Billing page's plan (ADR 20261022-pricing-ab-test)", () => {
     configurePercent();
     const { lines } = await render(subscribedPercentShop);
     expect(lines.some((line) => String(line).includes(COPY.plan.thisMonth))).toBe(true);
+  });
+
+  it("leads the running month with one number, and keeps the rules behind What counts", async () => {
+    configurePercent();
+    const { lines, tree } = await render(subscribedPercentShop);
+    expect(lines).toContain("About $0.00 this month: 3% of the $0.00 you’ve collected.");
+    expect(lines.some((line) => String(line).includes("Cash and external payments count"))).toBe(
+      false,
+    );
+    const [summary] = findElements<{ children?: unknown }>(tree, "summary");
+    expect(summary?.props.children).toBe(COPY.plan.whatCounts);
+    const bullets = findElements<{ children?: unknown }>(tree, "li").map((li) => li.props.children);
+    expect(bullets).toEqual([
+      COPY.plan.counts.recorded,
+      COPY.plan.counts.unpaid,
+      COPY.plan.counts.excluded,
+    ]);
   });
 
   it("states a base fee when the percent plan carries one", async () => {

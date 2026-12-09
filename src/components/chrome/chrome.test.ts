@@ -194,7 +194,7 @@ describe("the chrome bar", () => {
    * scrolls nothing at all. A staffer opening a departure from a scrolled
    * board landed 157px in, back-link half under the bar, and the only thing
    * that ever said so was an axe `target-size` failure that was red on some CI
-   * runs and green on others (issue #1941).
+   * runs and green on others.
    *
    * Deleting the declaration would put that back and break no other test:
    * `EditorSection` gave up its own `calc(var(--chrome-h)+…)` on the strength
@@ -485,7 +485,7 @@ describe("the hidden bar's height", () => {
    * spelling is the one left behind when the first moves.
    */
   it("moves the offline notice with it, which needs no rule of its own", async () => {
-    const manager = await read("src/components/OfflineManifestManager.tsx");
+    const manager = await read("src/features/boarding/manifest-deck/OfflineManifestManager.tsx");
     expect(manager).toMatch(
       /data-offline-rejected-notice="true"\s+className="[^"]*\btop-\(--chrome-h\)/,
     );

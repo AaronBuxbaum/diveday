@@ -1,11 +1,11 @@
-import { courseCharges } from "@/lib/courses";
+import { courseCharges } from "@/lib/training/courses";
 import type { publicTripRecord } from "../_lib/page-reads";
 
 type PublicTrip = NonNullable<Awaited<ReturnType<typeof publicTripRecord>>>;
 
 /**
  * The course's two fees the booking form's money block states, resolved on the
- * server so the course-fee arithmetic (src/lib/courses.ts) never ships to the
+ * server so the course-fee arithmetic (src/lib/training/courses.ts) never ships to the
  * browser. Both null on a departure that is no course session.
  */
 export function bookingCourseFees(trip: Pick<PublicTrip, "priceCents" | "course">): {

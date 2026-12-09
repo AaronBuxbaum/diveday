@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SENTRY_DATA_COLLECTION } from "@/app/observability";
-import { log, setLogSink } from "@/lib/log";
+import { log, setLogSink } from "@/lib/platform/log";
 import { register } from "./instrumentation";
 
 const recordLogLine = vi.fn();
@@ -44,7 +44,7 @@ describe("register", () => {
   });
 
   /**
-   * `src/lib/log.ts` used to reach the CloudWatch shipper by static import, and
+   * `src/lib/platform/log.ts` used to reach the CloudWatch shipper by static import, and
    * that import was the seam putting `@aws-sdk/client-cloudwatch-logs` in the
    * browser — 93.7 KB gzip, cached by the offline-manifest service worker, via
    * `src/i18n/on-error.ts`, which every translator carries. Inverting it moved
@@ -81,8 +81,8 @@ describe("register", () => {
 });
 
 /**
- * **Errors only, and only the integrations that serves** (code review
- * 2026-10-11, item 22). The SDK is imported when a DSN is set and not before,
+ * **Errors only, and only the integrations that serves**. The SDK is imported when a DSN is set and
+ * not before,
  * and it starts without its default integrations: no OpenTelemetry HTTP or
  * fetch instrumentation, console breadcrumbs or local variables for a server
  * whose traces sample rate is 0.

@@ -1,18 +1,17 @@
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { createBooking } from "@/db/bookings";
-import { createTrip } from "@/db/trips";
+import { createBooking } from "@/db/bookings/bookings";
+import { notificationDeliveries, notificationSendQueue, people } from "@/db/schema";
+import { createTrip } from "@/db/trips/trips";
+import type { Notification } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail, fakeSms } from "@/test/fakes";
 
-vi.mock("@/lib/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications")>();
-  return {
-    ...actual,
-    publicAppUrl: () => "https://diveday.example",
-    notify: vi.fn(async () => ({ status: "sent", providerMessageId: "msg" })),
-  };
+vi.mock("@/lib/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
+  return { ...actual, publicAppUrl: () => "https://diveday.example" };
 });
 
-const { notify } = await import("@/lib/notifications");
 const { sweepMinimumSeats } = await import("./minimum-seats");
 
 const ctx = fileScopedShopContext();
@@ -21,47 +20,93 @@ const NOW = new Date("2026-09-01T12:00:00Z");
 /** 24h after `NOW`, so a 24-hour window puts the decision exactly at `NOW`. */
 const TOMORROW = new Date("2026-09-02T12:00:00Z");
 
-/**
- * A departure that missed its minimum tells every reachable diver, each with
- * the shop's own sender (performance audit 2026-11-11, item 11: the sender is
- * read once per departure, not once per recipient).
- */
-describe("sweepMinimumSeats", () => {
-  it("tells every emailed diver with the one sender the shop resolves", async () => {
-    const { db, shop } = ctx;
-    const trip = await createTrip(db, {
+async function shortDeparture(divers: Array<{ name: string; email?: string; phone?: string }>) {
+  const { db, shop } = ctx;
+  const trip = await createTrip(db, {
+    shopId: shop.id,
+    title: "Minimum-seat charter",
+    startsAt: TOMORROW,
+    endsAt: new Date(TOMORROW.getTime() + 4 * 3_600_000),
+    capacity: 9,
+    minimumBookings: 4,
+    minimumDecisionHours: 24,
+  });
+  if (!trip) throw new Error("could not create the departure fixture");
+  const bookingIds: string[] = [];
+  for (const diver of divers) {
+    const outcome = await createBooking(db, {
       shopId: shop.id,
-      title: "Minimum-seat charter",
-      startsAt: TOMORROW,
-      endsAt: new Date(TOMORROW.getTime() + 4 * 3_600_000),
-      capacity: 9,
-      minimumBookings: 4,
-      minimumDecisionHours: 24,
+      tripId: trip.id,
+      actor: "staff",
+      fullName: diver.name,
+      email: diver.email,
     });
-    if (!trip) throw new Error("could not create the departure fixture");
-    for (const name of ["Ana Reyes", "Ben Ochoa"]) {
-      const outcome = await createBooking(db, {
-        shopId: shop.id,
-        tripId: trip.id,
-        actor: "staff",
-        fullName: name,
-        email: `${name.toLowerCase().replace(/\W+/g, "-")}@example.test`,
-      });
-      if (!outcome.ok) throw new Error(`could not seat ${name}`);
+    if (!outcome.ok) throw new Error(`could not seat ${diver.name}`);
+    bookingIds.push(outcome.bookingId);
+    if (diver.phone) {
+      await db
+        .update(people)
+        .set({ phone: diver.phone })
+        .where(and(eq(people.shopId, shop.id), eq(people.fullName, diver.name)));
     }
-    vi.mocked(notify).mockClear();
+  }
+  return { db, trip, bookingIds };
+}
 
-    const summary = await sweepMinimumSeats(db, NOW);
+const mine = (sent: Notification[], tripId: string) =>
+  sent.filter((n) => n.kind === "trip_minimum_not_met" && n.tripId === tripId);
 
-    const calls = vi.mocked(notify).mock.calls.map(([input]) => input);
-    const ours = calls.filter((input) => "tripId" in input && input.tripId === trip.id);
-    expect(ours.map((input) => input.to).sort()).toEqual([
-      "ana-reyes@example.test",
-      "ben-ochoa@example.test",
+describe("sweepMinimumSeats", () => {
+  it("emails every diver through the send door and texts every phone (notifications-01, -13)", async () => {
+    const { db, trip } = await shortDeparture([
+      { name: "Ana Reyes", email: "ana-reyes@example.test", phone: "+13055550201" },
+      { name: "Walk-In Wil", phone: "+13055550202" },
     ]);
-    const senders = ours.map((input) => ("sender" in input ? input.sender : undefined));
-    expect(senders[0]).toBeDefined();
-    expect(senders[1]).toBe(senders[0]);
+    const email = fakeEmail();
+    const sms = fakeSms();
+    const summary = await sweepMinimumSeats(db, NOW, {
+      provider: email.provider,
+      texts: { smsProvider: sms.provider, whatsAppProviders: new Map() },
+    });
+    expect(mine(email.sent, trip.id).map((n) => ("to" in n ? n.to : null))).toEqual([
+      "ana-reyes@example.test",
+    ]);
+    expect(
+      sms.sent
+        .filter((m) => m.to.startsWith("+1305555020"))
+        .map((m) => m.to)
+        .sort(),
+    ).toEqual(["+13055550201", "+13055550202"]);
     expect(summary.notified).toBeGreaterThanOrEqual(2);
+  });
+
+  it("queues a throttled email for the drain instead of losing it", async () => {
+    const { db, trip, bookingIds } = await shortDeparture([
+      { name: "Cy Throttle", email: "cy-throttle@example.test" },
+    ]);
+    const throttled = fakeEmail({ status: "failed", retryable: true, errorCode: "throttled" });
+    await sweepMinimumSeats(db, NOW, {
+      provider: throttled.provider,
+      texts: { smsProvider: fakeSms().provider, whatsAppProviders: new Map() },
+    });
+    expect(mine(throttled.sent, trip.id)).toHaveLength(1);
+    const queued = await db
+      .select({ id: notificationSendQueue.id })
+      .from(notificationSendQueue)
+      .where(eq(notificationSendQueue.bookingId, bookingIds[0]));
+    expect(queued).toHaveLength(1);
+  });
+
+  it("records a walk-in with no email as not emailed", async () => {
+    const { db, bookingIds } = await shortDeparture([{ name: "Wanda Walk-In" }]);
+    await sweepMinimumSeats(db, NOW, {
+      provider: fakeEmail().provider,
+      texts: { smsProvider: fakeSms().provider, whatsAppProviders: new Map() },
+    });
+    const rows = await db
+      .select({ status: notificationDeliveries.status })
+      .from(notificationDeliveries)
+      .where(eq(notificationDeliveries.bookingId, bookingIds[0]));
+    expect(rows).toEqual([{ status: "not_configured" }]);
   });
 });

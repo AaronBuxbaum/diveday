@@ -34,7 +34,7 @@ note happens to contain the word *deep*" into the same bag of evidence, at the s
 **`dive_sites.difficulty_level` is a `dive_site_difficulty` enum — `beginner` / `intermediate` /
 `advanced` — and null means the shop has not said.**
 
-- `src/lib/dive-site-difficulty.ts` holds the codes and `parseDiveSiteDifficulty`, which narrows both
+- `src/lib/sites/dive-site-difficulty.ts` holds the codes and `parseDiveSiteDifficulty`, which narrows both
   a posted form value and the legacy free text. `src/i18n/dive-site-labels.ts` holds the words, in
   the shape `DiveSiteLandmarks` already uses for a landmark's `kind`.
 - The staff form is a `<select>`, matching `fitTone` immediately below it. Null renders as

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { ALL_SWITCHES_ON, SHOP_FEATURES } from "@/lib/shop-features";
+import { ALL_SWITCHES_ON, SHOP_FEATURES } from "@/lib/shop-setup/shop-features";
 import { FEATURE_ROWS } from "./feature-rows";
 
 /**
- * **Every switch has its row** (the guard in `src/lib/feature-coverage.ts`):
+ * **Every switch has its row** (the guard in `src/lib/shop-setup/feature-coverage.ts`):
  * a switch the page does not draw could never be turned off, and a row with
  * no words would draw a key.
  */

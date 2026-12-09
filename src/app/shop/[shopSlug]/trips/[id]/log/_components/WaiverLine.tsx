@@ -1,5 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { IncidentWaiverStatus } from "@/lib/incident-export";
+import type { IncidentWaiverStatus } from "@/lib/safety/incident-export";
 import type { WaiverHeader } from "./waiver-evidence";
 
 /** The waiver *status* line — state, date, template version. Never the answers. */
@@ -44,8 +44,7 @@ export function WaiverLine({
         {method}
         {/* State the recorded clearance as the shop's act, not a clinical
           determination: `{date}` is when staff recorded it and `{name}` is
-          the staff member. The physician's evaluation date is separate
-          (issue #1252, `dive-domain-expert` review). */}
+          the staff member. The physician's evaluation date is separate. */}
         <MedicalClearanceSentence t={t} waiver={waiver} dateTime={dateTime} />
       </>
     );
@@ -56,8 +55,7 @@ export function WaiverLine({
   {
     /* For a declined clearance, `{date}` is when staff recorded the outcome;
        `{name}` identifies that staff member, not a clinician. Preserve the
-       physician evaluation date, name, and whether the letter is on file
-       (issue #1283). */
+       physician evaluation date, name, and whether the letter is on file. */
   }
   if (waiver.state === "medical_not_cleared") {
     return (

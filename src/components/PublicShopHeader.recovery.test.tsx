@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { publicFindMyBookingPath } from "@/lib/public-routes";
+import { publicFindMyBookingPath } from "@/lib/public-site/public-routes";
 import { PublicShopHeader } from "./PublicShopChrome";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/s/private-reef" }));

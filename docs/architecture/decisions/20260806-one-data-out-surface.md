@@ -113,8 +113,7 @@ The paragraph below is the 2026-10-17 shape it replaced.
 
 The two halves are now two tabs of one **Your data** page set, under one `<h1>`, with Import and
 Integrations beside them (`settings/_components/DataTabs.tsx`): Export at `/settings/export`,
-Backups at `/settings/export/backups`, Import at `/settings/import`, Integrations at
+Backups at `/settings/backups`, Import at `/settings/import`, Integrations at
 `/settings/integrations`. Settings has one door, and the rail one row, for all four. Backups moved
 to its own URL so a tab is a link and the backup actions redirect back to the tab they came from.
-`/settings/backup` is still a 308, now to `/settings/export/backups` with its query string. The
-gate, the download URL and the strings are unchanged.
+There is no redirect from an earlier address (H-20260815-no-legacy).

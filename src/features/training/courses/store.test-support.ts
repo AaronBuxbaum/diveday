@@ -5,9 +5,9 @@
  */
 
 /** Test-local full-catalog read in the shared progression order (mirrors `pagedCourses`' sort). */
-import type { AppDb } from "../../../db/client";
-import { courses } from "../../../db/schema/index";
-import { courseSlug } from "../../../lib/courses";
+import type { AppDb } from "@/db/client";
+import { courses } from "@/db/schema/index";
+import { courseSlug } from "@/lib/training/courses";
 import { type NewCourse, pagedCourses } from "./store";
 
 export async function createCourse(db: AppDb, input: NewCourse) {

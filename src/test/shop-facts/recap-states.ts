@@ -1,8 +1,7 @@
 import { and, asc, eq, isNotNull, isNull, ne } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { upsertExecutedDive } from "../../db/executed-dives";
-import { MARINE_LIFE_CATALOG } from "../../db/marine-life-catalog";
-import { issueShopCertification } from "../../db/readiness";
+import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
+import { issueShopCertification } from "@/db/boarding/readiness";
+import type { AppDb } from "@/db/client";
 import {
   bookings,
   courses,
@@ -11,12 +10,13 @@ import {
   recapPhotos,
   tripDives,
   trips,
-} from "../../db/schema/index";
-import { DEMO_RECAP_BOOKING_ID } from "../../db/seed";
-import { listStaff } from "../../db/trips";
-import { submitRecapPulse } from "../../features/after-the-dive/recap/recap-pulses.store";
-import { recordTripConservation } from "../../features/sites/conservation";
-import { MINUTE_MS } from "../../lib/clock";
+} from "@/db/schema/index";
+import { DEMO_RECAP_BOOKING_ID } from "@/db/seed";
+import { listStaff } from "@/db/trips/trips";
+import { submitRecapPulse } from "@/features/after-the-dive/recap/recap-pulses.store";
+import { recordTripConservation } from "@/features/sites/conservation";
+import { MARINE_LIFE_CATALOG } from "@/lib/sites/marine-life-catalog";
+import { MINUTE_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
 import { sendADepartureOut } from "./send-a-departure-out";
 
@@ -32,7 +32,7 @@ import { sendADepartureOut } from "./send-a-departure-out";
  * Every write goes through the product's own writer (`upsertExecutedDive`,
  * `issueShopCertification`, `submitRecapPulse`), so the row is one the product
  * could have produced, and every read carries the shop on the pinned booking,
- * not only the demo gate in front of it (issue #1812). They exist only on the
+ * not only the demo gate in front of it. They exist only on the
  * canonical demo, whose recap booking id is a seed constant.
  */
 async function recapBooking(db: AppDb, shopId: string) {
@@ -104,8 +104,8 @@ export async function certifyTheRecapDiver(db: AppDb, shopId: string) {
 
 /**
  * **The first dive recorded somewhere the plan did not name**
- * (`changedDiveSite`), so "planned versus lived" has something to compare
- * (issue #1191). The comparison only fires on a named plan meeting a named
+ * (`changedDiveSite`), so "planned versus lived" has something to compare.
+ * The comparison only fires on a named plan meeting a named
  * record, so a trip whose first leg was left blank cannot produce it.
  */
 export async function diveTheRecapSomewhereElse(db: AppDb, shopId: string) {
@@ -137,7 +137,7 @@ export async function diveTheRecapSomewhereElse(db: AppDb, shopId: string) {
 
 /**
  * **One species the crew saw** on the first dive (`observedSpecies`), so "Seen
- * on the day" renders (issue #1190). Recorded at the planned site, and off the
+ * on the day" renders. Recorded at the planned site, and off the
  * site's guide on purpose: a sighting is worth recording because it was not the
  * usual. Deliberately not folded into `changedDiveSite`: most days that turn up
  * a turtle go exactly where they meant to.
@@ -167,8 +167,8 @@ export async function recordASightingOnTheRecap(db: AppDb, shopId: string) {
 
 /**
  * **Every planned dive logged with a time in and out** (`diveTimes`), so the
- * fly-safe line has a last exit to count from (`src/lib/fly-safe.ts`, issue
- * #1425). Each at its planned site, laid out from the departure's own start:
+ * fly-safe line has a last exit to count from (`src/lib/safety/fly-safe.ts`). Each at its planned
+ * site, laid out from the departure's own start:
  * the first dive an hour in, fifty minutes each, an hour's surface interval
  * between, the shape of a two-tank morning and not a claim about any real one.
  */
@@ -203,8 +203,8 @@ export async function timeEveryRecapDive(db: AppDb, shopId: string) {
 }
 
 /**
- * **One open private pulse** on the recap booking (`recapPulse`, D40, issue
- * #1200): two categories and a note, the shape a real one arrives in. The words
+ * **One open private pulse** on the recap booking (`recapPulse`): two categories and a note, the
+ * shape a real one arrives in. The words
  * are fixture text and stay here; nothing in the product renders them but the
  * panel this photographs.
  */
@@ -220,7 +220,7 @@ export async function fileAPulseOnTheRecap(db: AppDb, shopId: string) {
 
 /**
  * **The recap diver's own first photo, shared with the boat**
- * (`sharedRecapPhoto`, H-20261014-share-photo-with-boat, issue #2806), by
+ * (`sharedRecapPhoto`, H-20261014-share-photo-with-boat), by
  * setting the one column the upload tick sets (ADR 20261016-shared-boat-photos
  * §1), so the recap shows the sharer's "Stop sharing".
  */

@@ -1,24 +1,24 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
-import { createBookingParty } from "@/db/bookings";
-import { mintCapability } from "@/db/capabilities";
+import { mintCapability } from "@/db/accounts/capabilities";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { bookingCapabilities, bookings, people, waiverRecords } from "@/db/schema";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { diverTranslator } from "@/i18n/messages";
 import {
   emptyMedicalAnswers,
   medicalQuestionField,
   questionnaireForJurisdiction,
-} from "@/lib/medical";
+} from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
-import { draftsOf } from "../../../../test/substrate-fixtures/db/waivers-test-fixtures";
+import { draftsOf } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 
 const ctx = fileScopedShopContext();
 
 /**
- * **The release signed as the thread's Sign step** (issue #2743): the readiness
+ * **The release signed as the thread's Sign step**: the readiness
  * link opens, drafts and signs the seat's own release in place, against a real
  * record, and no second credential is minted along the way.
  */
@@ -37,9 +37,9 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.10") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.10") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 vi.mock("@/i18n/request", async (importOriginal) => {
@@ -50,15 +50,15 @@ vi.mock("@/i18n/request", async (importOriginal) => {
     requestLocale: vi.fn(async () => "en-US"),
   };
 });
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({ get: () => undefined, delete: () => undefined })),
 }));
 
 const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/rate-limit");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 const { completeWaiver, issueWaiverRequest, threadWaiverAwaitsPhysician, waiverLinkDoor } =
-  await import("@/db/waivers");
+  await import("@/db/waivers/waivers");
 const { completeWaiverFromReady, openWaiverFromReady, saveWaiverDraftFromReady } = await import(
   "./waiver-actions"
 );

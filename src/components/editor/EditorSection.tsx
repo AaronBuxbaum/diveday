@@ -41,8 +41,8 @@ export type EditorUnsavedCopy = {
  * them share.
  *
  * `scroll-mt-6` adds local spacing; `html`'s global scroll padding already
- * clears the chrome bar (#1941; ADR 20260827-clearwater-surface-language,
- * decision 10). Adding the bar height here would double the offset.
+ * clears the chrome bar (ADR 20260827-clearwater-surface-language). Adding the bar height here
+ * would double the offset.
  */
 export function EditorSection({
   id,
@@ -69,7 +69,7 @@ export function EditorSection({
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(lead);
   // `null` until the wiring has read the fields once (after hydration), so
-  // the line can say it is ready: the visual suite waits on that (#2509).
+  // the line can say it is ready: the visual suite waits on that.
   const [preview, setPreview] = useState<string | null>(null);
   // Edited since the page loaded or the form last saved: dirty once, it
   // stays dirty, as the sentence beside Save does (`useDirtySections`).
@@ -92,7 +92,7 @@ export function EditorSection({
   // Used to trace edited controls back to their section and reveal it by id.
   const marker = { "data-editor-section": id, "data-open": open ? "" : undefined };
   // Keep controls mounted so folded values still submit. Folding is phone-only
-  // (#2439); desktop keeps every section open beside the rail.
+  //; desktop keeps every section open beside the rail.
   const body = (
     <div
       ref={bodyRef}
@@ -120,7 +120,7 @@ export function EditorSection({
         className="flex min-h-12 w-full items-center gap-3 rounded-lg py-3 text-start focus-visible:focus-ring lg:hidden"
       >
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          {/* Keep the unsaved state in the button's accessible name (#2438). */}
+          {/* Keep the unsaved state in the button's accessible name. */}
           {/* The phone's header is the section's own title, not the desktop
               rail's small-caps group label: inherited, "The site" read as
               12px letter-spaced caption text (`site-editor-about-open`). */}

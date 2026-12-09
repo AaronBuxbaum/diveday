@@ -8,7 +8,7 @@ import {
   type MonthlyReport,
 } from "@/features/reports/reporting";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents } from "@/lib/format";
+import { formatMoneyCents } from "@/lib/time/format";
 import type { MonthFigure } from "./MonthFigures";
 
 /**
@@ -17,13 +17,13 @@ import type { MonthFigure } from "./MonthFigures";
  * here is the one the tile above it carried.
  *
  * The comparison line under each headline card — "{trend}vs {baseline} in
- * {month}", with the fallback labelled per issue #700's own acceptance
+ * {month}", with the fallback labelled. Built in JS from small already-translated fragments
  * criteria. Built in JS from small already-translated fragments rather than
  * one large ICU template: the branching (percent vs. points vs. neither,
  * year-ago vs. previous-month) is a decision tree, not something ICU's own
  * conditionals read clearly.
  *
- * **By this date last year** (fifth loop, item 25): while the month is under
+ * **By this date last year**: while the month is under
  * way, the page reads its year-ago baseline only to the same moment, and the
  * line names the day ("vs $5,920 in October 2025 by October 14"), so a half
  * month is never set against a whole one.
@@ -48,7 +48,7 @@ export function monthFigureList({
   locale: string;
   t: StaffTranslator;
 }): MonthFigure[] {
-  // **No line against nothing** (UX audit 2026-10-07, item 21): "vs $0 in
+  // **No line against nothing**: "vs $0 in
   // October 2025" compares a month to one that had none of the thing, which
   // reads as a bug. A zero baseline drops its line; the figure stands alone.
   function comparisonLine(trend: string | null, baselineText: string): string | undefined {
@@ -148,8 +148,8 @@ export function monthFigureList({
 }
 
 /**
- * **The basis caption, once under the tile row** (third review, item 1;
- * visual review A06): net revenue is anchored to the month's departures, and
+ * **The basis caption, once under the tile row**: net revenue is anchored to the month's
+ * departures, and
  * "Money in, by line" below it to the day money was paid, so the two totals
  * differ and the row says which it is. The imported case names money inside
  * the figure Stripe has not confirmed, and the counter case money inside it

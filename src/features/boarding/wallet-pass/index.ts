@@ -1,5 +1,5 @@
 /** Native departure passes, shipped dark under ADR 20260907-nothing-from-nowhere. */
-export type { PassContent, WalletPlatform } from "@/lib/wallet-passes";
+export type { PassContent, WalletPlatform } from "@/lib/boarding/wallet-passes";
 export { configuredWalletPlatforms } from "./config";
 export type { AppleRouteParams } from "./http";
 export { appleServiceResponse, walletDepartureResponse, walletUrlForToken } from "./http";

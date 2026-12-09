@@ -1,8 +1,8 @@
-import { type AppDb, getDb } from "@/db/client";
-import { shopRenderFacts } from "@/db/shop-render-facts";
-import { shopByIdCached } from "@/db/shops";
-import { shopStripeAccountForRender } from "@/db/stripe-accounts";
-import { isOrientationDismissed } from "@/db/user-accounts";
+import { isOrientationDismissed } from "@/db/accounts/user-accounts";
+import type { AppDb } from "@/db/client";
+import { shopStripeAccountForRender } from "@/db/money/stripe-accounts";
+import { shopRenderFacts } from "@/db/shop-setup/shop-render-facts";
+import type { shopByIdCached } from "@/db/shop-setup/shops";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { readArrivalLookup } from "@/features/boarding/check-in";
 import { shopFirstBooking } from "@/features/bookings/first-booking";
@@ -11,18 +11,19 @@ import { shopClock } from "@/features/day/shop-clock";
 import { listFreshFormDrafts } from "@/features/platform/form-drafts";
 import { canPersonViewShopReports } from "@/features/reports/reporting";
 import { seasonScale } from "@/features/reports/season-scale";
-import { loadFirstRunFacts } from "@/features/shop-setup/first-run";
+import { firstRunFrom, readFirstRun } from "@/features/shop-setup/first-run";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { Role } from "@/lib/authz";
-import { seasonStartInstant } from "@/lib/season";
-import { shopDayBounds } from "@/lib/zoned";
+import type { Role } from "@/lib/accounts/authz";
+import { seasonStartInstant } from "@/lib/reports/season";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { assembleEveningClose, type DayCloseoutState, tomorrowNoon } from "./closeout";
 import { getDayCloseout, listHeadCountCloses, shopHasSailedBefore } from "./closeout-reader";
 import { readDayMoney } from "./day-money";
 import { roleLensFor } from "./today";
-import { getShopDayDepartures, getTodayWork } from "./today-reader";
+import { getShopDayDepartures } from "./today-departure-reads";
+import { getTodayWork } from "./today-reader";
 
-export { canAcceptPayments } from "@/db/stripe-accounts";
+export { canAcceptPayments } from "@/db/money/stripe-accounts";
 export { daySummaryBlocked } from "@/features/boarding/blockers";
 
 /** The day's closeout plus the demo's separate previous dusk station. */
@@ -68,17 +69,17 @@ async function readTodayFirstWave({
     firstBookingRead,
     scale,
     orientationDismissed,
+    firstRunReads,
   ] = await Promise.all([
     // The reader's own unfinished forms (ADR 20260906-before-you-ask, decision 3).
     listFreshFormDrafts(db, shop.id, personId, now),
-    // **Who on this page may read the shop's money**, asked once, of the database (issue #1930,
-    // security review F1).
+    // **Who on this page may read the shop's money**, asked once, of the database.
     //
     // Three things here are gated on it: the owed-refund and stuck-payment rows in the Today queue,
     // the same rows inside the close-out, and the day's takings below. All three read
     // `canPersonViewShopReports` now; two of them read `canViewShopReports(session.user.roles)`
     // until this change, and that is the **JWT's** roles — snapshotted once at sign-in and never
-    // re-derived (`src/lib/auth.ts`, `input: false`). A manager demoted to captain this morning
+    // re-derived (`src/db/accounts/auth.ts`, `input: false`). A manager demoted to captain this morning
     // still passes `requireStaffSession` as staff, so the stale claim kept handing them owed-refund
     // rows naming a diver and an amount for the life of the session. The live read closes that
     // window, the way export and import already close theirs.
@@ -103,6 +104,10 @@ async function readTodayFirstWave({
     shop.isDemo ? null : shopFirstBooking(db, shop.id, now),
     seasonScale(db, shop.id, shop.timezone, seasonStartInstant(now, shop.timezone, season), now),
     orientationRole === null ? true : isOrientationDismissed(db, personId),
+    // The setup checklist's own reads, beside the rest rather than in a wave of their own: it
+    // stands until every step is done or the owner hides it (desk-ops-01), so most new shops
+    // ask it on every visit for a while. A demo shop and a shop that hid it never do.
+    shop.isDemo || shop.setupHiddenAt ? null : readFirstRun(db, shop.id),
   ]);
   const shopTripCount = renderFacts?.tripCount ?? null;
   const everTakenAnOrder = renderFacts?.everTakenAnOrder ?? true;
@@ -120,6 +125,7 @@ async function readTodayFirstWave({
     firstBookingRead,
     scale,
     orientationDismissed,
+    firstRunReads,
   };
 }
 
@@ -177,7 +183,7 @@ async function readTodaySecondWave({
       t,
       locale,
       // Stuck Stripe operations and failed photo deletions are owner/manager chores — same gate
-      // as Reports (task 157), read live above.
+      // as Reports, read live above.
       canReadShopMoney,
       evidence,
       shopCrewTarget(shop),
@@ -208,25 +214,15 @@ async function readTodaySecondWave({
 }
 
 /**
- * The session's shop row, once per render (`shopByIdCached`), with the handle
- * every read below takes. `shop` is `null` when the row is gone; the page
- * answers that with `notFound()`.
- */
-export async function getHomeShop(shopId: string) {
-  const db = await getDb();
-  return { db, shop: await shopByIdCached(db, shopId) };
-}
-
-/**
- * **The shop home's whole question in one call** (issue #2757): the first wave
+ * **The shop home's whole question in one call**: the first wave
  * (needs only the shop, the reader and the clock), the second wave (needs its
- * answers), and the reads only a first-run shop makes, as a third wave. What
+ * answers), with the setup checklist's reads riding the first. What
  * the page draws in between — the role lens, the evening close and the shop's
  * calendar day — comes back with them, since each wave reads it too.
  *
- * `firstRun` is `null` unless the shop has never had a departure and none sails
- * today (`nextDeparture` is the cheap prefilter; the count decides). A demo
- * shop is never asked: its count is `null`.
+ * `firstRun` is `null` once every setup step is done or the owner hid the
+ * checklist (desk-ops-01: the steps decide, never the trip count). A demo shop
+ * is never asked.
  */
 export async function getShopHome(
   db: AppDb,
@@ -275,9 +271,16 @@ export async function getShopHome(
     eveningClose,
     dayBounds,
   });
-  const firstRun =
-    !second.work.nextDeparture && first.shopTripCount === 0
-      ? await loadFirstRunFacts(db, shop, first.stripeAccount)
-      : null;
-  return { ...first, ...second, season, lens, eveningClose, dayBounds, firstRun };
+  const firstRun = first.firstRunReads
+    ? firstRunFrom(first.firstRunReads, shop, first.stripeAccount)
+    : null;
+  // The checklist asks for the units as a step of its own; the queue's row asking the same would
+  // put the question on the screen twice.
+  const work = firstRun
+    ? {
+        ...second.work,
+        actions: second.work.actions.filter((action) => action.kind !== "units_unconfirmed"),
+      }
+    : second.work;
+  return { ...first, ...second, work, season, lens, eveningClose, dayBounds, firstRun };
 }

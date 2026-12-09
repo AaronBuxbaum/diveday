@@ -1,30 +1,29 @@
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
-import { seatNotCancelled } from "@/db/trips";
+import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
+import {
+  hasLiveDeliveredReadinessLink,
+  issueBookingCapability,
+} from "@/db/bookings/booking-capabilities";
+import type { AppDb } from "@/db/client";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
+import { recordTripActivity } from "@/db/platform/operations";
+import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips";
 import {
   latestDiveDayBooking,
   planLogEntryLink,
   sendYourDayLink,
 } from "@/features/bookings/your-days";
-import {
-  hasLiveDeliveredReadinessLink,
-  issueBookingCapability,
-} from "../../db/booking-capabilities";
-import type { AppDb } from "../../db/client";
-import { withErasureCoordinatedBookingSend } from "../../db/erasure-coordinated-send";
-import { sendAndRecordNotification } from "../../db/notifications";
-import { recordTripActivity } from "../../db/operations";
-import { bookings, notificationDeliveries, people, shops, trips } from "../../db/schema/index";
-import { readinessLinkPath, seatAddressIsLeadTyped } from "../../lib/booking-capabilities";
-import { nowDate } from "../../lib/clock";
-import { DEPARTURE_BUFFER_MS } from "../../lib/departure-clock";
-import { log } from "../../lib/log";
-import { notificationProviderSignal } from "../../lib/notifications/index";
-import { recipientLocale } from "../../lib/notifications/kinds";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "../../lib/rate-limit";
+import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
+import { notificationProviderSignal, recipientLocale } from "@/lib/messages/notifications";
+import { log } from "@/lib/platform/log";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { nowDate } from "@/lib/time/clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 
 /**
- * The "Can't find your link?" rescue (issue #723) — the same shape as
- * `emailFreshReadinessLink` (readiness-link-rescue.ts, issue #850), widened
+ * The "Can't find your link?" rescue — the same shape as
+ * `emailFreshReadinessLink` (readiness-link-rescue.ts), widened
  * from "one stale token names one booking" to "an email names zero or more
  * current ones". **This function's return value is never read by its
  * caller.** The caller (`requestFindMyBookingAction`) redirects to the same
@@ -45,8 +44,7 @@ import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "../../lib/rate-limit"
  * spending the budget upfront would let anyone who merely knows a diver's
  * email address drain their narrow inbox budget with submissions that mint
  * nothing — the same shape `sendPlannedReadinessLink`'s doc comment warns
- * against, just reachable with no token at all (`security-reviewer`, issue
- * #723).
+ * against, just reachable with no token at all.
  *
 
  * Deliberately excludes: past departures (a booking whose boat has already
@@ -113,7 +111,7 @@ export async function sendFindMyBookingLinks(
   const candidates = [];
   for (const row of rows) {
     // A minor's seat whose address the party's lead typed is sent no
-    // readiness link (issue #4003): that inbox cannot prove a guardian.
+    // readiness link: that inbox cannot prove a guardian.
     if (seatAddressIsLeadTyped(row)) continue;
     const live = await hasLiveDeliveredReadinessLink(db, {
       shopId: input.shopId,
@@ -139,7 +137,6 @@ export async function sendFindMyBookingLinks(
     // Isolated per booking: one row's failure — including a lock-wait or
     // serialization failure from the `for("update")` below under concurrent
     // requests — must not silently stop every booking after it in the list
-    // (`security-reviewer`, issue #723).
     try {
       // Same re-check-under-lock shape as `sendPlannedReadinessLink`: decide
       // and mint inside one transaction holding the booking row, so two
@@ -219,8 +216,8 @@ export async function sendFindMyBookingLinks(
 const LOG_ENTRY_RESEND_GAP_MS = 24 * 60 * 60 * 1000;
 
 /**
- * **An address with only past days gets its latest log entry** (fifth-loop
- * ideas, item 38; H-20261014-other-days-send-fresh). One email, the newest dive day's recap link, to the
+ * **An address with only past days gets its latest log entry** (H-20261014-other-days-send-fresh).
+ * One email, the newest dive day's recap link, to the
  * address on file, never a list of every day: the same "one booking per mail"
  * line the current-booking half holds.
  *

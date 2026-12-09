@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { noLevel } from "@/test/admission-refusals";
 import { redirectedTo, staffSession } from "@/test/staff-session";
 
@@ -8,7 +8,7 @@ import { redirectedTo, staffSession } from "@/test/staff-session";
  * **"Move to another departure" answers in the roster's own words** (ADR
  * 20261013-staff-move-a-seat): a seat that stayed says why, a moved seat says
  * whether the diver heard, and a seat that is not on this departure is refused
- * before anything moves. `moveSeat` is mocked here; `src/db/bookings-move.test.ts`
+ * before anything moves. `moveSeat` is mocked here; `src/db/bookings/bookings-move.test.ts`
  * is the contract for the move itself.
  */
 
@@ -22,25 +22,27 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("../../../../../features/bookings/seat-diver", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../../../../features/bookings/seat-diver")>();
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
+vi.mock("@/features/bookings/seat-diver", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/bookings/seat-diver")>();
   return { ...actual, moveSeat: vi.fn(), moveParty: vi.fn() };
 });
-vi.mock("../../../../../features/bookings/interest-roll", () => ({ carryInterests: vi.fn() }));
-vi.mock("@/db/person-clashes", () => ({ seatClashesAfterMove: vi.fn(async () => []) }));
+vi.mock("@/features/bookings/interest-roll", () => ({ carryInterests: vi.fn() }));
+vi.mock("@/db/people/person-clashes", () => ({ seatClashesAfterMove: vi.fn(async () => []) }));
 vi.mock("./roster-booking", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./roster-booking")>();
   return { ...actual, requireRosterBooking: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
-const { moveParty, moveSeat } = await import("../../../../../features/bookings/seat-diver");
-const { requireShopSurface } = await import("../../../../../features/accounts/session");
+const { moveParty, moveSeat } = await import("@/features/bookings/seat-diver");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { requireRosterBooking } = await import("./roster-booking");
-const { carryInterests } = await import("../../../../../features/bookings/interest-roll");
-const { seatClashesAfterMove } = await import("@/db/person-clashes");
+const { carryInterests } = await import("@/features/bookings/interest-roll");
+const { seatClashesAfterMove } = await import("@/db/people/person-clashes");
 const { carryWaitlistAction, moveSeatAction } = await import("./roster-seating-actions");
 
 const SHOP_SLUG = "reef-life";
@@ -57,6 +59,9 @@ function signIn() {
   vi.mocked(requireShopSurface).mockResolvedValue({
     session: staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
   } as never);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: SHOP_ID, shopSlug: SHOP_SLUG, personId: STAFF_ID }),
+  );
 }
 
 function form() {
@@ -83,7 +88,7 @@ describe("moveSeatAction", () => {
   it("moves the seat on this departure, as the signed-in staffer", async () => {
     signIn();
     vi.mocked(moveSeat).mockResolvedValue(moved);
-    expect(await redirectedTo(() => moveSeatAction(SHOP_SLUG, TRIP_ID, form()))).toBe(
+    expect(await redirectedTo(() => moveSeatAction(TRIP_ID, form()))).toBe(
       noticeUrl(back, "seat-moved"),
     );
     expect(requireRosterBooking).toHaveBeenCalledWith({}, SHOP_ID, TRIP_ID, BOOKING_ID, back);
@@ -112,7 +117,7 @@ describe("moveSeatAction", () => {
         there: "crew",
       },
     ]);
-    expect(await redirectedTo(() => moveSeatAction(SHOP_SLUG, TRIP_ID, form()))).toBe(
+    expect(await redirectedTo(() => moveSeatAction(TRIP_ID, form()))).toBe(
       noticeUrl(back, "seat-moved-clash"),
     );
     // Read on the departure the seat landed on, after the move.
@@ -141,7 +146,7 @@ describe("moveSeatAction", () => {
   ])("answers %o with %s", async (outcome, notice) => {
     signIn();
     vi.mocked(moveSeat).mockResolvedValue(outcome);
-    expect(await redirectedTo(() => moveSeatAction(SHOP_SLUG, TRIP_ID, form()))).toBe(
+    expect(await redirectedTo(() => moveSeatAction(TRIP_ID, form()))).toBe(
       outcome.ok
         ? noticeUrl(back, notice)
         : noticeUrl(`${back}#move-booking-${BOOKING_ID}`, notice, { bid: BOOKING_ID }),
@@ -152,7 +157,7 @@ describe("moveSeatAction", () => {
     signIn();
     const data = form();
     data.set("toTripId", "not-a-trip");
-    expect(await redirectedTo(() => moveSeatAction(SHOP_SLUG, TRIP_ID, data))).toBe(back);
+    expect(await redirectedTo(() => moveSeatAction(TRIP_ID, data))).toBe(back);
     expect(moveSeat).not.toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ toTripId: "not-a-trip" }),
@@ -174,7 +179,7 @@ describe("moveSeatAction, for a party lead", () => {
   it("moves the whole party and says how many", async () => {
     signIn();
     vi.mocked(moveParty).mockResolvedValue(partyMoved);
-    expect(await redirectedTo(() => moveSeatAction(SHOP_SLUG, TRIP_ID, partyForm()))).toBe(
+    expect(await redirectedTo(() => moveSeatAction(TRIP_ID, partyForm()))).toBe(
       noticeUrl(back, "party-moved", { count: 3 }),
     );
     expect(moveParty).toHaveBeenCalledWith(
@@ -199,7 +204,7 @@ describe("moveSeatAction, for a party lead", () => {
         bookingId: `seat-${index}`,
       })),
     });
-    expect(await redirectedTo(() => moveSeatAction(SHOP_SLUG, TRIP_ID, partyForm()))).toBe(
+    expect(await redirectedTo(() => moveSeatAction(TRIP_ID, partyForm()))).toBe(
       noticeUrl(back, "party-moved-check", { count: 2 }),
     );
   });
@@ -211,7 +216,7 @@ describe("moveSeatAction, for a party lead", () => {
       bookingId: "seat-2",
       outcome: { ok: false, reason: "divers_full" },
     });
-    expect(await redirectedTo(() => moveSeatAction(SHOP_SLUG, TRIP_ID, partyForm()))).toBe(
+    expect(await redirectedTo(() => moveSeatAction(TRIP_ID, partyForm()))).toBe(
       noticeUrl(`${back}#move-booking-${BOOKING_ID}`, "seat-move-full", { bid: BOOKING_ID }),
     );
   });
@@ -223,14 +228,14 @@ describe("moveSeatAction, for a party lead", () => {
       bookingId: BOOKING_ID,
       outcome: { ok: false, reason: "not_found" },
     });
-    expect(await redirectedTo(() => moveSeatAction(SHOP_SLUG, TRIP_ID, partyForm()))).toBe(back);
+    expect(await redirectedTo(() => moveSeatAction(TRIP_ID, partyForm()))).toBe(back);
   });
 
   it("refuses a party flag that is not the flag, before anything moves", async () => {
     signIn();
     const data = form();
     data.set("party", "yes");
-    expect(await redirectedTo(() => moveSeatAction(SHOP_SLUG, TRIP_ID, data))).toBe(back);
+    expect(await redirectedTo(() => moveSeatAction(TRIP_ID, data))).toBe(back);
     expect(moveParty).not.toHaveBeenCalled();
   });
 });
@@ -246,7 +251,7 @@ describe("carryWaitlistAction", () => {
     signIn();
     vi.mocked(carryInterests).mockResolvedValue({ ok: true, carried: 3 });
     const landing = shopPath(SHOP_SLUG, "trips", TO_TRIP_ID);
-    expect(await redirectedTo(() => carryWaitlistAction(SHOP_SLUG, TRIP_ID, carryForm()))).toBe(
+    expect(await redirectedTo(() => carryWaitlistAction(TRIP_ID, carryForm()))).toBe(
       noticeUrl(landing, "waitlist-carried", { count: 3 }),
     );
     expect(carryInterests).toHaveBeenCalledWith(
@@ -258,7 +263,7 @@ describe("carryWaitlistAction", () => {
   it("stays put and says so when the departure takes nobody", async () => {
     signIn();
     vi.mocked(carryInterests).mockResolvedValue({ ok: false, reason: "target_unavailable" });
-    expect(await redirectedTo(() => carryWaitlistAction(SHOP_SLUG, TRIP_ID, carryForm()))).toBe(
+    expect(await redirectedTo(() => carryWaitlistAction(TRIP_ID, carryForm()))).toBe(
       noticeUrl(back, "waitlist-carry-unavailable"),
     );
   });

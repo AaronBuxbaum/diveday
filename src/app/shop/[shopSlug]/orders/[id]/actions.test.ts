@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { shops } from "@/db/schema";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -29,15 +29,15 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("../../../../../features/accounts/step-up", () => ({
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/step-up", () => ({
   hasRequiredStepUp: vi.fn(async () => true),
 }));
-vi.mock("../../../../../features/accounts/security-step-up", () => ({
+vi.mock("@/features/accounts/security-step-up", () => ({
   stepUpChallengeUrl: vi.fn(() => "/step-up"),
 }));
-vi.mock("@/db/orders", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/orders")>();
+vi.mock("@/db/money/orders", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/orders")>();
   return {
     ...actual,
     refreshOrderStatus: vi.fn(),
@@ -47,10 +47,10 @@ vi.mock("@/db/orders", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { hasRequiredStepUp } = await import("../../../../../features/accounts/step-up");
-const { stepUpChallengeUrl } = await import("../../../../../features/accounts/security-step-up");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
-const { refreshOrderStatus, refundOrder, voidOrder } = await import("@/db/orders");
+const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
+const { stepUpChallengeUrl } = await import("@/features/accounts/security-step-up");
+const { requireStaffSession } = await import("@/features/accounts/session");
+const { refreshOrderStatus, refundOrder, voidOrder } = await import("@/db/money/orders");
 const { refreshAction, refundAction, voidAction } = await import("./actions");
 
 const ORDER_ID = "00000000-0000-4000-8000-000000000001";

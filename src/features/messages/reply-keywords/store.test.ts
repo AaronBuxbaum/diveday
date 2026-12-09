@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createBooking, createBookingParty } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { recordInboundMessage } from "@/db/messages/inbound-messages";
+import { bookings, inboundMessages, people, staffReplies, trips } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createBooking, createBookingParty } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { recordInboundMessage } from "../../../db/inbound-messages";
-import { bookings, inboundMessages, people, staffReplies, trips } from "../../../db/schema/index";
-import { listStaff } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import type { Notification, NotificationProvider } from "../../../lib/notifications/index";
-import { fileScopedShopContext } from "../../../test/db";
+import { listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { fileScopedShopContext } from "@/test/db";
 import { CONFIRMATION_WINDOW_MS, confirmationCode } from "./rules";
 import { handleInboundReplyKeyword } from "./store";
 
@@ -459,7 +459,7 @@ describe("handleInboundReplyKeyword — what it does", () => {
   });
 
   /**
-   * **The written record every other cancel path sends** (issue #2294). The
+   * **The written record every other cancel path sends**. The
    * reply line says the seat is gone; the `booking_cancelled` email is what
    * the diver still has tomorrow, with the money line in it. It goes to the
    * address on the record whichever channel the code came in on, because a
@@ -578,7 +578,7 @@ describe("handleInboundReplyKeyword — what it does", () => {
   });
 
   /**
-   * **The lead is told before they confirm** (issue #2604): the text prompt says
+   * **The lead is told before they confirm**: the text prompt says
    * how many party seats go with them, counted by the rule the settle applies,
    * and the lead's own cancellation email says how many went and how many stayed.
    */

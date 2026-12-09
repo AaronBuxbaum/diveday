@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { summarizeShopYear } from "@/features/reports/shop-year";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { summarizeShopYear } from "../../../../../features/reports/shop-year";
 import { YearReport } from "./YearReport";
 
 afterEach(cleanup);
@@ -57,7 +57,7 @@ describe("YearReport", () => {
   });
 });
 
-/** The year's money and its CSV (fourth UX review, item 25). */
+/** The year's money and its CSV. */
 describe("the year's money", () => {
   it("shows net revenue, tax and tips", () => {
     render(
@@ -103,7 +103,7 @@ describe("the year's money", () => {
   });
 });
 
-/** Last year beside the figures, and the year's lines (fifth loop, items 25, 27, 32). */
+/** Last year beside the figures, and the year's lines. */
 describe("last year and the year's lines", () => {
   it("sets last year's figure under this year's, and the lines under the sentence", () => {
     render(

@@ -5,12 +5,12 @@ import {
   openCapabilityAmong,
   revokePersonCapabilities,
   touchCapability,
-} from "@/db/capabilities";
+} from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { people, personRoles, shops, userAccounts } from "@/db/schema";
-import { STAFF_ROLES } from "@/lib/authz";
-import type { CapabilityPurpose } from "@/lib/capabilities";
-import { nowDate } from "@/lib/clock";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import type { CapabilityPurpose } from "@/lib/accounts/capabilities";
+import { nowDate } from "@/lib/time/clock";
 
 export type FeedScope = "assignments" | "shop_trips";
 
@@ -163,7 +163,7 @@ export async function verifyCalendarFeed(
     // all, and that is not a reason to refuse their feed.
     .leftJoin(userAccounts, eq(userAccounts.personId, people.id))
     // A person deleted from their diver record keeps their roles (a soft delete), so the roles
-    // check below is not enough: the delete is a door of its own (issue #4011).
+    // check below is not enough: the delete is a door of its own.
     .where(and(eq(people.id, feed.subjectId), isNull(people.deletedAt)))
     .limit(1);
   if (!row) return null;

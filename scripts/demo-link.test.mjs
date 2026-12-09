@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { hashBearerToken } from "../src/lib/bearer-tokens.ts";
+import { hashBearerToken } from "../src/lib/accounts/bearer-tokens.ts";
 import { mintDemoLink } from "./demo-link.ts";
 
 describe("operator demo-link issuer", () => {

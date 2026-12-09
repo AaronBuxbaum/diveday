@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  Suspense,
+  use,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +19,7 @@ import { MENU_PANEL } from "@/components/ui/menu";
 import { SEGMENT_CORNER } from "@/components/ui/segmented";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
-import { motionMs } from "@/lib/motion";
+import { motionMs } from "@/lib/platform/motion";
 import {
   currentStaffSection,
   isStaffDestinationPage,
@@ -20,7 +29,7 @@ import {
   type StaffNavItem,
   type StaffSection,
   staffDestinationHref,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
 
 /**
  * **The staff nav: the shop's sections, by name, always on screen** — ADR
@@ -38,23 +47,29 @@ export type ShopSectionNavCopy = {
   navAriaLabel: string;
   sections: Record<StaffSection, string>;
   more: string;
-  /** The blocked count's noun, already pluralised for the number it carries. */
-  blockedLabel: string;
+  /** More's last row: the boats saved on this phone, `/offline-manifest` (mobile-dock-06). */
+  savedBoats: string;
 };
+
+/** Today's blocked-diver count, with its sentence already pluralised for the number. */
+export type NavBlockedCount = { count: number; label: string };
 
 type NavProps = {
   root: string;
   gates: StaffDestinationGates;
   items: readonly StaffNavItem[];
-  /** Divers held back by medical review, badged on Today. */
-  blocked?: number;
+  /**
+   * Divers held back by medical review, badged on Today. **A promise, so the nav never waits on
+   * it** (desk-ops-06): the count costs a readiness pass, and the rows paint while it runs. Until
+   * it lands there is no badge at all, never a "0 blocked" a screen reader would read.
+   */
+  blocked?: Promise<NavBlockedCount>;
   copy: ShopSectionNavCopy;
 };
 
 /**
  * What a lit row says about itself: `"page"` only when its own link opens the
- * page being read, `"true"` when the reader is somewhere inside the section
- * (#1938).
+ * page being read, `"true"` when the reader is somewhere inside the section.
  */
 function rowAriaCurrent(
   active: boolean,
@@ -69,7 +84,7 @@ function rowAriaCurrent(
 const subscribeNever = () => () => {};
 
 /**
- * **A key that changes once, the moment hydration is over** (issue #2273).
+ * **A key that changes once, the moment hydration is over**.
  *
  * Both navs stream in under their own `<Suspense>`, so a staffer quick off the
  * mark can click a link before they hydrate. They then hydrate against the
@@ -81,7 +96,7 @@ const subscribeNever = () => () => {};
  * so a click replayed during hydration is not lost to that redraw.
  *
  * The redrawn nav carries `data-hydrated="true"`, and the e2e harness waits
- * for it before clicking a row (#2332): a press that lands before hydration,
+ * for it before clicking a row: a press that lands before hydration,
  * or on the server-drawn row the redraw replaces, can be lost.
  */
 function useHydratedKey(): string {
@@ -89,6 +104,33 @@ function useHydratedKey(): string {
     subscribeNever,
     () => "client",
     () => "server",
+  );
+}
+
+function BlockedOnce({
+  blocked,
+  children,
+}: {
+  blocked: Promise<NavBlockedCount>;
+  children: (count: NavBlockedCount) => ReactNode;
+}) {
+  const answer = use(blocked);
+  return answer.count > 0 ? children(answer) : null;
+}
+
+/** The badge's slot: nothing until the count arrives, then the badge when anyone is blocked. */
+function LateBlocked({
+  blocked,
+  children,
+}: {
+  blocked: Promise<NavBlockedCount> | undefined;
+  children: (count: NavBlockedCount) => ReactNode;
+}) {
+  if (!blocked) return null;
+  return (
+    <Suspense fallback={null}>
+      <BlockedOnce blocked={blocked}>{children}</BlockedOnce>
+    </Suspense>
   );
 }
 
@@ -110,7 +152,7 @@ function BlockedBadge({ count, label }: { count: number; label: string }) {
 
 // 44px, the floor every other row a hand can reach stands at (principles.md
 // §2): the sidebar shows from `lg` up, and 1024px is a tablet held in the
-// hand as often as a desk (UX audit 2026-10-07, item 37).
+// hand as often as a desk.
 const sidebarRowClass = `flex min-h-11 items-center gap-3 ${SEGMENT_CORNER} px-3 text-sm transition-colors`;
 
 /**
@@ -139,8 +181,10 @@ export function ShopSidebar({ root, gates, items, blocked, copy }: NavProps) {
         >
           <StaffDestinationIcon id={item.destination.id} className="size-5 shrink-0" />
           {copy.sections[item.section]}
-          {item.destination.badge && blocked ? (
-            <BlockedBadge count={blocked} label={copy.blockedLabel} />
+          {item.destination.badge ? (
+            <LateBlocked blocked={blocked}>
+              {({ count, label }) => <BlockedBadge count={count} label={label} />}
+            </LateBlocked>
           ) : null}
         </Link>
       </li>
@@ -220,7 +264,7 @@ export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
     };
     update();
     // A resize, a text-size change or the cue arriving can move a focused tab
-    // past the rail's edge after its own focus scrolled it in (#4788). Only a
+    // past the rail's edge after its own focus scrolled it in. Only a
     // size change does this, so a swipe through the rail is never pulled back.
     const keepFocusedTabWhole = () => {
       const focused = document.activeElement;
@@ -285,7 +329,7 @@ export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
                     // Native focus already scrolls a tab into view; this only
                     // finishes the job when it stopped short. "nearest" moves
                     // the rail the least and, unlike "center", never asks for
-                    // an offset the rail cannot reach (#3433).
+                    // an offset the rail cannot reach.
                     onFocus={(event) =>
                       event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })
                     }
@@ -296,19 +340,25 @@ export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
                   >
                     <span className="relative">
                       <StaffDestinationIcon id={item.destination.id} className="size-6" />
-                      {item.destination.badge && blocked ? (
+                      {item.destination.badge ? (
                         // A dot over the icon's corner: the digit would crowd a
                         // 64px tab. The sentence follows the name, for a screen
                         // reader.
-                        <span
-                          aria-hidden="true"
-                          className="absolute -top-0.5 -end-1 size-2.5 rounded-full border-2 border-surface bg-danger"
-                        />
+                        <LateBlocked blocked={blocked}>
+                          {() => (
+                            <span
+                              aria-hidden="true"
+                              className="absolute -top-0.5 -end-1 size-2.5 rounded-full border-2 border-surface bg-danger"
+                            />
+                          )}
+                        </LateBlocked>
                       ) : null}
                     </span>
                     <span className="whitespace-nowrap">{copy.sections[item.section]}</span>
-                    {item.destination.badge && blocked ? (
-                      <span className="sr-only"> {copy.blockedLabel}</span>
+                    {item.destination.badge ? (
+                      <LateBlocked blocked={blocked}>
+                        {({ label }) => <span className="sr-only"> {label}</span>}
+                      </LateBlocked>
                     ) : null}
                   </Link>
                 </li>
@@ -413,6 +463,17 @@ function MoreMenu({
               </li>
             );
           })}
+          <li>
+            {/* Outside the shop's routes: the copy lives on this phone, not under a shop. */}
+            <Link
+              href="/offline-manifest"
+              onClick={close}
+              className={`flex min-h-11 items-center gap-3 ${SEGMENT_CORNER} px-3 text-sm font-medium text-foreground`}
+            >
+              <DiveDayIcon name="boat" className="size-5" />
+              {copy.savedBoats}
+            </Link>
+          </li>
         </ul>
       ) : null}
     </div>

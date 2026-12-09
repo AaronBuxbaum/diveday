@@ -1,9 +1,9 @@
 import { eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { issueBookingCapability } from "@/db/booking-capabilities";
-import { mergeDiverRecords } from "@/db/diver-merge";
-import { issueMagicSignIn, startMagicSignIn } from "@/db/magic-sign-in";
+import { issueMagicSignIn, startMagicSignIn } from "@/db/accounts/magic-sign-in";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
 import {
   bookingCapabilities,
   bookings,
@@ -14,10 +14,10 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { removeStaffMember } from "@/features/accounts/staff-accounts";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { removeStaffMember } from "../../accounts/staff-accounts";
-import { anonymizeDiver } from "../../records/anonymize";
 import { cleanupPrivatePersonPhotos } from "./cleanup";
 import { changePrivatePersonPhoto } from "./write";
 

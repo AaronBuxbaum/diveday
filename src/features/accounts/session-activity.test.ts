@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { accountSessions, people, userAccounts } from "../../db/schema/index";
-import { DAY_MS, nowDate } from "../../lib/clock";
-import { STAFF_IDLE_LIMIT_MS } from "../../lib/session-idle";
-import { fileScopedShopContext } from "../../test/db";
+import { accountSessions, people, userAccounts } from "@/db/schema/index";
+import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { touchStaffSession } from "./session-activity";
 
 const ctx = fileScopedShopContext();

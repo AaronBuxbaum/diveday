@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { FIRST_RUN_STEP_COUNT } from "@/lib/onboarding";
+import { FIRST_RUN_STEP_COUNT } from "@/lib/shop-setup/onboarding";
 import { FirstRunChecklist, type FirstRunChecklistCopy, schedulePathOf } from "./FirstRunChecklist";
 
 afterEach(() => {
@@ -40,6 +40,19 @@ const COPY: FirstRunChecklistCopy = {
   tripTitle: "Schedule your first trip",
   tripBody: "Put a departure on the board — divers can’t book until one exists.",
   tripAction: "Add a departure",
+  tripDone: "A departure is on your public schedule.",
+  tripPrivateTitle: "Put Sea Turtle on sale",
+  tripPrivateBody: "It’s off your public schedule until you set a price.",
+  tripPrivateAction: "Open the departure",
+  diversTitle: "Bring your divers over",
+  diversBody: "Import your customers from EVE in one file.",
+  diversAction: "Import divers",
+  diversDone: "Your divers are on file.",
+  teamTitle: "Invite your team",
+  teamBody: "Each instructor gets their own sign-in.",
+  teamAction: "Invite your team",
+  teamDone: "Your team is invited.",
+  hide: "Hide setup",
   scheduleTitle: "Share your public schedule",
   scheduleBody: "The page divers actually book from.",
   scheduleCopy: "Copy link",
@@ -116,8 +129,7 @@ describe("FirstRunChecklist", () => {
     expect(screen.queryByRole("link", { name: "Add contact details" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Set up profile" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Connect Stripe" })).not.toBeInTheDocument();
-    // The trip step is never done at render time — the whole checklist only
-    // renders while the shop has no upcoming departure.
+    // The trip step reads done only from a public departure, never from a flag.
     expect(screen.getByRole("link", { name: "Add a departure" })).toBeInTheDocument();
   });
 });
@@ -126,7 +138,7 @@ describe("FirstRunChecklist", () => {
  * **A derived default nobody looked at is the same failure with extra steps.**
  *
  * Onboarding now starts a shop on the currency and depth unit its timezone
- * implies (issue #712). Both are expensive to get wrong later: `price_cents`
+ * implies. Both are expensive to get wrong later: `price_cents`
  * counts the *current* currency's minor unit, so a `usd → mxn` switch turns
  * ninety-five dollars into ninety-five pesos with no migration, and a depth
  * typed under the wrong unit was converted on the way in. So the guess is put
@@ -156,7 +168,7 @@ describe("the share row", () => {
     expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument();
   });
 
-  /** The path is a door a thumb can hit (#2405): the 44px floor, the line unmoved. */
+  /** The path is a door a thumb can hit: the 44px floor, the line unmoved. */
   it("gives the schedule's path the 44px floor", () => {
     render(
       <FirstRunChecklist
@@ -186,8 +198,8 @@ describe("the step count", () => {
    * **The progress counts the steps, so something has to hold it to them.**
    *
    * The subtitle read "Five steps and divers can start booking" while the list
-   * grew a sixth (issue #712), and later sat under a page intro that said
-   * "Three things" (UX review 2026-10-10, item 29). The subtitle counts nothing
+   * grew a sixth, and later sat under a page intro that said
+   * "Three things". The subtitle counts nothing
    * now; "0 of 5 done" is the one number, and this stops the constant behind it
    * drifting from the list it describes.
    */
@@ -207,9 +219,58 @@ describe("the step count", () => {
       />,
     );
 
-    // Six rows contribute persisted progress; trip and schedule are guided
-    // actions and remain visible without pretending they can be checked off.
-    expect(screen.getAllByRole("listitem")).toHaveLength(FIRST_RUN_STEP_COUNT + 2);
+    // Every row is a persisted step except the schedule link, a guided action.
+    expect(screen.getAllByRole("listitem")).toHaveLength(FIRST_RUN_STEP_COUNT + 1);
+  });
+});
+
+/** desk-ops-01 and -03: the steps a shop with a boat on day one still has. */
+describe("the departure, divers and team steps", () => {
+  const renderWith = (more: Partial<Parameters<typeof FirstRunChecklist>[0]> = {}) =>
+    render(
+      <FirstRunChecklist
+        shopSlug="blue-mantis"
+        scheduleUrl="https://app.diveday.example/s/blue-mantis"
+        contactDone
+        profileDone
+        diveSiteCount={1}
+        unitsDone
+        releaseDone
+        emergencyDone
+        stripeDone={false}
+        copy={COPY}
+        {...more}
+      />,
+    );
+
+  it("opens the private departure sign-up made, to price it and put it on sale", () => {
+    renderWith({ privateTrip: { id: "trip-1", title: "Sea Turtle" } });
+    expect(screen.getByText("Put Sea Turtle on sale")).toBeInTheDocument();
+    const primary = document.querySelector('[data-first-run-primary="true"]');
+    expect(primary).toHaveTextContent("Open the departure");
+    expect(primary).toHaveAttribute("href", "/shop/blue-mantis/trips/trip-1?view=edit");
+  });
+
+  it("opens the import on the system the set-up request named, then the team", () => {
+    renderWith({ tripDone: true, switchingFrom: "eve" });
+    const primary = document.querySelector('[data-first-run-primary="true"]');
+    expect(primary).toHaveTextContent("Import divers");
+    expect(primary).toHaveAttribute("href", "/shop/blue-mantis/settings/import?from=eve");
+    cleanup();
+    renderWith({ tripDone: true, diversDone: true });
+    expect(screen.getByText("Your divers are on file.")).toBeInTheDocument();
+    expect(document.querySelector('[data-first-run-primary="true"]')).toHaveAttribute(
+      "href",
+      "/shop/blue-mantis/settings/team",
+    );
+  });
+
+  it("offers Hide setup only to a reader who may hide it", () => {
+    renderWith();
+    expect(screen.queryByRole("button", { name: "Hide setup" })).not.toBeInTheDocument();
+    cleanup();
+    renderWith({ hideAction: async () => {} });
+    expect(screen.getByRole("button", { name: "Hide setup" })).toBeInTheDocument();
   });
 });
 
@@ -498,7 +559,7 @@ describe("the release step", () => {
 });
 
 /**
- * **The emergency card before the first departure** (fifth loop, item 3). The
+ * **The emergency card before the first departure**. The
  * numbers ride on every manifest, offline too, and DiveDay writes none of them,
  * so the step holds the primary after the release and before the departure.
  */

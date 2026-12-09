@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio, mixHex } from "../../lib/brand";
+import { contrastRatio, mixHex } from "@/lib/shop-setup/brand";
 import { yearCardPalette } from "./year-card";
 
 function compositeMuted(muted: string, ground: string): string {

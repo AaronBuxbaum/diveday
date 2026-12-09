@@ -16,12 +16,15 @@ import {
   canPersonCallDayBlowout,
   type DayBlowoutDepartureRow,
   getDayBlowoutPage,
-} from "@/db/blowouts";
+} from "@/db/trips/blowouts";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatTimeRangeTz } from "@/lib/time/format";
 import {
   type DayBlowoutBlock,
   type DayBlowoutPick,
@@ -30,10 +33,7 @@ import {
   dayBlowoutCallable,
   dayBlowoutPicked,
   isDayBlowoutPick,
-} from "@/lib/day-blowout";
-import { formatTimeRangeTz } from "@/lib/format";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+} from "@/lib/trips/day-blowout";
 import { blowoutPath } from "../../../../trips/[id]/_components/blowout/blowout-path";
 import {
   NonBoatAlternativesPicker,
@@ -188,7 +188,7 @@ export default async function DayBlowoutPage({
             alternativeCopy={nonBoatPickerCopy(t)}
             rows={departures.filter((row) => reviewed.includes(row.id))}
             describe={describe}
-            action={callDayBlowoutAction.bind(null, shopSlug, date)}
+            action={callDayBlowoutAction.bind(null, date)}
             back={`${dayPath}?${reviewed.map((id) => `tripId=${id}`).join("&")}`}
             t={t}
           />

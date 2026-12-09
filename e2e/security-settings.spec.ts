@@ -1,5 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { totpCode } from "../src/lib/totp";
+import { totpCode } from "../src/lib/accounts/totp";
 import { expect, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";
 

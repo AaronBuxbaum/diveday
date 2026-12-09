@@ -31,7 +31,7 @@ export function WaiverRelease({
           than the phone it is being signed on — measured at 455px against a
           390px viewport. `body { overflow-x: clip }` then stops the sideways
           scroll but not the widened layout viewport, which is what shows as
-          empty space beside the page (2026-08-06 review). */}
+          empty space beside the page. */}
       <div
         data-waiver-template-body
         className="mt-4 wrap-anywhere whitespace-pre-wrap border-b border-border pb-8 text-base leading-7"

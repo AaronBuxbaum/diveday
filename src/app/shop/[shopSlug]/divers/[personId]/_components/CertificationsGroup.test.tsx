@@ -10,6 +10,7 @@ import type { DiverProfile, Shop } from "./shared";
 // Every control in this group reaches a server action, and with it the whole
 // Next server runtime. The suite is about what the group *says*, so they are
 // stubbed rather than booted — the same call `WaiverGroup.test.tsx` makes.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("../agency-check-actions", () => ({
   addAgencyListedCardsAction: vi.fn(),
   agencyCheckAction: vi.fn(),
@@ -374,7 +375,7 @@ describe("the certification records door", () => {
  * **A card gap is said by this row** (`splitDiverStatus`), with its departure.
  * The status sentence rides along only when the cards cannot say it: a Nitrox
  * card alone is still no level, and "Nitrox" in danger ink would read as a gas
- * problem (dive-domain review, 2026-10-05).
+ * problem.
  */
 describe("a card gap on the certification records door", () => {
   const missingLevel = {
@@ -523,7 +524,7 @@ describe("the agency check, with the extension", () => {
   }
 
   function withExtension(run: () => void) {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     try {
       run();
     } finally {
@@ -625,7 +626,7 @@ describe("the agency check, with the extension", () => {
 });
 
 /**
- * **A pending nitrox or specialty card gets the check too** (issue #2592), by
+ * **A pending nitrox or specialty card gets the check too**, by
  * the same rule the action judges it by: a card with a number of its own, never
  * one a card sighting must confirm. Worded by kind, so a diver's level card and
  * nitrox card at one agency do not wear the same button.
@@ -650,7 +651,7 @@ describe("the agency check on a nitrox or specialty card", () => {
   });
 
   function withExtension(run: () => void) {
-    document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
+    document.documentElement.setAttribute("data-diveday-cert-check", "1.8.0");
     try {
       run();
     } finally {
@@ -766,7 +767,7 @@ describe("a card an agency check listed", () => {
 });
 
 /**
- * **Seen diving dry is staff-observed, never a card** (issue #2136). It sits
+ * **Seen diving dry is staff-observed, never a card**. It sits
  * in this group beside the cards, says who recorded it, and leaves everything
  * the cards say untouched.
  */

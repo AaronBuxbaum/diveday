@@ -1,7 +1,6 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import { rollCallCheckpoints } from "@/lib/roll-call";
-import type { DbExecutor } from "../client";
-import { crewMarks } from "../roll-call-subject";
+import { crewMarks } from "@/db/boarding/roll-call-subject";
+import type { DbExecutor } from "@/db/client";
 import {
   diveSites,
   executedDives,
@@ -11,7 +10,8 @@ import {
   tripAssignments,
   tripDives,
   trips,
-} from "../schema";
+} from "@/db/schema";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { sailedTripShape } from "./history";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "./roll-call-evidence";
 

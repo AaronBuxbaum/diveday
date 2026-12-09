@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COST_CEILINGS, evaluateCeilings } from "../../../lib/cost-guardrails";
+import { COST_CEILINGS, evaluateCeilings } from "@/lib/platform/cost-guardrails";
 import { collectUsageSamples } from "./collect";
 
 /**

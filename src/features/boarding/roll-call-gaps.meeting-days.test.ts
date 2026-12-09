@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { crewSubject } from "../../db/roll-call-subject";
+import { crewSubject } from "@/db/boarding/roll-call-subject";
 import {
   bookings,
   diveNotMadeEvents,
@@ -9,15 +8,16 @@ import {
   tripAssignments,
   tripScheduleDays,
   trips,
-} from "../../db/schema/index";
-import { listStaff } from "../../db/trips";
-import { livePerson } from "../../db/trips-live";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { listStaff } from "@/db/trips/trips";
+import { livePerson } from "@/db/trips/trips-live";
+import { fileScopedShopContext } from "@/test/db";
 import { listRollCallGaps, oneRowPerHalf } from "./roll-call-gaps";
 
 /**
  * **A course on two Saturdays opens no roll call between them, and day one's
- * count never closes day two's** (#2557). Checkpoints are keyed per booking,
+ * count never closes day two's**. Checkpoints are keyed per booking,
  * not per day, so every result belongs to the meeting day it was taken on.
  * Adversarial: each case below is a way the one-window reading either kept a
  * boat "on the water" for a fortnight or let Saturday's count answer for the
@@ -126,7 +126,7 @@ async function course(divers = 2) {
   };
   const gaps = async (now: string) =>
     (await listRollCallGaps(db, shop.id, at(now))).filter((gap) => gap.tripId === trip.id);
-  /** A dive recorded not made on one meeting day (issue #4809), as the record writes it. */
+  /** A dive recorded not made on one meeting day, as the record writes it. */
   const notMade = (diveNumber: number, meetingDay: number, recordedAt: string) =>
     db.insert(diveNotMadeEvents).values({
       shopId: shop.id,

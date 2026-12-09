@@ -1,18 +1,18 @@
+import type { AppDb } from "@/db/client";
+import { listShopPromoCodes, shopPromoOutcomes } from "@/db/money/shop-promos";
+import { getShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   lastMinuteDealOutcomes,
   listOutstandingLastMinutePromos,
 } from "@/features/money/trip-promos";
-import type { AppDb } from "../../db/client";
-import { listShopPromoCodes, shopPromoOutcomes } from "../../db/shop-promos";
-import { getShopStripeAccount } from "../../db/stripe-accounts";
 
-export { canPersonManagePaymentSettings } from "../../db/authz";
-export { canAcceptPayments } from "../../db/stripe-accounts";
+export { canPersonManagePaymentSettings } from "@/db/accounts/authz";
+export { canAcceptPayments } from "@/db/money/stripe-accounts";
 
 /**
  * The promos page's question in one call: one page of codes, one page of
  * outstanding last-minute deals (each list paged on its own), the shop's
- * Stripe account, and **what each deal and code sold** (fifth loop, item 28),
+ * Stripe account, and **what each deal and code sold**,
  * read for the page's own rows only, one query per list.
  */
 export async function getPromosPage(

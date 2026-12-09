@@ -28,6 +28,7 @@ export * from "./dive-sites";
 export * from "./erasure";
 export * from "./funnel";
 export * from "./gear";
+export * from "./group-lists";
 export * from "./incidents";
 export * from "./integrations";
 export * from "./interests";

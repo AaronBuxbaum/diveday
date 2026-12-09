@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   boats,
   bookings,
@@ -11,10 +11,10 @@ import {
   shops,
   trips,
   userAccounts,
-} from "../../db/schema/index";
-import type * as Seed from "../../db/seed";
-import { nowDate } from "../../lib/clock";
-import { seededShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import type * as Seed from "@/db/seed";
+import { nowDate } from "@/lib/time/clock";
+import { seededShopContext } from "@/test/db";
 import type * as Snapshot from "./demo-reset-snapshot";
 
 /**
@@ -57,7 +57,7 @@ const NONDETERMINISTIC: Record<string, string> = {
   "course_form_records.integrity_hash": "the seal hashes the record including its own id",
   // Theo Lindqvist signs two course forms, and which of the two takes the
   // earlier of the two stamps varies between two real resets from the same
-  // database (observed 2026-10-24); everything else about both records agrees.
+  // database; everything else about both records agrees.
   "course_form_records.signed_at": "a diver with two forms gets the two stamps in either order",
   "course_form_records.consented_at": "the same stamp as signed_at",
 };
@@ -225,7 +225,7 @@ async function freshModules(): Promise<{ snapshot: typeof Snapshot; seed: typeof
   vi.resetModules();
   return {
     snapshot: await import("./demo-reset-snapshot"),
-    seed: await import("../../db/seed"),
+    seed: await import("@/db/seed"),
   };
 }
 
@@ -395,7 +395,7 @@ describe("the e2e demo reset's snapshot", () => {
 
 /**
  * The e2e reset deletes the demo the previous test minted with foreign-key
- * triggers off and their checks run by set (#4763). The promise is the same as
+ * triggers off and their checks run by set. The promise is the same as
  * the replay's: the database it leaves is the one the triggered cascade leaves.
  */
 describe("the e2e purge of minted demos", () => {

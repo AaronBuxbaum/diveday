@@ -2,20 +2,20 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { and, eq, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { claudeCallContent, claudeUsage, people, personRoles, shops } from "../../db/schema/index";
-import { replyDraftCall } from "../../lib/assists/inbox";
-import type { StructuredCall } from "../../lib/claude/structured";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeClaude, fakeClaudeMessage } from "../../test/fakes";
-import { anonymizeDiver } from "../records/anonymize";
+import { claudeCallContent, claudeUsage, people, personRoles, shops } from "@/db/schema/index";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { replyDraftCall } from "@/lib/ai/assists/inbox";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import { IN_FLIGHT_WINDOW_MS, runAssist } from "./assists/store";
 import { ERASURE_OVERLAP_MS } from "./claude-call-content";
 import { flagWaitingReviews } from "./review-assists";
 
 /**
- * `claude_call_content`: what each Claude call said, kept 30 days (Aaron,
- * 2026-10-23). The 30-day prune itself is the generic window case in
+ * `claude_call_content`: what each Claude call said, kept 30 days. The 30-day prune itself is the
+ * generic window case in
  * `retention.test.ts`; this file is the write path and the erasure.
  */
 const ctx = fileScopedShopContext();

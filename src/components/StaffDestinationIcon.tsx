@@ -3,7 +3,7 @@
 // rendering surface resolves from the staff bundle.
 import type { ReactNode } from "react";
 import { DiveDayGlyph, trimmedViewBox } from "@/components/DiveDayIcon";
-import type { StaffDestinationId } from "@/lib/staff-destinations";
+import type { StaffDestinationId } from "@/lib/platform/staff-destinations";
 
 /**
  * One stroke icon per staff destination, for the surfaces that show the
@@ -15,7 +15,7 @@ import type { StaffDestinationId } from "@/lib/staff-destinations";
  * **Every destination a staffer can reach has artwork, and `tsc` keeps it
  * that way.** The map started as the five `primary` tabs the dock draws, and
  * grew to every destination once the command palette drew the same rail down
- * all of its rows (issue #773), where a partial set is worse than none. It was
+ * all of its rows, where a partial set is worse than none. It was
  * still typed partial, with a neutral dot promised for a destination added
  * without artwork, and that dot could never render: `DiveDayIcon` tested
  * `name in ICON_PATHS`, found nothing, and fell through to the shared marks, so
@@ -87,7 +87,7 @@ const ICON_PATHS: Record<StaffDestinationId, ReactNode> = {
       <circle cx="8" cy="8" r="1.5" />
     </>
   ),
-  certifications: (
+  courseFollowUp: (
     <>
       <rect x="3" y="4" width="18" height="14" rx="2" />
       <path d="M7 8h6M7 12h3m5 0 2 2 3-4" />
@@ -245,15 +245,6 @@ const ICON_PATHS: Record<StaffDestinationId, ReactNode> = {
     <>
       <path d="M3 11.7V4a1 1 0 0 1 1-1h7.7a2 2 0 0 1 1.4.6l7.3 7.3a2 2 0 0 1 0 2.8l-6.9 6.9a2 2 0 0 1-2.8 0L3.6 13.1a2 2 0 0 1-.6-1.4Z" />
       <path d="M7.5 7.5h.01" />
-    </>
-  ),
-  // Stats: three rising bars on a baseline.
-  ownerStats: (
-    <>
-      <path d="M4 20h16" />
-      <path d="M7 20v-6" />
-      <path d="M12 20V9" />
-      <path d="M17 20V4" />
     </>
   ),
   // Calendar feed: a subscription — the broadcast arcs on a calendar.

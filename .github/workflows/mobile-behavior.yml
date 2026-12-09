@@ -4,9 +4,25 @@ on:
   schedule:
     - cron: "15 6 * * 1"
   workflow_dispatch:
+  # A phone-only regression in the offline Deck, the worker or the tab bar should not wait a week.
+  pull_request:
+    paths:
+      - "src/worker/**"
+      - "src/features/boarding/offline-manifest/**"
+      - "src/features/boarding/manifest-deck/**"
+      - "src/features/boarding/offline/**"
+      - "src/lib/boarding/offline*"
+      - "src/components/ShopSectionNav.tsx"
+      - "src/app/manifest.ts"
+      - "src/app/offline-manifest/**"
+      - "src/app/shop/[[]shopSlug]/trips/[[]id]/manifest/**"
+      - "src/app/shop/[[]shopSlug]/trips/[[]id]/_components/RollCallButton.tsx"
+      - "e2e/mobile-behavior.spec.ts"
+      - "playwright.mobile.config.ts"
+      - ".github/workflows/mobile-behavior.yml"
 
 concurrency:
-  group: mobile-behavior
+  group: mobile-behavior-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:

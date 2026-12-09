@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fileScopedShopContext } from "../../test/db";
+import { fileScopedShopContext } from "@/test/db";
 
 const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
 vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
@@ -28,8 +28,8 @@ vi.mock("./seat-confirmation-text", () => ({
     return { status: "no_number" } as const;
   },
 }));
-vi.mock("../../db/waiver-issue", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../db/waiver-issue")>();
+vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/waivers/waiver-issue")>();
   return {
     ...actual,
     openJoinSignStep: async (...args: Parameters<typeof actual.openJoinSignStep>) => {
@@ -44,13 +44,13 @@ vi.mock("../../db/waiver-issue", async (importOriginal) => {
     },
   };
 });
-vi.mock("../../lib/log", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../lib/log")>();
+vi.mock("@/lib/platform/log", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/log")>();
   return { ...actual, log: logged };
 });
 
-import { people, personRoles } from "../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
+import { people, personRoles } from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seatDiver } from "./seat-diver";
 
 const ctx = fileScopedShopContext({ realShop: true });

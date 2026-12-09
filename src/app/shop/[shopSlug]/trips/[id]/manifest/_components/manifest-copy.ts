@@ -1,9 +1,9 @@
-import type { OfflineManifestManagerCopy } from "@/components/OfflineManifestManager";
-import type { TripCatchUp } from "@/db/trip-read-marks";
+import type { TripCatchUp } from "@/db/trips/trip-read-marks";
+import type { OfflineManifestManagerCopy } from "@/features/boarding/manifest-deck";
 import { catchUpSentences } from "@/i18n/activity-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { groupCatchUp } from "@/lib/catch-up";
-import { formatTime } from "@/lib/format";
+import { groupCatchUp } from "@/lib/day/catch-up";
+import { formatTime } from "@/lib/time/format";
 
 /** The emergency reference card's words — one copy for all three places it renders. */
 export function emergencyReferenceCopy(t: StaffTranslator) {
@@ -30,8 +30,7 @@ export function offlineManifestManagerCopy(t: StaffTranslator): OfflineManifestM
     reconcilePendingOne: t("trips.offlineManifestManager.reconcilePendingOne"),
     reconcilePendingOther: t.raw("trips.offlineManifestManager.reconcilePendingOther"),
     reconcileCaughtUp: t("trips.offlineManifestManager.reconcileCaughtUp"),
-    reconcileNoteDiscarded: t("shared.offlineManifest.reconcile.noteDiscarded"),
-    reconcileNoteUnverified: t("shared.offlineManifest.reconcile.noteUnverified"),
+    reconcileNoteRemoved: t("shared.offlineManifest.reconcile.noteRemoved"),
     reconcileNoteEntry: t.raw("shared.offlineManifest.reconcile.noteEntry"),
     reconcileNoteDiverReference: t.raw("shared.offlineManifest.reconcile.noteDiverReference"),
     reconcileNoteCrewReference: t.raw("shared.offlineManifest.reconcile.noteCrewReference"),
@@ -44,6 +43,7 @@ export function offlineManifestManagerCopy(t: StaffTranslator): OfflineManifestM
     reconcileCheckpointAfterDive: t.raw("shared.rollCallCheckpoint.afterDive"),
     reconcileChecklistLocation: t("shared.offlineManifest.reconcile.checklistLocation"),
     reconcileErrorFallback: t("trips.offlineManifestManager.reconcileErrorFallback"),
+    reconcileSignIn: t("trips.offlineManifestManager.reconcileSignIn"),
     reconcilePaused: t("shared.offlineManifest.reconcile.syncPaused"),
     savingMessage: t("trips.offlineManifestManager.savingMessage"),
     saveErrorFallback: t("trips.offlineManifestManager.saveErrorFallback"),

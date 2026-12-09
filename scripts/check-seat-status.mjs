@@ -13,14 +13,14 @@ import { filesUnder } from "./files-under.mjs";
  * released its seat but is still on the roster and the manifest, so the clause
  * is right for the second question and wrong for the first, and nothing in the
  * clause says which one the author meant. `seatHeld` and `seatNotCancelled`
- * (`src/db/trips-queries.ts`) are the two answers, each one identifier a
+ * (`src/db/trips/trips-queries.ts`) are the two answers, each one identifier a
  * reviewer can grep.
  *
  * ## What is guarded
  *
  * The spelled-out `ne(bookings.status, "cancelled")`, on one line or split
  * across several, in non-test sources under {@link GUARDED_ROOTS}.
- * `src/db/trips-queries.ts` is where it is defined and is the one exemption.
+ * `src/db/trips/trips-queries.ts` is where it is defined and is the one exemption.
  * A reader that genuinely means something else says `diveday:allow-status-clause: <why>`
  * in a comment on the line or the line above.
  */
@@ -29,7 +29,7 @@ const ROOT = process.cwd();
 const GUARDED_ROOTS = ["src"];
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx"]);
 const IS_TEST = /\.test\.tsx?$/;
-const DEFINITION = path.normalize("src/db/trips-queries.ts");
+const DEFINITION = path.normalize("src/db/trips/trips-queries.ts");
 const CLAUSE = /\bne\(\s*bookings\.status,\s*"cancelled"\s*,?\s*\)/g;
 const ALLOW = /diveday:allow-status-clause:/;
 
@@ -67,7 +67,7 @@ async function main() {
       `A hand-typed \`ne(bookings.status, "cancelled")\`:\n${violations.map((violation) => `- ${violation}`).join("\n")}`,
     );
     console.error(
-      "Say which meaning you want: `seatHeld` for the seats somebody still holds, `seatNotCancelled` for everyone not cancelled, a `no_show` included (both in src/db/trips-queries.ts). A clause that means something else says `diveday:allow-status-clause: <why>`.",
+      "Say which meaning you want: `seatHeld` for the seats somebody still holds, `seatNotCancelled` for everyone not cancelled, a `no_show` included (both in src/db/trips/trips-queries.ts). A clause that means something else says `diveday:allow-status-clause: <why>`.",
     );
     process.exit(1);
   }

@@ -1,15 +1,15 @@
 import { and, asc, eq, gte, inArray, isNull, lte, notInArray } from "drizzle-orm";
-import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { nowDate } from "@/lib/clock";
-import { depthToMeters } from "@/lib/depth-units";
-import { shopDayBounds } from "@/lib/zoned";
-import type { DbExecutor } from "../client";
-import { isDemoShopWithDemoOwnerOrCaptainAccount } from "../demo-account-guard";
-import { paymentEntries } from "../payments";
-import { listTripReadiness } from "../readiness";
-import { oldestMarkFirst } from "../roll-call-order";
-import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "../roll-call-subject";
+import { listTripReadiness } from "@/db/boarding/readiness";
+import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
+import {
+  crewMarks,
+  markBookingId,
+  markCrewPersonId,
+  seatMarks,
+} from "@/db/boarding/roll-call-subject";
+import type { DbExecutor } from "@/db/client";
+import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
+import { paymentEntries } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
   bookings,
@@ -32,9 +32,14 @@ import {
   tripRequirements,
   trips,
   waiverRecords,
-} from "../schema";
-import { liveTrip } from "../trips-live";
-import { getCurrentWaiverTemplate } from "../waivers";
+} from "@/db/schema";
+import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { liveTrip } from "@/db/trips/trips-live";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import { depthToMeters } from "@/lib/sites/depth-units";
+import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { seedArrivals } from "./arrivals";
 import { LEAD_INSTRUCTOR_NAME, OWNER_NAME, RELIEF_INSTRUCTOR_NAME } from "./cast";
 import {
@@ -97,7 +102,7 @@ const FIRST_GUIDE_TEAMS = 3;
 
 /**
  * **A boat at sea during booth hours, a finished dusk roll call after hours**
- * (market sheet 2026-10-22, item 1; issue #3177). In booth hours the record is
+ *. In booth hours the record is
  * underway with dive 1 counted and dive 2's count open. Outside those hours,
  * it is the last completed dusk departure, with every diver and crew member
  * counted back. A 5 AM demo therefore keeps last night's real date and finish
@@ -196,7 +201,7 @@ async function seedBoatAtSeaWithinTransaction(db: DbExecutor, shopId: string): P
     })),
   );
   // A plain reef boat's gates, the shop's default. No night gate on purpose
-  // (#2574): plenty of shops take open-water divers on a guided dusk dive.
+  //: plenty of shops take open-water divers on a guided dusk dive.
   await db.insert(tripRequirements).values({
     tripId: trip.id,
     shopId,

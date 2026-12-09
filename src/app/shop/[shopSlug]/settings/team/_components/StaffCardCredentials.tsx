@@ -6,10 +6,10 @@ import { CompactDisclosureRow } from "@/components/ui/disclosure";
 import { controlClass, DateField, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { Role } from "@/lib/authz";
-import { rolesMissingCredential } from "@/lib/crew-roles";
-import { cachedListFormat } from "@/lib/intl-cache";
-import type { FormNotice } from "@/lib/staff-notices";
+import type { Role } from "@/lib/accounts/authz";
+import { rolesMissingCredential } from "@/lib/crew-and-boats/crew-roles";
+import type { FormNotice } from "@/lib/platform/staff-notices";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { type CardCredential, CREDENTIALED_ROLES } from "../credential-rows";
 
 const MISSING_KIND_KEYS = {
@@ -22,15 +22,16 @@ const MISSING_KIND_KEYS = {
 /**
  * **A staff credential is a fact, never a badge and never a gate** — ADR
  * 20260827-the-shops-shelves, decision 3 ("credentials are a quiet ledger
- * beneath; renewal words, never gates — H-20260825-staff-credentials-renewal-clock"). **The ledger is the card**
- * (visual review 2026-10-24, A09): the list that stood at the foot of the Team
+ * beneath; renewal words, never gates — H-20260825-staff-credentials-renewal-clock"). **The ledger
+ * is the card**:
+ * the list that stood at the foot of the Team
  * page repeated every card above it, so each person's credentials are read,
  * reviewed and removed here, on their own card.
  *
- * What this person sails on, on the person (third review, items 2 and 36). A
+ * What this person sails on, on the person. A
  * role that sails on a card says "No credentials on file", or, when something
- * is on file that does not answer the role, names the kind it lacks ("No
- * captain’s license on file", issue #2548); anyone else with nothing recorded
+ * is on file that does not answer the role, names the kind it lacks ("No captain’s license on
+ * file"); anyone else with nothing recorded
  * gets no row.
  *
  * Each credential is one line: its name, its renewal word, a muted "Needs
@@ -65,8 +66,8 @@ export function StaffCardCredentials({
     roles,
     credentials.map((credential) => credential.kind),
   ).map((role) => t(MISSING_KIND_KEYS[role]));
-  // **What needs someone stands at rest** (dive-domain review, visual review
-  // 2026-10-24): an expired credential, or one nobody has reviewed, is a row
+  // **What needs someone stands at rest**: an expired credential, or one nobody has reviewed, is
+  // a row
   // on the card with its state, never a line inside a closed disclosure. Only
   // the in-date, reviewed ones fold, and `#credentials` (Today's and the
   // staffing week's credential lines) lands on these cards.
@@ -144,8 +145,8 @@ export function StaffCardCredentials({
 
 /**
  * One credential: its name, its renewal word, a muted "Needs review" while
- * nobody has looked at it, and its acts. Delete is a second, deliberate tap
- * (dive-domain review, visual review 2026-10-24): it sat a finger's width from
+ * nobody has looked at it, and its acts. Delete is a second, deliberate tap:
+ * it sat a finger's width from
  * "Mark reviewed" and took the record on one.
  */
 function CredentialRow({
@@ -164,9 +165,8 @@ function CredentialRow({
   personId: string;
 }) {
   return (
-    // The facts take their own line; under them "Edit or renew" and Delete
-    // share one, so a Delete never stands alone between two credentials,
-    // reading as the next one's (phone polish 2026-11-20).
+    // The facts take their own line; under them "Edit or renew" and Delete share one, so a
+    // Delete never stands alone between two credentials, reading as the next one's.
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-medium">{credential.name}</span>

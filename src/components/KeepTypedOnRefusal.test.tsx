@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { MINUTE_MS, nowMs } from "@/lib/clock";
+import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { forgetAllKeptTyped, KeepTypedOnRefusal, keptTypedKey } from "./KeepTypedOnRefusal";
 
 const SCOPE = "blue-mantis.p-desk";

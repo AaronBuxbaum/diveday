@@ -7,7 +7,7 @@ import { SendHold } from "./SendHold";
  * A send you can take back (ADR 20260906-before-you-ask, decision 2), shown as
  * a standard undo affordance: "Sending…" and Undo where Send stood. No
  * countdown, no ring, no rolling digits. The hold itself is the server's and
- * is pinned in `src/lib/held-sends.test.ts` and `src/app/actions/held-sends.test.ts`.
+ * is pinned in `src/lib/messages/held-sends.test.ts` and `src/app/actions/held-sends.test.ts`.
  */
 
 const COPY = { sendingNow: "Sending…", undo: "Undo" };

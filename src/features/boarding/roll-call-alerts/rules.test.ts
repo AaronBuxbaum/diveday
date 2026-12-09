@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MINUTE_MS } from "../../../lib/clock";
+import { MINUTE_MS } from "@/lib/time/clock";
 import {
   isMissingReason,
   isStaleRollCallReason,
@@ -11,7 +11,7 @@ import {
 const END = new Date("2026-10-14T16:00:00Z");
 const past = (ms: number) => new Date(END.getTime() + ms);
 
-/** Batch 6, item 6: an after-dive count still open after the boat should be home. */
+/** An after-dive count still open after the boat should be home. */
 describe("staleRollCallAlertDue", () => {
   it("waits half an hour past the end, then is due", () => {
     expect(staleRollCallAlertDue({ endsAt: END, alertedAt: null, now: past(29 * MINUTE_MS) })).toBe(
@@ -71,7 +71,7 @@ describe("which open counts alert", () => {
 });
 
 /**
- * **Autumn fall-back day, America/New_York, 2026-11-01** (issue #2614): the
+ * **Autumn fall-back day, America/New_York, 2026-11-01**: the
  * stale-count alert is measured in elapsed milliseconds from the boat's end, so
  * a count left open across the repeated 01:00 hour is alerted after the same
  * 30 elapsed minutes as on an ordinary day, and the look-back is 24 elapsed

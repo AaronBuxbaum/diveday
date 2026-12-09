@@ -5,8 +5,8 @@ import { createServer, type IncomingMessage } from "node:http";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
-import { withExplicitSslMode } from "@/db/connection-string";
-import { demoBypassEnabled } from "@/lib/demo-bypass";
+import { withExplicitSslMode } from "@/db/platform/connection-string";
+import { demoBypassEnabled } from "@/lib/demo/demo-bypass";
 import { demoCredentials } from "./demo-access";
 import { mintDemoLink } from "./demo-link";
 

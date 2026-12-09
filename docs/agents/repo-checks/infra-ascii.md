@@ -1,0 +1,3 @@
+# infra-ASCII
+
+The infra-ASCII one (`scripts/check-infra-ascii.mjs`) refuses any non-ASCII character in the text a deploy carries out of this repo — all of `infra/`, plus `config/env-registry.mjs`, `scripts/render-env-example.mjs`, and the generated `.env.example`, since the credentials secret embeds that file at synth. Comments and string literals in those end up in a deployed CloudFormation template and Secrets Manager secret string, and something in that pipeline mangles non-ASCII: an em dash and two `≤`/`≥` symbols came back from a real deploy as `?` (ADR 20260812-diff-role-assumes-file-publishing-role). Everywhere else in the repo keeps its normal punctuation.

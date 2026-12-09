@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { count, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { CsvValue, ExportTable } from "@/lib/export";
+import { bookings, interests, people, trips } from "@/db/schema";
+import type { CsvValue, ExportTable } from "@/lib/records/export";
 import { fileScopedShopContext } from "@/test/db";
-import { bookings, interests, people, trips } from "../schema";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from ".";
 
 const ctx = fileScopedShopContext({ history: true });
@@ -145,7 +145,7 @@ describe("the export bundle, pinned", () => {
     );
   });
 
-  // Security review of #2656, minor 4: the seeded divers hold no interest, so the
+  // The seeded divers hold no interest, so the
   // person scope of `interests.csv` was never pinned. One diver who waited, joined
   // the last-minute list and asked for a date, beside a stranger's request
   // attached to the same departure that must not reach her bundle.

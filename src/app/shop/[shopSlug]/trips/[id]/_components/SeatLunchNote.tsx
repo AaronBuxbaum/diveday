@@ -4,7 +4,7 @@ import { CompactDisclosureRow } from "@/components/ui/disclosure";
 import { controlClass, Field } from "@/components/ui/form";
 import { GroupLabel } from "@/components/ui/group-label";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
+import { DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
 import { GuestFact } from "./GuestFact";
 import type { RosterEntry } from "./types";
 
@@ -23,20 +23,21 @@ export function SeatLunchNote({
 }: {
   booking: RosterEntry["booking"];
   t: StaffTranslator;
-  updateAction?: (bookingId: string, formData: FormData) => void;
+  updateAction?: (formData: FormData) => void;
   /** One row of the opened guest's facts list (`GuestFact`). */
   row?: boolean;
 }) {
   if (!updateAction && !booking.dietaryNote) return null;
   const form = updateAction ? (
     <form
-      action={updateAction.bind(null, booking.id)}
+      action={updateAction}
       className={
         row
           ? "flex max-w-md flex-col gap-2"
           : "mt-2 flex max-w-md flex-col gap-2 rounded-lg border border-border bg-surface-sunken/50 p-2"
       }
     >
+      <input type="hidden" name="bookingId" value={booking.id} />
       <Field
         label={t("trips.roster.lunchNoteLabel")}
         description={t("trips.roster.lunchNoteHint")}

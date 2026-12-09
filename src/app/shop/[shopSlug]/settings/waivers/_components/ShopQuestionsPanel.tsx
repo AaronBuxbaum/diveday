@@ -1,13 +1,13 @@
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { questionnaireForJurisdiction } from "@/lib/medical";
+import { questionnaireForJurisdiction } from "@/lib/waivers/medical";
 import {
   parseHealthWords,
   SHOP_CHOICE_OPTION_MAX,
   SHOP_QUESTION_PROMPT_MAX,
   SHOP_QUESTIONS_MAX,
-} from "@/lib/waiver-questions";
+} from "@/lib/waivers/waiver-questions";
 import type { ShopQuestionsCopy } from "./ShopQuestionsEditor";
 
 /** Every word `ShopQuestionsEditor` renders, in the reader's language. */

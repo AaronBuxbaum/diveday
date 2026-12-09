@@ -150,11 +150,9 @@ const ACTION_LINK_SLOT =
 
 /**
  * The centered column every door shares. Exported so the pending face
- * wears the *same* frame as the shell that replaces it — a skeleton narrower
+ * wears the *same* frame as the shell that replaces it: a skeleton narrower
  * or wider than its page is a sideways layout jump on every navigation into
- * the route (docs/design/principles.md #10), and two width-mismatched
- * loading files were found exactly that way. Shared constants make the
- * drift structurally impossible.
+ * the route (docs/design/principles.md, principle 10).
  */
 export function entryMainClass(width: "sm" | "lg") {
   return `mx-auto flex w-full ${width === "lg" ? "max-w-xl" : "max-w-md"} flex-1 flex-col justify-center px-6 py-12 sm:py-16`;
@@ -164,14 +162,10 @@ export function entryMainClass(width: "sm" | "lg") {
  * The form panel: **nothing at all** on a phone, a bordered surface from `sm`
  * up.
  *
- * Every other class here has always been `sm:`-scoped, and `shadow-bed` was
- * not — so below `sm` the panel drew a soft shadow with no border, no ground
- * and no padding under it, and the fields sat inside a faint box that ran edge
- * to edge of the viewport (2026-09-17 design review; it reads as a rendering
- * fault in dark mode, where the bed is `rgba(0, 0, 0, 0.35)`). A shadow is the
+ * Below `sm` a shadow with no border, ground or padding reads as a faint box
+ * running edge to edge, and as a rendering fault in dark mode. A shadow is the
  * lift of a surface off the page, so it belongs exactly where the surface does:
- * one centered column inside the viewport's own box needs no box of its own,
- * which is what the anatomy above already said.
+ * one centered column inside the viewport's own box needs no box of its own.
  *
  * The pending face wears this same constant, so the door and the skeleton
  * that stands in for it cannot drift apart.
@@ -260,8 +254,8 @@ export function EntryDone({
 }: {
   /**
    * Show the DiveDay mark above the drawn one — for a dead link that resolves
-   * no shop, where it is the only answer to "whose page is this?" (UX audit
-   * #28). Never alongside a shop's name: that page is the shop's.
+   * no shop, where it is the only answer to "whose page is this?". Never alongside a shop's name:
+   * that page is the shop's.
    */
   wordmark?: boolean;
   homeLink?: boolean;
@@ -450,7 +444,7 @@ function PendingEntryShell({
 
 /**
  * The door — or, with `pending`, the same door drawn as bars for a route's
- * `loading.tsx`, on the shell's own column and panel classes (#2769). It was a
+ * `loading.tsx`, on the shell's own column and panel classes. It was a
  * second component, `EntryShellSkeleton`, until the pending face moved in
  * beside the shell it measures itself off.
  */

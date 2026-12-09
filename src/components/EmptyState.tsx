@@ -10,7 +10,7 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
  * `docs/design/brand.md`'s "No records found" wearing a nicer border, on a
  * surface whose own principle says empty states *teach* ("No trips yet —
  * schedule your first charter"). The rest split between `h2` and `h3` by
- * nothing more than where they happened to sit (issue #774).
+ * nothing more than where they happened to sit.
  *
  * This is the fix `SectionCard` already got, one primitive later: name the
  * slots, and a call site stops choosing. **There is deliberately no

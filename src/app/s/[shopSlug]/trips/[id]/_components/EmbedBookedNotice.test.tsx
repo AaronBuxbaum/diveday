@@ -110,8 +110,8 @@ describe("EmbedBookedNotice", () => {
    * and `#` under `target="_top"` is a *navigation* — it replaces the shop's own
    * page, the one thing this component exists to avoid (`coderabbitai`).
    *
-   * Now the page reads the booking's live browser link and never mints one
-   * (issue #2711); with none, no link is drawn at all. Pinned rather than
+   * Now the page reads the booking's live browser link and never mints one;
+   * with none, no link is drawn at all. Pinned rather than
    * argued: an `href` that is empty or a bare fragment is the shape of the bug,
    * whatever reintroduces it.
    */

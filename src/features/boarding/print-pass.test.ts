@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, shops } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
+import { bookings, people, shops } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
 import { getPassBooking } from "./print-pass";
 
 const ctx = fileScopedShopContext();
@@ -30,7 +30,7 @@ describe("getPassBooking", () => {
     const [person] = await db.select().from(people).where(eq(people.id, seat.personId));
     expect(pass?.bookingId).toBe(seat.bookingId);
     expect(pass?.diverName).toBe(person?.fullName);
-    // The language the pass prints in (item 49): first-hand only, null when never said.
+    // The language the pass prints in: first-hand only, null when never said.
     expect(pass?.diverLocale).toBe(person?.locale ?? null);
   });
 

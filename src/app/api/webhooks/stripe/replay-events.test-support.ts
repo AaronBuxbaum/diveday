@@ -1,4 +1,4 @@
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 
 export function completedPaid(id: string, sessionId: string, amountTotal: number | null = null) {
   return {

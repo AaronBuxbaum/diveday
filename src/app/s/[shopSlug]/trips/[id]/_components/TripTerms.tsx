@@ -1,6 +1,6 @@
 import { diverTranslator } from "@/i18n/messages";
-import { cancellationDeadline } from "@/lib/deposits";
-import { formatDateTimeTz } from "@/lib/format";
+import { cancellationDeadline } from "@/lib/money/deposits";
+import { formatDateTimeTz } from "@/lib/time/format";
 import type { Shop, Trip } from "./types";
 
 /**
@@ -25,7 +25,7 @@ import type { Shop, Trip } from "./types";
  *
  * Server component: the page renders it once and hands the node into
  * `BookSpotSection` (a Client Component) as a prop, so the cancellation
- * arithmetic in `src/lib/deposits.ts` never ships to the browser.
+ * arithmetic in `src/lib/money/deposits.ts` never ships to the browser.
  */
 export function TripTerms({ shop, trip, locale }: { shop: Shop; trip: Trip; locale: string }) {
   const t = diverTranslator(locale);

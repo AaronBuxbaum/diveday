@@ -15,7 +15,7 @@ const ROW_CLASS =
   "flex gap-3 border-b border-border py-3.5 leading-6 first:border-t sm:[&:nth-child(2)]:border-t";
 
 /**
- * **A feature page's "What's in it" list** (#4320). The list is the whole
+ * **A feature page's "What's in it" list**. The list is the whole
  * group from the capability index, ten to sixteen lines, and on a phone it ran
  * for two screens between the steps and the first question. Below `sm` it
  * shows its first five lines and a button that names the full count; from `sm`

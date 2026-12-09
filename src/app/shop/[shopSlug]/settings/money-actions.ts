@@ -2,18 +2,18 @@
 
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { getShopById, setShopBuddyCredit, setShopPassThroughFee } from "@/db/shops";
 import {
   disconnectShopStripeAccount,
   getShopStripeAccount,
   refreshShopStripeAccountStatus,
-} from "@/db/stripe-accounts";
+} from "@/db/money/stripe-accounts";
+import { getShopById, setShopBuddyCredit, setShopPassThroughFee } from "@/db/shop-setup/shops";
 import { trimmedText } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
-import { majorToMinor } from "@/lib/money";
-import { parsePassThroughFee } from "@/lib/pass-through-fee";
-import { connectProviderFromEnvironment } from "@/lib/payments/connect";
-import { validBuddyCreditCents } from "@/lib/trip-credit";
+import { majorToMinor } from "@/lib/money/money";
+import { parsePassThroughFee } from "@/lib/money/pass-through-fee";
+import { connectProviderFromEnvironment } from "@/lib/money/payments/connect";
+import { validBuddyCreditCents } from "@/lib/money/trip-credit";
 import { PAYMENT_SETTINGS_GATE, SETTINGS_AND_PAYMENT_GATES } from "./action-gates";
 
 const passThroughForm = z.object({
@@ -44,7 +44,7 @@ export const savePassThroughFeeAction = defineAction({
 
 /**
  * Saves the trip credit a diver earns once a friend who booked on their
- * Bring a buddy link has dived (issue #4260). Blank is zero, which gives none.
+ * Bring a buddy link has dived. Blank is zero, which gives none.
  */
 export const saveBuddyCreditAction = defineAction({
   gate: [PAYMENT_SETTINGS_GATE],

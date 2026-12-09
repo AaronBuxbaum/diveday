@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { people, waiverRecords } from "../../db/schema/index";
-import { issueWaiverRequest, recordWaiverDelivery } from "../../db/waivers";
-import { HOUR_MS, nowDate } from "../../lib/clock";
+import type { AppDb } from "@/db/client";
+import { people, waiverRecords } from "@/db/schema/index";
+import { issueWaiverRequest, recordWaiverDelivery } from "@/db/waivers/waivers";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 
 /**
  * Give Priya's outstanding release one failed email and one delivered text.

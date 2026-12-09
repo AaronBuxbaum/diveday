@@ -16,7 +16,7 @@ import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
 import { FIGURE_CLASS, FIGURE_INLINE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { routePathD } from "@/lib/dive-site-route";
+import { routePathD } from "@/lib/sites/dive-site-route";
 import {
   AppBar,
   MOCK_BODY,
@@ -46,11 +46,11 @@ export { WaiverSigningFallback } from "./MarketingWaiverFallback";
 
 /**
  * **A departure's booking card** — `BookSpotSection` on the public trip page
- * (`src/app/s/[shopSlug]/trips/[id]/_components/BookingSections.tsx`): the
+ * (`src/app/s/[shopSlug]/trips/[id]/_components/BookSpotSection.tsx`): the
  * "Grab a spot" heading and the seats left, `BookingPartyFields`' numeral
  * track, `BookingGearFields`' rental pills and nitrox line, and the money
  * block over "Book and pay", with the requirement line as the form's first
- * line (`trip.requirementNote`, UX audit #25). Left out: the contact
+ * line (`trip.requirementNote`). Left out: the contact
  * fields, the promo code and the payment hint under the button. From a 384px
  * panel the form and the money stand side by side; the page itself stacks
  * them.
@@ -358,7 +358,7 @@ export function GearRegisterFallback({ locale }: { locale: DiverLocale }) {
 }
 
 /**
- * **A course's public page** — `src/app/s/[shopSlug]/courses/[slug]/_components/CourseSections.tsx`:
+ * **A course's public page** — `src/app/s/[shopSlug]/courses/[slug]/_components/` (`CourseHero.tsx`, `CourseSessions.tsx`, `CourseSections.tsx`):
  * the hero card (`CourseHero`: the agency's eyebrow, the course name, its
  * summary, the price per diver, and the duration and group size under it),
  * the plan by day (`CourseSessions`, from the Open Water template in

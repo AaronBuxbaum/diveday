@@ -5,7 +5,7 @@ import { tapTargetLinkClass } from "@/components/ui/button";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { ReviewModerationReason, StaffReview } from "@/features/after-the-dive/reviews";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz, formatShortDate } from "@/lib/format";
+import { formatDateTimeTz, formatShortDate } from "@/lib/time/format";
 import { ReviewReply } from "./ReviewReply";
 import { ReviewRowActions, type ReviewRowCopy } from "./ReviewRowActions";
 import type { ReviewReplyContext } from "./review-reply-context";
@@ -124,9 +124,9 @@ export function ReviewLedgerRow({
             {review.comment}
           </p>
         ) : null}
-        {/* The thanks the diver left a crew member (loop 5, row 6): private to
+        {/* The thanks the diver left a crew member: private to
             the shop and that crew member, so it is said here and never on the
-            public page, and it reaches the crew only once passed on (#4261). */}
+            public page, and it reaches the crew only once passed on. */}
         {review.crewThanksFor ? (
           <p className="mt-1 break-words text-xs text-muted text-pretty">
             {t(

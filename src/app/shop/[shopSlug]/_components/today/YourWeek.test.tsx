@@ -88,7 +88,7 @@ describe("YourWeekList", () => {
 });
 
 /**
- * "At the dock 6:15 AM · leaves 7:00 AM" (fifth-loop ideas, item 47), and
+ * "At the dock 6:15 AM · leaves 7:00 AM", and
  * "Divers at the dock …" when no shift of theirs says when the crew are due
  * (dive-domain review of layer r5-4, fix 4).
  */

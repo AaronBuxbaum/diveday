@@ -1,7 +1,7 @@
-import type { AppDb } from "../../../db/client";
-import { tripRequirementSummaries } from "../../../db/readiness";
-import { pagedUpcomingTripsWithCounts, tripDiveSiteSummaries } from "../../../db/trips";
-import { nowDate } from "../../../lib/clock";
+import { tripRequirementSummaries } from "@/db/boarding/readiness";
+import type { AppDb } from "@/db/client";
+import { pagedUpcomingTripsWithCounts, tripDiveSiteSummaries } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 import { type AvailabilityTripInput, availabilityWindow } from "./rules";
 
 /**
@@ -12,7 +12,7 @@ import { type AvailabilityTripInput, availabilityWindow } from "./rules";
 export const AVAILABILITY_TRIP_LIMIT = 200;
 
 /**
- * **The rows behind a shop's availability document** (issue #1427) — the
+ * **The rows behind a shop's availability document** — the
  * public schedule page's own reads, composed once for a reader that is not a
  * person. Same scope as the page: scheduled, not private, at least one seat,
  * inside the window; then the sites off the dives and the gate off the trip
@@ -51,7 +51,7 @@ export async function publicAvailabilityTrips(
     title: trip.title,
     startsAt: trip.startsAt,
     endsAt: trip.endsAt,
-    // Seats on sale, under the boat's certificate (#2321).
+    // Seats on sale, under the boat's certificate.
     capacity: trip.sellableCapacity,
     booked: trip.booked,
     priceCents: trip.priceCents,

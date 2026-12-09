@@ -13,11 +13,12 @@ import {
   tripSightings,
   workOrders,
 } from "@/db/schema";
-import { getShopById } from "@/db/shops";
-import { createTrip } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
-import type { ShopFeature } from "@/lib/shop-features";
-import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-features";
+import { getShopById } from "@/db/shop-setup/shops";
+import { createTrip } from "@/db/trips/trips";
+import { recordLostItem } from "@/features/day/lost-items/store";
+import type { ShopFeature } from "@/lib/shop-setup/shop-features";
+import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -25,7 +26,6 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { recordLostItem } from "../../../features/day/lost-items/store";
 
 /**
  * **A switched-off feature's actions write nothing** (the Features page).
@@ -47,15 +47,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../features/accounts/session", () => ({
+vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: vi.fn(),
   requireShopSurface: vi.fn(),
 }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession, requireShopSurface } = await import(
-  "../../../features/accounts/session"
-);
+const { requireStaffSession, requireShopSurface } = await import("@/features/accounts/session");
 const { createWorkOrderAction } = await import("./gear/work-orders/actions");
 const { resendReadyNoticeAction } = await import("./gear/work-orders/follow-up-actions");
 const { createPromoAction } = await import("./promos/actions");
@@ -300,7 +298,7 @@ describe("actions behind a switched-off feature", () => {
       title: "Switched-off asks",
       startsAt,
       endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-      // Open seats: the seat answer comes before the switch (review item 7).
+      // Open seats: the seat answer comes before the switch.
       capacity: 4,
     });
     if (!trip) throw new Error("trip not created");
@@ -320,13 +318,11 @@ describe("actions behind a switched-off feature", () => {
 
     expect(
       await redirectedTo(() =>
-        addKnownDiverToWaitlistAction(shop.slug, trip.id, form({ personId: diver.id })),
+        addKnownDiverToWaitlistAction(trip.id, form({ personId: diver.id })),
       ),
     ).toContain("notice=diver-waitlist-available");
     expect(
-      await redirectedTo(() =>
-        invitePastDiverAction(shop.slug, trip.id, form({ personId: diver.id })),
-      ),
+      await redirectedTo(() => invitePastDiverAction(trip.id, form({ personId: diver.id }))),
     ).toContain("notice=invite-unavailable");
     expect(await asks()).toEqual([]);
   });
@@ -353,7 +349,6 @@ describe("actions behind a switched-off feature", () => {
 
     const to = await redirectedTo(() =>
       tookACallAction(
-        shop.slug,
         form({
           outcome: "waitlist",
           fullName: "Calla Caller",

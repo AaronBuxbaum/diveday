@@ -6,7 +6,7 @@ import {
 } from "@/features/safety/emergency-reference-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { EmergencyReferenceForm } from "../_components/editors/BoatsSitesEditors";
 import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { emergencyReferenceNoticeMessages } from "../sub-page-notices";
@@ -19,10 +19,10 @@ export const metadata: Metadata = { title: "Emergency reference — DiveDay" };
 
 /**
  * The numbers a crew dials during, and the plan, which ride on the boat
- * manifest offline (issue #688). Not gated on boat diving: a shore
+ * manifest offline. Not gated on boat diving: a shore
  * operation needs a chamber number as much as a boat does.
  *
- * A row on the settings hub until #1854: a form this long is a page wearing a
+ * Its own page: a form this long is a page wearing a
  * disclosure, so the hub lists it as a door and this is what the door opens.
  * The editor is the row's own, unchanged, and its action answers here with a
  * plain `?notice=` (`sub-page-notices.ts`).

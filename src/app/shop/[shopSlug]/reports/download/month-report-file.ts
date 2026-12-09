@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import { getMonthMoneyDetail } from "@/features/reports/report-lines";
 import {
   crewCountsByTrip,
@@ -10,10 +10,10 @@ import {
   tripFillRate,
 } from "@/features/reports/reporting";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type MonthRef, monthKey } from "@/lib/calendar";
-import { exportDateStamp } from "@/lib/export";
-import { toShopCurrency } from "@/lib/money";
-import { shopMonthBounds } from "@/lib/zoned";
+import { toShopCurrency } from "@/lib/money/money";
+import { exportDateStamp } from "@/lib/records/export";
+import { type MonthRef, monthKey } from "@/lib/time/calendar";
+import { shopMonthBounds } from "@/lib/time/zoned";
 import { monthReportCsv } from "./month-report-csv";
 
 export type MonthFileShop = {
@@ -26,8 +26,8 @@ export type MonthFileShop = {
 
 /**
  * **One month's report as a file**: what the Reports CSV door downloads, and
- * the first of the month-end files the bookkeeper's email attaches (fifth
- * loop, item 35), built once so the two cannot drift.
+ * the first of the month-end files the bookkeeper's email attaches, built once so the two cannot
+ * drift.
  */
 export async function monthReportFile(
   db: DbExecutor,

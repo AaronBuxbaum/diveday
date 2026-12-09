@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { pendingHeldSend } from "@/db/held-sends";
-import { heldRescheduleIsPlaceOnly } from "@/db/trip-rescheduled";
+import { pendingHeldSend } from "@/db/messages/held-sends";
+import { heldRescheduleIsPlaceOnly } from "@/db/trips/trip-rescheduled";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { RescheduleHold, type RescheduleNoticeSnapshot } from "./RescheduleHold";
 import { rescheduleHoldCopy } from "./reschedule-hold-copy";
 
 /**
- * The reschedule notice a move just held (ux review 2026-10-11, item 1), read
+ * The reschedule notice a move just held, read
  * back from the `?held=` the move redirected with. Only a hold that is still
  * this shop's, still a reschedule notice and, on a trip page, for this trip
  * populates the initial client snapshot. A fresh absent/foreign hold renders

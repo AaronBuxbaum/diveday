@@ -20,6 +20,10 @@ name: Infra
 #     credentials: GitHubActionsCdkDeployRole's OIDC trust condition
 #     (infra-stack.ts §18) names that environment specifically, so there is no
 #     token to mint until that approval has happened.
+#   - `schedule`: weekly, `cdk diff` of main with the same read-only role. Merged is not
+#     deployed: `drift` (a job with no AWS credentials) opens or refreshes the "Infra on main is
+#     not deployed" issue while any stack differs, and closes it once none does
+#     (scripts/infra-drift.mjs).
 on:
   # Only a pull request that touches the infra surface starts a run; every other one logs none.
   # No ruleset requires a check from this workflow, so a pull request with no run is not held.
@@ -29,6 +33,9 @@ on:
       - cdk.json
       - config/postgres-image/Dockerfile
       - .github/workflows/infra.yml
+  schedule:
+    # Mondays 09:00 UTC.
+    - cron: "0 9 * * 1"
   workflow_dispatch:
     inputs:
       command:
@@ -53,7 +60,7 @@ jobs:
     # not just `command: diff`: the `deploy` job below `needs: diff`, so its required-reviewer
     # approval gate comes after a fresh synth+diff is already visible in this run, not blind
     # against whatever a past PR's diff comment happened to show.
-    if: ${{ github.event_name == 'pull_request' || inputs.command == 'diff' || inputs.command == 'deploy' }}
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'schedule' || inputs.command == 'diff' || inputs.command == 'deploy' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # GitHubActionsCdkDiffRole's trust condition (infra-stack.ts §18) accepts
@@ -166,7 +173,7 @@ jobs:
       # `if: always()` so a failed diff still hands over what it printed; the
       # artifact holds text only, no credential, and nobody but this run reads it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
         with:
           name: cdk-diff
           path: |
@@ -244,6 +251,30 @@ jobs:
           else
             gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@body.md > /dev/null
           fi
+
+  # **Merged is not deployed.** The weekly diff of main, read by a job with no AWS credentials:
+  # it keeps one issue in step with whether any stack differs.
+  drift:
+    name: Main is deployed
+    needs: diff
+    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.diff.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # CI_NODE_VERSION in scripts/check-node-version.mjs, as every other job.
+          node-version: 26.13.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cdk-diff
+      - run: node scripts/infra-drift.mjs cdk-diff.txt --file-issue --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   deploy:
     name: cdk deploy

@@ -2,13 +2,13 @@ import { ChoiceFieldset, ChoiceRow } from "@/components/ui/form";
 import { COURSE_PERSONAL_GEAR_STAFF_KEYS } from "@/i18n/packing-labels";
 import { rentableItemLabel } from "@/i18n/rental-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { COURSE_PERSONAL_GEAR, type CoursePersonalGear } from "@/lib/course-personal-gear";
 import {
   type RentableItemKind,
   SCUBA_UNIT_PRESET,
   toIncludedRentalKinds,
   toRentableKinds,
-} from "@/lib/rentals";
+} from "@/lib/gear/rentals";
+import { COURSE_PERSONAL_GEAR, type CoursePersonalGear } from "@/lib/training/course-personal-gear";
 
 /** One checkbox named by its label and described by its hint, as a `Field`'s control is. */
 function CourseSwitch({
@@ -58,8 +58,8 @@ function includableKinds(
 
 /**
  * **How the course runs, in the shop's own answers**: whether it may run on
- * enriched air (`nitroxAvailableOn`, src/lib/rentals.ts), and which rental
- * gear is part of the course fee (fifth-loop ideas item 16, issue #2796),
+ * enriched air (`nitroxAvailableOn`, src/lib/gear/rentals.ts), and which rental
+ * gear is part of the course fee,
  * which takes those prices off a student's `/ready` and those pieces off
  * their "Bring" list.
  *

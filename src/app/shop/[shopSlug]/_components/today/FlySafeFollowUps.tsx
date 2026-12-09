@@ -3,9 +3,9 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, proseLinkClass } from "@/components/ui/button";
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
 import type { AppDb } from "@/db/client";
-import { listShopFlySafeFollowUps } from "@/db/fly-safe-correction";
+import { listShopFlySafeFollowUps } from "@/db/safety/fly-safe-correction";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { acknowledgeFlySafeAction } from "./fly-safe-follow-up-actions";
 
 /**
@@ -56,13 +56,11 @@ export async function FlySafeFollowUps({
             )}
             <form
               className="mt-1"
-              action={acknowledgeFlySafeAction.bind(
-                null,
-                shopSlug,
-                item.tripId,
-                item.bookingId,
-                item.fingerprint,
-              )}
+              action={acknowledgeFlySafeAction.bind(null, {
+                tripId: item.tripId,
+                bookingId: item.bookingId,
+                fingerprint: item.fingerprint,
+              })}
             >
               <SubmitButton
                 pendingLabel={t("words.busy.saving")}

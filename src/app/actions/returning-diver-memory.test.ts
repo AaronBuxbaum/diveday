@@ -12,8 +12,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/db/client", () => ({ getDb: mocks.getDb }));
-vi.mock("@/db/shops", () => ({ shopIdBySlug: mocks.shopIdBySlug }));
-vi.mock("@/db/booking-capabilities", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({ shopIdBySlug: mocks.shopIdBySlug }));
+vi.mock("@/db/bookings/booking-capabilities", () => ({
   readReturningDiverReceipt: mocks.read,
   acknowledgeReturningDiverReceipt: mocks.acknowledge,
   revokeReturningDiverReceipt: mocks.revoke,
@@ -33,7 +33,7 @@ const GENERATION = "11111111-1111-4111-8111-111111111111";
 const SHOP_SCOPE = { kind: "shop" as const, shopSlug: "blue-mantis" };
 const READY_SCOPE = {
   kind: "readiness" as const,
-  // A derived booking link (issue #2711); the old dotless shape is refused.
+  // A derived booking link; the old dotless shape is refused.
   readinessToken: `c1.${"A".repeat(22)}.${"B".repeat(43)}`,
 };
 

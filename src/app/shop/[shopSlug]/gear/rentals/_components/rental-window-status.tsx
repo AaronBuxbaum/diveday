@@ -1,6 +1,6 @@
 import { FormStatus } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { CounterRentalWindowRefusal } from "@/lib/counter-rentals";
+import type { CounterRentalWindowRefusal } from "@/lib/gear/counter-rentals";
 export function rentalWindowStatus(
   t: StaffTranslator,
   windowRefusal: CounterRentalWindowRefusal | null,

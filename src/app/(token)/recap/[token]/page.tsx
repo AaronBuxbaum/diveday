@@ -6,8 +6,8 @@ import { DeadLink } from "@/components/DeadLink";
 import { ExpiredLinkCard } from "@/components/ExpiredLinkCard";
 import { RecapWaitingCard } from "@/components/RecapWaitingCard";
 import { buttonClass } from "@/components/ui/button";
+import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
-import { openRecapLink } from "@/db/recap-links";
 import type { RecapSite } from "@/features/after-the-dive/recap";
 import { recapPageStateCached } from "@/features/after-the-dive/recap";
 import {
@@ -18,10 +18,10 @@ import { connectionForRoute } from "@/features/platform/render-connection";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale, requestTranslator } from "@/i18n/request";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { publicAppUrl } from "@/lib/notifications";
-import { publicSchedulePath } from "@/lib/public-routes";
-import { openGraphSite } from "@/lib/site-metadata";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import { openGraphSite } from "@/lib/public-site/site-metadata";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import {
   startTipAction,
   submitRecapPulseAction,
@@ -37,7 +37,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { token } = await params;
   const t = diverTranslator(await requestLocale());
-  // The link's epoch is read from the booking (issue #3982), so this is a
+  // The link's epoch is read from the booking, so this is a
   // request-time read.
   await connection();
   const bookingId = await openRecapLink(await getDb(), token);
@@ -52,8 +52,7 @@ export async function generateMetadata({
   // unfurl to the same non-personal facts a signed-out visitor of the shop's
   // own public schedule page already sees — trip title, shop name, dive
   // site names — never the diver's name, contact info, photos, review
-  // words, or tip amount (checked against
-  // docs/engineering/capability-telemetry-runbook.md; task 59).
+  // words, or tip amount (docs/engineering/capability-telemetry-runbook.md).
   const { shop, trip, sites } = data;
   const siteNames = sitesSentence(sites, shop.defaultLocale);
   const ogTitle = `${trip.title} · ${shop.name}`;
@@ -184,17 +183,13 @@ export default async function DiveRecapPage({
     // the fail-closed uniformity `getRecapPageData` was written for, kept
     // where it is actually about the diver.
     //
-    // **Neither sentence offers a fresh link, because none can be minted.**
-    // This branch rendered `waiver.unavailableBody` — "Ask your dive shop for a
-    // fresh link" — until issue #1334. That is true on `/waivers`, which has
-    // `emailFreshWaiverLink`, and on `/ready`, which hands over a button; a
+    // **Neither sentence offers a fresh link, because none can be minted.** A
     // recap token is signed rather than stored and has **deliberately no
-    // self-serve rescue** (issue #850, and the recap row of
-    // docs/engineering/capability-telemetry-runbook.md). For a booking that was
-    // cancelled or not boarded there is no recap for anyone — shop included —
-    // to send. So the sentence says the thing that is true and that no retry
-    // changes: there is nothing to link to. The shop's name and contact render
-    // directly beneath, which is what a reader who thinks that is wrong needs.
+    // self-serve rescue** (the recap row of
+    // docs/engineering/capability-telemetry-runbook.md), and for a booking that
+    // was cancelled or not boarded there is no recap for anyone to send. So the
+    // sentence says there is nothing to link to, and the shop's name and contact
+    // render directly beneath.
     const didNotDive = review === "did_not_dive" || photo === "cancelled";
     return (
       <DeadLink

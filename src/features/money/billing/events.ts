@@ -3,7 +3,7 @@ import type { StripeWebhookEvent } from "@/features/money/payments";
 import {
   STRIPE_SUBSCRIPTION_STATUSES,
   type StripeSubscriptionStatus,
-} from "../../../lib/billing/standing";
+} from "@/lib/money/billing/standing";
 
 /**
  * What one verified Stripe event on DiveDay's billing account means for a

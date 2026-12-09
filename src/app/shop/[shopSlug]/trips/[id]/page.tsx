@@ -6,13 +6,12 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { readTripPage } from "@/features/trips/trip-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { reportRenderQueries } from "@/lib/observability/query-timing";
-import { shopPath } from "@/lib/staff-notices";
-import { finalHomeSaid, tripPhaseOf } from "@/lib/trip-phase";
-import { acceptsNewDivers } from "@/lib/trips";
-import { uuidParam } from "@/lib/uuid";
-import { diversTabState } from "./_arrivals/departure-record";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
+import { finalHomeSaid, tripPhaseOf } from "@/lib/trips/trip-phase";
+import { acceptsNewDivers } from "@/lib/trips/trips";
 import { callOffShown } from "./_components/call-off-shown";
 import { departureConditionReads } from "./_components/departure-conditions";
 import { departureStateOf } from "./_components/departure-states";
@@ -26,8 +25,6 @@ import { phaseSlots } from "./_components/phases/phase-slots";
 import { ReadyPhase } from "./_components/phases/ReadyPhase";
 import { WaterPhase } from "./_components/phases/WaterPhase";
 import { WrappedPhase } from "./_components/phases/WrappedPhase";
-import { tripRosterActions } from "./_components/roster-actions";
-import { addBandFor } from "./_components/seat-request-band";
 import { TripCancellation } from "./_components/TripCancellation";
 import { TripDeskConnectivity } from "./_components/TripDeskConnectivity";
 import { TripGuestList } from "./_components/TripGuestList";
@@ -37,13 +34,14 @@ import { TripPhaseStrip } from "./_components/TripPhaseStrip";
 import { TripRosterContent } from "./_components/TripRosterContent";
 import { rollCallPlace, tripFrame } from "./_components/trip-frame";
 import { showsEditTrip } from "./_components/trip-notice-views";
-import { paymentAsks, tripPageNotices } from "./_components/trip-page-asks";
+import { tripPageNotices } from "./_components/trip-page-asks";
 import { type TripPageSearchParams, tripFlashParams } from "./_components/trip-search-params";
+import { readBesideManifest } from "./_lib/read-beside-manifest";
 import { readStaffGates } from "./_lib/staff-gates";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -120,7 +118,7 @@ export default async function ManageTripPage({
     blowoutCalled,
     boatClashes,
   } = overview;
-  // One hull, one departure at a time (H-20260916-may-one-hull-carry, issue #1780). A called-off
+  // One hull, one departure at a time (H-20260916-may-one-hull-carry). A called-off
   // departure holds no hull, and `boatClashes` answers nothing for one anyway.
 
   const { tripNotice, lifecycleStatus, rootPageNotice, rosterPageNotice } = tripPageNotices({
@@ -144,49 +142,25 @@ export default async function ManageTripPage({
     cancelled: false,
     meetingWindows: scheduleDays,
   };
-  const details = showDetails ? await reading.details() : null;
-  const readRows = detailsReadRows({ db, shop, overview, t, locale, shown: showDetails });
   // A cancelled departure's plan is closed with it (`tripDetailsAreEditable`).
   const detailsEditable = !cancelled && tripPhaseOf(lifecycle) !== "back";
   const mayChangeDeparture = callOffShown({
     ...{ cancelled, homeSaid: finalHomeSaid(lifecycle), startsAt: trip.startsAt, now },
   });
   const acceptsDivers = acceptsNewDivers(trip, now);
-  // The desk while arrivals are open, or a finished departure's record; the stage is read with
-  // it, since a diver counted out and not back keeps the departure open (`readDepartureStage`).
-  const { sailed, desk, record, unaccounted } = await diversTabState({
-    db,
-    shopId: shop.id,
-    shopSlug,
-    tripId,
-    trip,
-    now,
-    locale,
-    timeZone: shop.timezone,
-    t,
-    onDivers: !showDetails,
-    stage: stageReading,
-    cancelled,
-    meetingWindows: scheduleDays,
-  });
-
-  const rosterActions = await tripRosterActions({
-    db,
-    shop,
-    shopSlug,
-    tripId,
-    overview,
-    locale,
-    now,
-    mayRetireRefusal,
-  });
-
-  const { paymentMarkRetry, partyPreview } = await paymentAsks(db, {
-    shopId: shop.id,
-    tripId,
-    notice,
-    bookingId: bid,
-    params: rest,
+  const readRows = detailsReadRows({ db, shop, overview, t, locale, shown: showDetails });
+  // **Every read after the manifest, at once** (desk-ops-05; `readBesideManifest`).
+  const [
+    details,
+    { sailed, desk, record, unaccounted },
+    rosterActions,
+    { paymentMarkRetry, partyPreview },
+    boat,
+    addBand,
+  ] = await readBesideManifest({
+    ...{ db, shop, shopSlug, tripId, trip, overview, reading, now, locale, t },
+    ...{ showDetails, stageReading, cancelled, scheduleDays, mayRetireRefusal },
+    ...{ notice, bid, diverq, rest },
   });
 
   const frame = tripFrame({
@@ -197,7 +171,7 @@ export default async function ManageTripPage({
     readiness: guests.byBooking.readiness,
     notBack: unaccounted.size,
     askedPhase,
-    boatName: (await reading.boat(trip.boatId))?.name,
+    boatName: boat?.name,
     locale,
     t,
   });
@@ -219,7 +193,6 @@ export default async function ManageTripPage({
     mayCallOff: mayChangeDeparture,
   });
 
-  const addBand = await addBandFor(db, { shop, shopSlug, tripId, t }, { ...rest, diverq });
   const guestList = showDetails ? null : (
     <TripGuestList
       deskOpen={Boolean(desk)}
@@ -266,7 +239,7 @@ export default async function ManageTripPage({
             keepOpenBookingId: notice?.startsWith("booking-removed") ? undefined : bid,
             paymentMarkRetry,
             partyPreview,
-            // The one paper-release refusal with a way through (issue #1573), scoped to
+            // The one paper-release refusal with a way through, scoped to
             // the seat it named, so a roster of minors does not all sprout the confirmation.
             namesakeRefusedBookingId: notice === "waiver-guardian-name" ? bid : undefined,
             participantTypeCertBookingId:

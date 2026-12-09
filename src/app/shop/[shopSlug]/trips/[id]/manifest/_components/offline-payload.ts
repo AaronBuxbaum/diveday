@@ -1,12 +1,15 @@
-import type { latestPreDepartureChecksForTrip, listChecklistItems } from "@/db/pre-departure-check";
+import type {
+  latestPreDepartureChecksForTrip,
+  listChecklistItems,
+} from "@/db/boarding/pre-departure-check";
 import type { readOfflineManifestRoster } from "@/features/boarding/offline-manifest-snapshots";
 import type { OpenSnag } from "@/features/crew-and-boats/boat-snags";
 import { depthWarningText } from "@/i18n/depth-labels";
 import { crewBlockerText } from "@/i18n/identity-check-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { BoatSafetySection } from "@/lib/boat-safety";
-import { type OfflineManifestShop, serializeManifests } from "@/lib/offline-manifests";
-import { type DayWindow, rollCallDayBoundariesOf } from "@/lib/trip-days";
+import { type OfflineManifestShop, serializeManifests } from "@/lib/boarding/offline-manifests";
+import type { BoatSafetySection } from "@/lib/safety/boat-safety";
+import { type DayWindow, rollCallDayBoundariesOf } from "@/lib/trips/trip-days";
 import { snagSentences } from "./pre-departure-check-view";
 
 /**
@@ -80,7 +83,7 @@ export function offlineManifestPayload({
     })),
     // The device trades this for a snapshot id, revision and signed token when
     // it saves (`claimOfflineManifestSnapshot`), refused if an erasure landed
-    // since these rows were read or another copy was issued since (issue #4391).
+    // since these rows were read or another copy was issued since.
     readAt: {
       erasureEpoch: roster.erasureEpoch,
       snapshotRevision: roster.snapshotRevision,

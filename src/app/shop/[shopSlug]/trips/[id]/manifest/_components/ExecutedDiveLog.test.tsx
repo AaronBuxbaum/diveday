@@ -3,8 +3,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExecutedDive } from "@/db/schema";
-import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/fly-safe";
-import { parseWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/safety/fly-safe";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { type ExecutedDiveLabels, ExecutedDiveLog } from "./ExecutedDiveLog";
 
 /**
@@ -39,6 +39,7 @@ const labels: ExecutedDiveLabels = {
   exitedAt: "Exited the water",
   visibility: "Visibility",
   current: "Current",
+  onMorningReport: "Shown on your public Morning Report",
   notRecordedDepth: "Depth was not recorded",
   observedSpecies: "Seen on this dive",
   observedSpeciesHint: "Divers read this on their recap.",
@@ -79,6 +80,7 @@ function renderLog(
   depthUnit: "meters" | "feet" = "meters",
   multiDay = false,
   tripStartTime = "",
+  morningReportOn = false,
 ) {
   return render(
     <ExecutedDiveLog
@@ -110,6 +112,7 @@ function renderLog(
       depthUnit={depthUnit}
       checkpoint="after_dive_1"
       sightingsOn={sightingsOn}
+      morningReportOn={morningReportOn}
     />,
   );
 }
@@ -318,8 +321,8 @@ describe("the executed-dive record is collapsed", () => {
 });
 
 /**
- * **The catalog is the domain; the site's guide is the ordering** (issue #1190,
- * corrected by a dive-domain review on 2026-09-04).
+ * **The catalog is the domain; the site's guide is the ordering** (corrected by a dive-domain
+ * review on 2026-09-04).
  *
  * The first version bounded the picker *to* the site's field guide, which had
  * it exactly backwards: a guide is at most eight faces a shop names because
@@ -520,4 +523,16 @@ it("keeps the shown unit with an open edit across a preference refresh", async (
   expect(data.get("depthUnit")).toBe("feet");
   expect(data.get("maxDepthMeters")).toBe("60");
   expect(field.getAttribute("max")).toBe("984");
+});
+
+describe("the Morning Report hint", () => {
+  it("tells the crew their visibility and current go public while the report is on", () => {
+    renderLog("Dive 1 — not recorded yet", [], true, "meters", false, "", true);
+    expect(screen.getAllByText("Shown on your public Morning Report")).toHaveLength(2);
+  });
+
+  it("says nothing about a report the shop does not publish", () => {
+    renderLog("Dive 1 — not recorded yet");
+    expect(screen.queryByText("Shown on your public Morning Report")).toBeNull();
+  });
 });

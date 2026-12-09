@@ -3,8 +3,8 @@ import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 
 /**
- * **One way to draw each thing on the Trip page** (owner, 2026-11-25: "make
- * sure everything is beautiful and clean and consistent"). Every phase and
+ * **One way to draw each thing on the Trip page**, so every part is clean and consistent. Every
+ * phase and
  * Edit trip draw their facts, quiet doors, names lines, cards and inks from
  * here, so a thing looks the same wherever the clock shows it. No hooks and no
  * server reads: the client fix list draws from it too.

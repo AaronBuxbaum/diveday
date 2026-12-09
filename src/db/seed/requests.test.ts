@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { groupDateRequests } from "@/lib/date-requests";
+import { listOpenDateInterests } from "@/db/bookings/interest-dates";
+import { groupDateRequests } from "@/lib/bookings/date-requests";
 import { seededShopContext } from "@/test/db";
-import { listOpenDateInterests } from "../interest-dates";
 import { dateAt } from "./clock";
 
 /**

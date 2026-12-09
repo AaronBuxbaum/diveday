@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rollCallLabel } from "@/lib/manifests";
+import { rollCallLabel } from "@/lib/boarding/manifests";
 import {
   rollCallCheckpointShortText,
   rollCallCheckpointText,
@@ -22,7 +22,7 @@ describe("rollCallCheckpointText", () => {
 });
 
 /**
- * The phone-width form of the same checkpoint (#1320). Spanish is the
+ * The phone-width form of the same checkpoint. Spanish is the
  * measurement that decided it: "Después de la inmersión 2" at boat size put
  * the track onto two lines at 390px, and even "Inmersión 2" does not fit
  * three-up, so the abbreviation keeps *inmersión* — the settled word for one

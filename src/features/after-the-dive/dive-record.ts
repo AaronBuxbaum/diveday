@@ -5,8 +5,7 @@
  * separate: `trip_dives` is the plan a shop published, `executed_dives` is what
  * a divemaster wrote down afterwards. Because they never overwrite each other,
  * "do not pretend the original plan was certain" costs nothing structurally —
- * there is only the question of what to *show*, which is what this decides
- * (issue #1191, D31).
+ * there is only the question of what to *show*, which is what this decides.
  *
  * **Silence is the common answer, and the important one.** The comparison
  * returns `null` unless a dive the shop planned to a named site was recorded at
@@ -29,12 +28,12 @@
  *
  * **Sites only, and no reason.** Depth, times and conditions are not compared
  * because the record card prints none of them — those numbers are the diver's
- * to write and a divemaster's to countersign, which is the whole finding of the
- * 2026-08-28 review recorded on `DiveRecord`. That also settles
+ * to write and a divemaster's to countersign, as recorded on `DiveRecord`.
+ * That also settles
  * `executed_dives.not_recorded`: a field a shop explicitly declined to record
  * can only be mis-rendered by a surface that tries to render it, and this one
- * never reaches past the site name. *Why* a site changed is #1184's (D24) and
- * its vocabulary is undecided; this says only *that* it did, so a reason drops
+ * never reaches past the site name. *Why* a site changed has no settled
+ * vocabulary; this says only *that* it did, so a reason drops
  * in beside it later without rewriting anything here.
  */
 

@@ -21,7 +21,7 @@
 //            directory the diff edits.
 //   reach  — a spec that navigates to a route whose page or layout imports, through any chain,
 //            a module the diff edits. Wide by nature (a barrel reaches everything), so
-//            full `verify:push` runs all of it; `verify:agent` budgets only this tier unless
+//            full `verify --push` runs all of it; `verify` budgets only this tier unless
 //            a conservative fallback requires all functional specs.
 //
 //   smoke  — five tests a push always runs when the diff changes the app ({@link SMOKE}): the
@@ -40,7 +40,6 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import process from "node:process";
 import { fileURLToPath } from "node:url";
 import {
   browserFallbacks,
@@ -930,7 +929,7 @@ export function affectedSpecs({
   return { base: label, changed: names, ...selection, captures, fallbacks };
 }
 
-function render(result, record) {
+export function render(result, record) {
   if (!result) return "e2e-affected: git could not name a base to diff against.";
   const lines = [`Diff against ${result.base}: ${result.changed.length} file(s).`];
   const block = (title, map) => {
@@ -952,28 +951,4 @@ function render(result, record) {
   if (result.strong.size + result.reach.size + (result.captures?.size ?? 0) === 0)
     lines.push("No spec reads what this diff changed.");
   return lines.join("\n");
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  const baseAt = args.indexOf("--base");
-  const commitAt = args.indexOf("--commit");
-  const result = affectedSpecs({
-    base: baseAt >= 0 ? args[baseAt + 1] : undefined,
-    commit: commitAt >= 0 ? args[commitAt + 1] : undefined,
-    workingTree: args.includes("--working-tree"),
-  });
-  if (args.includes("--json")) {
-    const plain = result && {
-      base: result.base,
-      changed: result.changed.length,
-      fallbacks: result.fallbacks,
-      strong: Object.fromEntries([...result.strong].map(([k, v]) => [k, [...v]])),
-      reach: Object.fromEntries([...result.reach].map(([k, v]) => [k, [...v]])),
-      captures: Object.fromEntries([...result.captures].map(([k, v]) => [k, [...v]])),
-    };
-    process.stdout.write(`${JSON.stringify(plain, null, 2)}\n`);
-  } else {
-    process.stdout.write(`${render(result, durations())}\n`);
-  }
 }

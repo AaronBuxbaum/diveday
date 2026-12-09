@@ -184,7 +184,7 @@ test("a trip id that is not this shop's renders the not-found refusal, never a d
 });
 
 /**
- * Owner-only (`canExportIncidentRecord`, src/lib/authz.ts). The home and the
+ * Owner-only (`canExportIncidentRecord`, src/lib/accounts/authz.ts). The home and the
  * manifest both stay open to the whole crew — they run the roll call and they
  * close the day — but producing the shop's evidentiary account of a departure,
  * stamped with the generator's own name, is the owner's call. The link is

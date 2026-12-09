@@ -4,8 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * **Every `/api/cron/*` route, by behaviour rather than by source text**
- * (issue #2780).
+ * **Every `/api/cron/*` route, by behaviour rather than by source text**.
  *
  * `src/features/platform/cron-auth.test.ts` reads each route's source for a gate call, which
  * a contrived file can satisfy (a call in a dead branch, work in a wrapper's
@@ -26,7 +25,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   return { ...actual, getDb: vi.fn() };
 });
 // The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("../../../features/platform/sentry-dsn", () => ({
+vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
 }));
 vi.mock("@sentry/nextjs", () => ({

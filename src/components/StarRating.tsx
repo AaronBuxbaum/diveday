@@ -1,4 +1,4 @@
-import { REVIEW_RATINGS } from "@/lib/reviews";
+import { REVIEW_RATINGS } from "@/lib/after-the-dive/reviews";
 
 /** The drawn star, on a 20-unit grid. Its ink spans x 2–18 and y 1.8–17.02. */
 export const STAR_PATH =

@@ -3,8 +3,8 @@ import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import type { LostPaymentDispute, OpenPaymentDispute } from "@/features/money/payment-disputes";
 import type { DiverLocale } from "@/i18n/settings";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatMoneyCents, formatShortDate } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 
 /**
  * The order header's quiet line: when it was raised, and by whom, then its
@@ -21,8 +21,8 @@ import { shopPath } from "@/lib/staff-notices";
  * spend one. Two secondary buttons in the header said the second one at the
  * same weight as the first and left the page's real act, Refund, competing
  * with navigation. A counter rental's invoice has a third parent, the ticket
- * it billed for, linked the same way (ADR 20260815-minimal-gear-register,
- * amended 2026-10-08). The page reads that ticket (`loadOrderHeader`) and hands it in.
+ * it billed for, linked the same way (ADR 20260815-minimal-gear-register). The page reads that
+ * ticket (`loadOrderHeader`) and hands it in.
  */
 export function OrderMeta({
   order,
@@ -129,8 +129,8 @@ export function OrderDisputeBanner({
 }
 
 /**
- * The reversal line of each card dispute the shop lost on this order (issue
- * #2292): what the bank took back, and when. The order above still says what
+ * The reversal line of each card dispute the shop lost on this order: what the bank took back, and
+ * when. The order above still says what
  * was paid; this is the money that left after. Renders nothing when none was
  * lost; `loadOrderHeader` withholds it as it does the open dispute.
  */

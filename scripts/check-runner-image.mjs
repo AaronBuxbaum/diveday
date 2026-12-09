@@ -26,6 +26,7 @@ import { fileURLToPath } from "node:url";
  *    the Mac-or-GitHub answer of `scripts/ci-runner-pick.mjs` with
  *    `RUNNER_IMAGE` as its fallback (`RUNNER_PICK`); that script's GitHub
  *    answer is `RUNNER_IMAGE` too.
+ *    The iOS shell's workflow alone runs on `MAC_RUNNER_IMAGE`.
  * 2. The Playwright browser cache key names the image (`ImageOS`), not just
  *    `runner.os`, which says only "Linux": a browser downloaded on one image
  *    must not be restored onto the next.
@@ -35,6 +36,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** The one runner image every job runs on. */
 export const RUNNER_IMAGE = "ubuntu-24.04";
+
+/**
+ * The iOS shell builds only on macOS (ADR 20260804-ios-native-shell). Its one
+ * workflow runs on a named macOS image, held to the same rule: no moving label.
+ */
+export const MAC_RUNNER_IMAGE = "macos-26";
+export const MAC_WORKFLOW = ".github/workflows/deck-ios.yml";
 
 /** The one dynamic `runs-on:` allowed: the runner pick, falling back to the image. */
 export const RUNNER_PICK = `\${{ fromJSON(needs.changes.outputs.runner || '"${RUNNER_IMAGE}"') }}`;
@@ -49,6 +57,7 @@ export function findRunnerDrift(workflows) {
       const match = line.match(/^\s*runs-on:\s*(.+?)\s*(?:#.*)?$/);
       if (!match) return;
       const label = match[1].replace(/^["']|["']$/g, "");
+      if (file === MAC_WORKFLOW && label === MAC_RUNNER_IMAGE) return;
       if (label !== RUNNER_IMAGE && match[1] !== RUNNER_PICK) {
         drift.push(
           `${file}:${index + 1} runs on \`${label}\`; every job runs on \`${RUNNER_IMAGE}\`.`,

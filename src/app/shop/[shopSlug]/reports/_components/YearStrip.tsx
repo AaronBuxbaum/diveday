@@ -14,10 +14,10 @@ import type { ShopYearCell, ShopYearFill } from "@/features/reports/shop-year";
  * columns fit a 390px phone at 5px and a desktop column at 16px without the
  * page ever scrolling sideways.
  *
- * **The months are doors** (#2434): each label links to its own month's
+ * **The months are doors**: each label links to its own month's
  * report, so a far month is one tap rather than a walk along the arrows. On a
  * phone the doors are a row of month chips above the strip, 44 by 44px at
- * least, and the strip's own labels are plain words (#2573).
+ * least, and the strip's own labels are plain words.
  *
  * **The squares are decorative, and say so.** Every fact the strip draws is written in
  * words one screen-inch away — the sentence above it and the four figures
@@ -26,7 +26,7 @@ import type { ShopYearCell, ShopYearFill } from "@/features/reports/shop-year";
  * ledger's meters make and for the same reason. The `title` on each day is for
  * a mouse, not for assistive technology.
  *
- * **Two shapes of one strip** (issue #2664). The year lays its days out in
+ * **Two shapes of one strip**. The year lays its days out in
  * weeks, seven rows deep; the month is one row of its 28 to 31 days, the same
  * squares on the same four fills, sized to the whole month so a month still
  * running keeps its squares and leaves the days to come blank.
@@ -98,12 +98,12 @@ export function YearStrip({
 
           **Each label is its month's door**, spanning the weeks to the next
           label and 44px tall; the negative margin lets the target overhang
-          the line, so the strip does not move (#2434). */}
+          the line, so the strip does not move. */}
       <nav aria-label={copy.monthsLabel}>
         {/* **On a phone the doors are chips**: twelve labels cannot each be 44px
             wide across 390px (the weeks a label spans are about 33px), so below
             `sm` the months are a row of 44 by 44px chips that scrolls sideways
-            and the labels in the strip are plain words (#2573). */}
+            and the labels in the strip are plain words. */}
         <ul className="-mx-4 mb-1 flex gap-2 overflow-x-auto px-4 py-1.5 sm:hidden">
           {months.map((month) => (
             <li key={month.key} className="shrink-0">

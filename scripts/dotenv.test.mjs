@@ -106,7 +106,7 @@ describe("the write/read round trip", () => {
    *
    * The cases are held here as literals rather than read from the registry:
    * every checked-in constant has since moved into the code that reads it
-   * (`src/lib/configured.ts`), so the registry has none left to enumerate, and
+   * (`src/lib/platform/configured.ts`), so the registry has none left to enumerate, and
    * the parser still has to be right for the values that do flow through it.
    */
   it.each(values)("survives being written and read back: %j", (value) => {

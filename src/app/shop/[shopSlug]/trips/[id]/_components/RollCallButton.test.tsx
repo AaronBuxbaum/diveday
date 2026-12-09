@@ -4,18 +4,21 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useDeckMutation } from "@/components/offline-manifest/DeckFlow";
 import {
   TOUCH_REFUSED_ATTRIBUTE,
   TOUCH_REFUSED_CUE_MS,
   TOUCH_REFUSED_EVENT,
 } from "@/components/roll-call-touch-guard";
-import { clientRollCallEvidenceId, type RollCallCausalContext } from "@/lib/roll-call-causality";
+import { useDeckMutation } from "@/features/boarding/manifest-deck/DeckFlow";
+import {
+  clientRollCallEvidenceId,
+  type RollCallCausalContext,
+} from "@/lib/boarding/roll-call-causality";
 import type { RollCallAction, RollCallButtonCopy, RollCallResult } from "./RollCallButton";
 import { RollCallButton } from "./RollCallButton";
 import { RollCallCausalProvider } from "./roll-call-causal-context";
 
-vi.mock("@/components/offline-manifest/DeckFlow", () => ({ useDeckMutation: vi.fn() }));
+vi.mock("@/features/boarding/manifest-deck/DeckFlow", () => ({ useDeckMutation: vi.fn() }));
 beforeEach(() => vi.mocked(useDeckMutation).mockReturnValue(null));
 
 afterEach(() => {
@@ -381,7 +384,7 @@ describe("RollCallButton", () => {
     });
 
     /**
-     * **The refusal shows on the control and is said aloud** (issue #2328),
+     * **The refusal shows on the control and is said aloud**,
      * and the guard still holds: nothing is posted, and nothing is posted
      * later on the crew's behalf either.
      */

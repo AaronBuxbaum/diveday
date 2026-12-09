@@ -120,7 +120,7 @@ export function EntryDone(props: {
 (`src/app/shop/[shopSlug]/_components/today/FirstRunChecklist.tsx`) recomposes onto the ledger
 primitives. Nothing about *when* it renders moves: the `countShopTrips === 0` condition, the demo
 exclusion, the five persisted facts behind its steps, `FIRST_RUN_STEP_COUNT`
-(`src/lib/onboarding.ts`), the `data-first-run-primary`/`data-first-run-next` test hooks, the
+(`src/lib/shop-setup/onboarding.ts`), the `data-first-run-primary`/`data-first-run-next` test hooks, the
 `Copyable` schedule link, and the Stripe step's plain `<a>` (OAuth redirect) all stay.
 
 ```ts

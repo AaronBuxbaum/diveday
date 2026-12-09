@@ -135,6 +135,11 @@ Before deploying, always run a diff to preview how your changes will affect the 
 pnpm infra:diff
 ```
 
+Merged is not deployed. Every Monday `.github/workflows/infra.yml` diffs main against AWS with the
+read-only diff role; while any stack differs, one `needs-triage` issue, "Infra on main is not
+deployed", stays open naming the stacks, and the run that finds an empty diff closes it
+(`scripts/infra-drift.mjs`). Close it by deploying, not by hand.
+
 ### Deploying Stacks
 To deploy the stack to AWS:
 ```bash
@@ -425,7 +430,7 @@ identity does not exist rather than that the region is wrong.
   `SES_AWS_SECRET_ACCESS_KEY` — never store it in the repo.
 
 **What's written now (app side):** an SES adapter (`sesNotificationProvider` /
-`notificationProviderFromEnvironment` in `src/lib/notifications/index.ts`, using
+`notificationProviderFromEnvironment` in `src/lib/messages/notifications/index.ts`, using
 `@aws-sdk/client-sesv2`) and `/api/webhooks/ses` (verifying SNS message signatures by hand in
 `src/features/messages/sns-webhook/rules.ts`, translating SES events in `src/features/messages/email-events/rules.ts`).
 The code path is live and unconditional; it just has nothing to send through until the AWS-side steps
@@ -737,7 +742,7 @@ sharp edge worth knowing before deleting a user.
 one step **locks out every account that turned on two-factor**: sign-in demands the second factor and
 nothing can check it. It also seals WhatsApp tokens, connector credentials, backup destinations,
 reusable waiver links and queued notifications, which degrade instead. The app therefore reads two
-keys (`src/lib/secret-box.ts`): `SECRET_ENCRYPTION_KEY` seals and opens, and
+keys (`src/lib/platform/secret-box.ts`): `SECRET_ENCRYPTION_KEY` seals and opens, and
 `SECRET_ENCRYPTION_KEY_PREVIOUS` only opens.
 
 1. Copy the current `SECRET_ENCRYPTION_KEY` out of `.env.local` into `.env.manual` as
@@ -897,7 +902,7 @@ it, and `MEDIA_PUBLIC_URL_BASE` is that domain. Set, it also answers on a name D
 distribution, not a name we control: a stack recreated after a `cdk destroy`, moved to another
 account, or migrated to another region gets a different one, and on that day every course photo,
 dive-site image, shop logo and recap picture ever written breaks at once. Worse than breaks — those
-rows also stop matching `managedStorageOrigins` (`src/lib/storage/blob-host.ts`), which is what gates
+rows also stop matching `managedStorageOrigins` (`src/lib/platform/blob-host.ts`), which is what gates
 media deletion and the public-page ingest allowlist. A CNAME is the one thing that makes the stored
 URL outlive the distribution behind it. [region-migration.md](region-migration.md) already lists
 `MEDIA_PUBLIC_URL_BASE` among the values a region move changes; this is how it stops being one.
@@ -932,7 +937,7 @@ deploy costs a window in which every photo 404s, because the deploy is what flip
 **configuration** one, and two things pay for it in the same change:
 
 - **No cookie this app sets carries a `Domain` attribute**, so the session cookie is host-only and is
-  never attached to an image request. That was previously true by accident; `src/lib/cookie-scope.test.ts`
+  never attached to an image request. That was previously true by accident; `src/lib/accounts/cookie-scope.test.ts`
   now asserts it, including the better-auth switches that would turn it on. The `__Secure-` prefix
   does not forbid a `Domain` — only `__Host-` does — so this is a guard rather than a property.
 - **The media behaviours carry `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`.**

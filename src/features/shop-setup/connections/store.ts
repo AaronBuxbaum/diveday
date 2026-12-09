@@ -1,18 +1,18 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { DbExecutor } from "../../../db/client";
-import { queryAll } from "../../../db/query-helpers";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   capabilities,
   shopBackupDestinations,
   shopIntegrations,
   shopStripeAccounts,
   shopWhatsappAccounts,
-} from "../../../db/schema/index";
-import { reusablePurposes } from "../../../lib/capabilities";
+} from "@/db/schema/index";
+import { reusablePurposes } from "@/lib/accounts/capabilities";
 import { type Connection, shopConnections } from "./rules";
 
 /**
- * Every connection of one shop, in ledger order (issue #2741). Reads only the
+ * Every connection of one shop, in ledger order. Reads only the
  * columns `connectionState` derives from: no sealed credential, token hash or
  * provider id leaves this function.
  */

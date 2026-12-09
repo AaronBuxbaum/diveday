@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import type { DbExecutor } from "../client";
-import { boats, departureBoatSafetySnapshots, type trips } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { boats, departureBoatSafetySnapshots, type trips } from "@/db/schema";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DEMO_SHOP_TIMEZONE } from "./clock";
 
 /**
- * **The finished dawn boat's departure log shows a boat's papers filled in**
- * (issue #3650). Both seeds deleted boat-safety snapshots and wrote none, so
+ * **The finished dawn boat's departure log shows a boat's papers filled in**.
+ * Both seeds deleted boat-safety snapshots and wrote none, so
  * the log made for an insurer read "No record of the boat's papers and safety
  * kit was kept for this departure" and the section was only ever reviewed empty.
  *

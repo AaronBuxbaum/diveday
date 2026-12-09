@@ -13,28 +13,28 @@ vi.mock("next/navigation", () => ({
     throw new Error(url);
   },
 }));
-vi.mock("../../../../features/platform/navigation", () => ({
+vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: (_page: string, url: string) => {
     throw new Error(url);
   },
 }));
-vi.mock("../../../../features/accounts/session", () => ({
+vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: async () => ({
     user: { shopSlug: "blue-mantis", shopId: "our-shop", personId: "staff" },
   }),
 }));
 vi.mock("../register-block", () => ({ registerBlock: mocks.block }));
 vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
-vi.mock("@/db/authz", () => ({ canPersonManageBoats: vi.fn() }));
-vi.mock("@/db/shops", () => ({ getShopById: async () => ({ timezone: "UTC" }) }));
-vi.mock("../../../../features/crew-and-boats/boats/store", () => ({
+vi.mock("@/db/accounts/authz", () => ({ canPersonManageBoats: vi.fn() }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopById: async () => ({ timezone: "UTC" }) }));
+vi.mock("@/features/crew-and-boats/boats/store", () => ({
   createBoat: vi.fn(),
   deleteBoat: vi.fn(),
   editBoatWithinCertificate: mocks.save,
   replaceBoatPhoto: mocks.replace,
 }));
-vi.mock("@/db/media-deletions", () => ({ queueAndAttemptMediaDeletion: mocks.queue }));
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/db/platform/media-deletions", () => ({ queueAndAttemptMediaDeletion: mocks.queue }));
+vi.mock("@/lib/platform/storage", () => ({
   MAX_SHOP_HERO_BYTES: 5 * 1024 * 1024,
   storeShopHeroImage: mocks.upload,
 }));

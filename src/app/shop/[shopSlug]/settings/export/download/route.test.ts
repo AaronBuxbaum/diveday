@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { activityEvents, people, waiverRecords } from "@/db/schema";
-import { getCurrentWaiverTemplate } from "@/db/waivers";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
@@ -11,23 +11,23 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/st
  * (`waiver_records.csv`), so it leaves what "Show answers" leaves: one
  * `medical_answers_read` line on the trail of each diver whose answers are in
  * the file, written before the ZIP is served. If the trail cannot be written,
- * the ZIP is not served (issue #2618).
+ * the ZIP is not served.
  */
 
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
-vi.mock("../../../../../../features/accounts/step-up", () => ({
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/step-up", () => ({
   hasRequiredStepUp: vi.fn(async () => true),
 }));
-vi.mock("@/db/operations", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/operations")>();
+vi.mock("@/db/platform/operations", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/platform/operations")>();
   return { ...actual, recordMedicalAnswersExported: vi.fn(actual.recordMedicalAnswersExported) };
 });
-vi.mock("@/lib/export", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/export")>();
+vi.mock("@/lib/records/export", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/records/export")>();
   return {
     ...actual,
     zipExportBundle: vi.fn(actual.zipExportBundle),
@@ -39,10 +39,10 @@ vi.mock("@/lib/export", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../../features/accounts/session");
-const { recordMedicalAnswersExported } = await import("@/db/operations");
+const { requireStaffSession } = await import("@/features/accounts/session");
+const { recordMedicalAnswersExported } = await import("@/db/platform/operations");
 const { GET } = await import("./route");
-const { zipExportBundle, ExportResourceLimitError } = await import("@/lib/export");
+const { zipExportBundle, ExportResourceLimitError } = await import("@/lib/records/export");
 
 const ctx = fileScopedShopContext();
 

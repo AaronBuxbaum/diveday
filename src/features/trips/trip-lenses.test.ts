@@ -1,9 +1,9 @@
 import { and, asc, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { shops, tripLenses, trips } from "../../db/schema/index";
-import { advanceClock } from "../../test/clock";
-import { fileScopedShopContext, seededShopContext } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { shops, tripLenses, trips } from "@/db/schema/index";
+import { advanceClock } from "@/test/clock";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import {
   countDeparturesByTripLens,
   createTripLens,
@@ -76,7 +76,7 @@ describe("two words written in the same instant", () => {
   /**
    * The frozen test clock stamps every row a run writes with one instant, and
    * the order used to fall through to a random uuid, which re-ordered the
-   * storefront rail between seeded databases (issue #1762). The ids are forced
+   * storefront rail between seeded databases. The ids are forced
    * so the old order is the wrong one.
    */
   it("are listed by name, never by their random ids", async () => {
@@ -157,7 +157,7 @@ describe("deleting a word", () => {
     for (const row of rows) {
       await db.update(trips).set({ lensId: lens.id }).where(eq(trips.id, row.id));
     }
-    // One read for the whole vocabulary (code review 2026-10-13b, item 36).
+    // One read for the whole vocabulary.
     expect((await countDeparturesByTripLens(db, shop.id)).get(lens.id)).toBe(rows.length);
   });
 

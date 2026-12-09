@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { hasSailed } from "@/lib/trips";
+import { hasSailed } from "@/lib/trips/trips";
 import { counterQueuePath } from "./focus";
 
 const NOW = new Date("2026-08-27T18:00:00.000Z");
@@ -20,7 +20,7 @@ describe("counterQueuePath", () => {
     expect(counterQueuePath("blue-mantis", "trip-7")).toBe("/shop/blue-mantis/trips/trip-7");
   });
 
-  it("escapes both halves — each reaches an action as a caller's argument", () => {
+  it("escapes both halves", () => {
     expect(counterQueuePath("../../admin", "a b&c")).toBe("/shop/..%2F..%2Fadmin/trips/a%20b%26c");
   });
 });
@@ -35,11 +35,11 @@ describe("the counter's redirects", () => {
    */
   it("build every back-path through counterQueuePath", () => {
     const source = readFileSync(path.join(import.meta.dirname, "actions.ts"), "utf8");
-    const actions = [...source.matchAll(/^export async function /gm)];
+    const actions = [...source.matchAll(/^export const \w+ = define(?:Action|Answer)\(/gm)];
     const backAssignments = [...source.matchAll(/const back = (.+);/g)].map(([, value]) => value);
     expect(backAssignments.length).toBe(actions.length);
     for (const assignment of backAssignments) {
-      expect(assignment).toBe("counterQueuePath(shopSlug, tripId)");
+      expect(assignment).toBe("counterQueuePath(ctx.shopSlug, tripId)");
     }
   });
 });

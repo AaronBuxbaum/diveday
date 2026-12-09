@@ -58,7 +58,7 @@ write this column. A front-desk agent in Cozumel booking a German walk-in would 
 default is an honest guess, a staff header is a confident wrong answer.
 
 **The rule is enforced by shape, not by discipline.** The write lives behind
-`recordDiverOwnLocale` in `src/db/people.ts` (and `recordDiverOwnLocaleForBooking`, for the recap
+`recordDiverOwnLocale` in `src/db/people/people.ts` (and `recordDiverOwnLocaleForBooking`, for the recap
 link, which resolves a booking id to its person), whose doc comment states the constraint and why.
 It is deliberately *not* an optional `locale` parameter on `findOrCreatePerson` — that function is
 the shared identity path for booking, wait-list, walk-ins and the CSV importer, and a parameter
@@ -77,7 +77,7 @@ The most recent request a diver made themselves is the best available evidence, 
 overwrites an earlier one. A null never overwrites anything.
 
 **Send time reads through one helper**, `recipientLocale(personLocale, shopDefaultLocale)` in
-`src/lib/notifications/index.ts`: the person's value if DiveDay still carries a bundle for it,
+`src/lib/messages/notifications/index.ts`: the person's value if DiveDay still carries a bundle for it,
 otherwise the shop's. Every notification *addressed to a diver* passes the recipient's locale —
 booking confirmation (fresh, rescheduled, and staff-resent), waiver request, wait-list invite,
 last-minute deal, both trip-reminder cadences and the SMS that accompanies them. Notifications

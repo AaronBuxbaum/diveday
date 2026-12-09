@@ -4,9 +4,9 @@ import {
   encodeS3KeySegment,
   sha256S3Payload,
   signS3RequestHeaders,
-} from "@/lib/storage/s3-signing";
+} from "@/lib/platform/s3-signing";
 
-export { encodeS3KeyPath } from "@/lib/storage/s3-signing";
+export { encodeS3KeyPath } from "@/lib/platform/s3-signing";
 
 /**
  * A minimal S3-compatible client: AWS Signature Version 4 over `fetch`, PUT
@@ -107,7 +107,7 @@ export type PutObjectInput = {
   addressing?: S3Addressing;
   /**
    * Tests only. The default is `publicOnlyFetch`, which refuses a private,
-   * loopback or link-local address at connection time (issue #3267): the
+   * loopback or link-local address at connection time: the
    * endpoint's hostname passed `backupEndpointRefusal` when it was saved, but
    * what it resolves to is the DNS owner's choice, then and on every upload.
    */

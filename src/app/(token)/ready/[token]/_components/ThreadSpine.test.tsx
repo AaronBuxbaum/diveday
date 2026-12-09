@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { SETTLED_CHECK_TEXT_INSET } from "@/components/ui/settled-mark";
 import { diverTranslator } from "@/i18n/messages";
-import { buildThreadSteps } from "@/lib/thread-steps";
+import { buildThreadSteps } from "@/lib/boarding/thread-steps";
 import {
   THREAD_STATUS_TEST_ID,
   ThreadSpine,
@@ -290,7 +290,7 @@ describe("ThreadSpine", () => {
 });
 
 /**
- * **"Your turn" lands on exactly one step** (visual review 2026-10-24, B24):
+ * **"Your turn" lands on exactly one step**:
  * the step readiness names first, sign, then certification, then gear, then
  * day-of. Four open steps each saying "Your turn" said nothing about which to
  * do. A step waiting on the shop keeps its own word.

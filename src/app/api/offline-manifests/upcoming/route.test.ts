@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { standingReleaseByBooking } from "@/db/medical-alerts";
-import { listTripReadiness } from "@/db/readiness";
+import { standingReleaseByBooking } from "@/db/safety/medical-alerts";
 import {
   people,
   personRoles,
@@ -12,16 +13,15 @@ import {
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
-import { createTrip, listTripIdsInOfflineManifestWindow } from "@/db/trips";
-import type { DiveDaySession } from "@/lib/auth";
-import type { Role } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { verifyOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import { createTrip, listTripIdsInOfflineManifestWindow } from "@/db/trips/trips";
+import type { Role } from "@/lib/accounts/authz";
+import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestViewerPersonId,
-} from "@/lib/offline-manifests";
-import { ROLL_CALL_CAUSAL_HEADERS } from "@/lib/roll-call-protocol";
+} from "@/lib/boarding/offline-manifests";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -36,7 +36,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 // See the sync route's test for why `auth` is mocked bare instead of via
 // importOriginal (ADR 20260719-msw-offline-sync-only).
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 // `requestLocale` reads `next/headers`' `headers()`, which only resolves
 // inside a real Next request scope — absent here since the route is invoked
 // directly. An empty header set negotiates down to the shop's default
@@ -44,7 +44,7 @@ vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
@@ -84,7 +84,7 @@ let seq = 0;
 /**
  * A staff member built to order, so a test can say "their account is disabled"
  * or "they have no roles left" as a fact in the database rather than a claim on
- * a token. Same shape as `src/db/authz.test.ts`'s helper, which is the one
+ * a token. Same shape as `src/db/accounts/authz.test.ts`'s helper, which is the one
  * `loadActiveStaffRoles` is specified against.
  */
 async function makeStaff(
@@ -312,7 +312,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
   /**
    * F4, security review of this PR. The gate used to read the roles baked into
    * the JWT at sign-in, and the session it came from lasted thirty days
-   * (NextAuth's default, before the move to Better Auth; src/lib/auth.ts sets
+   * (NextAuth's default, before the move to Better Auth; src/db/accounts/auth.ts sets
    * no `expiresIn` now, so the default is seven days, renewed while in use).
    * `/api/**` is excluded from the edge gate (src/proxy.ts ~112), so this
    * handler is the only wall — which meant a staffer removed from the shop kept
@@ -404,7 +404,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
 });
 
 /**
- * **The medical alert on a primed copy** (issue #2960): the fact rides for
+ * **The medical alert on a primed copy**: the fact rides for
  * every staffer, the words only for a caller allowed them on that departure.
  */
 describe("GET /api/offline-manifests/upcoming — the medical alert for the crew", () => {
@@ -535,6 +535,6 @@ it("does not provide a fresh roster to a reader without the causal protocol", as
 
 function causalRequest() {
   return new Request("http://localhost/api/offline-manifests/upcoming", {
-    headers: ROLL_CALL_CAUSAL_HEADERS,
+    headers: ROLL_CALL_PROTOCOL_HEADERS,
   });
 }

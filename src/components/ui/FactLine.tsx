@@ -43,7 +43,7 @@ export const FACT_SEPARATOR = " · ";
  *
  * It renders inline content and no box of its own, so it sits inside whatever
  * the caller's line is — a row's value, a paragraph. `joinFacts` in
- * `src/lib/format.ts` is the string twin, for a meta line whose facts are the
+ * `src/lib/time/format.ts` is the string twin, for a meta line whose facts are the
  * shop's own free text (a course's duration) and so keep their word breaks;
  * reach for this one when the facts are ours and must stay whole, or carry
  * their own ink.

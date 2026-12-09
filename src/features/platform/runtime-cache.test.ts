@@ -7,8 +7,8 @@ import {
 } from "./runtime-cache";
 
 /**
- * **Whether a `"use cache"` entry was reused, told from outside the cache**
- * (code review 2026-10-13b, item 19). The first cache under `/s` runs on the
+ * **Whether a `"use cache"` entry was reused, told from outside the cache**.
+ * The first cache under `/s` runs on the
  * default in-memory handler, which on serverless "typically" does not persist
  * across requests; this is the line that says whether it did.
  */

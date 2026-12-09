@@ -2,11 +2,11 @@ import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { SectionCard } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { TripSitePeek } from "@/db/trips";
+import type { TripSitePeek } from "@/db/trips/trips";
 import { diveSiteDifficultyLabel } from "@/i18n/dive-site-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import { diveSiteDepthText } from "@/i18n/unit-labels";
-import type { DepthUnit } from "@/lib/depth-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
 
 /**
  * "Here's what you'll explore" — a small photo/fact grid used on the waiver

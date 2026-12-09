@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { people, personRoles, tripAssignments, trips } from "@/db/schema";
-import { HOUR_MS, nowDate } from "@/lib/clock";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -36,13 +36,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", async () =>
+vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { deletePersonAction } = await import("./record-actions");
 
 async function dualRolePerson() {
@@ -94,9 +94,7 @@ describe("removing a person who also holds a staff role", () => {
     const personId = await dualRolePerson();
     await ctx.db.insert(tripAssignments).values({ tripId: await anUpcomingTrip(), personId });
 
-    const to = await redirectedTo(() =>
-      deletePersonAction(ctx.shop.slug, personId, new FormData()),
-    );
+    const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 
     expect(to).toContain("notice=remove-crew-upcoming");
     expect(await isRemoved(personId)).toBe(false);
@@ -114,9 +112,7 @@ describe("removing a person who also holds a staff role", () => {
       .where(eq(trips.id, tripId));
     await ctx.db.insert(tripAssignments).values({ tripId, personId });
 
-    const to = await redirectedTo(() =>
-      deletePersonAction(ctx.shop.slug, personId, new FormData()),
-    );
+    const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 
     expect(to).toContain("notice=remove-crew-upcoming");
     expect(await isRemoved(personId)).toBe(false);
@@ -132,9 +128,7 @@ describe("removing a person who also holds a staff role", () => {
       .where(eq(trips.id, tripId));
     await ctx.db.insert(tripAssignments).values({ tripId, personId });
 
-    const to = await redirectedTo(() =>
-      deletePersonAction(ctx.shop.slug, personId, new FormData()),
-    );
+    const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 
     expect(to).toContain("notice=deleted");
     expect(await isRemoved(personId)).toBe(true);
@@ -143,9 +137,7 @@ describe("removing a person who also holds a staff role", () => {
   it("proceeds when they crew nothing ahead", async () => {
     const personId = await dualRolePerson();
 
-    const to = await redirectedTo(() =>
-      deletePersonAction(ctx.shop.slug, personId, new FormData()),
-    );
+    const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 
     expect(to).toContain("notice=deleted");
     expect(await isRemoved(personId)).toBe(true);

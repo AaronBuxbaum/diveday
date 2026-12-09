@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
+import type { DiveDaySession } from "@/db/accounts/auth";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { getTripManifest } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { getTripManifest } from "@/db/manifests";
 import {
   bookingArrivalEvents,
   bookings,
@@ -12,13 +13,12 @@ import {
   shops,
   userAccounts,
 } from "@/db/schema";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
-import type { DiveDaySession } from "@/lib/auth";
-import type { Role } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
+import type { Role } from "@/lib/accounts/authz";
+import { nowDate } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -37,10 +37,10 @@ vi.mock("@/db/client", async (importOriginal) => {
 // type is NextAuth's overloaded (session-getter | middleware) signature,
 // which confuses `vi.mocked()`'s overload resolution — type the mock
 // directly as the narrow shape this route actually calls.
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
@@ -101,7 +101,7 @@ let seq = 0;
 /**
  * A staff member built to order, so a test can say "their account is disabled"
  * or "they have no roles left" as a fact in the database rather than a claim on
- * a token. Same shape as `src/db/authz.test.ts`'s helper, which is the one
+ * a token. Same shape as `src/db/accounts/authz.test.ts`'s helper, which is the one
  * `loadActiveStaffRoles` is specified against.
  */
 async function makeStaff(
@@ -294,7 +294,7 @@ describe("POST /api/offline-manifests/sync", () => {
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     // Crew rather than a diver deliberately: crew carry no readiness, so
     // `boarded` cannot be refused for a reason that has nothing to do with the
-    // ordering under test. The diver half is pinned in src/db/manifests.test.ts,
+    // ordering under test. The diver half is pinned in src/db/boarding/manifests.test.ts,
     // where a signed waiver makes boarding admissible.
     const crew = (await getTripManifest(db, shop.id, trip.id))?.crew ?? [];
     const member = crew[0];
@@ -431,7 +431,7 @@ describe("POST /api/offline-manifests/sync", () => {
 
   it("rejects boarding a diver who isn't ready instead of silently applying it", async () => {
     // Seeded bookings start blocked (no waiver signed yet) — see
-    // src/db/manifests.test.ts's "derives every active booking ... blocked".
+    // src/db/boarding/manifests.test.ts's "derives every active booking ... blocked".
     const { db, shop, trip, booking, staffPersonId } = await seededContext();
     vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
@@ -497,7 +497,7 @@ describe("POST /api/offline-manifests/sync", () => {
    * The write side of the same window `/api/offline-manifests/identity` and
    * `/upcoming` closed (78ba3c4). The gate used to read the roles baked into
    * the JWT at sign-in, and the session it came from lasted thirty days
-   * (NextAuth's default, before the move to Better Auth; src/lib/auth.ts sets
+   * (NextAuth's default, before the move to Better Auth; src/db/accounts/auth.ts sets
    * no `expiresIn` now, so the default is seven days, renewed while in use).
    * `/api/**` is excluded from the edge gate (src/proxy.ts), so this handler is
    * the only wall — which meant a staffer removed from the shop could keep

@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
+import { people, trips } from "@/db/schema";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 import { seededShopContext } from "@/test/db";
-import { createBooking } from "../bookings";
-import { getTripRequirements, getTripSiteRequirement } from "../readiness";
-import { people, trips } from "../schema";
 
 /**
  * The demo shop has to be able to *show* the booking-time cert gate (ADR

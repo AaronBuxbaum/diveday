@@ -1,6 +1,6 @@
 /**
- * **How far React's `cache()` actually reaches**, measured rather than assumed
- * (issue #1737). Run by `src/db/shop-by-slug-cache.test.ts`, which is where the
+ * **How far React's `cache()` actually reaches**, measured rather than assumed.
+ * Run by `src/db/platform/shop-by-slug-cache.test.ts`, which is where the
  * reasoning for each scenario lives; this file is only the harness.
  *
  * It has to be a separate process. React ships two builds of itself and only

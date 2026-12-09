@@ -8,7 +8,7 @@ import process from "node:process";
  * why it could not import anything — and that single limitation is what kept
  * the worker from writing the encrypted offline snapshot, flushing pending
  * roll-call events, or doing anything else useful with no page open (ADR
- * 20260804-manifest-web-push). Duplicating `offline-manifest-store.ts` into it
+ * 20260804-manifest-web-push). Duplicating the offline store (`src/features/boarding/offline/`) into it
  * was never acceptable: two implementations of an encrypted safety-critical
  * record, kept in lockstep by hand.
  *
@@ -66,7 +66,7 @@ const result = await build({
     // `{ id, assets }`: the build id and the explicit precache list generated
     // from that build; `null` outside a production build.
     __OFFLINE_SHELL_BUILD__: JSON.stringify(shellBuild),
-    // `src/lib/clock.ts` reads these. In a worker there is no `process`, and
+    // `src/lib/time/clock.ts` reads these. In a worker there is no `process`, and
     // the honest value is "unset": the clock override is an e2e-harness
     // concern and a worker must always use the live clock, exactly as the
     // browser bundle does.

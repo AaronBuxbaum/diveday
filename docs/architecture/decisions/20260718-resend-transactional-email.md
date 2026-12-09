@@ -12,7 +12,7 @@ vendor SDK or allow an email failure to undo authoritative operational records.
 
 ## Decision
 
-Use one server-only `notify()` seam in `src/lib/notifications/`. Its Resend adapter calls the
+Use one server-only `notify()` seam in `src/lib/messages/notifications/`. Its Resend adapter calls the
 `POST /emails` REST endpoint through the platform fetch API; no SDK dependency is required. The
 adapter is selected only when `RESEND_API_KEY` and the verified `RESEND_FROM_EMAIL` sender are
 configured. It sends immediate transactional booking confirmations and staff-triggered waiver

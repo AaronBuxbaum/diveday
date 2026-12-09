@@ -1,5 +1,5 @@
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { scopedId } from "@/lib/element-id";
+import { scopedId } from "@/lib/trips/element-id";
 import type { PrepView } from "./prep-view";
 
 /**

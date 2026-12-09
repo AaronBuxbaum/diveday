@@ -3,10 +3,10 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { buttonClass } from "@/components/ui/button";
 import type { DiverStanding } from "@/features/people/diver-standing";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate, formatCalendarMonth } from "@/lib/calendar-date";
-import { mailtoHref, telHref } from "@/lib/contact-links";
-import { displayStoredPhone } from "@/lib/forgiving-fields";
-import { formatMoneyCents } from "@/lib/format";
+import { mailtoHref, telHref } from "@/lib/messages/contact-links";
+import { displayStoredPhone } from "@/lib/people/forgiving-fields";
+import { formatCalendarDate, formatCalendarMonth } from "@/lib/time/calendar-date";
+import { formatMoneyCents } from "@/lib/time/format";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 import type { DiverProfile } from "./shared";
 
@@ -59,13 +59,13 @@ export function DiverHeader({
    */
   moment?: ReactNode;
   /**
-   * Who this person is to the shop (fifth-loop ideas, item 36): dive days since
+   * Who this person is to the shop: dive days since
    * when, last out, money kept (null unless the reader may see money) and the
    * friends they brought. `src/features/people/diver-standing.ts`.
    */
   standing: DiverStanding;
   locale: string;
-  /** Dives left on the packages this diver holds (fourth UX review, item 20); null when none. */
+  /** Dives left on the packages this diver holds; null when none. */
   packages?: { left: number; of: number } | null;
   /** The record's "⋯" (`DiverRecordMenu`): download and delete, beside the name; absent when neither is allowed. */
   menu?: ReactNode;
@@ -83,7 +83,7 @@ export function DiverHeader({
         meta={
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-              {/* `mailtoHref`/`telHref` (src/lib/contact-links.ts), not a template
+              {/* `mailtoHref`/`telHref` (src/lib/messages/contact-links.ts), not a template
                 string with the sanitizing regex copied in beside it: a shop
                 stores a number the way it prints it, and a `tel:` URI carrying
                 spaces and parentheses is refused outright by several diallers —

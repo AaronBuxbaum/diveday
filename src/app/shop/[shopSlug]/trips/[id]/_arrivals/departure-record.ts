@@ -1,13 +1,13 @@
-import type { AppDb } from "@/db/client";
 import {
   departureRollCallTakenTripIds,
   listCountedAboardBlockedByTrip,
   listDepartureRollCallByTrip,
   readAfterDiveRollCallByTrip,
-} from "@/db/manifests";
+} from "@/db/boarding/manifests";
+import type { AppDb } from "@/db/client";
 import type { SailedRollCall } from "@/features/bookings/sailed-rebooking";
 import { type latestTripStage, readDepartureStage } from "@/features/trips/trip-stages";
-import type { MeetingWindow } from "@/lib/trip-phase";
+import type { MeetingWindow } from "@/lib/trips/trip-phase";
 import type { RosterRecord } from "../_components/roster-model";
 import { buildArrivalDesk } from "./arrival-desk";
 import { sailedRebookBelow } from "./sailed-rebook-below";
@@ -66,7 +66,7 @@ export async function diversTabState(
 
 /** Build the finished-departure record from shop- and trip-scoped dock,
  * after-dive, taken, and blocked-counted-aboard reads. The after-dive results
- * and the seats not back aboard come off one read (issue #3823), so a "not
+ * and the seats not back aboard come off one read, so a "not
  * back aboard" tap can never land between them and file a missing diver under
  * Sailed.
  */

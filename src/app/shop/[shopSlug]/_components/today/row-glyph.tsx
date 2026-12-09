@@ -3,11 +3,11 @@ import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import type { LedgerRowKindTone } from "@/components/ui/ledger";
 import { StatusMark } from "@/components/ui/StatusMark";
 import type { ACTION_KIND_META, TodayAction } from "@/features/day/today";
-import type { StaffDestinationId } from "@/lib/staff-destinations";
+import type { StaffDestinationId } from "@/lib/platform/staff-destinations";
 
 /*
  * A Needs you row's leading mark, shared by Today's rows and a departure's
- * Needs you strip (visual review 2026-10-24, A46), so the two draw one kind
+ * Needs you strip, so the two draw one kind
  * with one picture.
  */
 
@@ -30,8 +30,8 @@ type QuietKind = {
 export type RowIconName = StaffDestinationId | "boat";
 
 /**
- * **A quiet row leads with what it is about, not with an empty circle** (UX
- * review 2026-10-10, item 6). The hollow ring read as a checkbox: the desk
+ * **A quiet row leads with what it is about, not with an empty circle**. The hollow ring read as a
+ * checkbox: the desk
  * tapped it expecting to tick the job off, and nothing happened. A danger or
  * warning row keeps its status shape (the triangle the Waiver row wears); a
  * quiet one wears the drawing of the place its fix lives, from the same

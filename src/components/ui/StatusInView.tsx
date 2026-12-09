@@ -17,7 +17,7 @@ import { SCROLL_SETTLED_ATTRIBUTE } from "@/components/PreserveFormScroll";
  *
  * Measured on the diver record's gear group at 1280×720: the notice sat 26px
  * above the fold, and clearing the sticky bar for anchor landings
- * (`scroll-padding-top`, issue #1941) spent that margin and put it 30px below.
+ * (`scroll-padding-top`) spent that margin and put it 30px below.
  * The margin was the only thing holding it, which is what makes this worth a
  * rule rather than a nudge.
  *

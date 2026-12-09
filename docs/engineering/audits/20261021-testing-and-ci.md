@@ -416,16 +416,16 @@ mismatch was investigated and rejected as a finding.
 
 ### F07 — Real concurrency proof is still missing for security and delivery CAS paths (high-value coverage gap)
 
-Evidence: `src/db/account-security.test.ts:21-24,59-80` describes a race and uses Promise.all on one
+Evidence: `src/db/accounts/account-security.test.ts:21-24,59-80` describes a race and uses Promise.all on one
 freshly hydrated PGlite. Fresh avoids nested-savepoint confusion but does not create independent
-server connections. `src/db/account-security.ts:109-135,148-174` consumes TOTP/recovery codes with
+server connections. `src/db/accounts/account-security.ts:109-135,148-174` consumes TOTP/recovery codes with
 conditional updates. No real-Postgres suite calls `verifyAccountSecondFactor`. This is a verified
 gap in the concurrency proof, not proof that its atomic SQL is wrong.
 
 Similarly
-[src/db/integration-events.ts:566-595](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/integration-events.ts#L566)
+[src/db/shop-setup/integration-events.ts:566-595](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/shop-setup/integration-events.ts#L566)
 explicitly claims two cron workers can select one delivery but only one wins, and
-[src/db/notifications.ts:797-827](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/notifications.ts#L797)
+[src/db/messages/notifications/](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/messages/notifications/#L797)
 conditionally claims queued notifications. Searches of all `*.postgres.test.ts` found neither
 `claimIntegrationDelivery` nor `drainNotificationRetries`; their ordinary tests cannot exercise
 distinct competing database sessions.
@@ -556,7 +556,7 @@ shared lib workers, but not spyOn or useFakeTimers. Executing classifyTestFile w
 returns lib. `vitest.config.ts` sets lib `isolate:false`;
 [src/test/setup.ts:1-47](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/test/setup.ts#L1)
 installs no global afterEach restoration.
-[src/lib/payments/connect.test.ts:67-75](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/lib/payments/connect.test.ts#L67)
+[src/lib/money/payments/connect.test.ts:67-75](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/lib/money/payments/connect.test.ts#L67)
 restores console.warn only after awaited calls and assertions; an assertion failure skips
 restoration. Similar explicit end-of-body restore appears in provider tests.
 
@@ -578,7 +578,7 @@ Evidence:
 and
 [scripts/coverage-floors.mjs:29-41](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/scripts/coverage-floors.mjs#L29)
 measure eleven explicit files; floors range from 75% promo-caps to 100% authz/trips.
-[src/db/bookings.ts:1-110](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/bookings.ts#L1)
+[src/db/bookings/bookings/:1-110](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/bookings/bookings/#L1)
 imports policy/consequence logic from booking-gates, boat-safety, course-ratios, participant-types,
 seat-locks, certification-evidence and other modules. `src/features/bookings/seat-claims/store.ts` and
 `src/features/bookings/seat-diver.ts` are substantial safety-relevant modules outside this allowlist.
@@ -624,7 +624,7 @@ directs authors to `src/test/factories.ts` and named
 says the config uses threads, while actual
 [vitest.config.ts:122](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/vitest.config.ts#L122)
 uses forks and explains why threads crashed V8/PGlite.
-`src/db/engine-divergence.postgres.test.ts:9-12,47` also carries old suite counts.
+`src/db/platform/engine-divergence.postgres.test.ts:9-12,47` also carries old suite counts.
 
 Recommendation: either implement the documented typed row factories, starting with tenant/role
 fixtures that simplify refusal tests, or correct the documentation to the real API immediately.
@@ -670,7 +670,7 @@ test. This intentionally expands documented scope and needs prioritization, not 
 Evidence: `src/test/setup.ts` does environment adaptation and timeouts only; `vitest.config.ts`
 blanks DB and Sentry settings and directs PGlite to memory, but does not block outbound HTTP
 globally. Provider tests inject fake fetch/SDK clients, e.g.
-`src/lib/payments/checkout.test.ts:11-12,38-65`; this protects the tested call sites but not an
+`src/lib/money/payments/checkout.test.ts:11-12,38-65`; this protects the tested call sites but not an
 accidentally uninjected new call.
 
 Recommendation: add a test-harness network-deny mechanism with explicit local/mock exceptions and a
@@ -702,7 +702,7 @@ genuinely completed run updates the healthy timestamp/closes an operational aler
 ### F22 — migration rehearsal lacks representative data and production deploy serialization
 
 Evidence:
-[src/db/migrations.postgres.test.ts:125–145](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/migrations.postgres.test.ts#L125)
+[src/db/platform/migrations.postgres.test.ts:125–145](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/src/db/platform/migrations.postgres.test.ts#L125)
 applies previous schema, then current schema, and compares fingerprints without seeding
 representative previous-release rows.
 [scripts/vercel-build.mjs:14–43](https://github.com/AaronBuxbaum/diveday/blob/35333db0338259eff8e93d1686e5cc5702c708c6/scripts/vercel-build.mjs#L14)

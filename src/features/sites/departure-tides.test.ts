@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_DOCK_DAY_RHYTHM } from "../../lib/diver-planning";
+import { DEFAULT_DOCK_DAY_RHYTHM } from "@/lib/sites/diver-planning";
 import { oneWindowPerSite, tideWindowsForDeparture } from "./departure-tides";
 
 const NOAA_PAYLOAD = {
@@ -19,7 +19,7 @@ const STATION_PAYLOAD = {
 /**
  * NOAA's two endpoints behind one mock.
  *
- * Since issue #1732 a departure asks for both — the predictions table and the
+ * A departure asks for both — the predictions table and the
  * station's own record — so a fetcher answering one body to everything would
  * have the station parser reading a predictions payload. That answers `null`,
  * which is a real outcome and has its own test below, but it is not the
@@ -71,7 +71,7 @@ describe("tideWindowsForDeparture", () => {
     expect(windows[0]?.arrival.toISOString()).toBe("2026-07-21T12:20:00.000Z");
     expect(windows[1]?.preference).toBe("slack");
     // Whose water, on both entries — the two sites read the same station, and
-    // saying so is the point of issue #1732: the editor that names it is the
+    // saying so is the point: the editor that names it is the
     // page nobody reopens, and this is the one a divemaster reads on the day.
     expect(windows.map((entry) => entry.stationLabel)).toEqual([
       "Carysfort Reef, FL",
@@ -90,7 +90,7 @@ describe("tideWindowsForDeparture", () => {
    * **The provenance is the footnote; the sentence is the product.** Nothing
    * in this feature has ever let a failed lookup remove a line, and a station
    * endpoint that is down while the predictions endpoint is up must not be the
-   * first thing that does (issue #1732).
+   * first thing that does.
    */
   it("leaves the tide sentence standing when the station lookup answers nothing", async () => {
     const fetcher = vi

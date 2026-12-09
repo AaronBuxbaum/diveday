@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { shops } from "../../../db/schema/index";
+import type { AppDb } from "@/db/client";
 import {
   connectShopWhatsAppAccount,
   getShopWhatsAppAccount,
@@ -10,8 +9,9 @@ import {
   openRegistrationPin,
   shopIdForWhatsAppEvent,
   whatsAppProviderForAccount,
-} from "../../../db/whatsapp-accounts";
-import { fileScopedShopContext } from "../../../test/db";
+} from "@/db/messages/whatsapp-accounts";
+import { shops } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
 import { completeWhatsAppSignup } from "./store";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -116,7 +116,7 @@ describe("completeWhatsAppSignup", () => {
   });
 
   /**
-   * **A junk code learns nothing about other shops** (issue #1766). The WABA
+   * **A junk code learns nothing about other shops**. The WABA
    * check runs only after Meta has accepted the code, so a post naming a WABA
    * another DiveDay shop holds, with ten junk characters for a code, reads the
    * same refusal as one naming a WABA nobody holds.
@@ -154,7 +154,7 @@ describe("completeWhatsAppSignup", () => {
   });
 
   /**
-   * **Refused before any number is registered** (issue #1769). A valid code for
+   * **Refused before any number is registered**. A valid code for
    * a number another shop holds stops after the exchange: no PIN is minted and
    * nothing reaches the register step.
    */
@@ -191,7 +191,7 @@ describe("completeWhatsAppSignup", () => {
 
   /**
    * **A chain's second shop connects its own number on the shared WABA**
-   * (H-20260916-may-dive-chain-share, issue #1767), and each shop then receives only its own events.
+   * (H-20260916-may-dive-chain-share), and each shop then receives only its own events.
    */
   it("connects a second shop of a chain on the same WABA with a number of its own", async () => {
     const { db, shop } = ctx;
@@ -224,7 +224,7 @@ describe("completeWhatsAppSignup", () => {
   });
 
   /**
-   * **A number that is not the posted WABA's learns nothing** (issue #1767):
+   * **A number that is not the posted WABA's learns nothing**:
    * the number is the tenant key now, so posting another shop's number beside
    * your own WABA is refused as a bad code is, before the holder check.
    */
@@ -295,8 +295,8 @@ describe("completeWhatsAppSignup", () => {
   });
 
   /**
-   * **A token that cannot see the posted WABA learns nothing** (issue #1766,
-   * security re-review). A staffer with a valid code for their own account who
+   * **A token that cannot see the posted WABA learns nothing**. A staffer with a valid code for
+   * their own account who
    * posts another shop's WABA id is refused exactly as a junk code is — before
    * the holder check, and with no PIN minted.
    */
@@ -340,8 +340,8 @@ describe("completeWhatsAppSignup", () => {
   });
 
   /**
-   * **A PIN sent to Meta is kept even when a later step fails** (issue #1769,
-   * security re-review). Register succeeds, subscribe fails: the number is now
+   * **A PIN sent to Meta is kept even when a later step fails**. Register succeeds, subscribe
+   * fails: the number is now
    * bound to that PIN at Meta, so the row is parked with it — not connected,
    * no sender — and the next Connect registers with the stored PIN rather than
    * minting one Meta would refuse with 133005.

@@ -1,10 +1,10 @@
 import { and, eq, isNotNull, notInArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { bookings, people, shops, trips } from "../../../db/schema/index";
-import { createTrip } from "../../../db/trips";
-import { diveIntentTally } from "../../../lib/dive-intent.test-support";
-import { fileScopedShopContext } from "../../../test/db";
+import type { AppDb } from "@/db/client";
+import { bookings, people, shops, trips } from "@/db/schema/index";
+import { createTrip } from "@/db/trips/trips";
+import { diveIntentTally } from "@/lib/trips/dive-intent.test-support";
+import { fileScopedShopContext } from "@/test/db";
 import { diveIntentTallyForTrip, diveIntentTallyForTrips } from "./store";
 
 let seq = 0;
@@ -23,7 +23,7 @@ async function makeDiver(db: AppDb, shopId: string) {
  * Two seeded departures that carry no answers of their own.
  *
  * The exclusion is the whole point: the demo seeds intents onto today's reef
- * boat so the aggregate line has a visual baseline (issue #1413), and a fixture
+ * boat so the aggregate line has a visual baseline, and a fixture
  * that took the first two rows would sometimes take that one — making "a silent
  * departure is left out of the map" fail on seed colour rather than on the
  * behaviour it names.

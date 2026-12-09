@@ -22,7 +22,7 @@ dive-operations review — is in the
 
 DiveDay has no boat entity: **a trip *is* the boat-day**. Capacity lives on the trip row
 (`trips.capacity`, `src/db/schema.ts`), the booking transaction locks and counts against it
-(`src/db/bookings.ts`), and every scheduled trip is publicly for sale — there is no visibility
+(`src/db/bookings/bookings/`), and every scheduled trip is publicly for sale — there is no visibility
 concept. Two deferred roadmap items block on this one gap, and the roadmap instructs that they be
 designed together
 ([roadmap §4](../../product/archive/roadmap-20261110.md#4-multi-boat--multi-shop-configuration),
@@ -34,10 +34,10 @@ Constraints a lower-context agent must not miss:
 
 - "Charter" in the glossary and code already means an ordinary scheduled trip; the new concept is
   a **buyout** — do not rename the old one.
-- Admission (`src/lib/trip-admission.ts`), readiness (`src/lib/readiness.ts`), manifests, and roll
+- Admission (`src/lib/bookings/trip-admission.ts`), readiness (`src/lib/boarding/readiness/`), manifests, and roll
   call are the safety spine; no boat or buyout concept may weaken or even touch them.
 - Capacity already has two sources — stated `trips.capacity` and the crew-derived course ratio
-  (`src/lib/course-ratios.ts`, effective = min of both). Precedent, not a blank slate.
+  (`src/lib/training/course-ratios.ts`, effective = min of both). Precedent, not a blank slate.
 - Migrations are expand/contract
   ([deploy runbook](../../engineering/deploy-and-migrations-runbook.md)); the visual baselines and
   the clock-frozen seed make "does slice 1 move pixels?" a real cost.
@@ -101,16 +101,16 @@ optional picker.
 
 **Slice 2 — the board sees boats (roadmap §4's ask).** Boat chip on schedule-board cards
 (`ScheduleBuilder.tsx`), Today's by-departure headers (`BlockerGroups.tsx`), calendar-feed event
-titles (`src/features/crew-and-boats/calendar-sync`), offline-manifest header (`src/lib/offline-manifests.ts`),
+titles (`src/features/crew-and-boats/calendar-sync`), offline-manifest header (`src/lib/boarding/offline-manifests.ts`),
 trips CSV export column (`src/db/export/index.ts` — added here, *before* the read-API ADR freezes the
-export schema). Soft same-boat overlap warning on add/move/copy (`src/db/trips-schedule.ts`
+export schema). Soft same-boat overlap warning on add/move/copy (`src/db/trips/trips-schedule.ts`
 returns a warning code; the board renders it) — warning, never refusal, because deliberate
 double-scheduling is real practice. Seeded demo boats land as a new `seed-boats.ts` scenario
 module; board/Today baselines move and the PR says why.
 
 **Slice 3 — buyout = withdrawn from sale.** `trips.visibility`: a `private` trip disappears from
-the public schedule (`upcomingTripsWithCounts` and friends in `src/db/trips-queries.ts`),
-structured data (`src/lib/structured-data.ts`), waitlist promotion (`src/db/waitlist.ts`), and
+the public schedule (`upcomingTripsWithCounts` and friends in `src/db/trips/trips-queries.ts`),
+structured data (`src/lib/public-site/structured-data.ts`), waitlist promotion (`src/db/waitlist.ts`), and
 last-minute rails (`src/db/last-minute-list.ts`, `trip-promos.ts`); its booking page stays
 reachable by direct link so the organizer fills the roster through the existing party-booking and
 capability-link rails. Staff get a "withdraw from public sale" action on the trip page; money is a
@@ -173,7 +173,7 @@ roadmap N-10's paper dates: `boats.certified_passengers`, the passenger limit pr
 Coast Guard certificate, beside the existing `boats.capacity` (the seats a shop sells), which
 then refused a departure that sold more seats than the configured number. The certificate never
 refuses anything: the fleet row says when the seats on sale pass it, and a departure's Boat tab
-says when the people booked pass it (`src/lib/boat-safety.ts`). Nothing here touches admission,
+says when the people booked pass it (`src/lib/safety/boat-safety.ts`). Nothing here touches admission,
 readiness or the roll call.
 
 ## Note 2026-10-09 (later) — the certificate refuses (H-20261009-certificate-caps-seats)

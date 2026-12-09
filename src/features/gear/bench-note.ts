@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { numbersCameFrom, VOICE_RULES } from "../../lib/assists/facts";
-import type { StructuredCall } from "../../lib/claude/structured";
+import { numbersCameFrom, VOICE_RULES } from "@/lib/ai/assists/facts";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
 
 /**
  * **bench**: the technician's bench notes on a work order become the short

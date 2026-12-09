@@ -15,20 +15,21 @@ import { getGearRegisterPage } from "@/features/gear/gear-register-page";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear/gear";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
 import { AddUnitControl } from "./_components/AddUnitControl";
 import { AddUnitForm } from "./_components/AddUnitForm";
 import { DeletedList } from "./_components/DeletedGearList";
 import { GearRegisterLedger, GearServiceDueList } from "./_components/GearRegisterLedger";
 import { GearRentalsList } from "./_components/GearRentalsList";
+import { GearSearchForm } from "./_components/GearSearchForm";
 import { RegisterHeaderActions } from "./_components/RegisterHeaderActions";
 import {
   checkOutGearReservationAction,
-  releaseGearReservationFromRegisterAction,
+  releaseGearReservationAction,
   restoreGearItemAction,
   returnGearReservationAction,
 } from "./actions";
@@ -36,7 +37,7 @@ import * as rentOut from "./rentals/_components/RentOutPanel";
 
 /** `?notice=` codes this page redirects back to itself with. Read through
  * `noticeFromParam`, never a bare `NOTICES[notice]` — the param is
- * attacker-supplied (src/lib/staff-notices.ts). */
+ * attacker-supplied (src/lib/platform/staff-notices.ts). */
 const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
   added: { tone: "success", key: "gear.notice.added" },
   restored: { tone: "success", key: "gear.notice.restored" },
@@ -66,7 +67,7 @@ const ADD_FORM_NOTICES = new Set(["empty-label", "duplicate-label", "invalid-dat
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -115,6 +116,8 @@ export default async function GearRegisterPage({
 
   const todayLocal = calendarDateInTimezone(nowDate(), shop.timezone);
   const kind = parseKind(kindParam);
+  // `find`, not `q`: the rent-out panel's person search owns `q` on this URL.
+  const find = search.find?.trim() || undefined;
   const requestedPage = Number.parseInt(page ?? "", 10);
   const wantedPage = Number.isFinite(requestedPage) ? requestedPage : 1;
   // The one view that leaves the live fleet behind. Its own paging, so a long
@@ -131,6 +134,7 @@ export default async function GearRegisterPage({
     await getGearRegisterPage(db, shop.id, {
       todayLocal,
       kind,
+      query: find,
       view: deletedView ? "deleted" : serviceView ? "service" : rentalsView ? "rentals" : "groups",
       page: wantedPage,
       timezone: shop.timezone,
@@ -161,6 +165,7 @@ export default async function GearRegisterPage({
     !showService &&
     !showRentals &&
     kind === undefined &&
+    find === undefined &&
     fleetTotal > 0 &&
     groups.out.length === 0 &&
     groups.overdue.length === 0;
@@ -181,8 +186,10 @@ export default async function GearRegisterPage({
     deleted?: boolean;
     service?: boolean;
     rentals?: boolean;
+    find?: string;
   }) => {
     const query = new URLSearchParams();
+    if (target.find) query.set("find", target.find);
     if (target.deleted) query.set("view", "deleted");
     if (target.service) query.set("view", "service");
     if (target.rentals) query.set("view", "rentals");
@@ -196,7 +203,7 @@ export default async function GearRegisterPage({
   if (fleetTotal > 0) {
     chips.push({
       key: "all",
-      href: gearHref({}),
+      href: gearHref({ find }),
       active: !showDeleted && !showService && !showRentals && kind === undefined,
       label: t("gear.fleet.filterAll", { count: fleetTotal }),
     });
@@ -205,7 +212,7 @@ export default async function GearRegisterPage({
       if (count === 0) continue;
       chips.push({
         key: option,
-        href: gearHref({ kind: option }),
+        href: gearHref({ kind: option, find }),
         active: !showDeleted && !showService && !showRentals && kind === option,
         label: t("gear.fleet.filterKind", { label: gearItemKindLabel(t, option), count }),
       });
@@ -315,6 +322,9 @@ export default async function GearRegisterPage({
                     : t("gear.fleet.ariaLabel")
             }
           >
+            {fleetTotal > 0 && !showDeleted && !showService && !showRentals ? (
+              <GearSearchForm {...{ t, find, kind }} clearHref={gearHref({ kind })} />
+            ) : null}
             {chips.length > 0 ? (
               <FilterChips label={t("gear.fleet.filterAriaLabel")} chips={chips} />
             ) : null}
@@ -354,8 +364,10 @@ export default async function GearRegisterPage({
                 todayLocal={todayLocal}
                 returnAction={returnGearReservationAction}
                 checkOutAction={checkOutGearReservationAction}
-                releaseAction={releaseGearReservationFromRegisterAction}
+                releaseAction={releaseGearReservationAction}
               />
+            ) : find && groups.out.length + groups.overdue.length + groups.onWall.total === 0 ? (
+              <EmptyState title={t("gear.fleet.noMatch")} className="mt-6" />
             ) : (
               <div className="mt-6">
                 <GearRegisterLedger
@@ -367,10 +379,10 @@ export default async function GearRegisterPage({
                   todayLocal={todayLocal}
                   allHome={allHome}
                   celebrate={notice === "returned"}
-                  pageHref={(target) => gearHref({ kind, page: target })}
+                  pageHref={(target) => gearHref({ kind, find, page: target })}
                   returnAction={returnGearReservationAction}
                   checkOutAction={checkOutGearReservationAction}
-                  releaseAction={releaseGearReservationFromRegisterAction}
+                  releaseAction={releaseGearReservationAction}
                 />
               </div>
             )}

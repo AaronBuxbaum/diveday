@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { listTripReadiness } from "@/db/boarding/readiness";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seededShopContext } from "@/test/db";
-import { listTripReadiness } from "../readiness";
-import { upcomingTripsWithCounts } from "../trips-queries.test-support";
 
 /**
  * **The fixture's whole reason to exist is the size of one diver's blocker
@@ -10,8 +10,8 @@ import { upcomingTripsWithCounts } from "../trips-queries.test-support";
  * renders in full — and its docblock lists five constraints it must keep, none
  * of which a test held it to.
  *
- * That gap is why issue #692 could sit in the seed: the trip was shipped
- * unpriced *and* publicly bookable, and the only thing anyone checked was that
+ * That gap is how a seed trip can ship unpriced *and* publicly bookable,
+ * when the only thing anyone checked was that
  * the counter still looked right.
  */
 describe("the counter's five-blocker fixture", () => {
@@ -49,7 +49,7 @@ describe("the counter's five-blocker fixture", () => {
     // `is_private` defaults to false, so this sits on /s/blue-mantis between two
     // priced charters. Unpriced, `checkoutCharge` returns null, the booking
     // action never asks for money, and `payment_due` stands forever for every
-    // diver who takes a seat (issue #692).
+    // diver who takes a seat.
     expect(trip.priceCents).toBeGreaterThan(0);
     expect(trip.description).not.toMatch(/paid at booking/i);
   });

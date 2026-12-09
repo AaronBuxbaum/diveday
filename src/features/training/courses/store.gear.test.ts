@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { CORE_RENTAL_KINDS } from "@/lib/rentals";
-import { fileScopedShopContext } from "../../../test/db";
+import { CORE_RENTAL_KINDS } from "@/lib/gear/rentals";
+import { fileScopedShopContext } from "@/test/db";
 import { editCourse, getCourseBySlug } from "./store";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
-/** **The rental kinds a course fee includes** (fifth-loop ideas, item 16; issue #2796). */
+/** **The rental kinds a course fee includes**. */
 describe("a course's included rental kinds", () => {
   it("keeps the kinds the shop ticks and preserves them across unrelated edits", async () => {
     const { db, shop } = ctx;

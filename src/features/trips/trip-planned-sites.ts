@@ -1,7 +1,7 @@
 import { asc, eq, inArray } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { diveSites, tripDives } from "../../db/schema/index";
-import type { DiveSiteDifficulty } from "../../lib/dive-site-difficulty";
+import type { AppDb } from "@/db/client";
+import { diveSites, tripDives } from "@/db/schema/index";
+import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
 
 /** One planned dive's site as a card or a forecast reads it. */
 export type PlannedDiveSite = {

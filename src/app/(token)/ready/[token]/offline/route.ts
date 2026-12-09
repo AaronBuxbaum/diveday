@@ -1,22 +1,22 @@
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
-import { readPlannedFlySafe } from "@/db/fly-safe-plan";
-import { getShopBySlug } from "@/db/shops";
-import { listTripChangeEvents } from "@/db/trip-change-events";
-import { listTripDives } from "@/db/trips";
+import { readPlannedFlySafe } from "@/db/safety/fly-safe-plan";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { listTripChangeEvents } from "@/db/trips/trip-change-events";
+import { listTripDives } from "@/db/trips/trips";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { requestLocale } from "@/i18n/request";
-import { nowMs } from "@/lib/clock";
-import { courseDaysForMeetings } from "@/lib/courses";
-import { packingConfidence } from "@/lib/diver-planning";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { buildDiverChecklist } from "@/lib/readiness-summary";
-import { clientIp } from "@/lib/request-ip";
-import { theBoatIsHome } from "@/lib/thread-steps";
+import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
+import { theBoatIsHome } from "@/lib/boarding/thread-steps";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { packingConfidence } from "@/lib/sites/diver-planning";
+import { nowMs } from "@/lib/time/clock";
+import { courseDaysForMeetings } from "@/lib/training/courses";
 import { buildReadySnapshot } from "./ready-snapshot";
 
 /**
- * **The copy of `/ready/<token>` a phone keeps for no signal** (issue #3225):
+ * **The copy of `/ready/<token>` a phone keeps for no signal**:
  * a JSON snapshot of one verified booking, fetched by the `/ready/` service
  * worker (`src/worker/ready-page-cache.ts`) each time the page is kept.
  *

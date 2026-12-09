@@ -1,10 +1,10 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { listAvailableGearUnits } from "../../db/gear";
-import { gearItems } from "../../db/schema/index";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
-import { seededShopContext } from "../db";
+import { listAvailableGearUnits } from "@/db/gear/gear";
+import { gearItems } from "@/db/schema/index";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { seededShopContext } from "@/test/db";
 import { seedRentalLookupFleet } from "./rental-lookup-state";
 
 describe("the opt-in counter lookup fleet", () => {

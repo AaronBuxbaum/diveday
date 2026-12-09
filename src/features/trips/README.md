@@ -5,7 +5,7 @@ pack, what to tell guests, and recovering a cancelled day.
 
 ## Owns
 
-- The schedule: `schedule-board-page.ts`, `schedule-move-result.ts`, `series-next.ts`,
+- The schedule: `schedule-board-page.ts`, `schedule-month.ts` (the month view), `schedule-move-result.ts`, `series-next.ts`,
   `weekday-pattern/`, `off-season.ts`, `departure-counts.ts`, `departure-picker-window.ts`,
   `thin-boats/`, `trip-calendar.ts` (the iCalendar writer for a trip).
 - The trip page: `trip-page.ts`, `trip-overview.ts`, `trip-fix-list.ts`, `trip-guests/`,
@@ -18,7 +18,7 @@ pack, what to tell guests, and recovering a cancelled day.
 
 ## Does not own
 
-The trip queries (the `@/db/trips` barrel), seating (`bookings`), boarding
+The trip queries (the `@/db/trips/trips` barrel), seating (`bookings`), boarding
 (`boarding`) and the money a trip makes (`src/features/money/trip-money/`).
 
 ## Invariants

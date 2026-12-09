@@ -81,7 +81,7 @@ with a healing extraction is likely to open Box C anyway and meet the item there
 exists, and "for everyone" had stopped being true.
 
 **Provenance, which did not exist before and is the finding with the longest half-life.** Nothing in
-this repository recorded which document `src/lib/medical.ts` was transcribed from, so the question
+this repository recorded which document `src/lib/waivers/medical.ts` was transcribed from, so the question
 "does the real form nest this item?" could not be answered from inside the codebase — it took the
 product owner producing the PDF. The module docstring now records the source: *Diver Medical |
 Participant Questionnaire*, product 10346 EN, version date 2026-01-01, sha256

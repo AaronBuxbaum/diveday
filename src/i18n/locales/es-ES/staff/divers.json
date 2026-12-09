@@ -113,7 +113,17 @@
         "add": "Agregar",
         "added": "Agregadas",
         "failed": "No se pudieron agregar. Recarga para ver las certificaciones de este buceador."
-      }
+      },
+      "noAccess": "Chrome no deja entrar a la extensión en el sitio de {agency}. Actívala en Extensiones, DiveDay certification check, Detalles, Acceso al sitio.",
+      "extensionReloaded": "La extensión se actualizó. Recarga esta página.",
+      "signIn": "Iniciar sesión en PADI",
+      "missing": "Agrega {identity, select, card_number {el número de certificación} other {una fecha de nacimiento}} para verificar con {agency}.",
+      "anotherSpelling": "Probar con otra forma del nombre",
+      "givenName": "Nombre",
+      "familyName": "Apellidos",
+      "checkAgain": "Verificar de nuevo",
+      "lastChecked": "Última verificación con {agency}: {when}, por {name}.",
+      "lastCheckedNoName": "Última verificación con {agency}: {when}."
     },
     "sightCard": "Verificar registro de certificación",
     "sightCardHint": "El buceador nos indicó este nivel. Introduce la agencia y el número del registro de certificación que verificaste.",
@@ -649,7 +659,12 @@
     "rentalNotes": "Notas del alquiler",
     "sentHeading": "Lo que envió el centro",
     "sentSummary": "{count, plural, one {# mensaje} other {# mensajes}}",
-    "sentLine": "{kind} · {status} · {date}",
+    "sentLine": "{kind} · {channel} · {status} · {date}",
+    "sentChannel": {
+      "email": "Correo",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    },
     "sentStatus": {
       "sent": "Enviado",
       "delivered": "Entregado",

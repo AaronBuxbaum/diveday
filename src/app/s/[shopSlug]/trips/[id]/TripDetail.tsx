@@ -5,8 +5,9 @@ import { JsonLd } from "@/components/JsonLd";
 import { PhoneFootBar } from "@/components/PhoneFootBar";
 import { ScrollToHash } from "@/components/ScrollToHash";
 import { TripChangeLedger } from "@/components/TripChangeLedger";
+import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
-import { checkoutMode } from "@/db/stripe-accounts";
+import { checkoutMode } from "@/db/money/stripe-accounts";
 import type { KnownDiver } from "@/features/bookings/booking-handoff";
 import { connectionForRoute } from "@/features/platform/render-connection";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
@@ -15,29 +16,22 @@ import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLocale, requestReaderUnits } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { auth } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
-import { perDiverBookingPriceCents } from "@/lib/courses";
-import { checkoutSeatTerms } from "@/lib/deposits";
-import type { DepthUnit } from "@/lib/depth-units";
-import { boatToName, conditionsChangedSinceBooking } from "@/lib/diver-planning";
-import { minimumSeatsState } from "@/lib/minimum-seats";
-import { toShopCurrency } from "@/lib/money";
-import { parsePassThroughFee } from "@/lib/pass-through-fee";
-import { publicGroupRequestPath, publicTripPath } from "@/lib/public-routes";
-import { unionRequirements } from "@/lib/requirement";
-import { shopDayOf } from "@/lib/shop-day";
-import { isFull, schedulePartySize, spotsRemaining } from "@/lib/trips";
-import { uuidParam } from "@/lib/uuid";
+import { shopDayOf } from "@/lib/day/shop-day";
+import { checkoutSeatTerms } from "@/lib/money/deposits";
+import { toShopCurrency } from "@/lib/money/money";
+import { parsePassThroughFee } from "@/lib/money/pass-through-fee";
+import { uuidParam } from "@/lib/platform/uuid";
+import { publicGroupRequestPath, publicTripPath } from "@/lib/public-site/public-routes";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { boatToName, conditionsChangedSinceBooking } from "@/lib/sites/diver-planning";
+import { nowDate } from "@/lib/time/clock";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
+import { minimumSeatsState } from "@/lib/trips/minimum-seats";
+import { isFull, schedulePartySize, spotsRemaining } from "@/lib/trips/trips";
+import { unionRequirements } from "@/lib/waivers/requirement";
 import { BookingFinePrint } from "./_components/BookingFinePrint";
-import {
-  BookSpotSection,
-  ConditionsHoldSection,
-  TripFullSection,
-  TripSailedNotice,
-  WaitlistConfirmation,
-} from "./_components/BookingSections";
 import { BookingSentLanding } from "./_components/BookingSentLanding";
+import { BookSpotSection } from "./_components/BookSpotSection";
 import { CancelledTripLanding } from "./_components/CancelledTripLanding";
 import { ConditionsChangedNotice } from "./_components/ConditionsChangedNotice";
 import { ConditionsLine } from "./_components/ConditionsLine";
@@ -52,10 +46,13 @@ import { TripBookingFacts } from "./_components/TripBookingFacts";
 import { TripContactLine } from "./_components/TripContactLine";
 import { dayCoverPhoto, dayProfileFacts } from "./_components/TripDayPlan";
 import { TripItinerary, TripSupportingDetails } from "./_components/TripDaySections";
+import { TripFullSection } from "./_components/TripFullSection";
 import { TripBoatPhoto, TripHero } from "./_components/TripHero";
 import { TripPaperSheet } from "./_components/TripPaperSheet";
 import { pitchOpensOnDoor } from "./_components/TripPitch";
+import { ConditionsHoldSection, TripSailedNotice } from "./_components/TripStateNotices";
 import { ERROR_MESSAGE_KEYS, isErrorCode, type Shop, type Trip } from "./_components/types";
+import { WaitlistConfirmation } from "./_components/WaitlistConfirmation";
 import { dayBriefings } from "./_lib/day-briefings";
 import { departureJsonLd } from "./_lib/departure-json-ld";
 import { fullFootLabel } from "./_lib/foot-bar-label";
@@ -159,7 +156,7 @@ export async function TripDetailPage({
   // What this visitor's device asked for, falling back to the shop's own
   // default — DiveDay never asks (docs ADR 20260729-diver-copy-localization).
   const locale = await requestLocale(shop.defaultLocale);
-  // The units this visitor thinks in, after the shop's (fifth-loop ideas, item 22).
+  // The units this visitor thinks in, after the shop's.
   const readerUnits = await requestReaderUnits(locale);
   // Every list price on this page is in the shop's own currency — a Cozumel
   // shop quotes pesos. Amounts a diver has already *paid* keep the currency
@@ -200,7 +197,7 @@ export async function TripDetailPage({
     now,
   });
   if (!trip || trip.isRehearsal) notFound();
-  // A cancelled trip gets its own soft landing (task 13) rather than the same
+  // A cancelled trip gets its own soft landing rather than the same
   // bare `notFound()` as a typo'd URL — a diver who followed a saved or
   // shared link into a since-cancelled departure gets told what happened and
   // a way back, not a dead end. Nothing past this point (booking, forecast,
@@ -224,11 +221,11 @@ export async function TripDetailPage({
   const diveBriefings = dayBriefings(tripDives, briefing.extras, t);
   // The dock-day rhythm's full run stays on the thread the diver reaches after
   // booking (ADR 20260827-the-divers-thread, decision 2); "The day" carries its
-  // two ends in one line (fifth-loop ideas, item 19).
+  // two ends in one line.
   const perDiverPriceCents = perDiverBookingPriceCents(trip, trip.course);
   const { stripeAccount, payAtBooking, offerCodeField } = payment;
   // The money lines the form's one block states, resolved here so the deposit
-  // and course-fee arithmetic (src/lib/deposits.ts, src/lib/courses.ts) never
+  // and course-fee arithmetic (src/lib/money/deposits.ts, src/lib/training/courses.ts) never
   // ships to the browser — the same reason `TripTerms` is a server component.
   const { courseFeeCents, eLearningFeeCents } = bookingCourseFees(trip);
   // **What this trip asks of anybody**, read for every visitor rather than only
@@ -241,7 +238,7 @@ export async function TripDetailPage({
   // above the form.
   // Course sessions are left out on purpose: a course states its own admission
   // rule on its own page, and its itinerary's gate is deliberately *not* a
-  // booking gate (src/lib/trip-admission.ts) — repeating the site's demand here
+  // booking gate (src/lib/bookings/trip-admission.ts) — repeating the site's demand here
   // would read as a bar on the very students the course exists to create.
   const combinedRequirement = trip.course ? null : unionRequirements(requirement, siteRequirement);
   const skip = isEmbed || confirmed || waitlistConfirmation;
@@ -313,7 +310,7 @@ export async function TripDetailPage({
             : "mx-auto w-full max-w-xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:max-w-5xl"
         }
       >
-        {/* On paper the page is this sheet alone, framed or not (#2745). */}
+        {/* On paper the page is this sheet alone, framed or not. */}
         <TripPaperSheet
           shop={shop}
           trip={trip}
@@ -340,7 +337,7 @@ export async function TripDetailPage({
             this grid as `contents`; its last row is `1fr`, so a form taller
             than the reading stretches that row rather than the gaps between
             sections. A phone reads the compact itinerary before the booking fields;
-            supporting wildlife and site prose stay below (public audit P2, #3140). */}
+            supporting wildlife and site prose stay below (public audit P2). */}
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:grid-rows-[auto_repeat(5,auto)_1fr] lg:gap-x-12 lg:gap-y-10">
           <TripHero
             shop={shop}
@@ -482,7 +479,7 @@ export async function TripDetailPage({
         </div>
         {/* Full keeps the same sticky CTA rather than hiding it — a diver who
             scrolls to a full boat still has one obvious next step (the wait
-            list), not a dead-ended thumb (task 12). Both destinations share
+            list), not a dead-ended thumb. Both destinations share
             the `#book` anchor: `BookSpotSection` and `TripFullSection`'s
             wait-list form each carry it. */}
         {offersAnotherBoat ? (

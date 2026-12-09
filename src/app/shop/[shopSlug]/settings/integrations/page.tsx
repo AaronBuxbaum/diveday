@@ -17,9 +17,9 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { ownerOrManagerWords, sayWords } from "@/i18n/shared-sentences";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
-import { secretKeyFromEnvironment } from "@/lib/secret-box";
-import { type NoticeMessages, noticeFromParam } from "@/lib/staff-notices";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { secretKeyFromEnvironment } from "@/lib/platform/secret-box";
+import { type NoticeMessages, noticeFromParam } from "@/lib/platform/staff-notices";
 import { settingsPaneClass } from "../_components/settings-pane";
 import {
   startQuickBooksConnectionAction,
@@ -106,7 +106,7 @@ export default async function IntegrationsSettingsPage({
       : banner;
 
   // A card only for what this build can connect, or what is already
-  // connected (visual review 2026-10-24, A20); the rest is one line at the foot.
+  // connected; the rest is one line at the foot.
   const showShopify = Boolean(shopify) || shopifyConfigured;
   const showQuickbooks = Boolean(quickbooks) || quickbooksConfigured;
   const showZapier = Boolean(zapier) || zapierConfigured;

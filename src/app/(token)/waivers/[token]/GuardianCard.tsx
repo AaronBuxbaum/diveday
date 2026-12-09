@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
-import type { DraftGuardian } from "@/db/schema/waivers";
+import type { DraftGuardian } from "@/db/schema";
 import { diverGuardianRelationshipOptions } from "@/i18n/guardian-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import { SectionHeading } from "./SectionHeading";
@@ -50,7 +50,7 @@ export function GuardianCard({
         <Field
           hint={t("common.optional")}
           label={t("waiver.guardianEmail")}
-          // Optional since issue #1453, and the description says what
+          // Optional, and the description says what
           // giving one buys — an address collected under no stated
           // purpose is the wrong end of the promise.
           description={t("waiver.guardianEmailDescription")}

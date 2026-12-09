@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { paymentEntries } from "../../../db/payments";
+import type { AppDb } from "@/db/client";
+import { paymentEntries } from "@/db/money/payments";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -16,13 +16,13 @@ import {
   trips,
   userAccounts,
   waiverRecords,
-} from "../../../db/schema/index";
-import { deleteTrip, getTripRoster, listStaff, setTripCrew } from "../../../db/trips";
-import { getCurrentWaiverTemplate } from "../../../db/waivers";
-import type { Role } from "../../../lib/authz";
-import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "../../../lib/zoned";
-import { fileScopedShopContext } from "../../../test/db";
-import { insertTip } from "../../../test/tips";
+} from "@/db/schema/index";
+import { deleteTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/trips";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import type { Role } from "@/lib/accounts/authz";
+import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/lib/time/zoned";
+import { fileScopedShopContext } from "@/test/db";
+import { insertTip } from "@/test/tips";
 import { type MonthlyReport, summarizeMonth } from "./rules";
 import {
   canPersonViewShopReports,
@@ -358,7 +358,7 @@ describe("getMonthlyReport", () => {
   /**
    * A released seat leaves the commercial measure and stays on the roster.
    *
-   * Since the counter gained a writer for `no_show` (issue #1209) the two
+   * Since the counter gained a writer for `no_show` the two
    * numbers answer genuinely different questions: fill rate counts seats that
    * earned, so a seat the shop released is a seat it can sell again and no
    * longer one of them, while the manifest keeps the name because the crew have
@@ -387,7 +387,7 @@ describe("getMonthlyReport", () => {
   });
 
   /**
-   * Issue #1019. `settled_total_cents` is Stripe's `amount_total` and includes
+   * `settled_total_cents` is Stripe's `amount_total` and includes
    * the tax it added; `total_cents` is the pre-tax ask. Scaling the recovered
    * pass-through by one over the other put the tax into a figure that is then
    * *subtracted* from revenue — so the tax on the levy came off twice and the
@@ -501,7 +501,7 @@ describe("getMonthlyReport", () => {
     expect(empty).toMatchObject({ capacity: 12, activeBookings: 0, waiverComplete: 0 });
   });
 
-  // **Why the money queries carry no `liveTrip()`** (issue #1932). They reach
+  // **Why the money queries carry no `liveTrip()`**. They reach
   // `trips` through `bookings`, and `deleteTrip` refuses any departure that has
   // ever held a booking, so a deleted departure has no money to contribute.
   // The test pins that refusal rather than a zero sum: a sum over a deleted
@@ -820,8 +820,8 @@ describe("getMonthlyReport partner referrals (issue #1285)", () => {
   });
 
   /**
-   * **The slug never leaves this function** (issue #1294, owner ruling
-   * 2026-09-02). `partnerLinkUrl` writes no row, so there is no list of the
+   * **The slug never leaves this function**. `partnerLinkUrl` writes no
+   * row, so there is no list of the
    * partners a shop generated and nothing can tell a hotel's slug from one an
    * anonymous visitor invented by editing the storefront URL and booking a
    * seat. A report that named them would print
@@ -881,7 +881,7 @@ describe("getMonthlyReport partner referrals (issue #1285)", () => {
   it("cannot hold a referred seat whose own shop_id doesn't match the trip's (CR-007)", async () => {
     // The booking-side `shop_id` filter in the report used to be pinned by hanging a
     // hostile row off this shop's trip while carrying another shop's id. The
-    // `bookings_trip_shop_fk` composite key (#3285) now refuses that row in the
+    // `bookings_trip_shop_fk` composite key now refuses that row in the
     // database, so the inconsistency the report distrusted can no longer be stored.
     const { db, shop } = ctx;
     const [otherShop] = await db
@@ -1146,8 +1146,7 @@ describe("canPersonViewShopReports", () => {
 });
 
 /**
- * **A partial refund has to leave the retained money in the report** (issue
- * #699).
+ * **A partial refund has to leave the retained money in the report**.
  *
  * The base-revenue query used to filter on `paid`/`deposit_paid` alone, and
  * its own comment claimed it covered "refunds (excluded)" — true only while
@@ -1226,7 +1225,7 @@ describe("crewCountsByTrip (issue #700 — crew load, never a cost)", () => {
 });
 
 /**
- * **The day, the month and the year must tell one story** (issue #1930).
+ * **The day, the month and the year must tell one story**.
  *
  * The shop home's evening reading calls this same function over
  * `shopDayBounds` instead of `shopMonthBounds` — no second query, no second

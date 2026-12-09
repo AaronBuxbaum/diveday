@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
-import type { AppDb } from "../../../db/client";
-import { interests, people } from "../../../db/schema/index";
-import { livePerson } from "../../../db/trips-live";
+import type { AppDb } from "@/db/client";
+import { interests, people } from "@/db/schema/index";
+import { livePerson } from "@/db/trips/trips-live";
 
 export async function ownerId(db: AppDb, shopId: string) {
   const [row] = await db

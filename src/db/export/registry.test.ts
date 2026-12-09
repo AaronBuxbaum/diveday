@@ -1,10 +1,6 @@
 import { readFileSync } from "node:fs";
 import { and, eq, getTableName, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { fileScopedShopContext } from "@/test/db";
-import { schemaTableNameOf } from "@/test/schema-tables";
-import { stripCommentsAndStrings } from "../../test/substrate-fixtures/db/erasure-source.test-support";
-import { addDiverNote } from "../operations";
 import {
   assertDiverBookingRead,
   assertDiverExportColumn,
@@ -13,8 +9,9 @@ import {
   PERSON_COLUMNS,
   type PersonColumn,
   personColumnKey,
-} from "../person-columns";
-import * as schema from "../schema";
+} from "@/db/people/person-columns";
+import { addDiverNote } from "@/db/platform/operations";
+import * as schema from "@/db/schema";
 import {
   bookings,
   cards,
@@ -26,7 +23,10 @@ import {
   tripReviews,
   userAccounts,
   waiverRecords,
-} from "../schema";
+} from "@/db/schema";
+import { fileScopedShopContext } from "@/test/db";
+import { schemaTableNameOf } from "@/test/schema-tables";
+import { stripCommentsAndStrings } from "@/test/substrate-fixtures/db/erasure-source.test-support";
 import { loadDiverExportBundleInput } from ".";
 import { diverOwnRows, EXPORT_TABLES, type ExportTableRead } from "./tables";
 
@@ -86,7 +86,7 @@ function readListPersonColumns(): string[] {
 }
 
 /**
- * The registry's `export` column (`./person-columns`, issue #2724) against the
+ * The registry's `export` column (`./person-columns`) against the
  * diver's own bundle (`loadDiverExportBundleInput`, ADR
  * 20260824-diver-record-export). Each person column says whether that bundle
  * reads a diver's rows by it as theirs, and these hold the claim to the code
@@ -245,7 +245,7 @@ describe("the registry's export fates", () => {
   });
 
   /**
-   * Aaron, 2026-11-05 (#3881): a staffer who asks for their own data gets
+   * A staffer who asks for their own data gets
    * their pro cards and their roles, and the cards of a colleague stay out.
    */
   it("carries a staffer's own credentials and roles, and nobody else's", async () => {
@@ -290,7 +290,7 @@ describe("the registry's export fates", () => {
 });
 
 /**
- * Issue #3880: the three ways a diver's bundle could still show another
+ * The three ways a diver's bundle could still show another
  * person's name, each held by a test.
  */
 describe("what a diver's bundle names (#3880)", () => {

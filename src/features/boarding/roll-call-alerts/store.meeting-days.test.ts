@@ -1,14 +1,14 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookings, people, shops, tripScheduleDays, trips } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { bookings, people, shops, tripScheduleDays, trips } from "../../../db/schema/index";
-import { listStaff } from "../../../db/trips";
-import type { Notification, NotificationProvider } from "../../../lib/notifications/index";
-import { fileScopedShopContext } from "../../../test/db";
+import { listStaff } from "@/db/trips/trips";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { fileScopedShopContext } from "@/test/db";
 import { sendStaleRollCallAlerts } from "./store";
 
 /**
- * **The stale roll-call alert on a course that meets on two Saturdays** (#2557).
+ * **The stale roll-call alert on a course that meets on two Saturdays**.
  * The run's `ends_at` is a fortnight after the first Saturday, so reading it
  * alone never alerted about the first Saturday's open count; and one claim per
  * departure would have kept the second Saturday's quiet.
@@ -126,7 +126,7 @@ describe("stale roll-call alerts on a course that meets on two Saturdays", () =>
   });
 
   // A course with a morning and an afternoon session on one Saturday: both
-  // days sit inside the alert's look-back at once (#2557 review).
+  // days sit inside the alert's look-back at once.
   const MORNING = {
     startsAt: new Date("2031-04-05T09:00:00Z"),
     endsAt: new Date("2031-04-05T11:00:00Z"),

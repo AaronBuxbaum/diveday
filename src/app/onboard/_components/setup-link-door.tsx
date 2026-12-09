@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { getDb } from "@/db/client";
 import { type OpenSetupLink, openSetupLink } from "@/features/shop-setup/setup-links";
-import { SETUP_LINK_COOKIE, SETUP_LINK_PARAM } from "@/lib/setup-links";
+import { SETUP_LINK_COOKIE, SETUP_LINK_PARAM } from "@/lib/shop-setup/setup-links";
 
 /**
  * Which door `/onboard` draws for the setup link its URL carries (ADR

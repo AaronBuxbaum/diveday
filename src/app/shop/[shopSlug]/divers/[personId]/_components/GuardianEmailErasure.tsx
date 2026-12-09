@@ -8,7 +8,7 @@ import { eraseGuardianEmailAction } from "../record-actions";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 
 /**
- * **A co-signing guardian's address, erased on its own** (H-20261007-guardian-email-erasure, issue #1673).
+ * **A co-signing guardian's address, erased on its own** (H-20261007-guardian-email-erasure).
  *
  * A parent who co-signed a minor's release is a third party: they have no
  * record of their own, so the only place their address can be taken back is
@@ -19,14 +19,12 @@ import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
  */
 export function GuardianEmailErasure({
   emails,
-  shopSlug,
   personId,
   locale,
   status,
 }: {
   /** The distinct guardian addresses on this diver's releases (`listGuardianEmails`). */
   emails: string[];
-  shopSlug: string;
   personId: string;
   locale: string;
   status?: DiverNotice;
@@ -50,7 +48,7 @@ export function GuardianEmailErasure({
             summary={t("divers.guardianEmail.summary", { email })}
           >
             <form
-              action={eraseGuardianEmailAction.bind(null, shopSlug, personId)}
+              action={eraseGuardianEmailAction.bind(null, personId)}
               className="flex flex-wrap items-end gap-3"
             >
               <input type="hidden" name="email" value={email} />

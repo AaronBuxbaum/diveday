@@ -2,22 +2,22 @@
 
 import { after } from "next/server";
 import { z } from "zod";
+import { askForDate } from "@/db/bookings/interests";
 import { getDb } from "@/db/client";
-import { askForDate } from "@/db/interests";
-import { sendNotification } from "@/db/notifications";
-import { getShopBySlug } from "@/db/shops";
+import { sendNotification } from "@/db/messages/notifications";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { blankAsAbsent, formValue, parseForm } from "@/features/platform/form-parse";
 import { getCourseBySlug } from "@/features/training/courses";
 import { publicRecoveryActivity } from "@/features/trips/recovery-activities";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { toDiverLocale } from "@/i18n/settings";
-import { isValidCalendarDate } from "@/lib/calendar-date";
-import { COURSE_INQUIRY_EXPERIENCE, type InquiryFormState } from "@/lib/course-inquiry";
-import { deliverableShopContactEmail } from "@/lib/notifications";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
+import { deliverableShopContactEmail } from "@/lib/messages/notifications";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import { COURSE_INQUIRY_EXPERIENCE, type InquiryFormState } from "@/lib/training/course-inquiry";
+import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 
 /** A `<input type="date">` value, refused unless it is a date that exists. */
 const calendarDate = z.string().refine(isValidCalendarDate);
@@ -138,7 +138,7 @@ export async function submitInquiryAction(
     dateFlexible,
     partySize: divers,
     message,
-    // A private charter (loop 5, row 11): only off the shopfront's own form,
+    // A private charter: only off the shopfront's own form,
     // at a shop that runs boats and keeps charters on. Anything else is an
     // ordinary request, whatever the form carried.
     charter: charter && !course && !activity && shop.privateChartersEnabled && shop.hasBoatDiving,
@@ -147,7 +147,7 @@ export async function submitInquiryAction(
   // Best-effort: a stalled or failed send must never risk timing out the
   // response the diver is waiting on for their submitted state (the same
   // deferral onboardAction uses for its own founder/welcome sends).
-  // **Only to a mailbox the shop has proved it reads** (issue #1288). This send
+  // **Only to a mailbox the shop has proved it reads**. This send
   // carries the diver's name, address, phone, experience and free text, so an
   // unverified address here is worse than the `Reply-To` that ticket was about:
   // a reply-to only leaks when a diver hits reply, this pushes the record
@@ -180,7 +180,7 @@ export async function submitInquiryAction(
     });
   }
 
-  // **The diver hears it arrived** (third UX review, item 13). "We'll be in
+  // **The diver hears it arrived**. "We'll be in
   // touch" used to be the whole of it, and the only message DiveDay sent went
   // to the shop. Only to an address the diver gave, and carrying nothing they
   // typed (`interestReceivedAckEmail`); best-effort, after the response,

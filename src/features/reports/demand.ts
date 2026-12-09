@@ -18,6 +18,6 @@ export function demandRecommendation(input: {
   // Numbers, and no sentence: the Guests tab words this from the staff bundle
   // (`trips.guests.demandBody`). It read as English to a Spanish-speaking shop
   // for as long as it lived here, and the guard that forbids exactly this could
-  // not see it because the count is interpolated (issue #1655).
+  // not see it because the count is interpolated.
   return { waitlistThreshold, unmetSeats: input.waitlisted };
 }

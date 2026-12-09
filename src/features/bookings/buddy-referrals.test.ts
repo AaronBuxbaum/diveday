@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { bookingReferrals, bookings, people, shops } from "../../db/schema/index";
-import { createTrip } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { bookingReferrals, bookings, people, shops } from "@/db/schema/index";
+import { createTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   buddyReferredSeatsForWindow,
   buddyReferrersForWindow,
@@ -204,7 +204,7 @@ describe("buddyReferredSeatsForWindow", () => {
 });
 
 /**
- * **Who brings their friends** (fifth-loop ideas, items 36 and 41): the
+ * **Who brings their friends**: the
  * referring diver is the shop's own, so staff may see them named. People are
  * counted, not seats, and a seat that left the boat counts nothing.
  */

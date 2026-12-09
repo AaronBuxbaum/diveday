@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { bookings, cards, people, shopTextTranslations } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
-import { bookings, cards, people, shopTextTranslations } from "../schema";
 import {
   buildExportTables,
   countShopScoped,
@@ -97,7 +97,7 @@ describe("the export read list", () => {
       .filter(([, entry]) => entry.order.length === 0)
       .map(([key]) => key)
       .sort();
-    // `buddyTeamMembers` is put in team order after the read (issue #1795).
+    // `buddyTeamMembers` is put in team order after the read.
     expect(unordered).toEqual(["buddyTeamMembers", "tripRequirements"]);
   });
 

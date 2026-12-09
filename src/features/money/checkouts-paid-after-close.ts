@@ -1,7 +1,8 @@
 import { and, asc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
-import { recordCheckoutCollection } from "@/db/collection-ledger";
-import { fareCheckout } from "../../db/checkout-purpose";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
+import { recordShopActivity } from "@/db/day/shop-activity";
+import { fareCheckout } from "@/db/money/checkout-purpose";
+import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import {
   awaitingStripeReconciliation,
   idempotencyKeyFor,
@@ -9,7 +10,9 @@ import {
   recordPaymentOperationStripeObject,
   resolvePaymentOperation,
   startPaymentOperation,
-} from "../../db/payment-operations";
+} from "@/db/money/payment-operations";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
+import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -17,22 +20,19 @@ import {
   paymentOperationIntents,
   people,
   trips,
-} from "../../db/schema/index";
-import { recordShopActivity } from "../../db/shop-activity";
-import { canAcceptPayments, getShopStripeAccount } from "../../db/stripe-accounts";
-import { checkoutProviderFromEnvironment } from "../../db/stripe-providers";
-import { PAYMENT_CLAIM_STALE_AFTER_MS } from "../../lib/attempts";
-import { nowDate } from "../../lib/clock";
-import { log } from "../../lib/log";
-import type { CheckoutProvider } from "../../lib/payments/checkout";
+} from "@/db/schema/index";
+import type { CheckoutProvider } from "@/lib/money/payments/checkout";
+import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Money Stripe captured on a session DiveDay had already closed** (issue
- * #2335). `markCheckoutPaidBySessionId` refuses such a completion (the price it
+ * **Money Stripe captured on a session DiveDay had already closed**. `markCheckoutPaidBySessionId`
+ * refuses such a completion (the price it
  * quoted no longer describes any seat) and writes `paid_after_close_*` instead
  * of dropping it; this module is the staff side: the queue on the Orders index
- * and the refund it offers. No automatic refund: Aaron's call in the issue's
- * triage, so a human sees the money before it moves back.
+ * and the refund it offers. No automatic refund, so a human sees the money
+ * before it moves back.
  *
  * The money stays owed until `refunded_cents` reaches what was captured, by
  * the refund here or by one made in the Stripe dashboard (`charge.refunded`,
@@ -148,7 +148,7 @@ export type PaidAfterCloseRefundOutcome =
 
 /**
  * Refund what a closed checkout still owes, through the shop's own connected
- * account. The same shape as every refund in `src/db/refunds.ts`: the decision
+ * account. The same shape as every refund in `src/db/money/refunds/`: the decision
  * and the intent (this refund's idempotency key) are made under the checkout's
  * lock and committed **before** the Stripe call; the books move only after
  * Stripe confirms. Touches no seat: nothing was ever marked paid from this

@@ -9,7 +9,7 @@ The offline manifest is differentiator #2 and it has never met salt water. The e
 record is the V-02 row in the
 [verification queue](../human-decisions/README.md#human-verification-queue); this sheet is that row turned
 into steps, matched against what the manifest surfaces actually do today
-(`src/app/shop/[shopSlug]/trips/[id]/manifest/page.tsx`, `src/components/OfflineManifestView.tsx`).
+(`src/app/shop/[shopSlug]/trips/[id]/manifest/page.tsx`, `src/features/boarding/offline-manifest/OfflineManifestView.tsx`).
 
 Expected observations are printed so you can tick "as described" or write what really happened.
 **Anything that differs is the finding** — do not smooth it out afterwards. A manifest or readiness

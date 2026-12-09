@@ -10,7 +10,7 @@ import {
   PAPER_WAIVER_IDLE,
   type PaperWaiverAction,
   type PaperWaiverFormState,
-} from "@/lib/paper-waiver-form";
+} from "@/lib/waivers/paper-waiver-form";
 
 /**
  * "This diver signed on paper" — the escape hatch for a signature the app
@@ -27,21 +27,18 @@ import {
  * first, and the check-in counter — where a diver is standing in front of you
  * holding the paper — had no way to record it at all.
  *
- * It was a `<details>` until 2026-08-20, which is why it is a Client Component
- * now. A disclosure triangle is a *reading* affordance — "there is more text
- * here" — and this is a two-field form with a real refusal, so the native
- * summary gave it a caret nobody asked for, no way to back out once open, and a
- * trigger that could never sit level with the sibling actions it belongs beside
- * on the diver record. An explicit open/cancel pair says what it is.
+ * A disclosure triangle is a *reading* affordance, and this is a two-field form
+ * with a real refusal, so it is an explicit open/cancel pair that can sit level
+ * with the sibling actions it belongs beside on the diver record.
  *
- * **A refusal answers here rather than navigating** (issue #1674). It used to
+ * **A refusal answers here rather than navigating**. It used to
  * `redirect()` back with a `?notice=`, which re-rendered the route, remounted
  * these uncontrolled inputs with no defaults, and left the staffer retyping the
  * medical tick, the co-signer's name and the relationship before they could
  * correct the one thing the notice named — at a wet counter, with a family
  * waiting, and worst of all on the namesake refusal, where the confirmation
  * tick only appears on the second pass. So the action returns the typed values
- * beside the refusal instead (`src/lib/paper-waiver-form.ts`) and they come
+ * beside the refusal instead (`src/lib/waivers/paper-waiver-form.ts`) and they come
  * back as the defaults below; the words land in the form's own action row,
  * which is where `.claude/rules/surfaces.md` says a form-level refusal belongs.
  * Success is untouched and still each surface's own business.
@@ -81,8 +78,8 @@ export function PaperWaiverControl({
    */
   requiresGuardian?: boolean;
   /**
-   * May this surface ever offer the namesake confirmation (issue #1573, owner
-   * decision 2026-09-10)? It is drawn only once *this form's own* refusal says
+   * May this surface ever offer the namesake confirmation? It is drawn only once *this form's own*
+   * refusal says
    * the two names matched — so a roster of minors does not all sprout the same
    * tick, and a staffer cannot reach it by typing a URL, which is what the
    * `?notice=`-derived version of this prop allowed.
@@ -91,11 +88,11 @@ export function PaperWaiverControl({
    * them.** The checkbox says, in the first person, that the staffer watched
    * two people sign; the counter queue and the trip roster are the doors a
    * diver is standing at, and the diver record is documented as the absentee
-   * case (`InPersonWaiverSubject` in `src/db/waivers.ts` — "they phoned ahead,
+   * case (`InPersonWaiverSubject` in `src/db/waivers/waivers.ts` — "they phoned ahead,
    * or handed the release over months before they book anything"). Offering
    * the tick to somebody reading a scanned PDF asks them to attest to a thing
    * nobody witnessed, and `in_person_attested_namesake` exists to tell a
-   * regulator that somebody did (`dive-domain-expert`, issue #1453).
+   * regulator that somebody did.
    *
    * **Still a habit fence, not an enforcement.** A request built by hand skips
    * the form entirely. What actually contains the assertion is in the writer:
@@ -122,8 +119,8 @@ export function PaperWaiverControl({
   /**
    * Genuinely different jobs, not skins. Under a primary "send the link"
    * action this is the fallback — `ghost` keeps it in quiet ink (the trip
-   * roster; `link`'s teal read louder than the bordered send pill above it —
-   * design review 2026-08-29). On the diver record it is one of four peer
+   * roster; `link`'s teal read louder than the bordered send pill above it).
+   * On the diver record it is one of four peer
    * ways to get a release signed, so `secondary` lets it stand level with
    * the other three.
    */
@@ -209,11 +206,11 @@ export function PaperWaiverControl({
             medical assertion on the record and it named the wrong person: it
             says the *staffer* reviewed the questionnaire, and nothing anywhere
             said whether the parent standing at the counter answered the ten
-            health questions or the child did. Online, since #1452, the
+            health questions or the child did. Online, the
             guardian ticks a box that names them. This is that same assertion
             on the paper path, in the staffer's voice because the paper form is
             the shop's own sheet and the staffer is the only person here whose
-            signature DiveDay holds (issue #1668). Selected by the boolean the
+            signature DiveDay holds. Selected by the boolean the
             control already takes — no new prop, no `medical_answered_by`
             column, no change to what `recordInPersonWaiver` refuses. */}
         <span>
@@ -236,7 +233,7 @@ export function PaperWaiverControl({
               // Echoed exactly as typed, never corrected towards the diver's
               // own name: `personNamesMatch` is deliberately fuzzy, so a
               // pre-fill could change the spelling on a document somebody is
-              // attesting to (issue #1674).
+              // attesting to.
               defaultValue={refused?.typed.guardianName ?? ""}
               className={controlClass}
             />

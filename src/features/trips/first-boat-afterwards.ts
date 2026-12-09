@@ -1,7 +1,7 @@
 import type { AppDb } from "@/db/client";
-import { pagedUpcomingTripsWithCounts } from "@/db/trips";
-import { isRefresherCourse } from "@/lib/re-entry";
-import { seatsOnSale, spotsRemaining } from "@/lib/trips";
+import { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
+import { isRefresherCourse } from "@/lib/training/re-entry";
+import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
 import { firstBoatAfterwards } from "./first-boat-pick";
 import { listTripLenses } from "./trip-lenses";
 import { plannedSitesByTrip } from "./trip-planned-sites";
@@ -18,7 +18,7 @@ export type FirstBoatPick = {
 };
 
 /**
- * **A good first boat afterwards** (issue #4898), for a refresher session.
+ * **A good first boat afterwards**, for a refresher session.
  *
  * A session is a refresher by its course's template (`isRefresherCourse`),
  * never by its name; anything else answers null. The candidates are the shop's

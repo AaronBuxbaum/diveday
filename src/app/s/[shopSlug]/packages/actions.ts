@@ -1,19 +1,19 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { listPackagesOnSale } from "@/db/dive-packages";
-import { createDiverPackageOrder } from "@/db/orders";
-import type { PackageGiftInput } from "@/db/package-gifts";
-import { getShopBySlug } from "@/db/shops";
+import { listPackagesOnSale } from "@/db/money/dive-packages";
+import { createDiverPackageOrder } from "@/db/money/orders";
+import type { PackageGiftInput } from "@/db/money/package-gifts";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { parseForm } from "@/features/platform/form-parse";
+import { defineTokenAnswer, go, leave, publicDoor } from "@/features/platform/token-action";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The refusal, and what the diver typed: React resets a form after its action
@@ -53,7 +53,7 @@ const purchaseSchema = z.object({
 });
 
 /**
- * "This is a gift" (issue #4629): who the dives go to, and the shop-local date
+ * "This is a gift": who the dives go to, and the shop-local date
  * the gift email goes out. Read only when the box is ticked.
  */
 const giftSchema = z.object({
@@ -78,19 +78,19 @@ const GIFT_DAYS_AHEAD_MAX = 366;
  * Stripe's `invoice.paid` webhook then grants the dives through the same
  * `grantPackageEntitlementsForPaidOrder` a staff-raised invoice uses.
  *
- * **A gift** (issue #4629) names a recipient and a send date; the buyer still
+ * **A gift** names a recipient and a send date; the buyer still
  * pays and gets the receipt, and the dives land on the recipient's email when
  * the invoice is paid.
  */
-export async function buyPackageAction(
-  shopSlug: string,
-  _prev: PackagePurchaseState,
-  formData: FormData,
-): Promise<PackagePurchaseState> {
-  const echo = parseForm(echoSchema, formData);
-  const { error } = await purchase(shopSlug, formData);
-  return { error, ...(echo.ok ? echo.data : {}) };
-}
+export const buyPackageAction = defineTokenAnswer({
+  door: publicDoor(z.string()),
+  takes: "state",
+  run: async (shopSlug, _input, { form: formData }): Promise<PackagePurchaseState> => {
+    const echo = parseForm(echoSchema, formData);
+    const { error } = await purchase(shopSlug, formData);
+    return { error, ...(echo.ok ? echo.data : {}) };
+  },
+});
 
 async function purchase(shopSlug: string, formData: FormData): Promise<{ error: string }> {
   const t = diverTranslator(await requestLocale());
@@ -157,7 +157,7 @@ async function purchase(shopSlug: string, formData: FormData): Promise<{ error: 
     const url = result.order.hostedInvoiceUrl;
     // Only ever off to Stripe's own https page; anything else is a failure to
     // say so, never a redirect to wherever a stored string points.
-    if (url?.startsWith("https://")) redirect(url);
+    if (url?.startsWith("https://")) leave(go(url));
     return { error: t("packages.error.failed") };
   }
   switch (result.reason) {

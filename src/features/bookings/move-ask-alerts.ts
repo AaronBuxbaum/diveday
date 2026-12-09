@@ -1,25 +1,25 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { liveTrip, notRehearsal } from "@/db/trips";
-import type { AppDb } from "../../db/client";
-import { sendNotification } from "../../db/notifications";
-import { roleLogins } from "../../db/owner-logins";
-import { bookings, inboundMessages, shops, trips } from "../../db/schema/index";
-import { moveAskAlertDue } from "../../lib/inbox";
-import { log } from "../../lib/log";
+import { roleLogins } from "@/db/accounts/owner-logins";
+import type { AppDb } from "@/db/client";
+import { sendNotification } from "@/db/messages/notifications";
+import { bookings, inboundMessages, shops, trips } from "@/db/schema/index";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { moveAskAlertDue } from "@/lib/messages/inbox";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "../../lib/notifications/index";
-import { shopPath } from "../../lib/staff-notices";
+} from "@/lib/messages/notifications/index";
+import { log } from "@/lib/platform/log";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 export type MoveAskAlertOutcome =
   | { status: "not_soon" | "demo" | "no_origin" | "not_found" | "failed" }
   | { status: "sent"; sent: number; failed: number };
 
 /**
- * **An "Ask to move" close to its boat emails owners and managers** (issue
- * #2667, decided by Aaron 2026-10-17). Called by the booking page's action
+ * **An "Ask to move" close to its boat emails owners and managers**. Called by the booking page's
+ * action
  * once `recordMoveAsk` filed the ask — never for an ask that already stood —
  * and only when the seat's departure leaves within a day
  * (`moveAskAlertDue`); farther out the Inbox row is enough.

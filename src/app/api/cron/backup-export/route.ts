@@ -8,8 +8,9 @@ import {
 } from "@/features/records/backup-export";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { publicAppUrl } from "@/lib/notifications/app-url";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * A pass is one bundle build and one PUT per due shop — bounded work, but a
@@ -52,7 +53,7 @@ export const GET = cronRoute({
     const now = nowDate();
     const periodKey = backupPeriodKey(now);
     // Event links inside trips.ics come from server configuration, never a
-    // request header (see src/lib/notifications/app-url.ts); the request's own
+    // request header (see src/lib/messages/notifications/app-url.ts); the request's own
     // origin is only the local-dev fallback.
     const origin = publicAppUrl() ?? new URL(request.url).origin;
 
@@ -80,6 +81,12 @@ export const GET = cronRoute({
       if (result.status === "delivered") delivered += 1;
       if (result.status === "failed") {
         failed += 1;
+        // Counted by CloudWatch's CronPassFailures: the pass still answers 200,
+        // so without this line one shop's failing week reaches only Sentry.
+        log("cron_backup_export.delivery_failed", "error", {
+          shopId: entry.destination.shopId,
+          errorCode: result.errorCode,
+        });
         await sentry.captureMessage("backup export delivery failed", {
           level: "error",
           tags: { backup_shop: entry.shopSlug, backup_error: result.errorCode },

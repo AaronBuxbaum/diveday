@@ -1,14 +1,14 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { people, personRoles, shops, userAccounts } from "../../db/schema/index";
-import type { Role } from "../../lib/authz";
-import { fileScopedShopContext, type seededShopContext } from "../../test/db";
+import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import type { Role } from "@/lib/accounts/authz";
+import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
   staffSession,
-} from "../../test/staff-session";
+} from "@/test/staff-session";
 
 /**
  * `requireShopSurface` is the preamble every staff page runs before it reads a
@@ -38,15 +38,15 @@ vi.mock("next/navigation", () => ({
     throw new RedirectError(to);
   }),
 }));
-vi.mock("../../db/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../db/client")>();
+vi.mock("@/db/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../lib/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
 
-const { getDb } = await import("../../db/client");
-const { auth } = await import("../../lib/auth");
+const { getDb } = await import("@/db/client");
+const { auth } = await import("@/db/accounts/auth");
 const { headers } = await import("next/headers");
 const { isLiveShopStaff, requireShopSurface, requireStaffSession } = await import("./session");
 
@@ -124,8 +124,8 @@ describe("requireStaffSession", () => {
   });
 
   /**
-   * **Issue #701.** Sessions are stateless 30-day JWTs with no built-in
-   * re-validation — before this fix, a disabled account's already-issued
+   * Sessions are stateless 30-day JWTs with no built-in
+   * re-validation — without this check, a disabled account's already-issued
    * session kept passing `requireStaffSession()` (and therefore every
    * ordinary `/shop/**` page) because only `isStaff(session.user.roles)`,
    * the *cached* claim, was ever checked. This is the scenario the issue
@@ -208,7 +208,7 @@ describe("requireShopSurface", () => {
   it("passes a live gate the staff member's real roles satisfy", async () => {
     const owner = await seededStaffPersonId(context.db, context.shop.id, SEEDED_OWNER_EMAIL);
     signIn({ personId: owner });
-    const { canPersonManageShopSettings } = await import("../../db/authz");
+    const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const surface = await requireShopSurface(context.shop.slug, {
       allow: canPersonManageShopSettings,
       refusal: { notice: "settings-not-authorized" },
@@ -221,7 +221,7 @@ describe("requireShopSurface", () => {
     // A stale or forged JWT claiming owner: the gate re-reads the database, so
     // the roles here are deliberately inflated and deliberately ignored.
     signIn({ personId: captain, roles: ["owner", "manager"] });
-    const { canPersonManageShopSettings } = await import("../../db/authz");
+    const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const error = await refusal(() =>
       requireShopSurface(context.shop.slug, {
         allow: canPersonManageShopSettings,
@@ -235,7 +235,7 @@ describe("requireShopSurface", () => {
   it("sends a refusal to the landing it was given when Today is the wrong door", async () => {
     const captain = await seededStaffPersonId(context.db, context.shop.id, SEEDED_CAPTAIN_EMAIL);
     signIn({ personId: captain });
-    const { canPersonManageShopSettings } = await import("../../db/authz");
+    const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const error = await refusal(() =>
       requireShopSurface(context.shop.slug, {
         allow: canPersonManageShopSettings,
@@ -254,7 +254,7 @@ describe("requireShopSurface", () => {
   it("builds the refusal inside this shop's namespace whatever the landing says", async () => {
     const captain = await seededStaffPersonId(context.db, context.shop.id, SEEDED_CAPTAIN_EMAIL);
     signIn({ personId: captain });
-    const { canPersonManageShopSettings } = await import("../../db/authz");
+    const { canPersonManageShopSettings } = await import("@/db/accounts/authz");
     const error = await refusal(() =>
       requireShopSurface(context.shop.slug, {
         allow: canPersonManageShopSettings,
@@ -325,10 +325,10 @@ describe("isLiveShopStaff", () => {
   });
 
   /**
-   * Issue #966. These pages used to compare only `isStaff(session.user.roles)`
+   * These pages used to compare only `isStaff(session.user.roles)`
    * — the cached JWT claim — against `session.user.shopId === shop.id`, so a
    * disabled staffer's already-issued 30-day session could still unlock a
-   * shop's unpublished course preview. Same shape as issue #701's fix to
+   * shop's unpublished course preview. Same shape as the check in
    * `requireStaffSession()`, just returning `false` here instead of
    * redirecting, since these callers must render the ordinary public page for
    * anyone this returns false for rather than bouncing them anywhere.

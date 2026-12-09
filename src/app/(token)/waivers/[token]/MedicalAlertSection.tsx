@@ -7,13 +7,13 @@ import { SectionHeading } from "./SectionHeading";
 export const MEDICAL_ALERT_ANCHOR = "medicalAlert";
 
 /**
- * **"For the crew, in an emergency"** (glossary *Medical alert for the
- * crew*, issue #2960): one optional box, right after the standard medical
+ * **"For the crew, in an emergency"** (glossary *Medical alert for the crew*): one optional box,
+ * right after the standard medical
  * questionnaire, for what the boat should know if something goes wrong.
  *
  * It is not a step on the rail (optional, one field) and nothing counts it
  * toward the medical step; the questionnaire alone refers a diver to a doctor.
- * Since the visual review of 2026-10-24 (B56) it carries the first helper
+ * It carries the first helper
  * sentence (what to write, and to leave it blank if there is nothing; a bare
  * "N/A" is stored as none anyway) and one more that two dive-domain reviews
  * kept: it does not replace the questions above, and who can read it. Without

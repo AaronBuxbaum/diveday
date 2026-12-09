@@ -6,8 +6,7 @@ import { FaqEditor } from "./FaqEditor";
 
 /**
  * The editor's day-by-day and frequently-asked-questions sections, one
- * component each: the page opens the first and closes the second (visual
- * review 2026-10-24, A11).
+ * component each: the page opens the first and closes the second.
  */
 export function CourseDayByDaySection({
   course,

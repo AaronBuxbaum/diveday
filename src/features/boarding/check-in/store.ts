@@ -1,17 +1,17 @@
 import { and, asc, desc, eq, gt, gte, inArray, lte, ne, or } from "drizzle-orm";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
-import { seatCheckedIn } from "../../../db/arrival-provenance";
-import { requireActiveStaffId } from "../../../db/authz";
-import type { AppDb, DbExecutor } from "../../../db/client";
+import { requireActiveStaffId } from "@/db/accounts/authz";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import {
   departureRollCallForBooking,
   listAfterDiveRollCallByTrip,
   listDepartureBoardedBookingIds,
   type OnTheWater,
-} from "../../../db/manifests";
-import { recordActivityRow } from "../../../db/operations";
-import { personSearchMatch } from "../../../db/person-search";
-import { getBookingReadiness, listTripsReadiness } from "../../../db/readiness";
+} from "@/db/boarding/manifests";
+import { getBookingReadiness, listTripsReadiness } from "@/db/boarding/readiness";
+import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { personSearchMatch } from "@/db/people/person-search";
+import { recordActivityRow } from "@/db/platform/operations";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -19,23 +19,23 @@ import {
   people,
   priorVisits,
   trips,
-} from "../../../db/schema/index";
-import { lockSeatDeparture } from "../../../db/seat-locks";
+} from "@/db/schema/index";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
-import { ARRIVAL_RETRACTION_SUPERSEDED } from "../../../lib/arrival";
-import { nowDate } from "../../../lib/clock";
-import { arrivalsWindow } from "../../../lib/departure-clock";
+import { ARRIVAL_RETRACTION_SUPERSEDED } from "@/lib/boarding/arrival";
 import {
   OFFLINE_EVENT_SKEW_MS,
   offlineEventInstant,
   offlineEventOutOfBounds,
-} from "../../../lib/offline-events";
-import { hasArrived, type StandingArrival } from "../../../lib/presence";
-import { priorVisitStanding } from "../../../lib/prior-visits";
-import type { ReadinessResult } from "../../../lib/readiness";
-import { runningLateShown } from "../../../lib/running-late";
-import type { TurnAwayReason } from "../../../lib/turn-away";
-import { isUuid } from "../../../lib/uuid";
+} from "@/lib/boarding/offline-events";
+import { hasArrived, type StandingArrival } from "@/lib/boarding/presence";
+import type { ReadinessResult } from "@/lib/boarding/readiness";
+import { runningLateShown } from "@/lib/boarding/running-late";
+import type { TurnAwayReason } from "@/lib/boarding/turn-away";
+import { priorVisitStanding } from "@/lib/people/prior-visits";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
+import { arrivalsWindow } from "@/lib/trips/departure-clock";
 
 export type CheckInQueueRow = {
   bookingId: string;
@@ -43,7 +43,7 @@ export type CheckInQueueRow = {
   personName: string;
   email: string | null;
   /**
-   * For the guardian rule (`src/lib/guardian.ts`): a minor's paper release
+   * For the guardian rule (`src/lib/people/guardian.ts`): a minor's paper release
    * names its co-signer, so the counter's own paper-signature form has to know
    * whether to ask (ADR 20260907-guardian-co-signature). Null when the shop
    * never asked — the rule fails open, as H-20260724-certification-levels-agency-rules's minimum-age gate does.
@@ -60,7 +60,7 @@ export type CheckInQueueRow = {
   endsAt: Date;
   /**
    * `no_show` is here because the row must not vanish the instant a staffer
-   * releases the seat (issue #1209): the diver who walks in as the lines come
+   * releases the seat: the diver who walks in as the lines come
    * off needs an Undo to walk back to, and the shop needs somewhere to be told
    * who is waiting for the seat. It leaves the queue when the arrivals window
    * does, like every other row.
@@ -68,8 +68,8 @@ export type CheckInQueueRow = {
   bookingStatus: "booked" | "no_show";
   /**
    * The desk has this diver seen: the seat is held and the arrival trail's
-   * newest word is `arrived` (`seatCheckedIn`, src/db/arrival-provenance.ts).
-   * Not a seat status (issue #2702): a released seat keeps its sighting
+   * newest word is `arrived` (`seatCheckedIn`, src/db/boarding/arrival-provenance.ts).
+   * Not a seat status: a released seat keeps its sighting
    * standing, and this reads false on it.
    */
   checkedIn: boolean;
@@ -97,14 +97,13 @@ export type CheckInQueueRow = {
    * "boarded". Check-in and boarding are two different questions — arrived
    * vs. aboard — and arrival used to have exactly one reader in the app
    * (this queue itself never showed boarding). See `checkedIn` on
-   * `ManifestDiverInput` for the manifest's half of the same fix (task 149,
-   * UX persona lens 17).
+   * `ManifestDiverInput` for the manifest's half of the same fix.
    */
   boarded: boolean;
   /**
    * **The crew's own roll call puts this diver on the water**, which is a wider
    * question than the badge above and is asked for a different reason: it is
-   * what `noShowGate` refuses on (src/lib/no-show.ts). True on a `boarded`
+   * what `noShowGate` refuses on (src/lib/boarding/no-show.ts). True on a `boarded`
    * standing at **any** checkpoint, and on a `not_boarded` standing at an
    * **after-dive** one — "did not come back from the dive" rather than "never
    * came", which is the manifest holding them as missing.
@@ -115,7 +114,7 @@ export type CheckInQueueRow = {
    * Feeding the gate the badge's narrower answer is what drew "Did not dive?"
    * over a diver the crew were still looking for — the writer refused the tap,
    * so no seat was lost, but the counter spent two taps inviting the desk to
-   * write off a missing person (dive-domain-expert review, issue #1704).
+   * write off a missing person.
    */
   onTheWater: OnTheWater;
   /**
@@ -172,15 +171,15 @@ export async function hasArrivals(db: AppDb, shopId: string, now: Date = nowDate
 
 /**
  * The counter queue is intentionally a bounded, day-of read: the arrivals lens
- * on the shared operational horizon (`src/lib/operational-window.ts`), never a
+ * on the shared operational horizon (`src/lib/day/operational-window.ts`), never a
  * freestanding window of its own. A scanner that types a booking id into the
  * search box gets the same result as a name/email/phone search, while the
  * default view stays small enough to use one-handed on a phone. Readiness
  * always comes from the shared service, never a second gate.
  *
  * The person half of the search is `personSearchMatch`
- * (`src/db/person-search.ts`), so Today's arrival lookup finds a diver by
- * name, email or phone exactly as the diver search does (issue #1765).
+ * (`src/db/people/person-search.ts`), so Today's arrival lookup finds a diver by
+ * name, email or phone exactly as the diver search does.
  *
  * `tripId` narrows the read to one departure: the Trip page, once arrivals open.
  */
@@ -276,8 +275,8 @@ export async function listCheckInQueue(
  * organizer typed, resolved to its own `people` row (ADR
  * 20260804-seat-claim-links) — and never several rows riding under the
  * organizer's id. So a family of four on their first day is four divers with one
- * booking each, and every one of them is greeted. A 2026-08-28 review read the
- * count the other way and proposed a distinct-departure count to fix it; that is
+ * booking each, and every one of them is greeted. Reading the
+ * count the other way suggests a distinct-departure count; that is
  * the same number, and `check-in.test.ts` pins the constraint it rests on.
  *
  * **Deliberately looser than `src/features/after-the-dive/recap/store.ts` in one direction only.** Recap
@@ -533,9 +532,9 @@ function sameArrivalOperation(
  * An undo that names nothing keeps the old newest-wins-only behaviour, as roll
  * call's does at departure: an event with no `retractsClientEventId` was
  * queued by a build that predates the field, on a phone in a dry bag, and
- * refusing it would discard a correction a staffer really made. (Roll call
- * refuses one after a dive, where a `cleared` reaches back to another meeting
- * day, issue #3951; an arrival carries no missing-diver alarm.)
+ * refusing it would discard a correction a staffer really made. (Roll call refuses one after a
+ * dive, where a `cleared` reaches back to another meeting day, an arrival carries no missing-diver
+ * alarm.)
  */
 function offlineArrivalRefusal(input: {
   newest: NewestArrival | undefined;
@@ -554,8 +553,8 @@ function offlineArrivalRefusal(input: {
 }
 
 /**
- * **A queued tap is about the seat and the morning the tablet saw** (issue
- * #3830). Two facts the device could not know when it tapped, both read from
+ * **A queued tap is about the seat and the morning the tablet saw**. Two facts the device could not
+ * know when it tapped, both read from
  * the seat now:
  *
  * - The seat was claimed after the tablet saved its copy. A claim re-points a
@@ -621,14 +620,14 @@ export async function checkInBooking(
   const source = input.source ?? "live";
   // A device clock ahead of the server's must not outrank a live tap made
   // after it: the trail is read newest first, so a stored instant is never
-  // later than the moment it reached us (#2702).
+  // later than the moment it reached us.
   const occurredAt = offlineEventInstant(input.occurredAt, now);
   return db.transaction(async (tx) => {
     // The counter actor is durably recorded in the check-in activity trail.
     const recordedBy = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
     if (!recordedBy) return { ok: false, reason: "staff_not_found" };
 
-    // The departure, then the seat (`lockSeatDeparture`, #2324): one joined
+    // The departure, then the seat (`lockSeatDeparture`): one joined
     // `for update` took both in the planner's order, booking first.
     const tripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
     if (!tripId) return { ok: false, reason: "not_found" };
@@ -675,7 +674,7 @@ export async function checkInBooking(
         return { ok: true, bookingId: booking.id, personName: booking.personName, duplicate: true };
       }
     }
-    // The trail is the only record of an arrival (issue #2702), so it is the
+    // The trail is the only record of an arrival, so it is the
     // one asked whether this tap changes anything. Read under the seat's lock:
     // a second device greeting the same diver waits here and then finds them
     // already seen.
@@ -723,8 +722,8 @@ export async function checkInBooking(
       };
     }
 
-    // The seat word is not touched: arrival is not a seat status (issue
-    // #2702). An arrived diver is no longer late (J3), so that statement
+    // The seat word is not touched: arrival is not a seat status. An arrived
+    // diver is no longer late (J3), so that statement
     // clears with the tap and an undo does not bring back a "running late"
     // from this morning.
     const [updated] = await tx
@@ -749,7 +748,7 @@ export async function checkInBooking(
       offlineSnapshotSavedAt: source === "offline" ? (input.offlineSnapshotSavedAt ?? null) : null,
       occurredAt,
     });
-    // One line, read twice (issues #1202, #1187, #2701): the trail's "checked
+    // One line, read twice: the trail's "checked
     // in", and the crew walking to the boat reading "Ada Lindqvist has checked
     // in." on the manifest's catch-up strip ("did anyone tell them?"). Inside
     // this transaction, so a check-in whose handoff line silently failed to
@@ -815,14 +814,14 @@ export async function undoCheckInBooking(
   const source = input.source ?? "live";
   // A device clock ahead of the server's must not outrank a live tap made
   // after it: the trail is read newest first, so a stored instant is never
-  // later than the moment it reached us (#2702).
+  // later than the moment it reached us.
   const occurredAt = offlineEventInstant(input.occurredAt, now);
   return db.transaction(async (tx) => {
     // The undo actor is durably recorded alongside the check-in reversal.
     const recordedBy = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
     if (!recordedBy) return { ok: false, reason: "staff_not_found" };
 
-    // The departure, then the seat (`lockSeatDeparture`, #2324): one joined
+    // The departure, then the seat (`lockSeatDeparture`): one joined
     // `for update` took both in the planner's order, booking first.
     const tripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
     if (!tripId) return { ok: false, reason: "not_found" };
@@ -923,7 +922,7 @@ export async function undoCheckInBooking(
     }
 
     // The retraction is the `cleared` row alone; the seat word never said
-    // "arrived", so there is nothing on `bookings` to put back (issue #2702).
+    // "arrived", so there is nothing on `bookings` to put back.
     await tx.insert(bookingArrivalEvents).values({
       shopId: input.shopId,
       tripId: booking.tripId,

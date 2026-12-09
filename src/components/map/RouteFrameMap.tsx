@@ -2,7 +2,7 @@
 
 import type { Map as LeafletMap } from "leaflet";
 import { useEffect, useRef, useState } from "react";
-import { routeFrameBounds } from "@/lib/basemap";
+import { routeFrameBounds } from "@/lib/sites/basemap";
 import { createBasemapMap } from "./leaflet-basemap";
 
 /**
@@ -10,7 +10,7 @@ import { createBasemapMap } from "./leaflet-basemap";
  * library (`createBasemapMap`), framed on the site at its stored route zoom and
  * never moved by a hand.
  *
- * A waypoint is a percentage of this box (`src/lib/dive-site-route.ts`), so the
+ * A waypoint is a percentage of this box (`src/lib/sites/dive-site-route.ts`), so the
  * frame is fixed: no dragging, no zooming, no keyboard. It is fitted to
  * {@link routeFrameBounds} at whole zooms, the fit the OpenStreetMap embed made
  * of the same box, so a route drawn over that embed still lies on its water;

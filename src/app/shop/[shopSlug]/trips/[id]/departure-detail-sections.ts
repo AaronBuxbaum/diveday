@@ -1,4 +1,4 @@
-import type { TripPatch } from "@/db/trips";
+import type { TripPatch } from "@/db/trips/trips";
 
 export type DepartureDetailsSection =
   | "plan"

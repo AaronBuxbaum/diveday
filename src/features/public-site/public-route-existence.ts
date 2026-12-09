@@ -5,7 +5,7 @@
  * A closed-list miss never reaches this lookup.
  *
  * The lookup returns both route existence and shop existence so a refusal can
- * render that shop's own 404 (issue #765). It uses each page's reader and scope;
+ * render that shop's own 404. It uses each page's reader and scope;
  * canceled or private trips retain their public soft landing, while removed
  * trips are excluded by `liveTrip()`.
  *
@@ -19,26 +19,26 @@
  * snapshot cannot establish live staff for this shop.
  */
 
-import { tripExistsForShop } from "@/db/trips";
+import type { AppDb } from "@/db/client";
+import { shopIdBySlug } from "@/db/shop-setup/shops";
+import { getDiveSiteBySlug } from "@/db/sites/dive-sites";
+import { tripExistsForShop } from "@/db/trips/trips";
 import type { PublicRouteQuery } from "@/features/public-site/public-route-shape";
 import { getCourseBySlug } from "@/features/training/courses";
-import type { AppDb } from "../../db/client";
-import { getDiveSiteBySlug } from "../../db/dive-sites";
-import { shopIdBySlug } from "../../db/shops";
-import { TtlLru } from "../../lib/ttl-lru";
+import { TtlLru } from "@/lib/platform/ttl-lru";
 
 export type PublicRouteLookup = {
   /** Does the URL name a row? `false` is the refusal. */
   readonly exists: boolean;
   /**
    * Is the shop the URL sat under a real shop? Only the refusal path reads
-   * this, and only to frame the 404 as that shop's (issue #765).
+   * this, and only to frame the 404 as that shop's.
    */
   readonly shopExists: boolean;
   /**
    * The row is there, and the shop has it off its public site. Only a course
    * can answer true — it is `courses.is_active`, reported and not applied, so
-   * the caller holding the capability decides (issue #1735).
+   * the caller holding the capability decides.
    */
   readonly hidden: boolean;
 };
@@ -98,7 +98,7 @@ const rememberedLookups = new TtlLru<PublicRouteLookup>(
 
 /**
  * {@link publicRouteLookup} behind a per-instance memory of the answers that
- * said **yes** (app audit 2026-10-07, item 21).
+ * said **yes**.
  *
  * `src/proxy.ts` asks this before the static shell of every public `/s/**`
  * document, so without a memory every public page view opened the pool and
@@ -114,7 +114,7 @@ const rememberedLookups = new TtlLru<PublicRouteLookup>(
  *   moment ago is visible at once. A refusal is never remembered, and neither
  *   is a hidden course, so nothing new waits on a TTL.
  * - **A course is never remembered at all.** Hiding one is a refusal this
- *   layer applies rather than reports (issue #1735), and the editor's own page
+ *   layer applies rather than reports, and the editor's own page
  *   links to the public course, so the edge had always just seen it live: a
  *   remembered yes served the freshly hidden draft 200 for a minute.
  * - A shop, departure or site deleted may still pass the edge for up to the
@@ -141,7 +141,7 @@ export async function rememberedPublicRouteLookup(
   return lookup;
 }
 
-/** Forget every remembered answer — for tests. */
-export function forgetPublicRouteLookups(): void {
+/** Tests only (the architecture guard refuses it elsewhere): a fresh module's state. */
+export function __resetForTests(): void {
   rememberedLookups.clear();
 }

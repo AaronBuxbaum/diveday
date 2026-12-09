@@ -9,10 +9,6 @@ import { getCounterRentalNewPage } from "@/features/gear/counter-rental-new-page
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { addPanelCloseHref, addPanelOpen } from "@/lib/add-panel";
-import { isMinorOnDate } from "@/lib/age";
-import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
 import {
   checkCounterRentalWindow,
   counterRentalCardRefusal,
@@ -21,12 +17,16 @@ import {
   counterRentalDays,
   counterRentalLineCents,
   isLifeSupportKind,
-} from "@/lib/counter-rentals";
-import { GEAR_KIND_ORDER, type GearItemKind, gearServiceKeepsUnitBack } from "@/lib/gear";
-import { currencyFractionDigits, minorToMajor, toShopCurrency } from "@/lib/money";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+} from "@/lib/gear/counter-rentals";
+import { GEAR_KIND_ORDER, type GearItemKind, gearServiceKeepsUnitBack } from "@/lib/gear/gear";
+import { currencyFractionDigits, minorToMajor, toShopCurrency } from "@/lib/money/money";
+import { isMinorOnDate } from "@/lib/people/age";
+import { addPanelCloseHref, addPanelOpen } from "@/lib/platform/add-panel";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { InvoiceAddressFields } from "../../../orders/_components/InvoiceAddressFields";
 import { CounterRentalWaiverLine } from "../../_components/CounterRentalWaiverLine";
 import { createCounterRentalAction } from "../actions";
@@ -53,7 +53,7 @@ export type RentOutSearch = {
 
 /** The register's whole URL: its own reading, and the rent-out panel's. */
 export type RegisterSearch = RentOutSearch &
-  Partial<Record<"notice" | "page" | "kind" | "view" | "undoId", string>>;
+  Partial<Record<"notice" | "page" | "kind" | "view" | "undoId" | "find", string>>;
 
 /** The panel's own URL keys, which closing it drops. */
 const RENT_OUT_KEYS = ["personId", "q", "from", "until", "unit"] as const;
@@ -89,7 +89,7 @@ export function RegisterRentOutPanel(props: {
 
 /**
  * **Rent out** — lend units from the register to somebody who is not on a
- * boat (ADR 20260815-minimal-gear-register, amended 2026-10-08). The
+ * boat (ADR 20260815-minimal-gear-register). The
  * register's own panel, opened by `?add=rental`.
  *
  * Three steps in one panel, each a plain form whose answer rides in the URL:
@@ -151,8 +151,7 @@ export async function RentOutPanel({
     : undefined;
   const whoNotice = notice?.step === "who" || !person ? noticeText : undefined;
   const rentNotice = person && notice?.step === "rent" ? noticeText : undefined;
-  // A refusal of the rent step brings the bill back as it was sent (fifth
-  // loop, item 14); any other answer forgets it.
+  // A refusal of the rent step brings the bill back as it was sent; any other answer forgets it.
   const rentRefused =
     notice?.tone !== "success" &&
     (rentNotice !== undefined ||

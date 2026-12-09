@@ -1,5 +1,5 @@
-import type { FormNotice } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import type { FormNotice } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { type SeatMove, seatMoveForRow } from "./roster-model";
 import type { RosterEntry } from "./types";
 

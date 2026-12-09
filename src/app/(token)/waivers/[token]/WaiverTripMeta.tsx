@@ -1,9 +1,9 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatShortDate, formatTimeRangeTz } from "@/lib/format";
+import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
 /**
  * The lines under the waiver's title: what the page is for, and the trip this
- * release is for (task 42), named so the diver can verify what they are
+ * release is for, named so the diver can verify what they are
  * signing for rather than trusting a link that names only the shop. The date
  * and time are the shop's own zone in the reader's locale.
  */

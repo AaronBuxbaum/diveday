@@ -1,18 +1,18 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty, moveBooking } from "../../db/bookings";
-import { notificationDeliveries } from "../../db/schema/index";
-import { createTrip, moveTrip } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeEmail, fakeSms } from "../../test/fakes";
+import { createBookingParty, moveBooking } from "@/db/bookings/bookings";
+import { notificationDeliveries } from "@/db/schema/index";
+import { createTrip, moveTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail, fakeSms } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
 
 const ctx = fileScopedShopContext();
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
-// Issue #3705: a moved departure keeps the old date's reminder as the record
+// A moved departure keeps the old date's reminder as the record
 // the diver was told, stamped superseded, beside the live one for the new date.
 describe("a moved departure's superseded reminder", () => {
   it("keeps both sends on record: the old date's superseded, the new live", async () => {
@@ -66,7 +66,7 @@ describe("a moved departure's superseded reminder", () => {
     ]);
   });
 
-  // Issue #2554: a staff seat move keeps the booking row, so the reminder the
+  // A staff seat move keeps the booking row, so the reminder the
   // diver got for the old departure must not stand for the new one.
   it("a moved seat earns the reminder for its new departure, and the old one stays on record", async () => {
     const { db, shop } = ctx;

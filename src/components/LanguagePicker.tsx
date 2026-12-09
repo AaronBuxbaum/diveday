@@ -7,7 +7,7 @@ import { GroupLabel } from "@/components/ui/group-label";
 import { MENU_PANEL, MENU_TICK_GUTTER } from "@/components/ui/menu";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissalEvents } from "@/components/useMenuDismissal";
-import { motionMs } from "@/lib/motion";
+import { motionMs } from "@/lib/platform/motion";
 
 export type LanguagePickerCopy = {
   /** Names the control for a screen reader — "Change language". */

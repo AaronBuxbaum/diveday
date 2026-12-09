@@ -1,0 +1,65 @@
+name: Agent evals
+
+# The agent setup's golden tasks (evals/agents/tasks.json), run headless once a
+# month so a rule or skill trigger that stopped firing is seen without anyone
+# remembering to run it. Each run is a real model session, so this is a monthly
+# schedule and a manual dispatch, never part of ci.yml. The dated summary is
+# the job summary and an artifact; commit one to evals/agents/ only when it is a
+# comparison worth keeping (evals/README.md).
+#
+# `ANTHROPIC_API_KEY` is a repository secret a human adds. Absent, the job says
+# DID NOT RUN and passes: a missing key is not a finding about the setup.
+on:
+  schedule:
+    # The first of the month, 06:00 UTC.
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: One task id, or empty for every task
+        required: false
+        default: ""
+      runs:
+        description: Runs per task
+        required: false
+        default: "2"
+
+concurrency:
+  group: agent-evals
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Run the golden tasks
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TASK: ${{ inputs.task }}
+          RUNS: ${{ inputs.runs || '2' }}
+        run: |
+          node scripts/agent-evals.mjs --validate
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "DID NOT RUN: no ANTHROPIC_API_KEY secret" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          npm install --global @anthropic-ai/claude-code@2.1.336
+          mkdir -p agent-evals
+          out="agent-evals/agent-evals-$(date -u +%F).txt"
+          args=(--runs "$RUNS" --out "$out")
+          if [ -n "$TASK" ]; then args+=(--task "$TASK"); fi
+          node scripts/agent-evals.mjs "${args[@]}"
+          { echo "## Agent evals $(date -u +%F)"; echo; cat "$out"; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: agent-evals
+          path: agent-evals/
+          if-no-files-found: ignore
+          retention-days: 90

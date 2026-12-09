@@ -4,27 +4,20 @@
  * A departure's predicted conditions: crew-entered operating work, open to
  * every staffer (`actions.authz.test.ts`).
  */
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
-import { getShopById } from "@/db/shops";
-import { editTripConditions, listTripDiverContacts } from "@/db/trips";
-import { requireShopSurface } from "@/features/accounts/session";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { toDiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
-import { depthToMeters, maxEnteredVisibility } from "@/lib/depth-units";
-import { publicAppUrl } from "@/lib/notifications";
-import { publicTripPath } from "@/lib/public-routes";
-import { noticeUrl } from "@/lib/staff-notices";
+import { holdSend } from "@/db/messages/held-sends";
+import { getShopById } from "@/db/shop-setup/shops";
+import { editTripConditions } from "@/db/trips/trips";
+import { defineAction, land } from "@/features/platform/server-action";
+import { depthToMeters, maxEnteredVisibility } from "@/lib/sites/depth-units";
 import {
   maxEnteredTemperature,
   minEnteredTemperature,
   temperatureToCelsius,
   temperatureUnitFor,
-} from "@/lib/temperature-units";
-import { tripPath } from "./roster-booking";
+} from "@/lib/sites/temperature-units";
+import { nowDate } from "@/lib/time/clock";
+import { tripBound, tripPage } from "./trip-config";
 
 /**
  * Water temperature and visibility arrive in whatever units the shop works in
@@ -48,93 +41,86 @@ const conditionsSchema = z.object({
   surfaceConditions: z.string().trim().max(300),
 });
 
-export async function saveConditionsAction(shopSlug: string, tripId: string, formData: FormData) {
-  const back = tripPath(shopSlug, tripId);
-  // Predicted conditions are crew-entered — the divemaster/captain on the water
-  // record water temp, viz, and surface state and own the go/no-go call
-  // (glossary). This is operating work, not trip definition, so it stays open to
-  // all staff even though the rest of Overview is config-gated (H-20260724-staff-role-reach).
-  const s = (await requireShopSurface(shopSlug)).session;
-  const parsed = conditionsSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(noticeUrl(back, "invalid", { form: "conditions" }));
-  const db = await getDb();
-  // The units come from the shop row, never from the form. A hidden input would
-  // let a crafted post store a 27 typed as °C as if it were °F — a 16-degree
-  // error on every diver's brief — the same reason the dive-site depth entry
-  // re-reads the shop rather than trusting what was submitted.
-  const shop = await getShopById(db, s.user.shopId);
-  if (!shop) redirect(noticeUrl(back, "invalid", { form: "conditions" }));
-  const temperatureUnit = temperatureUnitFor(shop);
-  const { waterTemperature, visibility } = parsed.data;
-  if (
-    waterTemperature !== undefined &&
-    (waterTemperature < minEnteredTemperature(temperatureUnit) ||
-      waterTemperature > maxEnteredTemperature(temperatureUnit))
-  ) {
-    redirect(noticeUrl(back, "invalid", { form: "conditions" }));
-  }
-  if (visibility !== undefined && visibility > maxEnteredVisibility(shop.depthUnit)) {
-    redirect(noticeUrl(back, "invalid", { form: "conditions" }));
-  }
-  const { trip: saved, holdStarted } = await editTripConditions(db, s.user.shopId, tripId, {
-    conditionsSummary: parsed.data.conditionsSummary,
-    surfaceConditions: parsed.data.surfaceConditions,
-    waterTemperatureC:
-      waterTemperature === undefined
-        ? undefined
-        : temperatureToCelsius(waterTemperature, temperatureUnit),
-    visibilityMeters:
-      visibility === undefined ? undefined : depthToMeters(visibility, shop.depthUnit),
-    conditionsHold: parsed.data.conditionsHold === "on",
-    changeActorPersonId: s.user.personId,
-  });
-  if (saved && holdStarted) {
-    const contacts = await listTripDiverContacts(db, s.user.shopId, tripId);
-    const origin = publicAppUrl();
-    if (origin) {
-      const publishedAt = nowDate();
-      await Promise.allSettled(
-        contacts.flatMap((contact) =>
-          contact.email
-            ? [
-                sendNotification(db, {
-                  kind: "trip_conditions_hold",
-                  seatId: contact.bookingId,
-                  tripId,
-                  shopId: shop.id,
-                  to: contact.email,
-                  locale: toDiverLocale(shop.defaultLocale),
-                  diverName: contact.fullName,
-                  shopName: shop.name,
-                  tripTitle: saved.title,
-                  startsAt: saved.startsAt,
-                  timezone: shop.timezone,
-                  conditionsSummary: saved.conditionsSummary,
-                  tripUrl: new URL(publicTripPath(shopSlug, tripId), `${origin}/`).toString(),
-                  publishedAt,
-                }),
-              ]
-            : [],
-        ),
-      );
+export const saveConditionsAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    const back = tripPage(ctx, tripId);
+    // Predicted conditions are crew-entered — the divemaster/captain on the water
+    // record water temp, viz, and surface state and own the go/no-go call
+    // (glossary). This is operating work, not trip definition, so it stays open to
+    // all staff even though the rest of Overview is config-gated (H-20260724-staff-role-reach).
+    const s = ctx.session;
+    const parsed = conditionsSchema.safeParse(Object.fromEntries(ctx.form));
+    if (!parsed.success) return land(back, "invalid", { extra: { form: "conditions" } });
+    const db = ctx.db;
+    // The units come from the shop row, never from the form. A hidden input would
+    // let a crafted post store a 27 typed as °C as if it were °F — a 16-degree
+    // error on every diver's brief — the same reason the dive-site depth entry
+    // re-reads the shop rather than trusting what was submitted.
+    const shop = await getShopById(db, s.user.shopId);
+    if (!shop) return land(back, "invalid", { extra: { form: "conditions" } });
+    const temperatureUnit = temperatureUnitFor(shop);
+    const { waterTemperature, visibility } = parsed.data;
+    if (
+      waterTemperature !== undefined &&
+      (waterTemperature < minEnteredTemperature(temperatureUnit) ||
+        waterTemperature > maxEnteredTemperature(temperatureUnit))
+    ) {
+      return land(back, "invalid", { extra: { form: "conditions" } });
     }
-  }
-  revalidateAndRedirect(
-    back,
-    noticeUrl(back, saved ? "conditions" : "invalid", { form: "conditions" }),
-  );
-}
+    if (visibility !== undefined && visibility > maxEnteredVisibility(shop.depthUnit)) {
+      return land(back, "invalid", { extra: { form: "conditions" } });
+    }
+    const {
+      trip: saved,
+      holdStarted,
+      holdEnded,
+    } = await editTripConditions(db, s.user.shopId, tripId, {
+      conditionsSummary: parsed.data.conditionsSummary,
+      surfaceConditions: parsed.data.surfaceConditions,
+      waterTemperatureC:
+        waterTemperature === undefined
+          ? undefined
+          : temperatureToCelsius(waterTemperature, temperatureUnit),
+      visibilityMeters:
+        visibility === undefined ? undefined : depthToMeters(visibility, shop.depthUnit),
+      conditionsHold: parsed.data.conditionsHold === "on",
+      changeActorPersonId: s.user.personId,
+    });
+    // The divers hear the call, held so the save returns at once and Undo can
+    // take it back (notifications-11): a published hold, or "we're going" when
+    // it lifts. The send re-checks the call when the hold drains.
+    const held =
+      saved && (holdStarted || holdEnded)
+        ? await holdSend(db, {
+            shopId: shop.id,
+            payload: {
+              kind: "conditions_notice",
+              tripId,
+              call: holdStarted ? "hold" : "going",
+              calledAt: nowDate().toISOString(),
+            },
+            actorPersonId: s.user.personId,
+          })
+        : null;
+    return land(back, saved ? "conditions" : "invalid", {
+      extra: { form: "conditions", held: held?.id },
+    });
+  },
+});
 
-export async function clearConditionsAction(shopSlug: string, tripId: string) {
-  const back = tripPath(shopSlug, tripId);
-  // Crew-entered conditions (see saveConditionsAction) — operating work, open to
-  // all staff.
-  const s = (await requireShopSurface(shopSlug)).session;
-  const { trip: saved } = await editTripConditions(await getDb(), s.user.shopId, tripId, {
-    changeActorPersonId: s.user.personId,
-  });
-  revalidateAndRedirect(
-    back,
-    noticeUrl(back, saved ? "conditions-cleared" : "invalid", { form: "conditions" }),
-  );
-}
+export const clearConditionsAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    const back = tripPage(ctx, tripId);
+    // Crew-entered conditions (see saveConditionsAction) — operating work, open to
+    // all staff.
+    const s = ctx.session;
+    const { trip: saved } = await editTripConditions(ctx.db, s.user.shopId, tripId, {
+      changeActorPersonId: s.user.personId,
+    });
+    return land(back, saved ? "conditions-cleared" : "invalid", { extra: { form: "conditions" } });
+  },
+});

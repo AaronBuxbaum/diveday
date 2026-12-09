@@ -14,8 +14,8 @@ half is Sentry, and the *is it up* half is the external uptime check — see
 ## The shape of it
 
 ```
-src/lib/log.ts  ──►  console.log/warn/error          (unchanged, always, first)
-                └─►  src/lib/observability/          (buffer, batch)
+src/lib/platform/log.ts  ──►  console.log/warn/error          (unchanged, always, first)
+                └─►  src/lib/platform/observability/          (buffer, batch)
                        └─► PutLogEvents ─► /diveday/app  (CloudWatch Logs, 30 days)
                                              ├─► metric filters ─► alarms (where configured) ─► SNS ─► alerts@dive.day
                                              ├─► dashboard "DiveDay"
@@ -58,7 +58,7 @@ sent to the alert address. Until then every alarm transitions correctly and noti
 
 ## What is counted, and what to do when it fires
 
-Twelve signals. Nine are alarmed; three are counters only, declared once in
+Thirteen signals. Ten are alarmed; three are counters only, declared once in
 `infra/lib/observability.ts` and still available as dashboard series. Every other event code the app emits stays queryable — see
 the saved queries below — it just does not have a metric. Two more alarms watch numbers AWS
 publishes rather than lines the app writes: SES's account bounce and complaint rates, at the bottom
@@ -78,6 +78,7 @@ and the only one whose missing data is treated as breaching rather than as quiet
 | `diveday-webhook-refusals` | 10 in 1 h | Deliveries refused for a signature that does not verify (or a stale or wrong-topic message), in ten separate minutes. The app writes one `webhook.refused` line per webhook and reason a minute per instance, with `swallowed` carrying the real count, so a few unsigned posts from a stranger never page. | `invalid_signature` from one provider, sustained: the secret was rotated on their side; copy the new one in and replay the refused deliveries. Scattered reasons is a scanner and needs nothing. |
 | `diveday-database-unavailable` | 1 in 5 min | The health check could not reach Postgres. | Neon console first — an exhausted free-tier compute allowance suspends the endpoint, which looks exactly like this. Then [incident-response-runbook.md](incident-response-runbook.md). |
 | `diveday-rate-limit-store-failures` | 5 in 1 h | Rate limiting is failing open. It is *designed* to, but that trade is only safe while someone is told. | Every guarded public write boundary is currently unguarded — see [rate-limiting-runbook.md](rate-limiting-runbook.md). |
+| `diveday-agency-check-page-failures` | 25 in 24 h | The cert-check extension failed on agency lookup pages all day: an agency changed its page, or asks every visitor whether they are human. Staff see "Couldn't read NAUI's page" and check by hand meanwhile. | Open the "Agency checks by agency and outcome" saved query for the agency, then follow [Reading a report](cert-check-extension-runbook.md#reading-a-report). |
 | `diveday-manifest-streams-refused` | 1 in 1 h | Manifest streams turned away at the subscriber ceiling; a captain's roll-call screen is stale rather than live. | [realtime-manifest-events-runbook.md](realtime-manifest-events-runbook.md) — check the ceiling against boats out. |
 | `diveday-offline-retraction-superseded` | Counter only | A device tried to retract a statement another device or the live manifest already replaced. | Read shop and trip counts, then compare the affected boat's devices and live manifest. |
 | `diveday-offline-retraction-unnamed` | Counter only; target zero | A legacy device sent a bare retraction without a compare-and-set target. After a dive it is refused and also counts as superseded; at the dock it applies. | Read the daily count; do not impose a deadline from this metric. |
@@ -93,7 +94,7 @@ A retryable send failure goes onto `notification_send_queue` and is retried once
 reminders cron for three days. No staff screen lists what the queue gives up — a password reset, a
 staff invite or an email verification has no booking for the Today panel to hang it on, and a
 staffer could not act on it anyway (issue #1826). This alarm is the only place that loss is
-reported, through two codes in `src/db/notifications.ts`. Neither carries an address or a payload:
+reported, through two codes in `src/db/messages/notifications/`. Neither carries an address or a payload:
 the line names the shop, the notification `kind` where the payload could still be read, and the
 provider's error code.
 
@@ -168,7 +169,7 @@ timed around each statement at the driver (`src/db/client.ts`), so statements se
 count in full and `db_ms` can exceed `ms`. A page whose `ms` moves while its `db_ms` stays flat is
 waiting on something other than the database; one whose `db_ms` moves while its `queries` stays
 flat has a slow query. The line is
-armed by `reportRenderQueries` (`src/lib/observability/query-timing.ts`), which a public or token
+armed by `reportRenderQueries` (`src/lib/platform/observability/query-timing.ts`), which a public or token
 page calls through `await connectionForRoute("<route>")` in place of `await connection()`; a page
 that does not arm its own name is reported under its layout's fallback, `/shop/**` or `/s/**`. A
 route handler has no render pass to count in, so the one that reports, `/calendar/[token]`, opens
@@ -224,6 +225,7 @@ For anything narrower, **CloudWatch → Logs Insights → Queries → DiveDay/**
 | Slowest mutations (p75) | The settled round-trip time by action, so a locally fast button cannot hide a slow production request. |
 | Heaviest renders by route | Statements and server time per render (p95), by route: which page to make cheaper first. |
 | Core Web Vitals, rated | How many visits landed in each of Google's good / needs-improvement / poor bands — the shape a score is actually reported in. |
+| Agency checks by agency and outcome | Each cert-check verdict by agency and day, so a changed agency page shows as its no-record or unreadable share rising. |
 | Scheduled passes | Did every cron run, and what did it do. |
 
 Every line is the JSON `log()` wrote, so `event`, `level`, `time` and each context field are
@@ -255,8 +257,8 @@ does not depend on the account's age or plan. What that covers, and what this st
 
 | Always free, per month | Used | Billed |
 | --- | --- | --- |
-| 10 custom metrics | 21 (12 signals + 5 web vitals + mutation duration + 3 render cost) | 11 × $0.30 = **$3.30** |
-| 10 standard-resolution alarms | 15 (9 alarmed signals + 3 alarmed vitals + 2 SES reputation rates + the external uptime alarm) | 5 × $0.10 = **$0.50** |
+| 10 custom metrics | 22 (13 signals + 5 web vitals + mutation duration + 3 render cost) | 12 × $0.30 = **$3.60** |
+| 10 standard-resolution alarms | 16 (10 alarmed signals + 3 alarmed vitals + 2 SES reputation rates + the external uptime alarm) | 6 × $0.10 = **$0.60** |
 | 3 dashboards | 1 | **$0.00** (a 4th would be $3.00) |
 | 5 GB log ingestion + archive + Insights scan | well under | $0.50/GB ingested, $0.12/GB scanned beyond |
 | 1 Contributor Insights rule | 0 | — |
@@ -267,7 +269,7 @@ One cost in this stack is not CloudWatch's: the Route 53 health check the uptime
 matching. It is the only signal that survives a total outage, and the reasoning is in ADR
 [20260907-external-uptime-monitor](../architecture/decisions/20260907-external-uptime-monitor.md).
 
-So the fixed monthly cost of everything in this runbook is about **$3.80**, plus that check. A counter-only signal
+So the fixed monthly cost of everything in this runbook is about **$4.20**, plus that check. A counter-only signal
 added to the registry costs **$0.30**; an alarmed signal costs **$0.40** — $0.30 for the metric plus
 $0.10 for the alarm.
 

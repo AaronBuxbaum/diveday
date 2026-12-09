@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
-import { RENTAL_FIT_TEXT_LIMITS, type RentableItemKind, type SuitChoice } from "@/lib/rentals";
+import { RENTAL_FIT_TEXT_LIMITS, type RentableItemKind, type SuitChoice } from "@/lib/gear/rentals";
 import type { RentalFit } from "./types";
 
 /** The rented items that take a size, any one of which opens the sizes block. */
@@ -18,8 +18,7 @@ const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 
 /**
  * Drysuits keep a separate grid: standard girths plus short (`S`) and tall
- * (`T`) cuts for M, L and XL. The owner approved these short cuts on 2026-11-10
- * (H-20260912-drysuit-sizes-diver-own, issue #4221), without body measurements.
+ * (`T`) cuts for M, L and XL (H-20260912-drysuit-sizes-diver-own), without body measurements.
  * A manufacturer's size code is a preference for the counter to check, never
  * a fit guarantee; staff can still record other codes and fit details as text.
  */
@@ -35,7 +34,7 @@ const DRYSUIT_SIZES = ["XS", "S", "M", "MS", "MT", "L", "LS", "LT", "XL", "XLS",
  * the stored value survives only until the diver touches the box — at which
  * point a grid value overwrites the one field on the fit that reaches the
  * packing list verbatim (`drysuit_size` in `src/db/schema.ts`, read by
- * `src/lib/dive-prep.ts`, where a neoprene-sock fleet records "ML, rock boot
+ * `src/lib/trips/dive-prep.ts`, where a neoprene-sock fleet records "ML, rock boot
  * 9"). Silent data loss, and the crew find out at the dock.
  *
  * Off-grid values are intentional: the staff field stays free text for other
@@ -60,8 +59,7 @@ function optionsWithStored(grid: readonly string[], stored: string | null | unde
  * mistake to tidy up — and the diver's plausible move is to "correct" it to the
  * letter they believe they are, which writes away the shop's own encoding of a
  * boot the fleet does not stock separately. Closing the *accidental* overwrite
- * without saying anything leaves the innocent one wide open (domain review of
- * issue #1728).
+ * without saying anything leaves the innocent one wide open.
  */
 const isStoredOffGrid = (grid: readonly string[], option: string) => !grid.includes(option);
 

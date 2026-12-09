@@ -7,7 +7,7 @@
  * Three, not two: at two the strip saves nothing (one line above versus two
  * in place) while adding a place to look.
  *
- * **Blockers never group** (Aaron, 2026-10-05). A shared line is only worth
+ * **Blockers never group**. A shared line is only worth
  * its pointer when there is something to do about all of them at once, and a
  * blocker is cleared diver by diver; "1 blocker shared with other divers,
  * listed above" named neither the problem nor the fix.

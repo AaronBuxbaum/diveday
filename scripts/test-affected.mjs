@@ -3,8 +3,6 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { changedDiff } from "./e2e-affected.mjs";
-import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TEST = /\.test\.(?:ts|tsx|mts|mjs|js)$/;
@@ -33,7 +31,7 @@ export function sourceReaders(root = ROOT) {
     // changing any src/test input or migration still forces the full suite.
     const files = [...globSync("{src,infra,scripts}/**/*.{ts,tsx,mjs}", { cwd: root })].filter(
       (file) =>
-        file !== "src/db/data-dir-lock.ts" &&
+        file !== "src/db/platform/data-dir-lock.ts" &&
         !/^src\/test\/(?:db(?:-template(?:-read|-build)?)?|db-timeout|projects|shard-sequencer)\.ts$/.test(
           file,
         ),
@@ -137,36 +135,3 @@ export function testArgs(selection) {
     ...selection.files,
   ];
 }
-
-function main() {
-  const args = process.argv.slice(2);
-  const baseIndex = args.indexOf("--base");
-  if (baseIndex >= 0 && !args[baseIndex + 1]) throw new Error("--base requires a ref");
-  const diff = changedDiff({
-    base: baseIndex >= 0 ? args[baseIndex + 1] : undefined,
-    workingTree: true,
-  });
-  if (!diff) throw new Error("could not read the change base");
-  const selection = testPlan({ changed: diff.changed, readers: () => sourceReaders() });
-  console.log(
-    `test:affected against ${diff.base}: ${selection.mode}; ${selection.files.length} explicit input(s).`,
-  );
-  for (const reason of selection.reasons) console.log(`  ${reason}`);
-  const commands = [["exec", "vitest", "run", "--project", "guards", "--reporter=dot"]];
-  if (selection.mode === "all" || selection.files.length > 0) commands.push(testArgs(selection));
-  for (const command of commands) {
-    console.log(`  pnpm ${command.join(" ")}`);
-    if (args.includes("--plan")) continue;
-    const result = runBounded("pnpm", command, {
-      cwd: ROOT,
-      stdio: "inherit",
-      timeoutMs: SUBPROCESS_TIMEOUTS.verifyPushStep,
-    });
-    if (result.status !== 0) {
-      process.exitCode = result.status ?? 1;
-      break;
-    }
-  }
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

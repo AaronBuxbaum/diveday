@@ -9,18 +9,15 @@ This is the one pre-commit and pre-push checklist; AGENTS.md, `.claude/rules/` a
 point here rather than repeat it, and [docs/agents/verifying.md](../../../docs/agents/verifying.md)
 holds the why. A change is verified when you have **observed** it working, not when checks pass.
 
-For repeated unit feedback while editing, use **`pnpm test:incremental <file>`**. The first
-run seeds Vitest's cache; warm runs may select nothing. This is optional iteration feedback,
-not checklist completion or full verification. Use **`pnpm test <file> --reporter=dot`** for
-raw filesystem inputs, preserved-mtime edits, external state changes and every flake-validation
-attempt. Cache lifecycle and examples: [local incremental loop](../../../docs/agents/verifying.md#local-incremental-unit-loop).
-
-For broader feedback while editing, use **`pnpm verify:agent --plan`** to inspect the live-worktree
-selection, then **`pnpm verify:agent`**. It includes staged, unstaged and untracked inputs,
-static checks, affected units, mandatory browser smoke and highest-ranked reach. Broad
-uncertainty forces full functional-browser selection rather than a false small green. The
-receipt names deferred checks and is not a push stamp or full-CI result. See
-[verification selection](../../../docs/engineering/test-impact-verification.md).
+**`pnpm verify`** is the one "did I break it" command. **`pnpm verify --plan`** prints what it
+would run for the live worktree (staged, unstaged and untracked): the affected specs with their
+`pnpm e2e` command, the five smoke tests, and the units. **`pnpm verify`** runs static checks,
+affected units, browser smoke and the highest-ranked reach; broad uncertainty selects the whole
+functional browser suite rather than a false small green. **`pnpm verify --push`** is the
+committed-HEAD gate before a push (below). None of them is full CI. For a tight loop on one unit
+test, `pnpm test <file> --reporter=dot` (add `--since-last-run` to rerun only what changed; see
+[local incremental unit loop](../../../docs/agents/verifying.md#local-incremental-unit-loop)).
+Selection details: [verification selection](../../../docs/engineering/test-impact-verification.md).
 
 ## The checklist
 
@@ -32,22 +29,22 @@ Before every commit:
 3. **`pnpm test <file> --reporter=dot`** for each test file you touched or whose module you touched.
    After any edit under `src/db/schema/`, also the four schema guards, which nothing you edit
    selects:
-   `pnpm test src/db/export/index.test.ts src/db/diver-merge.test.ts src/db/delete-path-coverage.test.ts src/features/records/retention/store.test.ts --reporter=dot`
-4. **A flow, a page or its copy changed**: `pnpm e2e:affected` names the specs that read what
+   `pnpm test src/db/export/index.test.ts src/db/people/diver-merge.test.ts src/db/people/delete-path-coverage.test.ts src/features/records/retention/store.test.ts --reporter=dot`
+4. **A flow, a page or its copy changed**: `pnpm verify --plan` names the specs that read what
    you changed, plus five smoke tests; run them with `pnpm e2e <spec…> --reporter=line`
    (section 2).
 5. **UI changed**: look at it (section 3).
 
 Before every push:
 
-6. **Push; CI is the gate** (Aaron, 2026-10-25: "remove the push guard and the verify:push
+6. **Push; CI is the gate** (Aaron, 2026-10-25: "remove the push guard and the verify --push
    requirement"). Nothing refuses a `git push`. Push once the round's work is committed, open or
    update the PR, and work CI's answer: a red job is the next commit on the same layer, fixed
-   forward. **`pnpm verify:push --quick`** is optional when you want a local answer first: regen
+   forward. **`pnpm verify --push --quick`** is optional when you want a local answer first: regen
    and a clean tree, lint, typecheck, `check:repo`, the `guards` project, `vitest related` over the
-   diff, and a replay of what this branch's last red CI run named. **`pnpm verify:push`** (no
+   diff, and a replay of what this branch's last red CI run named. **`pnpm verify --push`** (no
    flag) adds the whole unit suite and every Playwright spec the diff reaches. Either ends with
-   what it did not run: say "verify:push --quick green", never "all tests pass locally". A red
+   what it did not run: say "verify --push --quick green", never "all tests pass locally". A red
    **Visual capture** shard is a functional failure, not a pixel diff. Background:
    [verifying.md](../../../docs/agents/verifying.md#the-pre-push-gate).
 7. **One push per round.** Commit as often as you like; push once per round, because each push
@@ -55,7 +52,10 @@ Before every push:
    [verifying.md](../../../docs/agents/verifying.md#one-validated-push-per-round)).
 8. **A PR body** names its reviews in the template's `## Reviews launched` section, one line per
    reviewer with its answer on the same line; `scripts/guard-pr-body.mjs` runs CI's check over
-   the body before `create_pull_request` or `update_pull_request` sends it.
+   the body before `create_pull_request` or `update_pull_request` sends it. The reviews owed:
+   **`dive-domain-expert`** for manifests, roll call, readiness, cert gating, medical, waivers,
+   nitrox or erasure, and **`security-reviewer`** for auth, tokens, links and personal or medical
+   data. A plan for such a change lists the one it owes among its checks.
 
 **A review finding is acted on once its test runs and fails.** Turn the finding's failing input
 into a test (a reviewer agent's, a bot's, or a claim in a PR thread), run it, and fix only when it

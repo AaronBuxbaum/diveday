@@ -9,7 +9,6 @@ import {
   type SettingsRailGate,
   type SettingsRailRow,
   settingsRailRowsFor,
-  settingsSectionFragment,
 } from "../settings-groups";
 import { SettingsRail } from "./SettingsRail";
 import { SettingsDoorRow, SettingsRow } from "./SettingsRows";
@@ -67,7 +66,7 @@ function renderRail(options: RailOptions = {}) {
 
 describe("the map covers the whole hub", () => {
   it("derives the section ids from the rail's section rows, in the rail's order", () => {
-    // One registry (issue #2740): a section cannot exist without its row, nor a
+    // One registry: a section cannot exist without its row, nor a
     // row point at a section the hub does not know. Pinned literally so adding
     // or retiring a section is a visible edit to this list.
     expect([...SECTION_IDS]).toEqual([
@@ -92,24 +91,6 @@ describe("the map covers the whole hub", () => {
     expect(new Set(SECTION_IDS).size).toBe(SECTION_IDS.length);
   });
 
-  it("spells a fragment once, on the row that owns it", () => {
-    const kebab = Object.fromEntries(
-      SECTION_IDS.map((id) => [id, settingsSectionFragment(id)]).filter(([id, f]) => id !== f),
-    );
-    expect(kebab).toEqual({
-      reviewLink: "review-link",
-      deskHours: "desk-hours",
-      searchListing: "search-listing",
-      crewSchedule: "crew-schedule",
-      passThrough: "pass-through",
-      buddyCredit: "buddy-credit",
-      counterCard: "counter-card",
-      certCheck: "cert-check",
-    });
-    const fragments = SECTION_IDS.map(settingsSectionFragment);
-    expect(new Set(fragments).size).toBe(fragments.length);
-  });
-
   it("gives every row a unique id and a group that exists", () => {
     const ids = SETTINGS_RAIL_ROWS.map((row) => row.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -121,18 +102,8 @@ describe("the map covers the whole hub", () => {
     // A group's heading and a section's row are both `id`s on the one page, so
     // a shared name is a duplicate id: axe refuses it, and `#rentals` would
     // land on whichever came first. The Rentals group once was exactly that.
-    const fragments = new Set<string>(SECTION_IDS.map((id) => settingsSectionFragment(id)));
+    const fragments = new Set<string>(SECTION_IDS);
     for (const group of SETTINGS_GROUPS) expect(fragments.has(group.id), group.id).toBe(false);
-  });
-
-  it("keeps every fragment that other surfaces already link to", () => {
-    // The pane scrolls; the ids do not move. These four are the anchors the
-    // rest of the app spells out in `/settings#…` links, and a rename here
-    // would be a dead deep link nothing else would notice.
-    expect(settingsSectionFragment("contact")).toBe("contact");
-    expect(settingsSectionFragment("units")).toBe("units");
-    expect(settingsSectionFragment("reviewLink")).toBe("review-link");
-    expect(settingsSectionFragment("searchListing")).toBe("search-listing");
   });
 });
 
@@ -468,7 +439,7 @@ describe("the rail keeps the current row in view", () => {
     expect(scroller.scrollTop).toBeGreaterThan(0);
     const settledTop = scroller.scrollTop;
     // Chromium's full-page screenshot resets the box mid-shot and fires a
-    // resize; the rail lands back exactly where it was, not a row away (#4703).
+    // resize; the rail lands back exactly where it was, not a row away.
     scroller.scrollTop = 0;
     fireEvent(window, new Event("resize"));
     expect(scroller.scrollTop).toBe(settledTop);
@@ -551,7 +522,7 @@ describe("the rail keeps the current row in view", () => {
   it("centres an untouched rail's row even when it is already in view", () => {
     // Where the box sits is the layout's answer alone, never what an earlier
     // reveal left behind: that history put the rail one row apart in two
-    // captures of the same page (#4703).
+    // captures of the same page.
     pathname = `${BASE}/settings/team`;
     stubBoxes({
       scroller: { top: 56, height: 744 },
@@ -566,7 +537,7 @@ describe("the rail keeps the current row in view", () => {
 
   it("centres an untouched phone bar's row even when it is already in view", () => {
     // The horizontal bar had its own early return for a row in sight, so where
-    // it ended up was where the last width left it (#4703).
+    // it ended up was where the last width left it.
     pathname = `${BASE}/settings/team`;
     vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(() => 2000);
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => 390);
@@ -827,7 +798,7 @@ describe("the rows the pane is made of", () => {
         <span>form</span>
       </SettingsRow>,
     );
-    const anchor = container.querySelector("#review-link");
+    const anchor = container.querySelector("#reviewLink");
     expect(anchor).toBeTruthy();
     expect(anchor?.closest("details")).toBeTruthy();
   });

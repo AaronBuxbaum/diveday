@@ -1,6 +1,6 @@
 /**
  * What a prospect's public site says about the shop: its name, its main
- * colour and its town from the home page, and the times its boats leave and
+ * colour, its town and its logo from the home page, and the times its boats leave and
  * the boats' names from the home page and the few schedule or charter pages
  * it links to (ADRs 20261116-demo-previews, 20261125-previews-wear-the-prospects-day). Pure string work over HTML, so it
  * is tested without a network, and everything it returns is a guess the
@@ -12,6 +12,8 @@ export type SiteFacts = {
   name: string | null;
   brandColor: string | null;
   tagline: string | null;
+  /** A longer about line the site gives besides its tagline, or null. */
+  description: string | null;
   locality: string | null;
   region: string | null;
   latitude: number | null;
@@ -20,6 +22,12 @@ export type SiteFacts = {
   departureTimes: string[];
   /** The boats' own names, most mentioned first. */
   boatNames: string[];
+  /**
+   * Where the shop's mark is: the touch icon, else the share image, as an
+   * absolute https address. The build copies it into DiveDay's own media
+   * before a storefront ever draws it.
+   */
+  logoUrl: string | null;
 };
 
 const ENTITIES: Record<string, string> = {
@@ -252,6 +260,46 @@ export function departureTimes(text: string, boats: readonly string[] = []): str
     );
 }
 
+/** The `href` of every `<link>` whose `rel` names `rel`, in page order. */
+function linkHrefs(html: string, rel: string): string[] {
+  const found: string[] = [];
+  for (const tag of html.match(/<link\b[^>]*>/gi) ?? []) {
+    const rels = /\brel\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1]?.toLowerCase().split(/\s+/);
+    if (!rels?.includes(rel)) continue;
+    const href = /\bhref\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
+    if (href) found.push(href);
+  }
+  return found;
+}
+
+/** `raw` read against the page's own address, when that makes an https address. */
+function httpsAddress(raw: string, pageUrl: string): string | null {
+  try {
+    const url = new URL(raw.replace(/&amp;/g, "&").trim(), pageUrl);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The shop's mark: the first touch icon (square, and drawn for exactly this),
+ * else the share image. A favicon is too small to read beside a name.
+ */
+function logoAddress(html: string, pageUrl: string | undefined): string | null {
+  if (!pageUrl) return null;
+  const candidates = [
+    ...linkHrefs(html, "apple-touch-icon"),
+    ...linkHrefs(html, "apple-touch-icon-precomposed"),
+    meta(html, "og:image"),
+  ];
+  for (const candidate of candidates) {
+    const address = candidate ? httpsAddress(candidate, pageUrl) : null;
+    if (address) return address;
+  }
+  return null;
+}
+
 /** Path words of a page that lists sailings; "trip" alone is the travel page. */
 const SCHEDULE_PATH = /schedul|charter|depart(?!ment)|boats?\b|dive-boat|rates/i;
 
@@ -290,7 +338,12 @@ export function schedulePageLinks(html: string, pageUrl: string, limit = 4): str
  * departure times and boat names said anywhere across the home page and the
  * schedule pages read with it.
  */
-export function readShopSite(html: string, morePages: readonly string[] = []): SiteFacts {
+export function readShopSite(
+  html: string,
+  morePages: readonly string[] = [],
+  /** The home page's own address after redirects; without it no logo is read. */
+  pageUrl?: string,
+): SiteFacts {
   const data = linkedData(html);
   const business = data.find((node) => node.address && typeof node.address === "object");
   const address = (business?.address ?? {}) as Json;
@@ -301,6 +354,12 @@ export function readShopSite(html: string, morePages: readonly string[] = []): S
   const latitude = coordinate(geo.latitude, 90);
   const longitude = coordinate(geo.longitude, 180);
 
+  const tagline = clean(meta(html, "description") ?? meta(html, "og:description"), 140);
+  const description =
+    [meta(html, "description"), meta(html, "og:description")]
+      .map((value) => clean(value, 600))
+      .find((value) => value !== null && value !== tagline) ?? null;
+
   return {
     name:
       clean(meta(html, "og:site_name"), 80) ??
@@ -308,12 +367,14 @@ export function readShopSite(html: string, morePages: readonly string[] = []): S
       clean(meta(html, "application-name"), 80) ??
       clean(nameFromTitle(title), 80),
     brandColor: brandColor(html),
-    tagline: clean(meta(html, "description") ?? meta(html, "og:description"), 140),
+    tagline,
+    description,
     locality: clean(text(address.addressLocality), 80),
     region: clean(text(address.addressRegion), 40),
     latitude: latitude !== null && longitude !== null ? latitude : null,
     longitude: latitude !== null && longitude !== null ? longitude : null,
     departureTimes: departureTimes(words, boats),
     boatNames: boats,
+    logoUrl: logoAddress(html, pageUrl),
   };
 }

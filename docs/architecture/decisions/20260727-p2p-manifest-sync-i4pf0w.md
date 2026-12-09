@@ -6,7 +6,7 @@
 ## Context
 
 Staff on the same boat each carry their own offline manifest snapshot (encrypted IndexedDB,
-`src/lib/offline-manifest-store.ts`), but today a device only syncs to the server
+`src/features/boarding/offline/`), but today a device only syncs to the server
 (`POST /api/offline-manifests/sync`). Two phones that are both offline — the common case
 offshore or at a marina with no signal — cannot see each other's roll-call taps until whichever
 one reconnects first. ADR
@@ -17,7 +17,7 @@ DiveDay is a PWA with no native wrapper (`public/manifest-sw.js`, no Capacitor/R
 rules out Web Bluetooth (unsupported in iOS Safari) and Web NFC (Android-only) as transports.
 
 The existing offline event model is already merge-friendly: each roll-call change is an immutable
-`OfflineRollCallEvent` (`src/lib/offline-manifests.ts`) keyed by `clientEventId`, and
+`OfflineRollCallEvent` (`src/lib/boarding/offline-manifests.ts`) keyed by `clientEventId`, and
 `recordRollCall`/the sync route already apply events idempotently and reject a stale event when a
 newer one exists per checkpoint. A peer-merge path can reuse that exact rule instead of inventing
 new conflict semantics.
@@ -43,7 +43,7 @@ rule the server already enforces, with the server remaining the sole authority.
   trip, same shape as the existing sync endpoint's request body. The receiver unions events by
   `clientEventId` and applies the same "newest `occurredAt` wins per checkpoint, older is rejected"
   rule `recordRollCall` already enforces server-side, then merges the result into its own encrypted
-  envelope through the existing `withManifestLock` path in `offline-manifest-store.ts`.
+  envelope through the existing `withManifestLock` path in the offline store (`src/features/boarding/offline/`).
 - **Server stays authoritative** — P2P only propagates the pending-event queue faster between
   devices before either regains connectivity. It does not change `recordRollCall`'s tenant/staff/
   booking/trip validation or the sync endpoint's idempotency. An event stays visibly `pending`
@@ -51,9 +51,9 @@ rule the server already enforces, with the server remaining the sole authority.
   applies or rejects it — no UI ever presents a peer-relayed event as boarding-confirmed on its own
   say-so.
 - **New module** — pairing and `RTCDataChannel` plumbing live in a new
-  `src/lib/offline-manifest-p2p.ts`, kept separate from `offline-manifest-store.ts` so the store
+  `src/lib/offline-manifest-p2p.ts`, kept separate from the offline store (`src/features/boarding/offline/`) so the store
   stays unit-testable without a browser WebRTC stack. The merge rule itself is pure and belongs in
-  `src/lib/offline-manifests.ts` alongside the existing reconciliation helpers, so it is testable
+  `src/lib/boarding/offline-manifests.ts` alongside the existing reconciliation helpers, so it is testable
   without a real peer connection.
 
 ## Alternatives considered

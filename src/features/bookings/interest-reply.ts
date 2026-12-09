@@ -1,10 +1,10 @@
-import { toE164 } from "../../lib/phone";
+import { toE164 } from "@/lib/people/phone";
 
 /** E.164 as SNS dials it: a `+`, no leading zero, seven to fifteen digits. */
 const DIALABLE = /^\+[1-9]\d{6,14}$/;
 
 /**
- * **Answering a date request from DiveDay** (issue #2555): a short reply the
+ * **Answering a date request from DiveDay**: a short reply the
  * staffer types under the lead, sent on the channel the diver left, recorded
  * against the request, and closing it as `replied`.
  *

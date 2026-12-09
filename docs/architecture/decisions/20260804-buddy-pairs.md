@@ -8,7 +8,7 @@
 Divers dive in pairs, and the state a real deck watches for is **one buddy back aboard while the
 other is not** — the roll call was a flat list that could not say it (brainstorm, Safety And
 Trust). The constraints come from the existing roll-call spine: `rollCallCompleteness`
-(src/lib/manifests.ts) is the single definition of "this checkpoint is closed" and must not grow a
+(src/lib/boarding/manifests.ts) is the single definition of "this checkpoint is closed" and must not grow a
 new input; the offline snapshot deliberately cannot know who came back (its `awaiting` comes from
 device-local events, and its refusal to infer is a design position — ADRs
 20260802/20260803-crew-roll-call); and this is a safety-critical surface, so the code must be
@@ -37,7 +37,7 @@ boring and every invariant DB-enforced where possible.
    the manifest: a cancelled seat is nobody.
 
 4. **The divergence is derived, per checkpoint, in the one manifest derivation.**
-   `buddyAlertFor` (src/lib/manifests.ts) renders on the diver who is back: `separated_dock` at
+   `buddyAlertFor` (src/lib/boarding/manifests.ts) renders on the diver who is back: `separated_dock` at
    departure (heads-up, warning tone), `separated_after_dive` after a dive (the deck's signal,
    danger tone), and nothing for a buddy recorded ashore from the dock — a buddy who never left is
    accounted for on land. Words resolve through `src/i18n/buddy-labels.ts`; codes, never inline

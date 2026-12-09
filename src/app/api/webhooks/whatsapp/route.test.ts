@@ -5,38 +5,34 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../features/messages/whatsapp-webhook/store", () => ({
+vi.mock("@/features/messages/whatsapp-webhook/store", () => ({
   recordWhatsAppDeliveredUsage: vi.fn(),
 }));
-vi.mock("@/db/notifications", () => ({ applyProviderEmailEvent: vi.fn() }));
-vi.mock("@/db/inbound-messages", () => ({ recordInboundMessage: vi.fn() }));
+vi.mock("@/db/messages/notification-deliveries", () => ({ applyProviderEmailEvent: vi.fn() }));
+vi.mock("@/db/messages/inbound-messages", () => ({ recordInboundMessage: vi.fn() }));
 // Stubbed rather than run, for the reason the email route's spec gives: the
 // keyword path has its own tests, and what this file owes is the handoff (ADR
 // 20260909-reply-keywords).
-vi.mock("../../../../features/messages/reply-keywords/store", () => ({
+vi.mock("@/features/messages/reply-keywords/store", () => ({
   handleInboundReplyKeyword: vi.fn(),
 }));
-vi.mock("../../../../features/messages/desk-pings", () => ({ pingDeskAfterHoursSafely: vi.fn() }));
-vi.mock("../../../../features/ai/inbox-assists", () => ({
+vi.mock("@/features/messages/desk-pings", () => ({ pingDeskAfterHoursSafely: vi.fn() }));
+vi.mock("@/features/ai/inbox-assists", () => ({
   triageInboundMessagesSafely: vi.fn(),
 }));
-// The ping runs after the response (#2311); the test runs what was deferred.
+// The ping runs after the response; the test runs what was deferred.
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();
   return { ...actual, after: vi.fn() };
 });
-vi.mock("@/db/whatsapp-accounts", () => ({ shopIdForWhatsAppEvent: vi.fn() }));
+vi.mock("@/db/messages/whatsapp-accounts", () => ({ shopIdForWhatsAppEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { recordWhatsAppDeliveredUsage } = await import(
-  "../../../../features/messages/whatsapp-webhook/store"
-);
-const { applyProviderEmailEvent } = await import("@/db/notifications");
-const { recordInboundMessage } = await import("@/db/inbound-messages");
-const { handleInboundReplyKeyword } = await import(
-  "../../../../features/messages/reply-keywords/store"
-);
-const { pingDeskAfterHoursSafely } = await import("../../../../features/messages/desk-pings");
+const { recordWhatsAppDeliveredUsage } = await import("@/features/messages/whatsapp-webhook/store");
+const { applyProviderEmailEvent } = await import("@/db/messages/notification-deliveries");
+const { recordInboundMessage } = await import("@/db/messages/inbound-messages");
+const { handleInboundReplyKeyword } = await import("@/features/messages/reply-keywords/store");
+const { pingDeskAfterHoursSafely } = await import("@/features/messages/desk-pings");
 const { after } = await import("next/server");
 
 /** Run whatever the route handed to `after()`, as Next does once it has answered. */
@@ -45,7 +41,7 @@ async function runDeferred() {
     await (typeof task === "function" ? task() : task);
   }
 }
-const { shopIdForWhatsAppEvent } = await import("@/db/whatsapp-accounts");
+const { shopIdForWhatsAppEvent } = await import("@/db/messages/whatsapp-accounts");
 const { POST } = await import("./route");
 
 const APP_SECRET = "diveday-meta-app-secret";
@@ -156,7 +152,7 @@ describe("whatsapp webhook route — inbound messages (ADR 20260907-two-way-inbo
       providerMessageId: "wamid.in1",
       senderAuthenticated: true,
     });
-    // After the webhook has answered (#2311): Meta retries a slow 200 too.
+    // After the webhook has answered: Meta retries a slow 200 too.
     expect(pingDeskAfterHoursSafely).not.toHaveBeenCalled();
     await runDeferred();
     expect(pingDeskAfterHoursSafely).toHaveBeenCalledWith(FAKE_DB, {
@@ -246,8 +242,7 @@ describe("whatsapp webhook route — inbound messages (ADR 20260907-two-way-inbo
    * across every shop's rows — deliberate for SES, where a bounce genuinely
    * arrives without a tenant, and wrong here, where the WABA is simply absent
    * from the entry. Meta names it on every real event, so failing closed costs
-   * nothing and stops one shop's "delivered" landing on another's row
-   * (security review, 2026-09-12).
+   * nothing and stops one shop's "delivered" landing on another's row.
    */
   it("drops a delivery status whose entry names neither a number nor a WABA", async () => {
     const payload = JSON.stringify({
@@ -275,7 +270,7 @@ describe("whatsapp webhook route — inbound messages (ADR 20260907-two-way-inbo
   });
 
   /**
-   * **Two shops of one chain share a WABA** (H-20260916-may-dive-chain-share, issue #1767): one delivery
+   * **Two shops of one chain share a WABA** (H-20260916-may-dive-chain-share): one delivery
    * can carry changes for both numbers, and each shop gets only its own.
    */
   it("files each message on a shared WABA under the shop its own number belongs to", async () => {

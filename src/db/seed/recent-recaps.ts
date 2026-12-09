@@ -1,8 +1,7 @@
 import { and, asc, eq, gte, inArray, lt, ne } from "drizzle-orm";
-import { HOUR_MS, nowDate } from "@/lib/clock";
-import { utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
-import { tipCheckout } from "../checkout-purpose";
-import type { DbExecutor } from "../client";
+import type { DbExecutor } from "@/db/client";
+import { tipCheckout } from "@/db/money/checkout-purpose";
+import { recordSeedTips, type SeedTip } from "@/db/money/tips";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -11,9 +10,10 @@ import {
   shops,
   tripReviews,
   trips,
-} from "../schema";
-import { recordSeedTips, type SeedTip } from "../tips";
-import { seatHeld } from "../trips-queries";
+} from "@/db/schema";
+import { seatHeld } from "@/db/trips/trips-queries";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
  * The recaps the month you are *reading about* should carry.
@@ -27,8 +27,8 @@ import { seatHeld } from "../trips-queries";
  * were *upcoming* when the seed ran and therefore carry neither.
  *
  * The visible cost is on `/shop/<slug>/reports`, whose default view is the
- * current month. Measured against a demo seeded on 2026-07-21 and read twenty
- * days later, "How's your month" showed 22 trips, 91 bookings, a real revenue
+ * current month. Measured against a demo read twenty days after its seed,
+ * "How's your month" showed 22 trips, 91 bookings, a real revenue
  * figure, a real waiver percentage — and **"Tips $0 · No tips left on this
  * month's trips"**, with the Reviews page's "this month" line at zero beside it.
  * That is the whole of the report "we still have some elements that are not
@@ -37,7 +37,7 @@ import { seatHeld } from "../trips-queries";
  * that state, and a developer's `.pglite` stays in it indefinitely.
  *
  * So this is a **keeper**, not a scenario — the same shape as
- * `ensureDemoSailsToday` (`src/db/demo-refresh.ts`), and deliberately not a line
+ * `ensureDemoSailsToday` (`src/db/demo/demo-refresh.ts`), and deliberately not a line
  * in `index.ts`'s orchestrator: a seed cannot write a row for a boat that has not
  * sailed yet, which is precisely the row that goes missing later. It runs from
  * the daily demo-refresh pass and writes at most a few dozen rows, wiping
@@ -126,7 +126,7 @@ export async function seedRecentRecaps(
     // Deterministic: departure order, then the diver's name, so the index
     // every decision below keys off is the same on every run. The booking id
     // alone was a random uuid per seeded database, since every seat on one
-    // departure shares its `startsAt` (issue #1762).
+    // departure shares its `startsAt`.
     .orderBy(asc(trips.startsAt), asc(trips.title), asc(people.fullName), asc(bookings.id));
   if (candidates.length === 0) return { tips: 0, reviews: 0 };
 

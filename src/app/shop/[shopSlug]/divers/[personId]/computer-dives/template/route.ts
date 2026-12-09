@@ -1,5 +1,5 @@
 import { requireShopSurface } from "@/features/accounts/session";
-import { COMPUTER_CSV_TEMPLATE } from "@/lib/computer-import";
+import { COMPUTER_CSV_TEMPLATE } from "@/lib/after-the-dive/computer-import";
 
 export async function GET(
   _request: Request,

@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles, shops, userAccounts } from "../../db/schema/index";
-import type { Notification, NotificationProvider } from "../../lib/notifications/index";
-import { fileScopedShopContext } from "../../test/db";
+import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { fileScopedShopContext } from "@/test/db";
 import { tellOwnersPaymentsRestricted } from "./stripe-restricted";
 
 /**
- * **The owner hears when Stripe turns card payments off** (batch 6 item 8):
+ * **The owner hears when Stripe turns card payments off**:
  * one email to each active owner login, never to anyone else, and never from
  * a demo shop.
  */

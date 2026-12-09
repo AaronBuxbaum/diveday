@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 
 const liveReleaseIsSample = vi.fn();
-vi.mock("../../../../../features/shop-setup/first-run", () => ({
+vi.mock("@/features/shop-setup/first-run", () => ({
   liveReleaseIsSample: () => liveReleaseIsSample(),
 }));
 
@@ -27,7 +27,7 @@ async function rendered(props: Partial<Parameters<typeof ReleaseStillSample>[0]>
   return element ? render(element) : null;
 }
 
-/** "Read your release" outlives first run (fourth UX review, item 21). */
+/** "Read your release" outlives first run. */
 describe("the standing release row", () => {
   it("stands on Today while divers sign the sample, as a door to the release", async () => {
     liveReleaseIsSample.mockResolvedValue(true);

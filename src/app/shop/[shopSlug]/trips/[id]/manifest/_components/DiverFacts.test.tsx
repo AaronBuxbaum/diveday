@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { RollCallCheckpoint, TripManifest } from "@/lib/manifests";
+import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
 import { DiverFacts } from "./DiverFacts";
 import { diver, renderList, t } from "./diver-roll-call-test-fixtures";
 
@@ -9,9 +9,9 @@ afterEach(cleanup);
 
 /**
  * **A release standing over a referral nobody answered gets a row capsule
- * too** (dive-domain review of #2163), ranked just after the earlier refusal.
+ * too**, ranked just after the earlier refusal.
  *
- * The owner kept that override (2026-10-09, issue #2195, amending H-20261007-after-physician-says-no): the
+ * The owner kept that override (amending H-20261007-after-physician-says-no): the
  * diver boards, and the warning links back to the referral on screen. Paper
  * prints the same warning with nothing to tap.
  */
@@ -111,8 +111,9 @@ describe("an unanswered referral's warning", () => {
 });
 
 /**
- * **A held seat prints the seat, not the matched person** (issue #1690,
- * H-20260916-unconfirmed-identity-withhold-cost). A walk-in tapped onto last season's "Maria Santos" must not carry her
+ * **A held seat prints the seat, not the matched person**
+ * (H-20260916-unconfirmed-identity-withhold-cost). A walk-in tapped onto last season's "Maria
+ * Santos" must not carry her
  * next of kin, her daughter's age or her medical hold onto the boat under a
  * name nobody has confirmed: not on screen, and not on the printed sheet,
  * which is the half a screen-only test would miss.
@@ -167,8 +168,8 @@ describe("a held seat on the manifest", () => {
   });
 
   /**
-   * **A hold behind the identity question still reaches the rail** (dive-domain
-   * review 2026-10-06). The crew line says the desk settles it and that other
+   * **A hold behind the identity question still reaches the rail**. The crew line says the desk
+   * settles it and that other
    * holds may apply, never which: "medical" would be a fact about the matched
    * person, and "confirm who this is" on paper tells the crew to settle it.
    */
@@ -328,7 +329,7 @@ describe("DiverFacts, drawn on its own", () => {
 });
 
 /**
- * **"Draft a text" under the emergency contact** (issue #4256): a link to the
+ * **"Draft a text" under the emergency contact**: a link to the
  * phone's message app with the draft, on the screen's sheet only. Paper has
  * nothing to tap, a held seat names nobody, and a missing contact has no link.
  */

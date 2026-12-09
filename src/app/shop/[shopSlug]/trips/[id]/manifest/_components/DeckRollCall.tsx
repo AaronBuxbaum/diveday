@@ -1,15 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MixedTrainingDepthWarning } from "@/components/MixedTrainingDepthWarning";
-import { DeckFlow, type DeckPerson } from "@/components/offline-manifest/DeckFlow";
-import { deckCopy } from "@/components/offline-manifest/deck-copy";
 import { buttonClass } from "@/components/ui/button";
+import { DeckFlow, type DeckPerson, deckCopy } from "@/features/boarding/manifest-deck";
+import { OnThisPhoneChip } from "@/features/boarding/on-this-phone-chip";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
-import { formatDateTimeTz } from "@/lib/format";
-import { withholdHeldSeatParticulars } from "@/lib/held-seat";
-import { physicalPeople } from "@/lib/manifest-person-counts";
-import { isNotBackAboard, rollCallLabel } from "@/lib/manifests";
-import { mixedTrainingDepthAdvisory } from "@/lib/training-mark";
+import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
+import { isNotBackAboard, rollCallLabel } from "@/lib/boarding/manifests";
+import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { mixedTrainingDepthAdvisory } from "@/lib/training/training-mark";
 import { RollCallButton } from "../../_components/RollCallButton";
 import { CrewRollCall } from "./CrewRollCall";
 import { diverBlockerText } from "./DiverFacts";
@@ -109,7 +109,7 @@ export function DeckRollCall({
         : undefined,
       // Only recorded evidence says missing or conflicting. A cancelled
       // departure nobody counted on takes no writes: its people are not
-      // counted, never missing (#2285).
+      // counted, never missing.
       record:
         missing || conflict ? (
           <p className="font-semibold text-danger">{t("manifest.deck.missing")}</p>
@@ -244,6 +244,21 @@ export function DeckRollCall({
       complete={manifest.completeness.complete}
       attention={attention}
       details={details}
+      homeNotice={
+        <p className="mt-2">
+          <OnThisPhoneChip
+            tripId={manifest.trip.id}
+            locale={rollCall.divers.locale}
+            timeZone={rollCall.divers.timezone}
+            words={{
+              saved: t.raw("shared.offlineManifest.onThisPhone.saved"),
+              stale: t.raw("shared.offlineManifest.onThisPhone.stale"),
+              expired: t.raw("shared.offlineManifest.onThisPhone.expired"),
+              notSaved: t("shared.offlineManifest.onThisPhone.notSaved"),
+            }}
+          />
+        </p>
+      }
       status={
         <>
           {status}

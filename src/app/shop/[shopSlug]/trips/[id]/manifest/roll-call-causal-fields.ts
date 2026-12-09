@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { nowMs } from "@/lib/clock";
-import { ROLL_CALL_NOTE_MAX } from "@/lib/manifests";
-import { ROLL_CALL_EVENT_STATUSES } from "@/lib/roll-call";
-import { rollCallEvidenceIdPattern } from "@/lib/roll-call-causality";
+import { ROLL_CALL_NOTE_MAX } from "@/lib/boarding/manifests";
+import { ROLL_CALL_EVENT_STATUSES } from "@/lib/boarding/roll-call";
+import { rollCallEvidenceIdPattern } from "@/lib/boarding/roll-call-causality";
+import { nowMs } from "@/lib/time/clock";
 import { retractsEventIdSchema } from "./roll-call-undo";
 
 const causalRollCallFields = {

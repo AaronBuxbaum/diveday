@@ -111,7 +111,6 @@
       "replaced": "Actualizaciones aplicadas y se reemplazaron los campos de plantilla indicados.",
       "unavailable": "Esa actualización de plantilla ya no está disponible. Recarga el curso y revísalo de nuevo.",
       "description": "Este curso sigue la versión {current} de la plantilla. La versión {latest} está disponible.",
-      "baselineUnavailableDescription": "Este curso coincide con una plantilla de origen, pero su versión inicial guardada no está disponible. La opción segura conserva todo el texto editable; reemplazarlo es la opción explícita para sobrescribirlo.",
       "keepEditsDescription": "El precio, la visibilidad, la URL pública y las fotos siempre siguen siendo del centro.",
       "keepEdits": "Aplicar actualizaciones y conservar mis cambios",
       "keepEditsHint": "Recomendado",
@@ -221,9 +220,7 @@
     "agencyLine": "{count, plural, one {# certificación por tramitar con {agency}} other {# certificaciones por tramitar con {agency}}}",
     "cardLine": "{card}, certificado el {date}",
     "late": "Lleva más de 30 días esperando",
-    "mark": "Marcar como enviada a {agency}",
-    "earlier": "{count, plural, one {# certificación anterior al {date}} other {# certificaciones anteriores al {date}}}",
-    "earlierHint": "Son de antes de que existiera esta lista, así que ninguna se marca como atrasada."
+    "mark": "Marcar como enviada a {agency}"
   },
   "ladder": {
     "heading": "Siguientes pasos",

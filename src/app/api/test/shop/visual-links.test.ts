@@ -1,20 +1,20 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ownerLogins } from "@/db/owner-logins";
+import { ownerLogins } from "@/db/accounts/owner-logins";
 import { shops } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import { fileScopedShopContext } from "@/test/db";
 import {
   checkBookkeeperConfirmation,
   isBookkeeperToken,
   resolveBookkeeperStopToken,
-} from "../../../../features/money/bookkeeper/store";
-import { resolveWeeklyDigestUnsubscribeToken } from "../../../../features/reports/weekly-digest/store";
+} from "@/features/money/bookkeeper/store";
+import { resolveWeeklyDigestUnsubscribeToken } from "@/features/reports/weekly-digest/store";
 import {
   checkShoreAlertConfirmation,
   isShoreAlertToken,
   resolveShoreAlertStopToken,
-} from "../../../../features/safety/shore-alert-tokens";
+} from "@/features/safety/shore-alert-tokens";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();

@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   count,
   type ForeignKey,
@@ -9,17 +10,17 @@ import {
   readTables,
   rows,
   type Table,
-} from "../../db/catalog";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { createDemoShop, DEMO_SHOP_TIMEZONE, enforceMintedDemoCap } from "../../db/seed";
-import { nowDate } from "../../lib/clock";
-import { generateDemoShopIdentity } from "../../lib/demo-identity";
-import { log } from "../../lib/log";
-import { shopDayOf } from "../../lib/shop-day";
+} from "@/db/platform/catalog";
+import { createDemoShop, DEMO_SHOP_TIMEZONE, enforceMintedDemoCap } from "@/db/seed";
+import { shopDayOf } from "@/lib/day/shop-day";
+import { generateDemoShopIdentity } from "@/lib/demo/demo-identity";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
+import { resealCopiedEvidence } from "./copied-evidence";
 
 /**
  * A visitor's demo shop, minted by copying a shop this process already built
- * instead of building another (issue #4763, ADR 20261120-demo-mint-replays-a-template).
+ * instead of building another (ADR 20261120-demo-mint-replays-a-template).
  *
  * `createDemoShop` is ~1,400 statements (the cast, a quarter of history, the
  * day's boats), 2.7 to 3.2 s on an idle box and twice that under load, and
@@ -323,6 +324,13 @@ async function writeCopy(tx: DbExecutor, template: Template): Promise<MintedDemo
       sql`insert into ${sql.raw(target)} (${sql.raw(table.columns)}) select ${sql.raw(table.columns)} from jsonb_populate_recordset(null::${sql.raw(target)}, ${swap(json.get(table.name) as string)}::jsonb)`,
     );
   }
+  // A seal covers the ids and names just swapped: the copy's evidence is sealed over its own rows.
+  const [shop] = await rows<{ id: string }>(
+    tx,
+    sql`select id from public.shops where slug = ${identity.slug}`,
+  );
+  if (!shop) throw new Error("the copied shop is not there to seal");
+  await resealCopiedEvidence(tx, shop.id);
   return {
     slug: identity.slug,
     ownerEmail: template.ownerEmail.replaceAll(template.slug, identity.slug),

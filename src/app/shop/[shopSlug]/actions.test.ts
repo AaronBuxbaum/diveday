@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { unreachableDb } from "@/test/staff-session";
 
 /**
  * The shop home's actions, by the one that used to be an inline closure in
  * `page.tsx` and so could not be imported: "Got it" on the first-week
- * orientation (2026-10-11 review, item 34) — and by the trip id every
+ * orientation — and by the trip id every
  * evening act takes, which is a claim and is shape-checked before any query.
  */
 
@@ -14,38 +15,40 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({ db: "handle" })) }));
-vi.mock("../../../features/messages/help-requests/store", () => ({
+vi.mock("@/features/messages/help-requests/store", () => ({
   assignHelpRequestHelper: vi.fn(),
   completeHelpRequest: vi.fn(),
   undoHelpRequestCompletion: vi.fn(),
 }));
-vi.mock("@/db/user-accounts", () => ({ dismissOrientation: vi.fn() }));
-vi.mock("../../../features/after-the-dive/recap/store", () => ({
+vi.mock("@/db/accounts/user-accounts", () => ({ dismissOrientation: vi.fn() }));
+vi.mock("@/features/after-the-dive/recap/recap-photos.store", () => ({
   addCrewRecapPhoto: vi.fn(),
   canAddCrewRecapPhoto: vi.fn(),
   deleteCrewRecapPhoto: vi.fn(),
   deleteRecapPhoto: vi.fn(),
+}));
+vi.mock("@/features/after-the-dive/recap/recap-send.store", () => ({
   hasSentTripRecap: vi.fn(),
   pauseTripRecapAutoSend: vi.fn(),
   sendTripRecaps: vi.fn(),
   setTripRecapShoutout: vi.fn(),
   unpauseTripRecapAutoSend: vi.fn(),
 }));
-vi.mock("../../../features/platform/navigation", () => ({
+vi.mock("@/features/platform/navigation", () => ({
   revalidateAndRedirect: vi.fn((path: string, to: string = path) => {
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
 const { assignHelpRequestHelper, completeHelpRequest, undoHelpRequestCompletion } = await import(
-  "../../../features/messages/help-requests/store"
+  "@/features/messages/help-requests/store"
 );
 const { revalidatePath } = await import("next/cache");
-const { dismissOrientation } = await import("@/db/user-accounts");
-const { revalidateAndRedirect } = await import("../../../features/platform/navigation");
-const { requireStaffSession } = await import("../../../features/accounts/session");
+const { dismissOrientation } = await import("@/db/accounts/user-accounts");
+const { revalidateAndRedirect } = await import("@/features/platform/navigation");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const {
   deleteCrewRecapPhotoAction,
   deleteRecapPhotoAction,
@@ -57,7 +60,10 @@ const {
   uploadCrewRecapPhotoAction,
 } = await import("./actions");
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getDb).mockResolvedValue({ db: "handle" } as never);
+});
 
 describe("helpRequestAction", () => {
   const form = (fields: Record<string, string>) => {
@@ -70,9 +76,13 @@ describe("helpRequestAction", () => {
     vi.mocked(requireStaffSession).mockResolvedValue({
       user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-7" },
     } as never);
-
-  it("rejects malformed request, helper, and expected status values before opening the db", async () => {
+  const signedInRefused = () => {
+    vi.mocked(getDb).mockResolvedValue(unreachableDb("a refused help request asks nothing"));
     signedIn();
+  };
+
+  it("rejects malformed request, helper, and expected status values before asking the db anything", async () => {
+    signedInRefused();
     const previous = null;
     expect(
       await helpRequestAction(
@@ -96,13 +106,12 @@ describe("helpRequestAction", () => {
         }),
       ),
     ).toMatchObject({ ok: false, reason: "invalid" });
-    expect(getDb).not.toHaveBeenCalled();
   });
 
   it.each(["", "-1", "1.5", "1e2", "2147483648"])(
-    "refuses malformed revision %s without opening the db",
+    "refuses malformed revision %s without asking the db anything",
     async (expectedRevision) => {
-      signedIn();
+      signedInRefused();
       expect(
         await helpRequestAction(
           null,
@@ -114,7 +123,6 @@ describe("helpRequestAction", () => {
           }),
         ),
       ).toMatchObject({ ok: false, reason: "invalid" });
-      expect(getDb).not.toHaveBeenCalled();
     },
   );
 
@@ -224,7 +232,7 @@ describe("dismissOrientationAction", () => {
 
     await expect(dismissOrientationAction()).rejects.toThrow("REDIRECT:/shop/blue-mantis");
     expect(dismissOrientation).toHaveBeenCalledWith({ db: "handle" }, "person-7");
-    expect(revalidateAndRedirect).toHaveBeenCalledWith("/shop/blue-mantis");
+    expect(revalidateAndRedirect).toHaveBeenCalledWith("/shop/blue-mantis", "/shop/blue-mantis");
   });
 
   it("writes nothing for a caller with no staff session", async () => {
@@ -247,10 +255,12 @@ describe("the evening acts, given a trip id that is not a uuid", () => {
     for (const [key, value] of Object.entries(fields)) data.set(key, value);
     return data;
   };
-  const signedIn = () =>
+  const signedIn = () => {
+    vi.mocked(getDb).mockResolvedValueOnce(unreachableDb("a crafted trip id asks nothing"));
     vi.mocked(requireStaffSession).mockResolvedValue({
       user: { shopId: "shop-1", shopSlug: "blue-mantis", personId: "person-7" },
     } as never);
+  };
   const INVALID = "REDIRECT:/shop/blue-mantis?notice=invalid";
   const HOME = "REDIRECT:/shop/blue-mantis";
 
@@ -277,9 +287,8 @@ describe("the evening acts, given a trip id that is not a uuid", () => {
       () => toggleRecapAutoSendPauseAction(form({ tripId: CRAFTED, paused: "true" })),
       HOME,
     ],
-  ] as const)("%s refuses it and opens no database", async (_name, act, refusal) => {
+  ] as const)("%s refuses it and asks the database nothing", async (_name, act, refusal) => {
     signedIn();
     await expect(act()).rejects.toThrow(refusal);
-    expect(getDb).not.toHaveBeenCalled();
   });
 });

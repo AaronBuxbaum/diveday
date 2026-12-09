@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { ShopNotice } from "@/components/ui/outcome";
 import { noticeRole } from "@/components/ui/tone";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { FormNotice } from "@/lib/staff-notices";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 
 export { resolveTripNotice, type TripNoticeInput } from "./trip-notice-resolution";
 

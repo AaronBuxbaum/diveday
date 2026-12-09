@@ -3,7 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { applicationServerKey, pushSupport } from "@/lib/web-push-key";
+import { applicationServerKey, pushSupport } from "@/lib/messages/web-push-key";
 
 /** Every word this renders, resolved server-side — see AGENTS.md on copy. */
 export interface PushOptInCopy {
@@ -26,8 +26,9 @@ export interface PushSubscriptionInput {
 }
 
 /**
- * The manifest's opt-in for Web Push — the third refresh trigger, and the only
- * one that reaches a phone whose page is frozen (ADR 20260804-manifest-web-push).
+ * Alerts on this phone: one switch per device per shop (ADR
+ * 20261204-staff-alerts-follow-the-person), the only refresh trigger that
+ * reaches a phone whose page is frozen.
  *
  * Permission is requested **only** behind this button. A permission prompt on
  * page load is the reliable way to get denied permanently, and a captain who
@@ -39,17 +40,17 @@ export function PushOptIn({
   subscribeAction,
   unsubscribeAction,
   isSubscribedAction,
-  isSubscribedAnyAction,
+  isUsedElsewhereAction,
 }: {
   /** VAPID public key. Null when the server has no keys configured — the control hides. */
   publicKey: string | null;
   copy: PushOptInCopy;
   subscribeAction: (input: PushSubscriptionInput) => Promise<{ ok: boolean }>;
-  unsubscribeAction: (endpoint: string) => Promise<{ ok: boolean; hasOtherTrips: boolean }>;
-  /** Whether *this trip* has a row for this device — see the effect below. */
+  unsubscribeAction: (endpoint: string) => Promise<{ ok: boolean; usedElsewhere: boolean }>;
+  /** Whether this shop has alerts on for this device — see the effect below. */
   isSubscribedAction: (endpoint: string) => Promise<boolean>;
-  /** Whether *any* trip in this shop still has a row for this device. */
-  isSubscribedAnyAction: (endpoint: string) => Promise<boolean>;
+  /** Whether another shop still pushes to this device's browser subscription. */
+  isUsedElsewhereAction: (endpoint: string) => Promise<boolean>;
 }) {
   const [support, setSupport] = useState<
     "checking" | "supported" | "needs-home-screen" | "unsupported"
@@ -67,11 +68,9 @@ export function PushOptIn({
     void navigator.serviceWorker.ready
       .then((registration) => registration.pushManager.getSubscription())
       .then(async (existing) => {
-        // The browser subscription alone is *not* the answer. It is one per
-        // registration — origin-wide — while a subscription row is per trip. A
-        // captain running two departures has one browser subscription and needs
-        // a row for each boat, so "is this device on for *this* trip" is a
-        // question only the server can answer.
+        // The browser subscription is origin-wide, and a row is per shop: a
+        // staffer at two shops has one subscription and a row for each, so
+        // only the server can say whether this shop's alerts are on.
         if (!existing) return false;
         return isSubscribedAction(existing.endpoint);
       })
@@ -90,10 +89,9 @@ export function PushOptIn({
         return;
       }
       const registration = await navigator.serviceWorker.ready;
-      // Reuse the existing browser subscription when there is one. It is
-      // origin-wide, so a captain opting a second departure in needs another
-      // *row*, not another subscription — and re-subscribing would rotate the
-      // endpoint out from under the first trip's row.
+      // Reuse the existing browser subscription when there is one: it is
+      // origin-wide, and re-subscribing would rotate the endpoint out from
+      // under another shop's row.
       const subscription =
         (await registration.pushManager.getSubscription()) ??
         (await registration.pushManager.subscribe({
@@ -111,8 +109,8 @@ export function PushOptIn({
       });
       if (!result.ok) {
         // Don't leave the browser holding a subscription the server has no row
-        // for — but only tear it down if no other trip is relying on it.
-        const others = await isSubscribedAnyAction(subscription.endpoint).catch(() => false);
+        // for, unless another shop relies on it.
+        const others = await isUsedElsewhereAction(subscription.endpoint).catch(() => false);
         if (!others) await subscription.unsubscribe().catch(() => undefined);
         setProblem("error");
         return;
@@ -126,7 +124,7 @@ export function PushOptIn({
     } finally {
       setBusy(false);
     }
-  }, [publicKey, subscribeAction, isSubscribedAnyAction]);
+  }, [publicKey, subscribeAction, isUsedElsewhereAction]);
 
   const disable = useCallback(async () => {
     setBusy(true);
@@ -135,9 +133,8 @@ export function PushOptIn({
       const registration = await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.getSubscription();
       if (subscription) {
-        const { hasOtherTrips } = await unsubscribeAction(subscription.endpoint);
-        // Only drop the browser subscription once no other departure needs it.
-        if (!hasOtherTrips) await subscription.unsubscribe();
+        const { usedElsewhere } = await unsubscribeAction(subscription.endpoint);
+        if (!usedElsewhere) await subscription.unsubscribe();
       }
       setSubscribed(false);
     } catch (error) {
@@ -153,10 +150,7 @@ export function PushOptIn({
   if (!publicKey || support === "checking") return null;
 
   return (
-    // No separator or spacing of its own: this is a row of the manifest page's
-    // "On this phone" group, which owns the border and the rhythm its three
-    // members share. It used to carry its own `border-t` because it rendered
-    // nested inside the offline card.
+    // No separator or spacing of its own: the page that places it owns them.
     <div>
       <h3 className="font-semibold">{copy.heading}</h3>
       <p className="mt-1 max-w-2xl text-muted text-sm leading-6">{copy.body}</p>

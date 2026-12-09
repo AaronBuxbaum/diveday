@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { SectionCard } from "@/components/ui/card";
-import type { IncidentReportLine } from "@/db/incident-reports";
+import type { IncidentReportLine } from "@/db/safety/incident-reports";
 import type { SafetyMonth } from "@/features/safety/safety-report";
 import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "@/i18n/incident-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz, formatEvidenceDateTimeTz, formatShortDate } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatDateTimeTz, formatEvidenceDateTimeTz, formatShortDate } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 const SEVERITY_TONE = { minor: "neutral", moderate: "warning", serious: "danger" } as const;
 
@@ -163,7 +163,7 @@ export function SafetyLists({
         ))}
       </ListCard>
 
-      {/* Each row opens the departure's crew (fourth review, item 13). */}
+      {/* Each row opens the departure's crew. */}
       <ListCard
         paper={paper}
         id={SAFETY_LIST_IDS.noCrew}

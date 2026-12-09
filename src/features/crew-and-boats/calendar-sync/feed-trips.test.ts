@@ -1,8 +1,8 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, people, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { FEED_FUTURE_DAYS, FEED_PAST_DAYS, listFeedTrips } from "./feed-trips";
 
@@ -153,7 +153,7 @@ describe("listFeedTrips", () => {
   });
 
   /**
-   * Issue #704 slice 2. A dive site out on the water is not a place a
+   * A dive site out on the water is not a place a
    * calendar app can point anyone toward — a departure with its own meeting
    * point is exactly the case where the site's name would send a captain to
    * the wrong parking lot.

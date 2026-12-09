@@ -2,11 +2,11 @@ import Link from "next/link";
 import { EarnedMoment } from "@/components/EarnedMoment";
 import { buttonClass } from "@/components/ui/button";
 import { StatusInView } from "@/components/ui/StatusInView";
-import type { BookingMailState } from "@/db/notifications";
+import type { BookingMailState } from "@/db/messages/notification-deliveries";
 import { diverTranslator } from "@/i18n/messages";
-import { embedCalendarPath } from "@/lib/embed-routes";
-import { formatShortDate, formatTimeRangeTz } from "@/lib/format";
-import { firstNameOf } from "@/lib/person-name";
+import { firstNameOf } from "@/lib/people/person-name";
+import { embedCalendarPath } from "@/lib/public-site/embed-routes";
+import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 import type { Confirmed, Shop, Trip } from "./types";
 
 /**
@@ -57,14 +57,14 @@ export function EmbedBookedNotice({
   payNotice: string | undefined;
   /**
    * The booking's live browser readiness link (`/ready/<token>`), read and
-   * never minted by the page (issue #2711), or null when that link is gone:
+   * never minted by the page, or null when that link is gone:
    * the diver then has the emailed one, and no button is drawn.
    */
   readinessLink: string | null;
   /**
    * What mail actually went for this booking — see
-   * `bookingConfirmationMailState`. One email per booking (UX review
-   * 2026-10-11, item 7): the confirmation, carrying the waiver as its first
+   * `bookingConfirmationMailState`. One email per booking: the confirmation, carrying the waiver as
+   * its first
    * step when one is owed. A walk-in party member with no address of their
    * own gets none, so the page must not promise it.
    */

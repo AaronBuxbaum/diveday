@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ReadyPageData } from "@/features/boarding/ready";
 import { diverTranslator } from "@/i18n/messages";
-import type { ReadyPageData } from "../../../../../features/boarding/ready";
 import { type ReadyThreadSectionsContext, ThreadSections } from "./ThreadSections";
 
 const seen = vi.hoisted(() => ({
@@ -47,7 +47,7 @@ vi.mock("@/app/s/[shopSlug]/trips/[id]/_components/PackingSection", () => ({
   },
   PackingLists: () => null,
 }));
-// The day sheet is drawn under the screen for the printer (issue #2745); it
+// The day sheet is drawn under the screen for the printer; it
 // has its own tests, so here it only says it was asked for, and with what.
 vi.mock("./ReadyDaySheet", () => ({
   ReadyDaySheet: (props: Record<string, unknown>) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { CountedAboardBlocked } from "@/lib/roll-call-readiness";
+import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
 import {
   groupRoster,
   PAYMENT_STATUSES_ALL,
@@ -186,8 +186,8 @@ describe("groupRoster", () => {
   });
 
   /**
-   * **A finished departure's tab is its record** (UX review 2026-10-10, item
-   * 10): who sailed and who did not, nothing to clear. Each seat is filed by
+   * **A finished departure's tab is its record**: who sailed and who did not, nothing to clear.
+   * Each seat is filed by
    * `seatSailed` (src/features/bookings/seat-sailed.ts), the evening count's own rule, so the
    * record and the close-out cannot disagree about one diver (dive-domain
    * review of UX batch 1).
@@ -336,10 +336,10 @@ describe("groupRoster", () => {
   });
 
   it("in the record, files every combination of records as it did before the seat ladder", () => {
-    // The rule `recordGroups` used before it read `readSeatLadder` (#2784),
+    // The rule `recordGroups` used before it read `readSeatLadder`,
     // written out by hand as the oracle: the ladder moved the read, not one
     // seat. One change since, on purpose: a dock not-boarded counted at an
-    // after-dive checkpoint joined at a dive site (#3823).
+    // after-dive checkpoint joined at a dive site.
     type Group =
       | "joinedAtSite"
       | "unaccounted"
@@ -499,7 +499,7 @@ describe("the roster's worded controls", () => {
 });
 
 /**
- * **A rehearsal's waiver link was never sent** (#2395). Every message about a
+ * **A rehearsal's waiver link was never sent**. Every message about a
  * rehearsal is held, and its waiver links are handed over in person, so the
  * roster never says "Waiver sent" for one; it says the link was held.
  */

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { CLAUDE_MODELS } from "../src/lib/claude/models.ts";
+import { CLAUDE_MODELS } from "../src/lib/ai/claude/models.ts";
 import { placeholderParity } from "./locale-placeholders.mjs";
 
 /**
@@ -162,7 +162,7 @@ async function askClaude({ locale, guide, messages }) {
   const items = Object.entries(messages).map(([id, english]) => ({ id, english }));
   const response = await client.beta.messages
     .stream({
-      // The repo's role for long copy (src/lib/claude/models.ts), not a model id.
+      // The repo's role for long copy (src/lib/ai/claude/models.ts), not a model id.
       model: CLAUDE_MODELS.draft,
       max_tokens: 64000,
       betas: ["server-side-fallback-2026-07-01"],

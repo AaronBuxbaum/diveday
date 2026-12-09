@@ -1,8 +1,8 @@
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { recordRollCall } from "../../../db/manifests";
-import { countTripOrders } from "../../../db/orders";
-import { getBookingReadiness } from "../../../db/readiness";
+import { recordRollCall } from "@/db/boarding/manifests";
+import { getBookingReadiness } from "@/db/boarding/readiness";
+import { countTripOrders } from "@/db/money/orders";
 import {
   bookings,
   gearReservations,
@@ -11,11 +11,11 @@ import {
   rollCallEvents,
   shops,
   trips,
-} from "../../../db/schema/index";
-import { createTrip, getTripRoster, listStaff, moveTrip, setTripCrew } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../../test/db";
-import { createBoat } from "../../crew-and-boats/boats/store";
+} from "@/db/schema/index";
+import { createTrip, getTripRoster, listStaff, moveTrip, setTripCrew } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
+import { fileScopedShopContext } from "@/test/db";
 import { DELIVERY_KIND_CLASSIFICATION, getMovePreflight } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -31,7 +31,7 @@ async function busiestTrip() {
 /**
  * Everything the preview reads, as it stands right now. Compared before and
  * after a call to prove the preflight path writes nothing — the boundary this
- * feature's ticket is actually about (#1203: "no writes at all in the
+ * feature is actually about ("no writes at all in the
  * preflight path"), and the one a comment saying "read-only" cannot establish.
  */
 async function writableState(shopId: string, tripId: string) {
@@ -316,7 +316,7 @@ describe("getMovePreflight", () => {
   });
 
   /**
-   * **One hull, one departure at a time** (H-20260916-may-one-hull-carry, issue #1780). The boat line
+   * **One hull, one departure at a time** (H-20260916-may-one-hull-carry). The boat line
    * crosses the same seam the crew lines do, and leads them.
    */
   it("carries the boat clash for the hours it is being moved into, ahead of the crew", async () => {
@@ -356,8 +356,8 @@ describe("getMovePreflight", () => {
 });
 
 /**
- * **A tight turnaround, on the Move panel only** (issue #2141, Aaron's
- * decision (b)): a shop setting with a default of 30 minutes, advice and never
+ * **A tight turnaround, on the Move panel only**: a shop setting with a
+ * default of 30 minutes, advice and never
  * a refusal, crew only when the two departures meet in different places.
  * H-20260916-may-one-hull-carry's half-open overlap is untouched: nose to tail is still no clash.
  */

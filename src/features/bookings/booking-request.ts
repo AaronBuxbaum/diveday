@@ -1,13 +1,13 @@
 // i18n-exempt-file: model instructions, sent to Claude and never shown to a reader
 import { z } from "zod";
-import { type CalendarDate, isValidCalendarDate } from "../../lib/calendar-date";
-import type { StructuredCall } from "../../lib/claude/structured";
+import type { StructuredCall } from "@/lib/ai/claude/structured";
 import {
   DIVER_EMAIL_MAX,
   DIVER_NAME_MAX,
   DIVER_PHONE_MAX,
   diverEmailSchema,
-} from "../../lib/person-fields";
+} from "@/lib/people/person-fields";
+import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * **A booking ask, read into the desk's request form** (ADR
@@ -18,7 +18,7 @@ import {
  *
  * Nothing here decides who may dive. Certification levels and rentals are
  * carried as the words the diver used, in the request's interest line, and
- * admission (`src/lib/trip-admission.ts`) decides seats exactly as it does for
+ * admission (`src/lib/bookings/trip-admission.ts`) decides seats exactly as it does for
  * a request typed by hand.
  */
 
@@ -61,7 +61,7 @@ const INPUT_MAX = 6_000;
 export function bookingAskCall(input: {
   text: string;
   source: AskSource;
-  /** The shop's today, with its weekday, so "Saturday" resolves: `2026-10-22 (Thursday)`. */
+  /** The shop's today, with its weekday, so "Saturday" resolves: `1999-10-21 (Thursday)`. */
   today: string;
 }): StructuredCall<typeof BookingAsk> {
   const label =

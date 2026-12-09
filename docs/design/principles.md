@@ -167,7 +167,7 @@ otherwise stay out of the way: the product speaks as the shop's own tool, not as
 with a personality.
 
 **Empty states follow one rule: terminal vs. section.** A **terminal/whole-page** empty state —
-nothing else renders on the page (see `src/components/OfflineManifestView.tsx`, whose "no saved
+nothing else renders on the page (see `src/features/boarding/offline-manifest/OfflineManifestView.tsx`, whose "no saved
 manifests" and "nothing here offline" screens are the whole page) — uses the
 bespoke warm pattern: a **drawn SVG glyph** in a rounded circle (the
 `src/components/DiveDayIcon.tsx` set is the existing source), a heading, and subtext,
@@ -190,14 +190,14 @@ rule ("an otherwise-populated page") is simply false there. So render the page's
 sentence carrying whatever the removed boxes were carrying, and the one act still available;
 drop the sections entirely. Close-out is the worked example: three sections, three empty states,
 a heading reading "A quiet day at the dock" and 900px of boxes disagreeing with it
-(`src/app/shop/[shopSlug]/close-out/page.tsx`'s `quietDay`). Note what makes this catchable —
+(Today's quiet-day note, `quietDay` in `src/app/shop/[shopSlug]/_components/today/TodayHeaderNotes.tsx`). Note what makes this catchable —
 the state exists only on a shop with no departures, which a seeded demo never is, so it needs a
 capture of its own against a freshly onboarded shop or nobody will ever look at it.
 
 **A long list gets one pager, not a per-surface invention.** Every paged list renders
 `src/components/Pager.tsx` — previous, "Page 3 of 7", next — with its words from one key set per
 audience (`shared.pager.*` through `staffPagerWords` on every staff list, the diver bundle's
-`reviews.*` on the public reviews archive) and its data from `offsetPage` (`src/db/paging.ts`).
+`reviews.*` on the public reviews archive) and its data from `offsetPage` (`src/db/platform/paging.ts`).
 Both directions always work and the reader is always told where they are; the pager draws nothing
 at all when there is only one page. Four grammars for this used to coexist, and the most common of
 them was forward-only — a staffer three pages into the roster could only start over (ADR
@@ -219,7 +219,7 @@ stagger cannot survive it.
 decision 2). The tree held ten durations with one token among them, and every JS timer that had to
 outlast a keyframe was that keyframe's number copied into another file under a comment asking the
 next reader to keep the two in step. Three rungs now, declared in `@theme` and stated again in
-`src/lib/motion.ts`, with `motion-tokens.test.ts` reading the stylesheet to prove they agree:
+`src/lib/platform/motion.ts`, with `motion-tokens.test.ts` reading the stylesheet to prove they agree:
 
 | Rung | | What takes it |
 | --- | --- | --- |
@@ -372,7 +372,7 @@ to implement":
 - **Removing a trip from the schedule board** (the builder's "remove", for a departure nobody has
   touched yet — distinct from cancelling one with a roster) stays a confirm. It deliberately hard-
   deletes across several related tables rather than leaving a cancelled ghost behind ("clutter, not
-  history" — `src/db/trips.ts`); reconstructing that from an undo-toast payload would just
+  history" — `src/db/trips/trips.ts`); reconstructing that from an undo-toast payload would just
   reintroduce the ghost-row problem it was built to avoid.
 - **Removing a recap photo** stays a confirm. The delete queues the stored image for deletion in
   the same step; a true undo would mean holding that deletion back until the undo window passes,
@@ -473,7 +473,7 @@ to *look for* anything. Content leads; chrome defers. Concretely:
   where a section has parts — Schedule's Week and Crew, Inbox's Messages, Date requests and
   Reviews, Money's Orders, Discounts and Reports — they are tabs under the title, each a page of
   its own carrying `aria-current`. Inbox's and Money's tabs come from `STAFF_SECTION_TABS` in
-  `src/lib/staff-destinations.ts` and read `STAFF_DESTINATION_LABEL_KEYS`, so a tab is literally
+  `src/lib/platform/staff-destinations.ts` and read `STAFF_DESTINATION_LABEL_KEYS`, so a tab is literally
   the string ⌘K renders. Never a second copy of that word in the page's own bundle. Where a page
   still names itself something other than its nav word ("Counter check-in"), or where every page
   in a section wears the section's name, the name goes in `STAFF_DESTINATION_TITLE_KEYS` so ⌘K
@@ -495,9 +495,9 @@ to *look for* anything. Content leads; chrome defers. Concretely:
   link stranded under the header. Both put navigation at the weight of the act the page is for —
   the order detail spent two secondary buttons on it, the blow-out one, beside the danger button
   that cancels a boat. The link's href is never written by the page: the route tree
-  (`src/lib/staff-routes.ts`) holds every staff page, a page's parent is its URL's nearest ancestor
+  (`src/lib/platform/staff-routes.ts`) holds every staff page, a page's parent is its URL's nearest ancestor
   page unless its node says the URL lies, and the eyebrow reads it off the pathname (issue #2748).
-  `src/lib/staff-routes.test.ts` walks the staff tree and fails on a page with no node.
+  `src/lib/platform/staff-routes.test.ts` walks the staff tree and fails on a page with no node.
   The four trip surfaces were the case that named it. They are the deepest pages in the staff app,
   and their first header link was the Overview/Guests/Manifest/Prep strip — which moves you
   *sideways* between one departure's own pages and never back to the board. A crew member finishing
@@ -561,7 +561,7 @@ Placeholders and empty date/time masks use full-strength `--muted`; editable ren
 use a sunken fill and muted ink instead of dimming the whole field. Do not describe these scoped
 measurements as WCAG conformance, in docs, a page, or a PR description.
 
-**What CI checks.** `src/lib/text-contrast.test.ts` checks the token/fill matrix and empty-field
+**What CI checks.** `src/lib/platform/text-contrast.test.ts` checks the token/fill matrix and empty-field
 rules; `e2e/text-contrast.spec.ts` checks computed colors, alpha and ancestor opacity on named
 public/staff samples in both schemes. `pnpm check:tinted-ink` also guards opaque tinted fills.
 There is no broad automated accessibility scan; the axe scans were removed on 2026-10-24.

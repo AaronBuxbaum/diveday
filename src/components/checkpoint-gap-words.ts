@@ -1,6 +1,6 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type CheckpointGap, plannedDivesWithout } from "@/lib/checkpoint-gaps";
-import { rollCallCheckpointOrdinal } from "@/lib/manifests";
+import { type CheckpointGap, plannedDivesWithout } from "@/lib/boarding/checkpoint-gaps";
+import { rollCallCheckpointOrdinal } from "@/lib/boarding/manifests";
 
 /**
  * The one line both roll-call warnings say (batch 6, items 3 and 4): the
@@ -8,9 +8,9 @@ import { rollCallCheckpointOrdinal } from "@/lib/manifests";
  * way home. Passengers and crew are worded apart — "11 passengers and 3
  * crew" — so the crew know which list to look at (dive-domain review
  * 20261014). The count is everyone booked aboard, snorkelers and riders with
- * the divers, so the words say people, never divers (2026-10-16 sheet item 4).
+ * the divers, so the words say people, never divers.
  * People marked not back aboard have been marked: they are worded on their
- * own, never as "not marked" (dive-domain review, 2026-10-16).
+ * own, never as "not marked".
  */
 export function checkpointGapLine(t: StaffTranslator, gap: CheckpointGap): string {
   const dive = rollCallCheckpointOrdinal(gap.checkpoint);

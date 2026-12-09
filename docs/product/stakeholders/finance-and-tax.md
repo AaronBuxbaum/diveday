@@ -87,7 +87,7 @@ recording a choice, not building anything:
 ## Where outcomes land
 
 - H-20260724-payment-deposit-cancellation-refund and H-20260724-public-founding-shop-price rows updated; pricing display changes go through the
-  [pricing boundary](../marketing.md#claims-policy-hard-rules) (`src/lib/marketing.ts` is the source of
+  [pricing boundary](../marketing.md#claims-policy-hard-rules) (`src/lib/public-site/marketing.ts` is the source of
   truth — never edit a price in page copy).
 - The subscription-billing mechanism is recorded in ADR
   [20261007-subscription-billing](../../architecture/decisions/20261007-subscription-billing.md) and

@@ -1,20 +1,19 @@
 import { and, asc, eq, gt, isNull, lte, ne, notExists, sql } from "drizzle-orm";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import { tripAdmissionFor, tripCourseCrewCounts } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { hasMoveAsk } from "@/db/messages/inbound-messages";
+import { bookings, courses, trips } from "@/db/schema/index";
 import {
   heldSeatCounts,
   liveTrip,
   seatHeld,
   sellableCapacity,
   tripSellableSeatsSql,
-} from "@/db/trips";
-import { seatCheckedIn } from "../../db/arrival-provenance";
-import { tripAdmissionFor, tripCourseCrewCounts } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { hasMoveAsk } from "../../db/inbound-messages";
-import { bookings, courses, trips } from "../../db/schema/index";
-
-import { courseSeatCapacity, courseSession } from "../../lib/course-ratios";
-import { seatListPriceCents } from "../../lib/deposits";
-import { isDiver, seatRefusal } from "../../lib/participant-types";
+} from "@/db/trips/trips";
+import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
+import { seatListPriceCents } from "@/lib/money/deposits";
+import { courseSeatCapacity, courseSession } from "@/lib/training/course-ratios";
 
 /**
  * **How many departures one cancelled card weighs**, soonest first. The card
@@ -28,8 +27,8 @@ export const MOVE_OFFER_CANDIDATES = 5;
 export type MoveOffer = { tripId: string; title: string; startsAt: Date };
 
 /**
- * **The one boat a called-off seat is offered** (UX sheet 2026-10-22, item 5;
- * H-20261022-called-off-boat-offers): the soonest departure of the same kind, at this shop, at the same
+ * **The one boat a called-off seat is offered** (H-20261022-called-off-boat-offers): the soonest
+ * departure of the same kind, at this shop, at the same
  * price or lower for this seat's type, with a seat free that this diver could
  * be sold today. Null when nothing qualifies, and the card stays as it was.
  *
@@ -70,7 +69,7 @@ export async function strandedMoveOffer(
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (seat?.status !== "booked" || seat.checkedIn || seat.tripStatus !== "cancelled") return null;
-  // A held seat's link may be in someone else's hands (#2082); staff confirm
+  // A held seat's link may be in someone else's hands; staff confirm
   // who it is before anything is offered on it.
   if (seat.identityUnconfirmedAt !== null) return null;
 

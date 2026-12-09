@@ -7,6 +7,7 @@ describe("pnpm bootstrap", () => {
     const result = bootstrapPnpm({
       version: "12.16.1",
       prefix: "/tmp/pnpm",
+      platform: "linux",
       log: () => {},
       sleep: () => {},
       run: () =>
@@ -29,6 +30,7 @@ describe("pnpm bootstrap", () => {
       bootstrapPnpm({
         version: "12.16.1",
         prefix: "/tmp/pnpm",
+        platform: "linux",
         run: (...args) => {
           calls.push(args);
           return responses.shift();
@@ -56,5 +58,22 @@ describe("pnpm bootstrap", () => {
     calls = 0;
     expect(bootstrapPnpm({ ...base, run: fail("npm error code EACCES") })).toBe(false);
     expect(calls).toBe(1);
+  });
+
+  it("links pnpm's native binary on a Mac, where a shebang-less placeholder cannot be spawned", () => {
+    const base = { version: "12.16.1", prefix: "/tmp/pnpm", log: () => {}, sleep: () => {} };
+    const commands = [];
+    const run = (command, args) => {
+      commands.push([command, ...args].join(" "));
+      return { status: 0 };
+    };
+    expect(bootstrapPnpm({ ...base, platform: "darwin", run })).toBe(true);
+    expect(commands).toHaveLength(2);
+    expect(commands[1]).toBe("node /tmp/pnpm/lib/node_modules/pnpm/install.js");
+    commands.length = 0;
+    expect(bootstrapPnpm({ ...base, platform: "linux", run })).toBe(true);
+    expect(commands).toHaveLength(1);
+    const linkFails = (command) => ({ status: command === "node" ? 1 : 0 });
+    expect(bootstrapPnpm({ ...base, platform: "darwin", run: linkFails })).toBe(false);
   });
 });

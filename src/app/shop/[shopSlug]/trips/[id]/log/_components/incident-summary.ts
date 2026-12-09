@@ -1,6 +1,6 @@
 import { staffPassengerCount } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { IncidentExportDocument } from "@/lib/incident-export";
+import type { IncidentExportDocument } from "@/lib/safety/incident-export";
 
 /**
  * The incident record's count tiles, in reading order. Counts of records, not

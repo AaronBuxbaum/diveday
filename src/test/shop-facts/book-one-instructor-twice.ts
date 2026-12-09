@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { courses, tripAssignments } from "../../db/schema/index";
-import { createTrip, listStaff } from "../../db/trips";
-import { HOUR_MS } from "../../lib/clock";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { courses, tripAssignments } from "@/db/schema/index";
+import { createTrip, listStaff } from "@/db/trips/trips";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
  * **One instructor on two course sessions at the same hour** (`mixedTraining`):
@@ -13,7 +13,7 @@ import { HOUR_MS } from "../../lib/clock";
 export async function bookOneInstructorTwice(db: AppDb, shop: { id: string }, now: Date) {
   const catalog = await db.select().from(courses).where(eq(courses.shopId, shop.id));
   // The demo seeds two intro courses; an unordered read returned either one,
-  // whichever the planner liked (#2737). By title, it is always the same one.
+  // whichever the planner liked. By title, it is always the same one.
   const intro = catalog
     .filter((course) => course.isIntroCourse)
     .sort((a, b) => a.title.localeCompare(b.title, "en"))[0];

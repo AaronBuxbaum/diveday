@@ -29,7 +29,7 @@ export const CALLOUT_LINK_CLASS = `${tapTargetLinkClass} font-medium text-primar
  *
  * A destination, never a claim: no figure, no "flat price", no
  * savings arithmetic. The price renders only from
- * src/lib/marketing.ts (marketing.md's claims policy), and
+ * src/lib/public-site/marketing.ts (marketing.md's claims policy), and
  * /pricing already links back here for the fee citation -- this
  * is what closes that loop in the other direction.
  */

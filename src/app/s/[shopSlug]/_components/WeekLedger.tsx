@@ -9,26 +9,17 @@ import { FIGURE_LARGE_CLASS } from "@/components/ui/typography";
  * **The week, at one line per departure** — ADR
  * 20260827-clearwater-surface-language, decision 8.
  *
- * The agenda was already the good grammar (hairline rows on the page
- * background under sticky day rules — one of the two surfaces this ADR
- * generalises from). What it had grown was **six stacked lines per row**: the
- * title, a private-charter marker no public list can ever render, the course
- * session, the shop's free-text description, the price, a labelled dive-site
- * line, a labelled certification line, and a dive-plan line with a
- * two-paragraph aside explaining what a two-tank trip is. Fifteen departures of
- * that is a wall, and every one of those lines is on the trip page one tap
- * below.
- *
- * So a row is **the time, the title, and one meta line** — course session,
- * where it goes, what it asks of you — with the seat state and the price as the
- * row's trailing facts. A photo and one evidence-backed fact may follow: posted conditions for the next
- * 48 hours, otherwise one recent sighting (#4377, approved 2026-11-12).
+ * A row is **the time, the title, and one meta line** (course session, where it
+ * goes, what it asks of you) with the seat state and the price as the row's
+ * trailing facts; everything else is on the trip page one tap below. A photo
+ * and one evidence-backed fact may follow: posted conditions for the next 48
+ * hours, otherwise one recent sighting.
  *
  * Two things the row keeps that look like detail and are not. **"+ 1 more dive
  * site"** rides the site fragment, because a two-tank day showing one site is
  * otherwise a discrepancy rather than a published plan. And **"Above your
  * level"** rides the requirement fragment, because the dimming beside it is
- * colour alone until a word names it (WCAG 1.4.1, issue #696).
+ * colour alone until a word names it (WCAG 1.4.1).
  *
  * The labels went with the lines. "Certification · Open Water or higher" reads
  * as a caption on a form; "Open Water or higher" is the fact, and
@@ -60,8 +51,7 @@ export type WeekLedgerRow = {
    * separator, and never "Uncategorised". It is deliberately plain ink with no
    * tint, badge or tone: beside a certification marker on the same line, a
    * coloured "First time back in a while" reads as an eligibility rule rather
-   * than as the shop's description of its own day (the trap #1162's triage
-   * names).
+   * than as the shop's description of its own day.
    */
   lens: string | null;
   /** A course session names its course, and links to it — the row's one nested link. */
@@ -82,7 +72,7 @@ export type WeekLedgerRow = {
   /**
    * The boat left earlier today. The ledger folds a day's departed boats into
    * one line under its heading, so the list opens at the next boat a diver can
-   * still book (#4929).
+   * still book.
    */
   departed?: boolean;
 };
@@ -194,7 +184,7 @@ export function WeekLedger({
 }
 
 /**
- * **A day's departed boats, folded into one quiet line** (#4929). Boats that
+ * **A day's departed boats, folded into one quiet line**. Boats that
  * left this morning are not a choice any more, and three gray rows each saying
  * "already sailed" filled a phone's first screen. A native `<details>`, so it
  * opens without JavaScript, and the rows stay reachable inside it for the diver
@@ -242,7 +232,7 @@ function DepartedFold({
  * fill has room and its words stay on the column; from `sm` it sits on the
  * column with 16px inside. Its `py-4 sm:py-5` is the room the list hands back
  * below itself. Time and price stay on their own lines until `lg`: at 640px
- * their fixed rails plus a photo left about 41px for the title (#4377).
+ * their fixed rails plus a photo left about 41px for the title.
  */
 export const WEEK_ROW_BOX_CLASS =
   "-mx-3 flex flex-col gap-2 px-3 py-4 sm:mx-0 lg:flex-row lg:gap-4 sm:px-4 sm:py-5";
@@ -442,7 +432,7 @@ function Row({
           </div>
         </div>
         {/* The seat count is one neutral fact in muted text, full or not
-            (visual review 2026-10-24, B19): no chip, no scarcity colour. The
+            : no chip, no scarcity colour. The
             chevron is the row's one at-rest tap cue: with no border, a phone row
             (where hover does not exist) read as a text listing rather than as a
             pressable thing. Below `lg` the row is a column and this group is

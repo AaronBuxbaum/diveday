@@ -5,14 +5,14 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
-import { getIncidentReportPage } from "@/db/incident-reports";
+import { getIncidentReportPage } from "@/db/safety/incident-reports";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz, formatShortDate, formatTimeZoneName } from "@/lib/format";
-import { incidentFilingGaps } from "@/lib/incident-reports";
-import { noticeForForm, noticeFromParam } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeForForm, noticeFromParam } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { incidentFilingGaps } from "@/lib/safety/incident-reports";
+import { formatDateTimeTz, formatShortDate, formatTimeZoneName } from "@/lib/time/format";
 import {
   addIncidentAddendumAction,
   addIncidentPersonAction,
@@ -112,7 +112,7 @@ export default async function IncidentReportPage({
       />
       {/* Opened from the manifest's "Start a missing diver report": the roll
           call is still running, so the way back to it is the first thing
-          under the title (domain review 2026-10-16). */}
+          under the title. */}
       {backToManifest ? (
         <Link href={backToManifest} className={buttonClass({ variant: "secondary" })}>
           {t("incidents.missingDiver.backToManifest")}
@@ -125,7 +125,7 @@ export default async function IncidentReportPage({
         <MissingDiverAlert
           alert={report.ownersAlert}
           mayWrite={report.mayWrite}
-          action={markMissingDiverFoundAction.bind(null, shopSlug, tripId, reportId)}
+          action={markMissingDiverFoundAction.bind(null, { tripId, reportId })}
           locale={locale}
           timeZone={tz}
           t={t}
@@ -138,7 +138,7 @@ export default async function IncidentReportPage({
           diveSites={diveSites.map((site) => ({ id: site.id, name: site.name }))}
           timeZone={tz}
           zoneName={formatTimeZoneName(locale, tz)}
-          action={saveIncidentDraftAction.bind(null, shopSlug, tripId, reportId)}
+          action={saveIncidentDraftAction.bind(null, { tripId, reportId })}
           notice={noticeForForm(notice, "draft")}
           t={t}
         />
@@ -154,9 +154,9 @@ export default async function IncidentReportPage({
                 seats,
                 crew,
                 shopStaff,
-                addAction: addIncidentPersonAction.bind(null, shopSlug, tripId, reportId),
+                addAction: addIncidentPersonAction.bind(null, { tripId, reportId }),
                 removeAction: (rowId) =>
-                  removeIncidentPersonAction.bind(null, shopSlug, tripId, reportId, rowId),
+                  removeIncidentPersonAction.bind(null, { tripId, reportId, rowId }),
               }
             : null
         }
@@ -168,7 +168,7 @@ export default async function IncidentReportPage({
         <IncidentFiling
           gaps={incidentFilingGaps(report.fields)}
           missingDiver={report.fields.kind === "missing_diver"}
-          action={fileIncidentReportAction.bind(null, shopSlug, tripId, reportId)}
+          action={fileIncidentReportAction.bind(null, { tripId, reportId })}
           notice={noticeForForm(notice, "file")}
           t={t}
         />
@@ -176,7 +176,7 @@ export default async function IncidentReportPage({
 
       {report.mayDecide && report.status === "draft" ? (
         <IncidentDiscard
-          action={discardIncidentDraftAction.bind(null, shopSlug, tripId, reportId)}
+          action={discardIncidentDraftAction.bind(null, { tripId, reportId })}
           notice={noticeForForm(notice, "discard")}
           t={t}
         />
@@ -188,9 +188,7 @@ export default async function IncidentReportPage({
           locale={locale}
           timeZone={tz}
           action={
-            report.mayWrite
-              ? addIncidentAddendumAction.bind(null, shopSlug, tripId, reportId)
-              : null
+            report.mayWrite ? addIncidentAddendumAction.bind(null, { tripId, reportId }) : null
           }
           notice={noticeForForm(notice, "addenda")}
           t={t}
@@ -200,13 +198,11 @@ export default async function IncidentReportPage({
       {report.mayDecide && report.status === "filed" ? (
         <IncidentLegalHold
           held={report.legalHold}
-          action={setIncidentLegalHoldAction.bind(
-            null,
-            shopSlug,
+          action={setIncidentLegalHoldAction.bind(null, {
             tripId,
             reportId,
-            !report.legalHold,
-          )}
+            held: !report.legalHold,
+          })}
           notice={noticeForForm(notice, "hold")}
           t={t}
         />

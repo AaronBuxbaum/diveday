@@ -9,14 +9,14 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { getTripPrepPage } from "@/features/trips/trip-prep";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { isPrepGrouping, type PrepGrouping } from "@/lib/dive-prep";
-import { PREP_SECTION_ID } from "@/lib/element-id";
-import { meetingPointOfRows } from "@/lib/meeting-point";
-import { shopPath } from "@/lib/staff-notices";
-import { clockPhaseOf, phaseWhens } from "@/lib/trip-clock";
-import { seatsOnSale } from "@/lib/trips";
-import { uuidParam } from "@/lib/uuid";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
+import { isPrepGrouping, type PrepGrouping } from "@/lib/trips/dive-prep";
+import { PREP_SECTION_ID } from "@/lib/trips/element-id";
+import { meetingPointOfRows } from "@/lib/trips/meeting-point";
+import { clockPhaseOf, phaseWhens } from "@/lib/trips/trip-clock";
+import { seatsOnSale } from "@/lib/trips/trips";
 import { TripHeader, tripFacts } from "../_components/TripHeader";
 import { TripPhaseStrip } from "../_components/TripPhaseStrip";
 import { phaseStripCopy } from "../_components/trip-clock-copy";
@@ -26,7 +26,7 @@ import { RentalTicketSheet } from "./_components/RentalTicketSheet";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR

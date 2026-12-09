@@ -1,7 +1,7 @@
 /**
  * The URL half of a calendar subscription. Pure and framework-free so the
  * shape can be tested without a database or a request. The token itself is a
- * `capabilities` row's (`src/db/capabilities.ts` mints and hashes it).
+ * `capabilities` row's (`src/db/accounts/capabilities.ts` mints and hashes it).
  */
 
 /**

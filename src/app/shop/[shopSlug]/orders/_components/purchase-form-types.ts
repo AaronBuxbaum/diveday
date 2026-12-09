@@ -9,7 +9,7 @@ export type PurchaseRow = {
 };
 export type PurchaseWords = {
   title: string;
-  /** The customer picker's words; nobody chosen is a walk-in (issue #4601). */
+  /** The customer picker's words; nobody chosen is a walk-in. */
   customer: CustomerPickerWords;
   method: string;
   reference: string;

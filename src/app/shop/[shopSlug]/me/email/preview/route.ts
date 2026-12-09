@@ -1,10 +1,12 @@
 import { isLiveShopStaff, requireShopSurface } from "@/features/accounts/session";
 import { previewWeeklyDigest } from "@/features/reports/weekly-digest";
-import { recipientLocale } from "@/lib/notifications";
-import { publicAppUrl } from "@/lib/notifications/app-url";
-import { wrapEmailHtml } from "@/lib/notifications/email";
-import { messageFor } from "@/lib/notifications/render";
-import { weeklyDigestQuietWeekEmail } from "@/lib/notifications/weekly-digest-email";
+import {
+  messageFor,
+  publicAppUrl,
+  recipientLocale,
+  weeklyDigestQuietWeekEmail,
+  wrapEmailHtml,
+} from "@/lib/messages/notifications";
 
 /**
  * **This week's Monday email, as the signed-in staffer would get it** — the

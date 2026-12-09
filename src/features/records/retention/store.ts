@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, lt, or, SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
-import type { AppDb } from "../../../db/client";
-import { boundLockWaits } from "../../../db/lock-bounds";
+import type { AppDb } from "@/db/client";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   accountPasskeyChallenges,
   accountSessions,
@@ -20,6 +20,7 @@ import {
   departureNotes,
   emailBounces,
   formDrafts,
+  groupLists,
   inboundMessages,
   incidentReports,
   integrationEvents,
@@ -43,11 +44,11 @@ import {
   websiteSetupDrafts,
   weeklyDigestSends,
   whatsAppDeliveredUsage,
-} from "../../../db/schema/index";
-import { DESK_ONLY_CODES } from "../../../lib/activity";
-import { purposesNaming } from "../../../lib/capabilities";
-import { nowDate } from "../../../lib/clock";
-import { log } from "../../../lib/log";
+} from "@/db/schema/index";
+import { purposesNaming } from "@/lib/accounts/capabilities";
+import { log } from "@/lib/platform/log";
+import { DESK_ONLY_CODES } from "@/lib/records/activity";
+import { nowDate } from "@/lib/time/clock";
 import {
   ACCOUNT_TOKEN_RETENTION_DAYS,
   deskLineRetentionCutoff,
@@ -95,7 +96,7 @@ export type PruneSummary = {
 
 /**
  * **Clears the lunch note from seats whose boat sailed more than
- * `DIETARY_NOTE_RETENTION_DAYS` ago** (item 56; security review N5). The
+ * `DIETARY_NOTE_RETENTION_DAYS` ago**. The
  * booking stays; only the diver's words about their food go. Bounded like a
  * prune batch, and measured from the departure's own start.
  */
@@ -324,7 +325,7 @@ export const PRUNE_ARMS = {
     clock: notificationDeliveries.attemptedAt,
   },
   // The trail's three years, and a desk-only line's thirty days
-  // (`activityRetentionDays`, issue #2701): both on the line's own time.
+  // (`activityRetentionDays`): both on the line's own time.
   activity_events: {
     from: activityEvents,
     id: activityEvents.id,
@@ -360,7 +361,7 @@ export const PRUNE_ARMS = {
     id: shopContactEmailConfirmationTokens.id,
     clock: shopContactEmailConfirmationTokens.expiresAt,
   },
-  // The links mailed to a shop's own addresses (issue #3721), from
+  // The links mailed to a shop's own addresses, from
   // `issued_at`: the shore contact's confirm link (which expires in days) and
   // the stop links (which never do); they hold the address. The Monday
   // email's opt-out links age out with the send claims they used to live on
@@ -390,7 +391,7 @@ export const PRUNE_ARMS = {
       "diver_session",
     ]),
   },
-  // Booking links (H-20260916-far-deletion-promise-reach, issue #1726), on the same clock as the two token
+  // Booking links (H-20260916-far-deletion-promise-reach), on the same clock as the two token
   // arms above. `expires_at` only, never `revoked_at`: a revoked link can still
   // be inside its own life, and an unexpired row is never eligible whatever
   // else is true of it.
@@ -402,8 +403,8 @@ export const PRUNE_ARMS = {
   // A booking's money as entries (DATA-M3). Longest window here by a wide
   // margin; pruned at all only so that "how long is a shop's money history
   // kept?" has a stated answer rather than an implicit "forever". The newest
-  // entry per booking *is* its payment state (the `booking_payments` view,
-  // issue #2716), so it is never pruned: an old paid seat must not turn
+  // entry per booking *is* its payment state (the `booking_payments` view),
+  // so it is never pruned: an old paid seat must not turn
   // into one that sailed owing.
   booking_payment_events: {
     from: bookingPaymentEvents,
@@ -411,14 +412,12 @@ export const PRUNE_ARMS = {
     clock: bookingPaymentEvents.occurredAt,
     extraWhere: sql`exists (select 1 from booking_payment_events newer where newer.shop_id = ${bookingPaymentEvents.shopId} and newer.booking_id = ${bookingPaymentEvents.bookingId} and (newer.occurred_at, newer.seq) > (${bookingPaymentEvents.occurredAt}, ${bookingPaymentEvents.seq}))`,
   },
-  // Device push credentials (ADR 20260804-manifest-web-push). Pruned by
-  // `created_at` rather than by the trip's departure: the row's whole value is
-  // short-lived, and keying on its own age means a subscription whose trip was
-  // moved, deleted, or never sailed is still bounded.
+  // Device push credentials, pruned once the device stops confirming it wants
+  // alerts (ADR 20261204-staff-alerts-follow-the-person).
   push_subscriptions: {
     from: pushSubscriptions,
     id: pushSubscriptions.id,
-    clock: pushSubscriptions.createdAt,
+    clock: pushSubscriptions.confirmedAt,
   },
   // The Monday email's per-week claims. Pruned on their own age: the claim is
   // spent once its week is over. The opt-out link the email carried is a
@@ -476,7 +475,7 @@ export const PRUNE_ARMS = {
   // Finished sends only, on the instant they were finished. `sent`, or
   // `failed` with the payload already cleared: a parked
   // `sealed_payload_unreadable` row keeps its payload while the drain may still
-  // offer it, so it never matches (`drainableStatus`, src/db/notifications.ts).
+  // offer it, so it never matches (`drainableStatus`, src/db/messages/notifications/drain-checks.ts).
   // A `queued` or `processing` row is someone's work in flight and never
   // matches either.
   notification_send_queue: {
@@ -588,6 +587,13 @@ export const PRUNE_ARMS = {
     from: walletPassRegistrations,
     id: walletPassRegistrations.id,
     clock: sql`(select (${walletPasses.contentJson}->>'expirationDate')::timestamptz from ${walletPasses} where ${walletPasses.id} = ${walletPassRegistrations.passId} and ${walletPasses.shopId} = ${walletPassRegistrations.shopId})`,
+  },
+  // A group list a month after its trip, or after the leader deleted it if
+  // that was sooner; its divers and links cascade.
+  group_lists: {
+    from: groupLists,
+    id: groupLists.id,
+    clock: sql`least(${groupLists.tripDate}::timestamptz, coalesce(${groupLists.deletedAt}, 'infinity'::timestamptz))`,
   },
 } satisfies Record<RetainedTable, PruneArm>;
 

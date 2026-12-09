@@ -2,16 +2,16 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { activityEvents } from "@/db/schema";
 import { DEMO_MEDICAL_ALERT_TRIP } from "@/db/seed/medical-alert";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { cookieJar } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
 /**
- * **A cross-site navigation never prints the words or writes the trail**
- * (security review of #2990, M1). The session cookie is SameSite=Lax, so it
+ * **A cross-site navigation never prints the words or writes the trail**.
+ * The session cookie is SameSite=Lax, so it
  * rides a top-level `window.open` from any site; this print state
- * (`?print=medical-alerts`, #2736) refuses that with
+ * (`?print=medical-alerts`) refuses that with
  * the same 404 as every other refusal, before it reads the session, the words
  * or writes a `medical_alert_printed` line.
  */
@@ -35,7 +35,7 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 // The packet compares the shop it was handed with the shop's identity rows, so
 // this surface needs the whole shop row, not the id and slug the shared mock hands back.
-vi.mock("../../../../../../features/accounts/session", async () => {
+vi.mock("@/features/accounts/session", async () => {
   const base = await (await import("@/test/staff-session")).sessionMockOverStaffSession();
   const requireShopSurface = vi.fn(async (shopSlug: string) => ({
     ...(await base.requireShopSurface(shopSlug)),
@@ -43,22 +43,18 @@ vi.mock("../../../../../../features/accounts/session", async () => {
   }));
   return { ...base, requireShopSurface };
 });
-vi.mock("../../../../../../features/trips/trip-paper-identity", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../../../../../features/trips/trip-paper-identity")>();
+vi.mock("@/features/trips/trip-paper-identity", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/trips/trip-paper-identity")>();
   return { ...actual, readTripPaperIdentity: vi.fn(actual.readTripPaperIdentity) };
 });
-vi.mock("../../../../../../features/trips/trip-overview", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../../../../../features/trips/trip-overview")>();
+vi.mock("@/features/trips/trip-overview", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/trips/trip-overview")>();
   return { ...actual, getTripOverview: vi.fn(actual.getTripOverview) };
 });
 const { getDb } = await import("@/db/client");
-const { readTripPaperIdentity } = await import(
-  "../../../../../../features/trips/trip-paper-identity"
-);
-const { getTripOverview } = await import("../../../../../../features/trips/trip-overview");
-const { requireStaffSession } = await import("../../../../../../features/accounts/session");
+const { readTripPaperIdentity } = await import("@/features/trips/trip-paper-identity");
+const { getTripOverview } = await import("@/features/trips/trip-overview");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { MedicalAlertsPacketSheet } = await import("./MedicalAlertsPacketSheet");
 
 async function ownerOnTheAlertDeparture() {
@@ -111,7 +107,7 @@ describe("the print with medical alerts, opened from another site", () => {
 });
 
 /**
- * **The trail matches what printed** (issue #3727). The words are read first,
+ * **The trail matches what printed**. The words are read first,
  * but a line is written only for a packet that will come out: a departure that
  * vanished mid-print is the 404, and one that changed under the readers
  * answers its "changed" sheet, which carries no words. Neither leaves a

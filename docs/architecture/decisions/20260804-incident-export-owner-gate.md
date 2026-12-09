@@ -29,7 +29,7 @@ speaking for itself.
 1. **`canExportIncidentRecord(roles)` — owner only.** Deliberately stricter than
    `canExportShopData` / `canViewShopReports` (owner-or-manager) and than `canConfigureTrips`
    (owner/manager/instructor). It joins `canErasePersonalData` as the second predicate in
-   `src/lib/authz.ts` that stops short of owner-or-manager, and for a related reason: both are acts
+   `src/lib/accounts/authz.ts` that stops short of owner-or-manager, and for a related reason: both are acts
    whose consequences land on the business's legal position rather than on the day's operations.
 
 2. **The manifest stays open to the whole crew.** They run the roll call; gating what they need to
@@ -79,11 +79,11 @@ are, and the underlying facts have to be read off the manifest instead. That is 
 the instruction; the facts themselves remain visible to the crew throughout, and nothing about the
 record is lost or delayed, only its assembly into an artefact.
 
-`canExportIncidentRecord` is now the strictest gate in `src/lib/authz.ts` alongside
+`canExportIncidentRecord` is now the strictest gate in `src/lib/accounts/authz.ts` alongside
 `canErasePersonalData`, which makes it the one most likely to be "relaxed to owner/manager for
 convenience" by pattern-matching its neighbours. It is pinned at three layers against that: the pure
-predicate (`src/lib/authz.test.ts`), the live DB path including the manager case
-(`src/db/authz.test.ts`), and end to end as an instructor (`e2e/departure-log.spec.ts`).
+predicate (`src/lib/accounts/authz.test.ts`), the live DB path including the manager case
+(`src/db/accounts/authz.test.ts`), and end to end as an instructor (`e2e/departure-log.spec.ts`).
 
 ## Amendment 2026-08-12 — it is the departure log, and it is generated from close-out
 
@@ -109,7 +109,7 @@ always reported what is on record *so far* rather than claiming a day is finishe
 The refusal moved with it: a non-owner reaching the route lands on `close-out?notice=log-not-authorized`
 rather than on the manifest, for the same "land somewhere with a reason" rule as before.
 
-Internal module names (`src/lib/incident-export.ts`, `src/features/safety/incident-export.ts`,
+Internal module names (`src/lib/safety/incident-export.ts`, `src/features/safety/incident-export.ts`,
 `canExportIncidentRecord`, and the `incidentExport` message namespace) keep the older word
 deliberately. They name *why the document exists* — evidence, if a departure is ever asked about —
 which is exactly the fact this ADR turns on and the fact the softer product word is chosen to avoid

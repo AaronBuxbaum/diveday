@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cards, people, personRoles } from "../../../db/schema/index";
-import { fileScopedShopContext } from "../../../test/db";
+import { cards, people, personRoles } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
 import { getDiverProfile } from "./store";
 
 const ctx = fileScopedShopContext();

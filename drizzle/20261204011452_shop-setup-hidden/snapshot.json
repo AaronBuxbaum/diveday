@@ -1,0 +1,49 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c195e235-91f0-4212-8c29-4639417f727a",
+  "prevIds": [
+    "0b24a0c0-80a9-405a-ab03-9f6291572adc",
+    "e30a196c-78db-4c60-bf5e-1e3dbce6f03f",
+    "915c04af-7d9c-4ebc-9e39-05104aebe221"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "shops",
+        "setup_hidden_at"
+      ],
+      "writes": [
+        "s|col|public.shops.setup_hidden_at",
+        "n|col|public.shops.setup_hidden_at",
+        "e|col|public.shops.setup_hidden_at"
+      ],
+      "reads": [
+        "n|tbl|public.shops",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shops",
+        "name": "setup_hidden_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

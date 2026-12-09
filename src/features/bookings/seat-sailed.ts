@@ -1,6 +1,6 @@
 /**
- * **Did this seat sail?** Evidence order for every non-cancelled booking
- * (issues #1689, #1704): explicit departure-checkpoint `boarded` or
+ * **Did this seat sail?** Evidence order for every non-cancelled booking:
+ * explicit departure-checkpoint `boarded` or
  * `not_boarded` wins; otherwise any standing after-dive result means sailed;
  * otherwise `no_show` is the desk fallback. `not_boarded` means different
  * things at departure (did not sail) and after-dive (did not return), so the

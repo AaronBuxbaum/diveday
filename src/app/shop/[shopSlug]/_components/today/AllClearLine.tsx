@@ -1,7 +1,7 @@
 import { StatusMark } from "@/components/ui/StatusMark";
 
 /**
- * **Good news wears the good-news tone** (UX review 2026-10-10, item 3). The
+ * **Good news wears the good-news tone**. The
  * home's all-clear lines, the morning's boats-clear and the evening's "All
  * boats are home", draw in the success wash the gear register's "All home"
  * band uses. They once wore the coral wash or coral ink, which read as the

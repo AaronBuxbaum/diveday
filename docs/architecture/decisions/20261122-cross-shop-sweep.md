@@ -13,11 +13,11 @@ hole 6).
 
 ## Decision
 
-`src/db/cross-shop.sweep.test.ts` builds two shops in one PGlite: A is the seeded demo shop with its
+`src/db/platform/cross-shop.sweep.test.ts` builds two shops in one PGlite: A is the seeded demo shop with its
 history, B is minted by `createDemoShop`. The fixture (`src/test/cross-shop/fixture.ts`) writes a
 `LEAK-A-<n>` marker into A's names, notes and medical text and collects every uuid primary key of
 A's rows (a `shop_id` of A's, or a foreign key reaching one). Discovery parses `src/db/*.ts` with
-`oxc-parser` 0.152.0 (exact-pinned devDependency; it reads parameter names and the object types
+`oxc-parser` (a caret-ranged devDependency; it reads parameter names and the object types
 they carry, through imports, which runtime source text cannot). Every exported function whose first
 parameter is `db` or `tx` is one of: **swept** (takes a shop and every required parameter has a
 name the fixture fills), **not shop-scoped by design** (named with a reason in

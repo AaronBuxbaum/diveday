@@ -9,16 +9,16 @@ import {
   previewIntegrationBackfill,
 } from "@/features/shop-setup/integration-backfill";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatDateWithYear } from "@/lib/format";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateWithYear } from "@/lib/time/format";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { sendEarlierCheckoutsAction } from "./actions";
 import { BACKFILL_PROVIDERS, backfillSince } from "./earlier-checkouts";
 
 type Row = { id: string; provider: string; status: string; settings: { eventTypes?: string[] } };
 
 /**
- * **"Send earlier checkouts"** (issue #2606, owner only): pick a connected
+ * **"Send earlier checkouts"** (owner only): pick a connected
  * provider and a start day, see how many checkouts, tips and refunds it has
  * never been handed, then confirm. The preview is a plain GET of this page
  * (`?backfill=<integration>&since=<day>`), so nothing is written until the

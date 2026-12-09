@@ -2,7 +2,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ClosingCtaSkeleton } from "@/app/_components/ClosingCtaSkeleton";
-import { MIGRATION_GUIDES } from "@/lib/migration-guides";
+import { MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
 import {
   HUB_CLOSING_ROW_CLASS,
   HUB_HERO_CLASS,

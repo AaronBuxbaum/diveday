@@ -1,5 +1,7 @@
-import { and, eq, isNull, notExists } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
+import { and, eq, inArray, isNull, notExists } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { incidentReports, shops, tripSightings, trips } from "@/db/schema/index";
+import { liveTrip } from "@/db/trips/trips";
 import {
   RECAP_LINE_FEATURE,
   type RecapLog,
@@ -8,11 +10,9 @@ import {
 } from "@/features/after-the-dive/recap-line";
 import { readAssistResult, recordAssistResult } from "@/features/ai/assist-results";
 import { type AssistOptions, runAssist, runAssistOutcome } from "@/features/ai/assists";
-import type { AppDb } from "../../../db/client";
-import { incidentReports, shops, tripSightings, trips } from "../../../db/schema/index";
-import { DIVER_LOCALES } from "../../../i18n/settings";
-import { sourceDigest } from "../../../lib/assists/shop-translate";
-import { temperatureInUnit, temperatureUnitFor } from "../../../lib/temperature-units";
+import { DIVER_LOCALES } from "@/i18n/settings";
+import { sourceDigest } from "@/lib/ai/assists/shop-translate";
+import { temperatureInUnit, temperatureUnitFor } from "@/lib/sites/temperature-units";
 
 /**
  * **recap**: the recap's highlight line, drafted from what the crew logged on
@@ -206,4 +206,17 @@ export async function autoFillRecapLine(
   } catch {
     return false;
   }
+}
+
+/** Each departure's saved highlight line, by trip id; a blank line is absent. */
+export async function recapHighlights(db: AppDb, tripIds: string[]): Promise<Map<string, string>> {
+  if (tripIds.length === 0) return new Map();
+  const rows = await db
+    .select({ id: trips.id, line: trips.recapShoutout })
+    .from(trips)
+    // diveday:allow-deleted-trips: ids the recap scan already read as live.
+    .where(inArray(trips.id, tripIds));
+  return new Map(
+    rows.flatMap((row) => (row.line?.trim() ? [[row.id, row.line.trim()] as const] : [])),
+  );
 }

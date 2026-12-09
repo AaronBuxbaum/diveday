@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { primaryBlocker } from "@/lib/blockers";
-import type { ReadinessBlocker } from "@/lib/readiness";
-import { KIND_AUDIENCE } from "@/lib/today-kinds";
+import { primaryBlocker } from "@/lib/boarding/blockers";
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
+import { KIND_AUDIENCE } from "@/lib/day/today-kinds";
 import {
   ACTION_KIND_META,
   assembleDaySpine,
@@ -115,7 +115,7 @@ describe("roll-call gap ranking (DOM-H3)", () => {
       action({ id: "med", kind: "medical_review", urgency: "imminent", dueAt: at }),
     ]);
     // The four after-dive kinds lead — a crew member who did not come back sits
-    // beside the diver row, not below the clerical ones (review 20260803, D1) —
+    // beside the diver row, not below the clerical ones —
     // then the diver blocker, and the two dock-count kinds ride last.
     expect(sorted.map((entry) => entry.id)).toEqual([
       "missing",
@@ -135,7 +135,7 @@ describe("roll-call gap ranking (DOM-H3)", () => {
     expect(rollCallGapUrgency("missing_diver", false)).toBe("imminent");
     expect(rollCallGapUrgency("after_dive_uncounted", false)).toBe("imminent");
     // Crew ride the identical schedule: a crew member is not less findable
-    // than a customer (review 20260803, D1).
+    // than a customer.
     expect(rollCallGapUrgency("missing_crew", false)).toBe("imminent");
     expect(rollCallGapUrgency("crew_uncounted", false)).toBe("imminent");
     expect(rollCallGapUrgency("departure_uncounted", false)).toBe("now");
@@ -361,7 +361,7 @@ describe("assembleDaySpine", () => {
   it("lists a boat that is out in Needs you, not under the week's count", () => {
     // A departure an hour past sailing has no live station any more, and its
     // rows used to fall through to the week's count: a blocked diver aboard,
-    // or a diver recorded not back, was a number behind a link (issue #2064).
+    // or a diver recorded not back, was a number behind a link.
     const spine = assembleDaySpine(
       {
         departures: [departure()],
@@ -381,7 +381,7 @@ describe("assembleDaySpine", () => {
   it("lists an open after-dive count on a boat that is back in Needs you, not the week", () => {
     // Crew tapped home with a diver still recorded not back, or last night's
     // boat inside the residue window: no station, not out, and still a person
-    // who may be in the water (issue #2131).
+    // who may be in the water.
     const spine = assembleDaySpine(
       {
         departures: [departure()],
@@ -498,7 +498,7 @@ describe("sortStationRows", () => {
 });
 
 /**
- * **Saying hello is not a job** (fifth loop, item 10). A greeting has no done
+ * **Saying hello is not a job**. A greeting has no done
  * state, so it is a line on the departure card (`SpineDeparture.welcome`) and
  * the roster's own cue, never a Needs you row or a number in its count.
  */
@@ -510,9 +510,8 @@ describe("saying hello", () => {
 });
 
 /**
- * **A waiting diver reaches everyone** (issues #1505/#1518). The inbox carried
- * an owner/manager gate until 2026-09-10, and this row was narrowed to match
- * it; the owner opened both, so the row follows. Pinned per role rather than
+ * **A waiting diver reaches everyone**. The inbox has no owner/manager gate,
+ * so the row follows. Pinned per role rather than
  * left to the registry literal, because the failure this guards against is
  * quiet: a narrowed row does not error, it just stops telling the person at
  * the dock that a diver is waiting.
@@ -535,7 +534,7 @@ describe("the unanswered-messages row", () => {
 });
 
 /**
- * **The desk fixes a bounce** (issue #2066). `resendConfirmationAction` is
+ * **The desk fixes a bounce**. `resendConfirmationAction` is
  * open to every staff role, like the invoice and waiver resends, so the row
  * that offers it is too. A row narrower than its action hides a fixable bounce
  * from the person standing at the counter.
@@ -708,7 +707,7 @@ describe("todaysBoatsAreClear", () => {
 
 /**
  * **Today's sentence, its "Needs you" count and the all-clear line are one
- * reading, for every role** (UX review 2026-10-10, item 2).
+ * reading, for every role**.
  *
  * The regression: a captain's Today said "Nothing needs you before the 6:30 PM
  * leaves the dock" directly above "Needs you · 2 things" about that boat, and
@@ -779,7 +778,7 @@ describe("readNeedsYou, one reading for every role", () => {
 
   it("reads the captain's day as the captain's list: one thing, before the boat", () => {
     const reading = readFor({ role: "captain", crews: true });
-    // No greeting row: saying hello is a line on the card (fifth loop, item 10).
+    // No greeting row: saying hello is a line on the card.
     expect(reading.lead.map((row) => row.id)).toEqual(["prep"]);
     expect(reading.count).toBe(1);
     expect(reading.dueBeforeNext).toBe(1);

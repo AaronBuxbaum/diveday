@@ -1,15 +1,15 @@
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import type { DbExecutor } from "@/db/client";
+import { bookings, people, personRoles, tripAssignments, trips, waiverRecords } from "@/db/schema";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
+import { nowDate } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import {
   computeWaiverIntegrityHash,
   WAIVER_INTEGRITY_VERSION_SIGNED,
   waiverIntegrityVerdict,
-} from "@/lib/waiver-integrity";
-import type { ShopAnswer } from "@/lib/waiver-questions";
-import type { DbExecutor } from "../client";
-import { bookings, people, personRoles, tripAssignments, trips, waiverRecords } from "../schema";
-import { getCurrentWaiverTemplate } from "../waivers-templates";
+} from "@/lib/waivers/waiver-integrity";
+import type { ShopAnswer } from "@/lib/waivers/waiver-questions";
 import { at } from "./clock";
 import { DEMO_SHOP_QUESTIONS } from "./waiver-questions";
 
@@ -26,8 +26,8 @@ const ANSWERS: Record<string, ShopAnswer["answer"]> = {
 };
 
 /**
- * **One medical alert for the crew** (glossary *Medical alert for the crew*,
- * issue #2960), so the manifest chip, the recorded read and the signed record's
+ * **One medical alert for the crew** (glossary *Medical alert for the crew*), so the manifest chip,
+ * the recorded read and the signed record's
  * card each have something to show.
  *
  * A diver on tomorrow's crewed departure re-signed the release online

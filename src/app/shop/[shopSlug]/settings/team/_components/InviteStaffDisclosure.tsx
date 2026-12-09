@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabelRecord } from "@/i18n/staff-role-labels";
-import { STAFF_ROLES } from "@/lib/authz";
-import type { FormNotice } from "@/lib/staff-notices";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 import { inviteStaffAction } from "../actions";
 
 /**
@@ -52,7 +52,7 @@ function RoleCheckboxes({
 }
 
 /**
- * **Inviting is a button under the team** (fifth-loop ideas, item 58): the
+ * **Inviting is a button under the team**: the
  * page used to open on a blank invite form above the people it was about. The
  * form opens in place under the button, and opens itself when the invite just
  * failed or a link points at `#invite` (the roster's empty state).

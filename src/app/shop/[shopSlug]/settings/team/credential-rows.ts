@@ -1,7 +1,7 @@
-import type { listStaffCredentials } from "@/db/staff-credentials";
+import type { listStaffCredentials } from "@/db/accounts/staff-credentials";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { Role } from "@/lib/authz";
-import { formatCalendarDate, shiftCalendarDate } from "@/lib/calendar-date";
+import type { Role } from "@/lib/accounts/authz";
+import { formatCalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { CREDENTIAL_KIND_KEYS } from "./credential-kinds";
 
 /** How far ahead a renewal counts as due soon. H-20260825-staff-credentials-renewal-clock: a word, never a gate. */
@@ -12,7 +12,7 @@ const RENEWAL_WINDOW_DAYS = 30;
  * captain's license. A card for one of these with nothing recorded says so,
  * and one with a credential that does not answer the role names the missing
  * kind (`rolesMissingCredential`), because absence is what the Safety tab
- * cannot judge (third review, item 2; issue #2548).
+ * cannot judge.
  */
 export const CREDENTIALED_ROLES: readonly Role[] = [
   "instructor",

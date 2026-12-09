@@ -50,7 +50,9 @@ for (const scheme of ["light", "dark"] as const) {
       await page.getByRole("link", { name: staffCopy("computerDives.title"), exact: true }).click();
       await page
         .getByLabel(staffCopy("computerDives.files"), { exact: true })
-        .setInputFiles("src/lib/computer-import/fixtures/garmin-connect-summary-first.fit");
+        .setInputFiles(
+          "src/lib/after-the-dive/computer-import/fixtures/garmin-connect-summary-first.fit",
+        );
       await page
         .getByRole("button", { name: staffCopy("computerDives.preview"), exact: true })
         .click();
@@ -140,7 +142,7 @@ for (const scheme of ["light", "dark"] as const) {
         .selectOption("oceanic");
       await page
         .getByLabel(staffCopy("computerDives.files"), { exact: true })
-        .setInputFiles("src/lib/computer-import/fixtures/multi-entry.zip");
+        .setInputFiles("src/lib/after-the-dive/computer-import/fixtures/multi-entry.zip");
       await page
         .getByRole("button", { name: staffCopy("computerDives.preview"), exact: true })
         .click();
@@ -181,7 +183,7 @@ for (const scheme of ["light", "dark"] as const) {
         .click();
       await page
         .getByLabel(staffCopy("computerDives.files"), { exact: true })
-        .setInputFiles("src/lib/computer-import/fixtures/si.uddf");
+        .setInputFiles("src/lib/after-the-dive/computer-import/fixtures/si.uddf");
       await page
         .getByRole("button", { name: staffCopy("computerDives.preview"), exact: true })
         .click();

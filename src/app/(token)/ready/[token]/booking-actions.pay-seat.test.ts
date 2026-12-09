@@ -12,16 +12,16 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${path}`);
   }),
 }));
-vi.mock("../../../../features/money/party-seat-checkout", () => ({
+vi.mock("@/features/money/party-seat-checkout", () => ({
   startPartySeatCheckout: vi.fn(),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, publicAppUrl: vi.fn(() => "https://diveday.example") };
 });
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 vi.mock("./action-helpers", async (importOriginal) => {
@@ -29,8 +29,8 @@ vi.mock("./action-helpers", async (importOriginal) => {
   return { ...actual, contextFor: vi.fn() };
 });
 
-const { startPartySeatCheckout } = await import("../../../../features/money/party-seat-checkout");
-const { checkRateLimit } = await import("@/lib/rate-limit");
+const { startPartySeatCheckout } = await import("@/features/money/party-seat-checkout");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 const { contextFor } = await import("./action-helpers");
 const { payForPartySeatFromReady } = await import("./booking-actions");
 

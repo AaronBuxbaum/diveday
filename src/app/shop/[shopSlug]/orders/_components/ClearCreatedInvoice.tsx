@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import { keptTypedKey } from "@/components/kept-typed-scope";
-import { nowMs } from "@/lib/clock";
-import { isUuid } from "@/lib/uuid";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowMs } from "@/lib/time/clock";
 import { INVOICE_FORM, readRetainedInvoice } from "../_lib/retained-invoice";
 
 /** A successful create has landed on its order; this session's submitted draft is finished. */

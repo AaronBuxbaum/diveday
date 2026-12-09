@@ -1,6 +1,6 @@
 import type { WorkOrderLineKindValue } from "@/db/schema";
-import type { GearServiceKind } from "@/lib/gear";
-import type { WorkOrderOutcome, WorkOrderStatus, WorkOrderSubject } from "@/lib/work-orders";
+import type { GearServiceKind } from "@/lib/gear/gear";
+import type { WorkOrderOutcome, WorkOrderStatus, WorkOrderSubject } from "@/lib/gear/work-orders";
 import { gearServiceKindLabel } from "./gear-labels";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 

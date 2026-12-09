@@ -20,7 +20,7 @@ const PACKET = routeSource(import.meta.dirname, "../_components/packet/TripPacke
  * `withholdHeldSeatParticulars` applied; `departureManifest` is the raw one.
  * The dock desk's found-aboard picker lists seats by name, so it must read
  * the withheld manifest, or a held seat shows the matched person's name
- * instead of the booked-as name (dive-domain review, 2026-10-12).
+ * instead of the booked-as name.
  */
 describe("the dock desk's seat list", () => {
   it("reads the withheld manifest, never the raw departure one", () => {
@@ -37,7 +37,7 @@ describe("the dock desk's seat list", () => {
 });
 
 /**
- * **A stale `?checkpoint=` leaves the address bar** (#2508): the page sends it
+ * **A stale `?checkpoint=` leaves the address bar**: the page sends it
  * to the manifest's canonical URL instead of rendering the dock under the
  * stale address. `openCheckpoint` decides; the page only acts on it.
  */
@@ -52,7 +52,7 @@ describe("a stale checkpoint in the URL", () => {
 });
 
 /**
- * **A cancelled departure nobody counted on reads closed** (#2285): the page
+ * **A cancelled departure nobody counted on reads closed**: the page
  * reads the writers' own gate and hands the answer to both roll-call lists
  * and the banner, so neither list can draw a control the writer refuses.
  */

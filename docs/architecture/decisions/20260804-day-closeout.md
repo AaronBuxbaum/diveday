@@ -137,7 +137,7 @@ leftover decisions rather than a second copy of delivery state.
 
 One new table (`day_closeouts`), append-only, roughly one row per shop per day — small enough to
 carry no retention arm; if HD-11 ever sets one, it is one entry in `src/features/records/retention/rules.ts` plus a
-delete arm. The surface adds a `closeOut` destination to `src/lib/staff-destinations.ts` (leading
+delete arm. The surface adds a `closeOut` destination to `src/lib/platform/staff-destinations.ts` (leading
 the "Run the shop" group, palette included, ungated). The close recomputes day state on the
 server, so a stale tab records the truth at close time, not what it was looking at.
 

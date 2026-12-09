@@ -51,7 +51,7 @@ function departure(overrides: Partial<SpineDeparture> = {}): SpineDeparture {
 const boat = (tripId: string, label: string) => ({ tripId, label });
 
 /**
- * **Two departures at the same minute** (issue #2788). The visual captures
+ * **Two departures at the same minute**. The visual captures
  * today-boat-clash-* and today-crew-clash-* swapped the two 2:30 PM groups in
  * Needs you between runs, and the sentence's "N things before the 2:30 PM"
  * moved with them: the clash row sat on whichever boat the seed's fresh ids
@@ -148,7 +148,7 @@ describe("two departures at the same minute (issue #2788)", () => {
     expect(reading.count).not.toBe(reading.dueBeforeNext);
   });
 
-  // Aaron 2026-10-23: the blank emergency reference files under the desk but is
+  // The blank emergency reference files under the desk but is
   // due when the boat it names sails, so the sentence still counts it.
   it("counts a desk row due at the next boat's minute", () => {
     const card = action({

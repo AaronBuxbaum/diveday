@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { COURSE_TEMPLATES } from "../../content/course-templates";
-import { COURSE_TEMPLATE_COPY_ES } from "../../content/course-templates-es";
+import { COURSE_TEMPLATES } from "@/content/course-templates";
+import { COURSE_TEMPLATE_COPY_ES } from "@/content/course-templates-es";
 import { withLocalizedTemplateCopy } from "./course-template-localization";
 
-// Issue #4915: a Spanish reader gets the template's Spanish wherever the course still says what the template said.
+// A Spanish reader gets the template's Spanish wherever the course still says what the template said.
 const template = COURSE_TEMPLATES.find((candidate) => candidate.slug === "open-water-diver");
 const twin = COURSE_TEMPLATE_COPY_ES["open-water-diver"];
 if (!template || !twin) throw new Error("the Open Water template and its twin must exist");

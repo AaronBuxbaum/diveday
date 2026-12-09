@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { boats, trips } from "@/db/schema";
-import { createTrip } from "@/db/trips";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { createTrip } from "@/db/trips/trips";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -10,13 +11,12 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { createBoat } from "../../../../../features/crew-and-boats/boats/store";
 
 const ctx = fileScopedShopContext();
 
 /**
- * **A section save asks the yard about the days the departure really holds**
- * (issue #4026). Only the timing section posts the meeting days; every other
+ * **A section save asks the yard about the days the departure really holds**.
+ * Only the timing section posts the meeting days; every other
  * section used to rebuild a consecutive run from day one, so the yard was
  * asked about days the departure never sails. A course meets Saturday
  * 2031-01-11 and Saturday 2031-01-18; the Sunday between is not held.
@@ -32,11 +32,14 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("../../../../../features/accounts/session");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { saveDetailsSection } = await import("./details-actions");
 
 async function hullInTheYard(name: string, from: string, until: string) {
@@ -56,6 +59,9 @@ async function twoSaturdaysOn(boatId: string) {
   vi.mocked(requireShopSurface).mockResolvedValue({
     session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
   } as never);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
+  );
   const at = (day: number, hour: number) =>
     wallTimeToUtc({ year: 2031, month: 1, day, hour, minute: 0 }, shop.timezone);
   const course = await createTrip(db, {
@@ -84,12 +90,10 @@ function form(fields: Record<string, string>) {
 describe("a section save on a course that meets on two Saturdays", () => {
   it("saves its meeting point when the yard holds only the Sunday between", async () => {
     const hullA = await hullInTheYard("Hull A", "2031-01-12", "2031-01-12");
-    const { db, shop, course } = await twoSaturdaysOn(hullA.id);
+    const { db, course } = await twoSaturdaysOn(hullA.id);
     const to = await redirectedTo(() =>
       saveDetailsSection(
-        shop.slug,
-        course.id,
-        "meeting",
+        { tripId: course.id, section: "meeting" },
         form({ meetingPointLabel: "North pier", meetingPointAddress: "" }),
       ),
     );
@@ -103,12 +107,10 @@ describe("a section save on a course that meets on two Saturdays", () => {
 
   it("saves its boat section when the yard holds only the Sunday between", async () => {
     const hullA = await hullInTheYard("Hull A", "2031-01-12", "2031-01-12");
-    const { shop, course } = await twoSaturdaysOn(hullA.id);
+    const { course } = await twoSaturdaysOn(hullA.id);
     const to = await redirectedTo(() =>
       saveDetailsSection(
-        shop.slug,
-        course.id,
-        "boat",
+        { tripId: course.id, section: "boat" },
         form({ diveMode: "boat", boatId: hullA.id }),
       ),
     );
@@ -119,12 +121,10 @@ describe("a section save on a course that meets on two Saturdays", () => {
   // so a hull that went to the yard after the booking does not block it.
   it("saves a meeting point on a departure whose hull went to the yard later", async () => {
     const hullA = await hullInTheYard("Hull A", "2031-01-18", "2031-01-18");
-    const { shop, course } = await twoSaturdaysOn(hullA.id);
+    const { course } = await twoSaturdaysOn(hullA.id);
     const to = await redirectedTo(() =>
       saveDetailsSection(
-        shop.slug,
-        course.id,
-        "meeting",
+        { tripId: course.id, section: "meeting" },
         form({ meetingPointLabel: "North pier", meetingPointAddress: "" }),
       ),
     );
@@ -134,12 +134,10 @@ describe("a section save on a course that meets on two Saturdays", () => {
   it("refuses a hull swap to a boat in the yard on the second Saturday, naming that day", async () => {
     const hullA = await hullInTheYard("Hull A", "2031-02-01", "2031-02-02");
     const hullB = await hullInTheYard("Hull B", "2031-01-18", "2031-01-18");
-    const { db, shop, course } = await twoSaturdaysOn(hullA.id);
+    const { db, course } = await twoSaturdaysOn(hullA.id);
     const to = await redirectedTo(() =>
       saveDetailsSection(
-        shop.slug,
-        course.id,
-        "boat",
+        { tripId: course.id, section: "boat" },
         form({ diveMode: "boat", boatId: hullB.id }),
       ),
     );

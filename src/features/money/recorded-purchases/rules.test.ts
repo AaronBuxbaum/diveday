@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectionShareCents } from "../../../lib/collection-money";
+import { collectionShareCents } from "@/lib/money/collection-money";
 import { remainingCounterReceipt } from "./rules";
 
 describe("counter receipt proration", () => {

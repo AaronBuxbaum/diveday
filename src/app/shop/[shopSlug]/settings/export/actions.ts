@@ -1,15 +1,14 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getDb } from "@/db/client";
 import { canPersonExportShopData } from "@/db/export";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import { parseForm, single } from "@/features/platform/form-parse";
 import { type NoticeRedirect, revalidateWithNotice } from "@/features/platform/navigation";
+import { defineAction, land } from "@/features/platform/server-action";
 import {
   disconnectShopBackupDestination,
   recordShopBackupDestination,
@@ -18,8 +17,8 @@ import {
 } from "@/features/records/backup-export";
 import { toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { publicAppUrl } from "@/lib/notifications/app-url";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Configure, test, and disconnect a shop's backup destination (docs ADR
@@ -44,7 +43,7 @@ import { noticeUrl, shopPath } from "@/lib/staff-notices";
  *
  * Spelled lower-case kebab, because on this page the code *is* the message-bundle
  * key — the banner renders `backup.notice.<code>` — so a fork between the two
- * spellings shows a staffer nothing at all (src/lib/staff-notices.ts).
+ * spellings shows a staffer nothing at all (src/lib/platform/staff-notices.ts).
  */
 export type Notice =
   | "saved"
@@ -97,23 +96,26 @@ async function backupContext(): Promise<{
  */
 const done: NoticeRedirect<Notice | SaveBackupDestinationRefusal> = revalidateWithNotice;
 
-export async function saveBackupDestinationAction(formData: FormData): Promise<void> {
-  const { session, shopId, personId, shopSlug, path } = await backupContext();
-  const db = await getDb();
-  if (!(await canPersonExportShopData(db, shopId, personId))) {
-    redirect(noticeUrl(shopPath(shopSlug), "backup-not-authorized"));
-  }
-  if (!(await hasRequiredStepUp(db, session, "backup"))) {
-    redirect(stepUpChallengeUrl(shopSlug, "backup", path));
-  }
+export const saveBackupDestinationAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const { session, shopId, personId, path } = await backupContext();
+    const db = ctx.db;
+    if (!(await canPersonExportShopData(db, shopId, personId))) {
+      return land(ctx.path(), "backup-not-authorized");
+    }
+    if (!(await hasRequiredStepUp(db, session, "backup"))) {
+      return land(stepUpChallengeUrl(ctx.shopSlug, "backup", path));
+    }
 
-  const parsed = parseForm(destinationSchema, formData);
-  if (!parsed.ok) done(path, "invalid");
+    const parsed = parseForm(destinationSchema, ctx.form);
+    if (!parsed.ok) done(path, "invalid");
 
-  const result = await recordShopBackupDestination(db, { shopId, ...parsed.data });
-  if (result.status === "refused") done(path, result.reason);
-  done(path, "saved");
-}
+    const result = await recordShopBackupDestination(db, { shopId, ...parsed.data });
+    if (result.status === "refused") done(path, result.reason);
+    done(path, "saved");
+  },
+});
 
 /**
  * Run a real backup right now — the same bundle, the same upload path the
@@ -121,49 +123,55 @@ export async function saveBackupDestinationAction(formData: FormData): Promise<v
  * is answered by a delivery row, not by hope. The outcome lands in the
  * history either way; the notice just saves a scroll.
  */
-export async function testBackupAction(): Promise<void> {
-  const { session, shopId, personId, shopSlug, path } = await backupContext();
-  const db = await getDb();
-  if (!(await canPersonExportShopData(db, shopId, personId))) {
-    redirect(noticeUrl(shopPath(shopSlug), "backup-not-authorized"));
-  }
-  if (!(await hasRequiredStepUp(db, session, "backup"))) {
-    redirect(stepUpChallengeUrl(shopSlug, "backup", path));
-  }
+export const testBackupAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const { session, shopId, personId, path } = await backupContext();
+    const db = ctx.db;
+    if (!(await canPersonExportShopData(db, shopId, personId))) {
+      return land(ctx.path(), "backup-not-authorized");
+    }
+    if (!(await hasRequiredStepUp(db, session, "backup"))) {
+      return land(stepUpChallengeUrl(ctx.shopSlug, "backup", path));
+    }
 
-  const shop = await getShopById(db, shopId);
-  const t = staffTranslator(toDiverLocale(shop?.defaultLocale));
-  // Server configuration, never a request header (src/lib/notifications/app-url.ts);
-  // the loopback fallback only exists for local dev, where APP_HOST is unset.
-  const origin = publicAppUrl() ?? "http://localhost:3000";
+    const shop = await getShopById(db, shopId);
+    const t = staffTranslator(toDiverLocale(shop?.defaultLocale));
+    // Server configuration, never a request header (src/lib/messages/notifications/app-url.ts);
+    // the loopback fallback only exists for local dev, where APP_HOST is unset.
+    const origin = publicAppUrl() ?? "http://localhost:3000";
 
-  const result = await runShopBackup(db, {
-    shopId,
-    trigger: "manual",
-    readerPersonId: personId,
-    origin,
-    icsLabels: {
-      calendarName: t("feed.shopTripsName", { shop: shop?.slug ?? "" }),
-      crew: t("feed.crew"),
-      course: t("feed.course"),
-      day: (dayNumber) => t("feed.day", { number: dayNumber }),
-    },
-  });
+    const result = await runShopBackup(db, {
+      shopId,
+      trigger: "manual",
+      readerPersonId: personId,
+      origin,
+      icsLabels: {
+        calendarName: t("feed.shopTripsName", { shop: shop?.slug ?? "" }),
+        crew: t("feed.crew"),
+        course: t("feed.course"),
+        day: (dayNumber) => t("feed.day", { number: dayNumber }),
+      },
+    });
 
-  if (result.status === "delivered") done(path, "test-delivered");
-  if (result.status === "failed") done(path, "test-failed", { reason: result.errorCode });
-  done(path, "no-destination");
-}
+    if (result.status === "delivered") done(path, "test-delivered");
+    if (result.status === "failed") done(path, "test-failed", { reason: result.errorCode });
+    done(path, "no-destination");
+  },
+});
 
-export async function disconnectBackupAction(): Promise<void> {
-  const { session, shopId, personId, shopSlug, path } = await backupContext();
-  const db = await getDb();
-  if (!(await canPersonExportShopData(db, shopId, personId))) {
-    redirect(noticeUrl(shopPath(shopSlug), "backup-not-authorized"));
-  }
-  if (!(await hasRequiredStepUp(db, session, "backup"))) {
-    redirect(stepUpChallengeUrl(shopSlug, "backup", path));
-  }
-  await disconnectShopBackupDestination(db, shopId);
-  done(path, "disconnected");
-}
+export const disconnectBackupAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const { session, shopId, personId, path } = await backupContext();
+    const db = ctx.db;
+    if (!(await canPersonExportShopData(db, shopId, personId))) {
+      return land(ctx.path(), "backup-not-authorized");
+    }
+    if (!(await hasRequiredStepUp(db, session, "backup"))) {
+      return land(stepUpChallengeUrl(ctx.shopSlug, "backup", path));
+    }
+    await disconnectShopBackupDestination(db, shopId);
+    done(path, "disconnected");
+  },
+});

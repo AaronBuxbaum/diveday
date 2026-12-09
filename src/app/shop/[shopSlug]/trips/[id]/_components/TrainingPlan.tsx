@@ -6,13 +6,11 @@ import { TrainingPlanContent } from "./TrainingPlanContent";
 
 export async function TrainingPlan({
   shopId,
-  shopSlug,
   tripId,
   canEdit,
   t,
 }: {
   shopId: string;
-  shopSlug: string;
   tripId: string;
   canEdit: boolean;
   t: StaffTranslator;
@@ -23,7 +21,7 @@ export async function TrainingPlan({
   return (
     <TrainingPlanContent
       plan={plan}
-      action={saveTrainingPlanAction.bind(null, shopSlug, tripId)}
+      action={saveTrainingPlanAction.bind(null, tripId)}
       canEdit={canEdit}
       t={t}
     />

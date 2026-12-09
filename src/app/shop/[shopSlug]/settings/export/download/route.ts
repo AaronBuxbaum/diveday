@@ -1,10 +1,9 @@
 import { getDb } from "@/db/client";
 import { canPersonExportShopData, loadShopExportBundleInput } from "@/db/export";
-import { recordMedicalAnswersExported } from "@/db/operations";
+import { recordMedicalAnswersExported } from "@/db/platform/operations";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
 import { requireStaffSession } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
-import { nowDate } from "@/lib/clock";
 import {
   buildExportBundle,
   ExportResourceLimitError,
@@ -12,7 +11,8 @@ import {
   exportMediaFiles,
   fetchExportPhotos,
   zipExportBundle,
-} from "@/lib/export";
+} from "@/lib/records/export";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Returns the full-shop export ZIP (ADR 20260722-full-shop-export). The shop
@@ -41,7 +41,7 @@ export async function GET(request: Request) {
   if (!input) return new Response("Shop not found", { status: 404 });
 
   // The file hands out every release's medical answers at once, so each
-  // diver's trail says so first (issue #2618). Not swallowed: no line, no ZIP.
+  // diver's trail says so first. Not swallowed: no line, no ZIP.
   await recordMedicalAnswersExported(db, {
     shopId: session.user.shopId,
     actorPersonId: session.user.personId,

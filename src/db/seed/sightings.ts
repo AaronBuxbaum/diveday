@@ -1,7 +1,5 @@
 import { and, asc, desc, eq, lt, notInArray, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
-import { sightingWindowStart } from "@/lib/sightings";
-import type { DbExecutor } from "../client";
+import type { DbExecutor } from "@/db/client";
 import {
   diveSites,
   executedDives,
@@ -11,8 +9,10 @@ import {
   tripAssignments,
   tripSightings,
   trips,
-} from "../schema";
-import { livePublicTripForShop, notRehearsal } from "../trips-live";
+} from "@/db/schema";
+import { livePublicTripForShop, notRehearsal } from "@/db/trips/trips-live";
+import { sightingWindowStart } from "@/lib/sites/sightings";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **A month of the crew's own log, on the two reefs the demo sells** — so

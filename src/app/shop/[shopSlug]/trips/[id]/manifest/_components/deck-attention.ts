@@ -1,4 +1,8 @@
-import { isNotBackAboard, type RollCallCheckpoint, type TripManifest } from "@/lib/manifests";
+import {
+  isNotBackAboard,
+  type RollCallCheckpoint,
+  type TripManifest,
+} from "@/lib/boarding/manifests";
 import type { headCountView } from "./head-count-view";
 
 /** Whether shared safety facts need the Deck's attention summary. */

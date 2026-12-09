@@ -3,12 +3,12 @@ import type {
   ShopIntegration,
   ShopStripeAccount,
   ShopWhatsappAccount,
-} from "../../../db/schema/index";
+} from "@/db/schema/index";
 
 /**
  * **A Connection** is a thing outside the shop that DiveDay talks to on the
  * shop's behalf: Stripe, the shop's WhatsApp number, Shopify, QuickBooks, Square,
- * Zapier, the backup bucket, and the staff calendar feeds (issue #2741).
+ * Zapier, the backup bucket, and the staff calendar feeds.
  *
  * Each one keeps its own credential table, because each seals a different
  * secret, and each table already says whether it is on and when it last
@@ -112,7 +112,7 @@ export function stripeConnection(row: StripeConnectionRow | null): Connection {
  * WhatsApp. Disconnecting deletes the row (it holds a live credential), so
  * there is no `disconnected` here: no row is `notConnected`. There is no "last
  * seen": nothing records when Meta last answered, and the test send is a moment
- * the shop did something, not one the connection proved itself (issue #3661).
+ * the shop did something, not one the connection proved itself.
  */
 export function whatsappConnection(row: WhatsappConnectionRow | null): Connection {
   if (!row) return { provider: "whatsapp", state: "notConnected", lastSeenAt: null };
@@ -154,7 +154,7 @@ export function backupsConnection(row: BackupConnectionRow | null): Connection {
  * The staff calendar feeds, read in by calendar apps. Any live feed is
  * `connected`; only revoked feeds is `disconnected`. A live feed has no "last
  * seen": a calendar app fetches when it likes, and a quiet feed is not a broken
- * one (issue #3661).
+ * one.
  */
 export function calendarFeedsConnection(rows: readonly CalendarFeedConnectionRow[]): Connection {
   const live = rows.filter((row) => !row.revokedAt);

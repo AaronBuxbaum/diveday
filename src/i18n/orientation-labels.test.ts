@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STAFF_DESTINATIONS } from "@/lib/staff-destinations";
+import { STAFF_DESTINATIONS } from "@/lib/platform/staff-destinations";
 import { type OrientationRole, orientationTourHref } from "./orientation-labels";
 
 const ROLES: readonly OrientationRole[] = [

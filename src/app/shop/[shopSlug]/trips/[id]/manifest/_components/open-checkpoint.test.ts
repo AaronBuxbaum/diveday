@@ -26,8 +26,8 @@ describe("openCheckpoint", () => {
   });
 
   /**
-   * **A stale or wrong `?checkpoint=` is sent to the canonical address**
-   * (#2508), never answered with the dock under it: a bookmarked
+   * **A stale or wrong `?checkpoint=` is sent to the canonical address**,
+   * never answered with the dock under it: a bookmarked
    * `after_dive_3` would otherwise flip silently to the after-dive view once
    * the plan grows to three dives.
    */

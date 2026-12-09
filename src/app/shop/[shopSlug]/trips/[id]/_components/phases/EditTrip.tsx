@@ -3,11 +3,11 @@ import { buttonClass } from "@/components/ui/button";
 import { cardSummaryClass, sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
+import { listDepartureBoardedByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { listDepartureBoardedByTrip } from "@/db/manifests";
 import type { TripGuests } from "@/features/trips/trip-guests";
 import { repeatsRowText } from "@/i18n/series-sentences";
-import { type FormNotice, noticeForForm, shopPath } from "@/lib/staff-notices";
+import { type FormNotice, noticeForForm, shopPath } from "@/lib/platform/staff-notices";
 import type { detailsReadRows } from "../details-rows";
 import { safetyRecordShown } from "../safety-record-shown";
 import { TripAboutLinks } from "../TripAboutLinks";
@@ -142,7 +142,7 @@ async function safetyRecordRow(
   context: TripAboutRowsContext,
   db: AppDb,
 ): Promise<TripAboutRow | null> {
-  const { overview, shop, shopSlug, tripId, t, tripNotice, detailsEditable } = context;
+  const { overview, shop, tripId, t, tripNotice, detailsEditable } = context;
   if (detailsEditable !== false) return null;
   const boarded = overview.cancelled
     ? ((await listDepartureBoardedByTrip(db, shop.id, [tripId])).get(tripId)?.size ?? 0)
@@ -162,7 +162,6 @@ async function safetyRecordRow(
     editor: overview.canConfigure ? (
       <TripSafetyRecord
         key={String(overview.trip.exceedsNoDecoLimits)}
-        shopSlug={shopSlug}
         tripId={tripId}
         exceedsNoDecoLimits={overview.trip.exceedsNoDecoLimits}
         flySafeTold={overview.flySafeTold}

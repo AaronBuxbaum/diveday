@@ -1,6 +1,5 @@
 import { and, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   activityEvents,
   bookings,
@@ -9,10 +8,11 @@ import {
   todayReadMarks,
   tripHelpRequests,
   trips,
-} from "../../db/schema/index";
-import { asCatchUpEvents, deskLine, rosterStillSaysIt } from "../../db/trip-read-marks";
-import type { CatchUpEvent } from "../../lib/catch-up";
-import { shopDayBounds } from "../../lib/zoned";
+} from "@/db/schema/index";
+import { asCatchUpEvents, deskLine, rosterStillSaysIt } from "@/db/trips/trip-read-marks";
+import { liveTrip } from "@/db/trips/trips";
+import type { CatchUpEvent } from "@/lib/day/catch-up";
+import { shopDayBounds } from "@/lib/time/zoned";
 
 type Reader = { shopId: string; personId: string; now: Date; timeZone: string };
 type TodayEvent = CatchUpEvent & {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_IMPORT_BYTES } from "@/lib/import";
+import { MAX_IMPORT_BYTES } from "@/lib/records/import";
 import { PASTE_LIST_MAX_ROWS, readPastedList } from "./read";
 
 function people(text: string) {

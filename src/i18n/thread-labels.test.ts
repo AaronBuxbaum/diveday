@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BLOCKER_CATEGORY, type ReadinessBlockerCode } from "@/lib/readiness";
-import type { ChecklistDetailCode, DiverChecklistItem } from "@/lib/readiness-summary";
-import { THREAD_STEP_ORDER, type ThreadStepId } from "@/lib/thread-steps";
+import { BLOCKER_CATEGORY, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import type { ChecklistDetailCode, DiverChecklistItem } from "@/lib/boarding/readiness-summary";
+import { THREAD_STEP_ORDER, type ThreadStepId } from "@/lib/boarding/thread-steps";
 import { diverTranslator } from "./messages";
 import { CERTIFICATION_NEXT_KEYS, SIGN_NEXT_KEYS, threadNextKey } from "./thread-labels";
 
@@ -138,7 +138,7 @@ describe("threadNextKey", () => {
     waiver_lapsed: ["Next: sign a fresh waiver", "Siguiente: firma una exención nueva"],
     waiver_runs_out: ["Next: sign a fresh waiver", "Siguiente: firma una exención nueva"],
     waiver_pending: ["Next: sign your waiver", "Siguiente: firma tu exención"],
-    // Changed after signing (#3885): a new release comes from the shop, and
+    // Changed after signing: a new release comes from the shop, and
     // the sentence never says the record changed.
     waiver_seal_failed: [
       "Next: ask the shop for your waiver",

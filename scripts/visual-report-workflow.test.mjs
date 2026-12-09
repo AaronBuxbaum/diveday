@@ -8,18 +8,18 @@ import { afterEach, describe, expect, it } from "vitest";
 import { formatPrComment, summarizeReport } from "./visual-report-lib.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CI = readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8");
+const VISUAL = readFileSync(path.join(ROOT, ".github/workflows/visual.yml"), "utf8");
 const COMMIT = "b".repeat(40);
 const COMMENT_MARKER = "<!-- diveday:visual-summary -->";
 const tempDirs = [];
 
 function failureNoticeSection() {
   const name = "      - name: Mark this run's visual result unavailable on the pull request\n";
-  const start = CI.indexOf(name);
+  const start = VISUAL.indexOf(name);
   if (start < 0) throw new Error("missing visual failure notice step");
-  const end = CI.indexOf("\n      - name:", start);
+  const end = VISUAL.indexOf("\n      - name:", start);
   if (end < 0) throw new Error("missing end of visual failure notice step");
-  return CI.slice(start, end);
+  return VISUAL.slice(start, end);
 }
 
 function failureNoticeScript() {
@@ -145,9 +145,9 @@ afterEach(() => {
 
 describe("visual-report workflow failure notice", () => {
   it("gates reports on this run's publisher and keeps failure handling off checkout code", () => {
-    const reportStart = CI.indexOf("\n  visual-report:\n");
-    const reportEnd = CI.indexOf("\n  changes:\n", reportStart);
-    const report = CI.slice(reportStart, reportEnd);
+    const reportStart = VISUAL.indexOf("\n  visual-report:\n");
+    const reportEnd = VISUAL.indexOf("\n  outcome:\n", reportStart);
+    const report = VISUAL.slice(reportStart, reportEnd);
     expect(report).toContain(
       "if: ${{ !cancelled() && needs.visual.result == 'success' && needs.visual-publish.result == 'success' }}",
     );

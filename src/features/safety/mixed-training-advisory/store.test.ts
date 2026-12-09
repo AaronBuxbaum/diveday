@@ -1,17 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createBooking } from "@/db/bookings/bookings";
+import { bookings, courses, tripAssignments, tripScheduleDays, trips } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createBooking } from "../../../db/bookings";
-import {
-  bookings,
-  courses,
-  tripAssignments,
-  tripScheduleDays,
-  trips,
-} from "../../../db/schema/index";
-import { createTrip, editTrip, listStaff, setTripCrew } from "../../../db/trips";
-import { nowDate, nowMs } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+import { createTrip, editTrip, listStaff, setTripCrew } from "@/db/trips/trips";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { mixedTrainingAdvisories } from "./store";
 
 const ctx = fileScopedShopContext();

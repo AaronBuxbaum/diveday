@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueAccountToken } from "../../db/account-tokens";
-import { DEV_STAFF_LOGINS } from "../../db/dev-credentials";
-import { userAccounts } from "../../db/schema/index";
-import { setShopShoreAlertContact } from "../../db/shops";
-import { listStaff } from "../../db/trips";
-import { fileScopedShopContext } from "../../test/db";
-import { issueShopContactEmailConfirmation } from "../shop-setup/shop-contact-email";
+import { issueAccountToken } from "@/db/accounts/account-tokens";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
+import { userAccounts } from "@/db/schema/index";
+import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
+import { listStaff } from "@/db/trips/trips";
+import { issueShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
+import { fileScopedShopContext } from "@/test/db";
 import {
   checkShoreAlertConfirmation,
   consumeShoreAlertConfirmation,

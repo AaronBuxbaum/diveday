@@ -1,23 +1,22 @@
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import { hasReturned } from "@/lib/trips";
-import { lockBoardingCertificationEvidence } from "../../db/boarding-certification-snapshot";
-import { mintCapability } from "../../db/capabilities";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { recordDiverActivity } from "../../db/operations";
-import { listTripReadiness } from "../../db/readiness";
-import { bookings, shops, trips } from "../../db/schema/index";
-import { getWaiverForToken, threadWaiverKey } from "../../db/waivers-completion";
-import { type DoctorReferral, getDoctorReferral } from "../../db/waivers-medical";
-import { openWaiverInThread } from "../../db/waivers-requests";
-import { nowDate } from "../../lib/clock";
+import { mintCapability } from "@/db/accounts/capabilities";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { listTripReadiness } from "@/db/boarding/readiness";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { recordDiverActivity } from "@/db/platform/operations";
+import { bookings, shops, trips } from "@/db/schema/index";
+import { liveTrip } from "@/db/trips/trips";
+import { getWaiverForToken, threadWaiverKey } from "@/db/waivers/waivers-completion";
+import { type DoctorReferral, getDoctorReferral } from "@/db/waivers/waivers-medical";
+import { openWaiverInThread } from "@/db/waivers/waivers-requests";
 import {
   guardianSignatureMissing,
   guardianSignatureRequired,
   signingDate,
-} from "../../lib/guardian";
-
-import { endOfLocalDay } from "../../lib/zoned";
+} from "@/lib/people/guardian";
+import { nowDate } from "@/lib/time/clock";
+import { endOfLocalDay } from "@/lib/time/zoned";
+import { hasReturned } from "@/lib/trips/trips";
 
 export type PartyWaiverState =
   | "needed"
@@ -143,12 +142,13 @@ export async function getPartyWaiverQueue(
 }
 
 /**
- * **The counter tablet's link for one seat's release** (issue #2743, ADR
- * 20261105-waiver-folds-into-the-thread). Locks the live departure and both
+ * **The counter tablet's link for one seat's release** (ADR 20261105-waiver-folds-into-the-thread).
+ * Locks the live departure and both
  * party seats, opens the seat's release the way its thread does
  * (`openWaiverInThread`: a live record and its draft are kept), and mints a
  * `waiver_link` capability naming that release: to the end of the departure
- * day, on any phone (issue #4064), spent by the signature, leaving any earlier counter link working. Nothing here reads or
+ * day, on any phone, spent by the signature, leaving any earlier counter link working. Nothing here
+ * reads or
  * hands on the release's own waiver link or the seat's readiness link.
  *
  * The QR can sign as the diver from any phone that scans it, so the
@@ -206,7 +206,7 @@ export async function issuePartyWaiver(
       const member = queue?.members.find((entry) => entry.bookingId === input.bookingId);
       if (member?.state !== "needed") return null;
       // A minor signs at the counter only once the desk says a parent or
-      // guardian is here to co-sign (issue #3986): the form asks for a
+      // guardian is here to co-sign: the form asks for a
       // guardian's name, and nobody else at the counter can say whether the
       // person typing it is one. Asked before anything is opened or minted.
       if (member.guardianRequired && input.guardianPresent !== true) {
@@ -221,7 +221,7 @@ export async function issuePartyWaiver(
       });
       if (!opened.ok) return null;
       // A fresh code leaves any code already open on a phone working. It
-      // lasts to the end of the departure day (#4064); shown on a later day
+      // lasts to the end of the departure day; shown on a later day
       // of a multi-day trip, to the end of that day.
       const now = input.now ?? nowDate();
       const day = trip.startsAt > now ? trip.startsAt : now;
@@ -251,7 +251,7 @@ export async function issuePartyWaiver(
           actorPersonId: input.actorPersonId,
           code: "waiver_counter_guardian_confirmed",
           waiverRecordId: opened.recordId,
-          // Signing asks about this code exactly (issue #4003).
+          // Signing asks about this code exactly.
           linkId: link.id,
         });
         if (!confirmed) throw new PartyWaiverNotRecorded();
@@ -266,8 +266,8 @@ export async function issuePartyWaiver(
 }
 
 /**
- * **The physician form the desk prints for a seat on its counter queue**
- * (issue #3984): a diver referred at the counter signed on the shop's tablet,
+ * **The physician form the desk prints for a seat on its counter queue**:
+ * a diver referred at the counter signed on the shop's tablet,
  * so nothing they hold opens a doctor's page. The seat must be on this
  * queue, its release waiting on a physician; the referral is the doctor's
  * page's own read (`getDoctorReferral`). The answers never reach the paper:

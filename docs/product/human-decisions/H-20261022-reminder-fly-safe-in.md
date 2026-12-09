@@ -13,7 +13,7 @@
 
 ## What shipped
 
-The night-before email (`src/lib/notifications/diver-state-email.ts`) takes `flySafeHours` from `readReminderFlySafeHours` (`src/db/fly-safe-plan.ts`), the same planned rule `/ready` uses, and silent wherever it is (a snorkeler or rider, past no-decompression limits, a later boat booked).
+The night-before email (`src/lib/messages/notifications/diver-state-email.ts`) takes `flySafeHours` from `readReminderFlySafeHours` (`src/db/safety/fly-safe-plan.ts`), the same planned rule `/ready` uses, and silent wherever it is (a snorkeler or rider, past no-decompression limits, a later boat booked).
 
 ## Unblocks / follow-up
 

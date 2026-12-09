@@ -1,8 +1,8 @@
-import type { DepthUnit } from "@/lib/depth-units";
-import type { TemperatureUnit } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 
 /**
- * **The unit a visitor thinks in** (fifth-loop ideas, item 22). A Keys shop
+ * **The unit a visitor thinks in**. A Keys shop
  * publishes feet and Fahrenheit, and a German or Brazilian diver reading
  * "60–130 ft" converts a safety figure in their head. The shop's unit stays
  * first; when the reader's differs, the page adds theirs after it.

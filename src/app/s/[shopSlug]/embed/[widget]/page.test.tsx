@@ -6,7 +6,7 @@ import { diverTranslator } from "@/i18n/messages";
 /**
  * **A framed course reads in the shop's unit, never as a marker** (K-376).
  * A course's prose carries its depths as `{depth18}`-style placeholders that a
- * rendering page resolves into the shop's unit (src/lib/courses.ts). The
+ * rendering page resolves into the shop's unit (src/lib/training/courses.ts). The
  * widgets rendered `course.summary` raw, so a blog post framing the course
  * list showed "How to dive between {depth18n} and {depth40}…", and once the
  * phone clamp let the summary run to two lines the markers reached every
@@ -26,35 +26,35 @@ const shopRow = {
   coursesEnabled: true,
   embedsEnabled: true,
 };
-vi.mock("../../../../../features/platform/shops-cached", () => ({
+vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async () => shopRow),
 }));
-vi.mock("../../../../../features/after-the-dive/reviews/store", () => ({
+vi.mock("@/features/after-the-dive/reviews/store", () => ({
   getShopReviewAggregate: vi.fn(),
   listPublishedShopReviewsPage: vi.fn(),
 }));
-vi.mock("../../../../../features/crew-and-boats/boats/store", () => ({
+vi.mock("@/features/crew-and-boats/boats/store", () => ({
   listBoats: vi.fn(async () => []),
 }));
-vi.mock("@/db/trips", () => ({
+vi.mock("@/db/trips/trips", () => ({
   getTripWithBooked: vi.fn(async () => null),
   pagedUpcomingTripsWithCounts: vi.fn(async () => ({ trips: [] })),
 }));
-vi.mock("../../../../../features/training/courses/store", () => ({
+vi.mock("@/features/training/courses/store", () => ({
   listActiveCourses: vi.fn(),
   activeCourseAgencies: vi.fn(async () => ["padi", "ssi"]),
 }));
-vi.mock("@/lib/notifications", () => ({ publicAppUrl: () => "" }));
+vi.mock("@/lib/messages/notifications", () => ({ publicAppUrl: () => "" }));
 vi.mock("@/i18n/request", () => ({
   requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
 }));
 
 const { activeCourseAgencies, listActiveCourses } = await import(
-  "../../../../../features/training/courses/store"
+  "@/features/training/courses/store"
 );
-const { shopBySlugCached } = await import("../../../../../features/platform/shops-cached");
+const { shopBySlugCached } = await import("@/features/platform/shops-cached");
 const { getShopReviewAggregate, listPublishedShopReviewsPage } = await import(
-  "../../../../../features/after-the-dive/reviews/store"
+  "@/features/after-the-dive/reviews/store"
 );
 const { default: EmbedWidgetPage } = await import("./page");
 
@@ -211,8 +211,8 @@ describe("the reviews widget", () => {
 });
 
 /**
- * **The course the frame sells is the course the page sells** (third UX
- * review, items 22 and 25). The widget printed the fee alone ("$499") where
+ * **The course the frame sells is the course the page sells**. The widget printed the fee alone
+ * ("$499") where
  * the course page charges fee and eLearning together ("$709"), and it listed
  * every agency's ladder flat, sixty cards on a shop's homepage.
  */
@@ -295,7 +295,7 @@ describe("the courses widget's catalog", () => {
 });
 
 /**
- * **A full boat has no Book button** (visual review 2026-10-24, B32). The card
+ * **A full boat has no Book button**. The card
  * says "Full" in muted text and, when the shop keeps a wait list, one link
  * offers to tell the diver; the date reads as the trip page's, zone named
  * (B33).
@@ -323,7 +323,7 @@ describe("the departure card", () => {
     waitlistEnabled: boolean,
     changes: Partial<ReturnType<typeof trip>> = {},
   ) {
-    const { getTripWithBooked } = await import("@/db/trips");
+    const { getTripWithBooked } = await import("@/db/trips/trips");
     vi.mocked(getTripWithBooked).mockResolvedValueOnce({ ...trip(booked), ...changes } as never);
     vi.mocked(shopBySlugCached).mockResolvedValueOnce({ ...shopRow, waitlistEnabled } as never);
     render(
@@ -361,7 +361,7 @@ describe("the departure card", () => {
   it.each([null, { ...trip(4), isPrivate: true }])(
     "refuses missing/deleted and private departures",
     async (row) => {
-      const { getTripWithBooked } = await import("@/db/trips");
+      const { getTripWithBooked } = await import("@/db/trips/trips");
       vi.mocked(getTripWithBooked).mockResolvedValueOnce(row as never);
       await expect(
         EmbedWidgetPage({

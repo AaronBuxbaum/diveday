@@ -10,8 +10,8 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock("@/features/money/trip-credit", () => ({ tripCreditReceipt: db.tripCreditReceipt }));
-vi.mock("@/db/payments", () => ({ getBookingPayment: db.getBookingPayment }));
-vi.mock("@/db/checkouts", () => ({
+vi.mock("@/db/money/payments", () => ({ getBookingPayment: db.getBookingPayment }));
+vi.mock("@/db/money/checkouts", () => ({
   getLatestCheckoutForBooking: db.getLatestCheckoutForBooking,
   refreshCheckoutFromStripe: db.refreshCheckoutFromStripe,
 }));
@@ -29,7 +29,7 @@ describe("resolvePaymentReceipt", () => {
       amountCents: 18_000,
       currency: "eur",
     });
-    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000, "usd")).toEqual({
+    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toEqual({
       amountCents: 18_000,
       currency: "eur",
       isDeposit: false,
@@ -38,19 +38,26 @@ describe("resolvePaymentReceipt", () => {
   });
 
   it("works out a deposit's balance from the fare, and quotes none on an unpriced trip", async () => {
-    db.getBookingPayment.mockResolvedValue({ status: "deposit_paid", amountCents: 5_000 });
-    expect(
-      await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000, "usd"),
-    ).toMatchObject({ isDeposit: true, balanceDueCents: 13_000, currency: "usd" });
-    expect(
-      await resolvePaymentReceipt(handle, "shop", "booking", false, null, "usd"),
-    ).toMatchObject({ isDeposit: true, balanceDueCents: 0 });
+    db.getBookingPayment.mockResolvedValue({
+      status: "deposit_paid",
+      amountCents: 5_000,
+      currency: "usd",
+    });
+    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toMatchObject({
+      isDeposit: true,
+      balanceDueCents: 13_000,
+      currency: "usd",
+    });
+    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, null)).toMatchObject({
+      isDeposit: true,
+      balanceDueCents: 0,
+    });
   });
 
   it("asks Stripe about an open checkout only on a return from Stripe", async () => {
     db.getBookingPayment.mockResolvedValue(null);
     db.getLatestCheckoutForBooking.mockResolvedValue({ id: "co", status: "pending" });
-    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000, "usd")).toBeNull();
+    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toBeNull();
     expect(db.getLatestCheckoutForBooking).not.toHaveBeenCalled();
     expect(db.refreshCheckoutFromStripe).not.toHaveBeenCalled();
 
@@ -58,15 +65,16 @@ describe("resolvePaymentReceipt", () => {
     db.getBookingPayment
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ status: "paid", amountCents: 18_000, currency: "usd" });
-    expect(
-      await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000, "usd"),
-    ).toMatchObject({ amountCents: 18_000, isDeposit: false });
+    expect(await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000)).toMatchObject({
+      amountCents: 18_000,
+      isDeposit: false,
+    });
     expect(db.refreshCheckoutFromStripe).toHaveBeenCalledWith(handle, "shop", "co");
   });
 
   it("says nothing for a waived payment, even straight off Stripe", async () => {
     db.getBookingPayment.mockResolvedValue({ status: "waived" });
-    expect(await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000, "usd")).toBeNull();
+    expect(await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000)).toBeNull();
     expect(db.getLatestCheckoutForBooking).not.toHaveBeenCalled();
   });
 });
@@ -85,9 +93,7 @@ it("states only verified promotional coverage and never refreshes Stripe for its
     provider: "trip_credit",
     providerRef: "credit-debit",
   });
-  expect(
-    await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000, "usd", true),
-  ).toMatchObject({
+  expect(await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000, true)).toMatchObject({
     amountCents: 0,
     isDeposit: false,
     balanceDueCents: 0,
@@ -96,7 +102,7 @@ it("states only verified promotional coverage and never refreshes Stripe for its
   expect(db.getLatestCheckoutForBooking).not.toHaveBeenCalled();
   expect(db.refreshCheckoutFromStripe).not.toHaveBeenCalled();
   vi.mocked(tripCreditReceipt).mockResolvedValue(null);
-  expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000, "usd")).toBeNull();
+  expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toBeNull();
 });
 
 it("does not expose the diver's remaining credit to a booking-browser link", async () => {
@@ -112,9 +118,7 @@ it("does not expose the diver's remaining credit to a booking-browser link", asy
     provider: "trip_credit",
     providerRef: "credit-debit",
   });
-  expect(
-    await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000, "usd"),
-  ).toMatchObject({
+  expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toMatchObject({
     tripCredit: { amountCents: 18_000, balanceCents: null },
   });
 });

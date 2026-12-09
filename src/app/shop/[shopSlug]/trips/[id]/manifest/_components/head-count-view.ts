@@ -1,15 +1,15 @@
-import {
-  passengersAboveCertificateAboard,
-  personsAboveTotalPersonsAboard,
-} from "@/lib/boat-safety";
-import { physicalPeople } from "@/lib/manifest-person-counts";
+import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
 import {
   blockedAtDock,
   type RollCallCheckpoint,
   rollCallRowState,
   splitBuddyTeamIds,
   type TripManifest,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
+import {
+  passengersAboveCertificateAboard,
+  personsAboveTotalPersonsAboard,
+} from "@/lib/safety/boat-safety";
 
 /**
  * **What the count panel says beside its number**: how many buddy teams are
@@ -30,7 +30,7 @@ export function headCountView({
 }) {
   // A count of split *teams*, not of rows wearing an alert: a team of four
   // with three back puts the alert on three rows, and the line says "N teams
-  // are split" (`splitBuddyTeamIds`, src/lib/manifests.ts).
+  // are split" (`splitBuddyTeamIds`, src/lib/boarding/manifests.ts).
   const separatedTeams = isDeparture ? 0 : splitBuddyTeamIds(manifest, "separated_after_dive").size;
   // The other half of the same question, and the graver one: who has a stated
   // "did not come back" against their name. Read through `rollCallRowState`,

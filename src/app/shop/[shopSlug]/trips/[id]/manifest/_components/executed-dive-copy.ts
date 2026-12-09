@@ -1,9 +1,9 @@
 import type { ComponentProps } from "react";
 import type { ExecutedDive } from "@/db/schema";
-import type { listTripDives } from "@/db/trips";
+import type { listTripDives } from "@/db/trips/trips";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type DepthUnit, depthInUnit } from "@/lib/depth-units";
-import { formatTime, formatTimeRange } from "@/lib/format";
+import { type DepthUnit, depthInUnit } from "@/lib/sites/depth-units";
+import { formatTime, formatTimeRange } from "@/lib/time/format";
 import type { ExecutedDiveLabels, ExecutedDiveLog } from "./ExecutedDiveLog";
 
 type ExecutedDiveLogProps = ComponentProps<typeof ExecutedDiveLog>;
@@ -76,6 +76,7 @@ export function executedDiveLabels(t: StaffTranslator, depthUnit: DepthUnit): Ex
     exitedAt: t("manifest.executedDive.exitedAt"),
     visibility: t("manifest.executedDive.visibility"),
     current: t("manifest.executedDive.current"),
+    onMorningReport: t("manifest.executedDive.onMorningReport"),
     notRecordedDepth: t("manifest.executedDive.notRecordedDepth"),
     observedSpecies: t("manifest.executedDive.observedSpecies"),
     observedSpeciesHint: t("manifest.executedDive.observedSpeciesHint"),

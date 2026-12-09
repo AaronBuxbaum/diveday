@@ -4,7 +4,7 @@ import { nextHeadersStub } from "@/test/next-headers";
 
 /**
  * The sign-in form's one action. The credentials check, the rate limit and the
- * second factor all live behind `signInDiveDayCredentials` (src/lib/auth.ts);
+ * second factor all live behind `signInDiveDayCredentials` (src/db/accounts/auth.ts);
  * what this file owns is the answer: every refusal is the same `?error=1`
  * except the two second-factor ones, and success lands on the staffer's own shop.
  */
@@ -27,7 +27,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/db/accounts/auth", () => ({
   getAuth: vi.fn(async () => ({
     api: hoisted,
   })),
@@ -89,6 +89,27 @@ describe("authenticate", () => {
         }),
       ),
     ).toBe("/shop/blue-mantis/trips/abc");
+  });
+
+  it("returns a crew member who tapped a boat tag signed out to the tag", async () => {
+    const tag = `/b/${"a".repeat(22)}.${"b".repeat(22)}`;
+    expect(
+      await landing(form({ email: "owner@example.com", password: "pw", callbackUrl: tag })),
+    ).toBe(tag);
+  });
+
+  it("returns a phone signed out at sea to its saved boats (mobile-dock-04)", async () => {
+    expect(
+      await landing(
+        form({ email: "owner@example.com", password: "pw", callbackUrl: "/offline-manifest" }),
+      ),
+    ).toBe("/offline-manifest");
+    hoisted.signInDiveDayCredentials.mockResolvedValueOnce({ pending: true, shopSlug: null });
+    expect(
+      await landing(
+        form({ email: "o@example.com", password: "pw", callbackUrl: "/offline-manifest" }),
+      ),
+    ).toBe("/sign-in?error=two-factor&callbackUrl=%2Foffline-manifest");
   });
 
   it("keeps the target through the code step", async () => {

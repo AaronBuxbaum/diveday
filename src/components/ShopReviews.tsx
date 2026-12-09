@@ -7,10 +7,10 @@ import { LedgerRow, ledgerRowBoxClass } from "@/components/ui/ledger";
 import { Bone, Pending } from "@/components/ui/pending";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { DiverTranslator } from "@/i18n/messages";
-import { formatShortDate } from "@/lib/format";
-import { publicReviewsPath } from "@/lib/public-routes";
-import type { ReviewAggregate } from "@/lib/reviews";
-import type { PublicReview } from "../lib/public-review";
+import type { PublicReview } from "@/lib/after-the-dive/public-review";
+import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
+import { publicReviewsPath } from "@/lib/public-site/public-routes";
+import { formatShortDate } from "@/lib/time/format";
 
 /** How many quotes the storefront's shelf carries before it hands over to the archive. */
 const SHELF_QUOTES = 2;
@@ -123,8 +123,7 @@ function PendingShopReviews({ className = "" }: { className?: string }) {
 
 /**
  * The shelf — or, with `pending`, the same shelf drawn as bars for the
- * storefront's `<Suspense>` fallback (above). It was a second component,
- * `ShopReviewsSkeleton`, until #2769 folded it in.
+ * storefront's `<Suspense>` fallback (above).
  */
 export function ShopReviews(
   props:

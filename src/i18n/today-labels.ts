@@ -1,14 +1,19 @@
 import type { MediaDeletionKind, PaymentOperationKind } from "@/db/schema";
-import type { BlockerLabelRef } from "@/lib/blockers";
-import { calendarDateInTimezone, calendarDaysBetween } from "@/lib/calendar-date";
-import { type Copy, resolveCopy } from "@/lib/copy";
-import type { DepthUnit } from "@/lib/depth-units";
-import { formatDateTimeTz, formatRelativeDay, formatShortDate, formatWeekday } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
-import type { ReadinessBlocker, ReadinessBlockerCode } from "@/lib/readiness";
-import type { RollCallGapReason } from "@/lib/roll-call-gaps";
-import type { TemperatureUnit } from "@/lib/temperature-units";
-import type { TodayActionKind } from "@/lib/today-kinds";
+import type { BlockerLabelRef } from "@/lib/boarding/blockers";
+import type { ReadinessBlocker, ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
+import type { TodayActionKind } from "@/lib/day/today-kinds";
+import { type Copy, resolveCopy } from "@/lib/platform/copy";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
+import { calendarDateInTimezone, calendarDaysBetween } from "@/lib/time/calendar-date";
+import {
+  formatDateTimeTz,
+  formatRelativeDay,
+  formatShortDate,
+  formatWeekday,
+} from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { awayDatesText } from "./away-labels";
 import { pointingLabelCopy, SPECIALTY_KEYS } from "./readiness-labels";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
@@ -93,14 +98,14 @@ const BLOCKER_ACTION_LABEL_KEYS: Record<ReadinessBlockerCode, StaffMessageKey> =
   training_mark_invalid: "today.blockerAction.clearTrainingMark",
   certification_missing: "today.blockerAction.addCard",
   // Nothing to add or verify: the diver said there is no card. The fix is a
-  // conversation before boarding (third UX review, item 23).
+  // conversation before boarding.
   certification_not_yet: "today.blockerAction.contactDiver",
   certification_pending: "today.blockerAction.verifyCard",
   // Never "Verify card": there is no number to look up with an agency, only a
   // level the diver typed. The work is getting the card in front of somebody.
   certification_self_declared: "today.blockerAction.askForCard",
   certification_insufficient: "today.blockerAction.reviewCard",
-  // There is no card to review yet (issue #2058): the diver is on a course
+  // There is no card to review yet: the diver is on a course
   // that ends before this trip, and what is left is its result, the
   // instructor's tap on the course roster or a word with the diver.
   certification_in_training: "today.blockerAction.checkCourseResult",
@@ -128,7 +133,7 @@ export function blockerActionLabelText(t: StaffTranslator, code: ReadinessBlocke
   return resolveCopy(t, blockerActionLabelCopy(code));
 }
 
-/** A blocked row's action word from the reference `src/lib/blockers.ts` decided on. */
+/** A blocked row's action word from the reference `src/lib/boarding/blockers.ts` decided on. */
 export function blockerLabelCopy(ref: BlockerLabelRef): Copy {
   return ref.how === "send"
     ? blockerActionLabelCopy(ref.code)
@@ -171,7 +176,7 @@ const BLOCKER_ROW_KEYS: Record<ReadinessBlockerCode, StaffMessageKey> = {
 /**
  * **A Today row says what is wrong in a few words, and the record says the
  * rest.** "Not certified for this trip" — never the levels or the count of
- * other blockers (Aaron, 2026-10-05). The full sentence
+ * other blockers. The full sentence
  * (`readinessBlockerText`) is one tap away on the roster and the diver
  * record, which is where it is read.
  */
@@ -312,8 +317,8 @@ export function missingFitNamedDetailText(t: StaffTranslator, unasked: boolean):
 }
 
 /**
- * A boat's divers nobody has asked about their kit, on one row (Aaron
- * 2026-10-23). Every name is said: the row has no "and N more" to open.
+ * A boat's divers nobody has asked about their kit, on one row. Every name is said: the row has no
+ * "and N more" to open.
  */
 export function kitUnaskedGroupDetailText(t: StaffTranslator, names: readonly string[]): string {
   return t("today.detail.kitUnaskedGroup", { names: nameListText(t, names, names.length) });
@@ -361,7 +366,7 @@ export function instructorMissingDetailText(t: StaffTranslator): string {
 }
 
 /**
- * `divemasterRatioGap`'s `divemasterCount === 0` case (issue #732) — divers
+ * `divemasterRatioGap`'s `divemasterCount === 0` case — divers
  * booked, nobody rostered at all, course session or fun dive. A distinct
  * sentence from `crewBelowTargetDetailText`, not a shared one branching on
  * count: "nobody assigned" and "one short of target" are different problems
@@ -399,7 +404,7 @@ function clashGroups(
 }
 
 /**
- * One sentence per other departure on the same hull (H-20260916-may-one-hull-carry, issue #2135), the
+ * One sentence per other departure on the same hull (H-20260916-may-one-hull-carry), the
  * hull and the other departure named, in the words the departure page uses.
  */
 export function boatClashDetailText(
@@ -414,7 +419,7 @@ export function boatClashDetailText(
 }
 
 /**
- * One sentence per other departure (H-20260916-may-one-hull-carry, issue #1776), naming everyone it
+ * One sentence per other departure (H-20260916-may-one-hull-carry), naming everyone it
  * shares — the same "also rostered on" the Crew panel and the staffing week
  * say, so a staffer reads one fact in one set of words wherever they meet it.
  */
@@ -429,8 +434,8 @@ export function crewClashDetailText(
 }
 
 /**
- * **Who on this departure said they are away on a day it meets** (fourth
- * review, item 12): one sentence a person, with the days, in the words the
+ * **Who on this departure said they are away on a day it meets**: one sentence a person, with the
+ * days, in the words the
  * staffing week and the board use (`awayDatesText`).
  */
 export function crewAwayDetailText(
@@ -449,7 +454,7 @@ export function crewAwayDetailText(
 }
 
 /**
- * The same fact once the boat has left (H-20260916-may-one-hull-carry, issue #1814): one sentence per
+ * The same fact once the boat has left (H-20260916-may-one-hull-carry): one sentence per
  * other departure saying who went out aboard while also rostered there, then
  * the one thing to do about it from ashore, said once.
  */
@@ -465,7 +470,7 @@ export function crewClashSailedDetailText(
 }
 
 /**
- * A course session with nobody in the water (issue #1338) — the state that is
+ * A course session with nobody in the water — the state that is
  * {@link uncrewedDepartureDetailText} and {@link instructorMissingDetailText}
  * at once.
  *
@@ -486,7 +491,7 @@ export function uncrewedCourseDetailText(t: StaffTranslator, divers: number): st
  * target, but not empty. Quieter than {@link uncrewedDepartureDetailText}
  * (`crew_below_target`'s tone is neutral, its severity ranked with the other
  * purely-advisory rows) because the target "binds nothing"
- * (src/lib/divemaster-ratio.ts) — this is a nudge, not a problem.
+ * (src/lib/crew-and-boats/divemaster-ratio.ts) — this is a nudge, not a problem.
  */
 export function crewBelowTargetDetailText(
   t: StaffTranslator,
@@ -498,7 +503,7 @@ export function crewBelowTargetDetailText(
 }
 
 /**
- * Why a supervision row fired on a crew that looks complete (issue #1853):
+ * Why a supervision row fired on a crew that looks complete:
  * the people rostered on it whose recorded rating lapses before the departure,
  * and so count for less than their role says. Without it the row read "No
  * instructor assigned" beside an instructor's name on the crew list.
@@ -527,7 +532,7 @@ export function ratingUnverifiedDetailText(
 }
 
 /**
- * The `over_ratio` half of `courseCrewGap` (src/lib/course-ratios.ts) — an
+ * The `over_ratio` half of `courseCrewGap` (src/lib/training/course-ratios.ts) — an
  * instructor is on the crew, but not enough for the booked count.
  *
  * Two functions, because the two ratios need different words: the entry-level
@@ -550,7 +555,7 @@ export function overRatioDetailText(t: StaffTranslator, booked: number, capacity
  * The per-instructor figure is the one the gap was measured at
  * (`perInstructor`, from the rule `courseCrewGap` chose) rather than written
  * into the message bundle, so the copy cannot drift away from the cap the gate
- * enforces: 2 in open water, 4 in a pool (issue #4633).
+ * enforces: 2 in open water, 4 in a pool.
  */
 export function overRatioIntroDetailText(
   t: StaffTranslator,
@@ -561,7 +566,7 @@ export function overRatioIntroDetailText(
 
 /**
  * The unclosed head count (DOM-H3), one whole ICU message per case rather than
- * a sentence stitched from fragments (task 34's rule).
+ * a sentence stitched from fragments.
  *
  * There is deliberately **no shared string** across the reasons — including
  * between a diver's and a crew member's. A diver marked not back aboard after
@@ -680,7 +685,7 @@ const STUCK_OPERATION_KIND_KEYS: Record<PaymentOperationKind, StaffMessageKey> =
  *
  * Keyed by the `media_deletion_kind` enum, which is what closes the gap this
  * map shipped with: it held seven of the enum's nine kinds, and
- * the media-deletion read (`src/db/unfinished.ts`) filters by shop and staleness and by nothing
+ * the media-deletion read (`src/db/platform/unfinished.ts`) filters by shop and staleness and by nothing
  * else, so a stuck shop-logo or cover-photo deletion — both queued from
  * Settings' own image forms — put the raw `shop_logo` through as the Today
  * row's subject and again inside its sentence. `certification_card` is
@@ -717,7 +722,7 @@ export function mediaDeletionKindText(t: StaffTranslator, mediaKind: MediaDeleti
 }
 
 /**
- * A stuck Stripe operation's detail line (task 157) — the chore the Orders
+ * A stuck Stripe operation's detail line — the chore the Orders
  * index's payment-ops panel owns, surfaced here as an `urgency: "now"` row.
  *
  * **No Stripe object id.** It used to end in "(Stripe: cs_e2e_stuck)", which
@@ -738,7 +743,7 @@ export function stuckPaymentOperationDetailText(
 }
 
 /**
- * A failed/stuck photo-deletion's detail line (task 157), mirroring Settings'
+ * A failed/stuck photo-deletion's detail line, mirroring Settings'
  * media-deletions queue. The media kind is the row's own `subject` and the
  * queued-at date is bookkeeping, so neither is repeated here: what a staffer
  * cannot see without the sentence is that the file outlived the record.
@@ -810,7 +815,7 @@ export function owedRefundGroupDetailText(
  * deletion.
  */
 /**
- * The unfiled incident report line (safety sheet 2026-10-15, item 3): how many
+ * The unfiled incident report line: how many
  * drafts sit unfiled, and who started the oldest and when. `day` says how
  * `when` reads: `relative` ("today", "yesterday"), `weekday` ("Tuesday"),
  * `date` ("Oct 12"), so each language can put its own word before a date.
@@ -865,7 +870,7 @@ export function openReviewsActionText(t: StaffTranslator): string {
  * for the same reason as the reviews row, the count is the whole row: the
  * second sentence named the surface the tap already opens.
  */
-/** What is waiting on an answer: messages, open date requests, or both (issue #2658). */
+/** What is waiting on an answer: messages, open date requests, or both. */
 export function unansweredMessagesSubjectText(
   t: StaffTranslator,
   { messages, dateRequests }: { messages: number; dateRequests: number },
@@ -888,10 +893,10 @@ export function openInboxActionText(t: StaffTranslator): string {
 /**
  * The units row: the one first-run question a trading shop can still have open.
  *
- * Worded as a question about *money, depth and temperature* (the three units
- * the first-run checklist names too, issue #2571), not about a settings page —
+ * Worded as a question about *money, depth and temperature* (the three units the first-run
+ * checklist names too), not about a settings page —
  * "confirm your units" says nothing a reader could act on, while the currency a
- * card is charged in is the fact that makes this worth a row at all (#835).
+ * card is charged in is the fact that makes this worth a row at all.
  */
 export function unitsUnconfirmedSubjectText(
   t: StaffTranslator,
@@ -946,7 +951,7 @@ export function paymentDisputeSubjectText(t: StaffTranslator): string {
   return t("today.opsAlert.disputeSubject");
 }
 
-/** Stripe turned card payments off (batch 6 item 8): the row's subject. */
+/** Stripe turned card payments off: the row's subject. */
 export function paymentsRestrictedSubjectText(t: StaffTranslator): string {
   return t("today.opsAlert.restrictedSubject");
 }
@@ -975,7 +980,7 @@ export function openPrepListActionText(t: StaffTranslator): string {
 /**
  * The small day-of hand-off row, kept as codes here so staff copy stays
  * localized. The row leads with the diver's name, as every person row does,
- * so the sentence never repeats it (fourth review, item 43).
+ * so the sentence never repeats it.
  */
 export function helpRequestDetailText(
   t: StaffTranslator,
@@ -1095,8 +1100,8 @@ export function gearOverdueGroupText(t: StaffTranslator, items: number, people: 
 }
 
 /**
- * **Who is bringing gear back today**, as one row's subject (Aaron,
- * 2026-10-09): up to three names, joined through `Intl.ListFormat`, else a
+ * **Who is bringing gear back today**, as one row's subject: up to three names, joined through
+ * `Intl.ListFormat`, else a
  * count. The units are not named; the Rentals list the row opens has them.
  */
 export function gearDueBackSubjectText(
@@ -1126,7 +1131,7 @@ function gearUnitsParams<T extends { unitLabels: readonly string[] }>(
 }
 
 /**
- * The evening's rental-fit question (issue #1174, D14).
+ * The evening's rental-fit question.
  *
  * It names the **size that went out**, never a direction. `gear_items.size` is
  * free text a shop writes for itself ("M", "3mm L"), so the app cannot know
@@ -1172,7 +1177,7 @@ export function openGearUnitActionText(t: StaffTranslator): string {
 
 /** A departure's Boat tab, where the pre-departure check names the kit aboard. */
 /**
- * A snag's row (fifth-loop ideas, item 1): the line and what is wrong, then
+ * A snag's row: the line and what is wrong, then
  * who wrote it and how many departures have sailed with it since.
  */
 export function boatSnagDetailText(
@@ -1247,7 +1252,7 @@ export function openStaffingActionText(t: StaffTranslator): string {
  * touches a clock.
  *
  * It renders nothing for a shop still in first-run: it has nothing true to say
- * that the setup ledger beneath it does not already say (issue #711), and
+ * that the setup ledger beneath it does not already say, and
  * nothing at all on a day with no departures, where the page collapses to its
  * own quiet state instead (principles.md's whole-page-empty rule).
  */
@@ -1262,8 +1267,8 @@ export function daySpineSummaryText(
   },
 ): string | null {
   if (summary.boats === 0) return null;
-  // **The blocked figures add up to the Today row's badge** (UX audit
-  // 2026-10-07, item 1; `blockedOnNextBoatDay`). `blocked` is today's: the
+  // **The blocked figures add up to the Today row's badge**
+  // (`blockedOnNextBoatDay`). `blocked` is today's: the
   // cards' "N blocked" while a boat is still to sail, plus divers blocked
   // aboard a boat still out. `blockedTomorrow` is set once today's boats are
   // all away, when the badge has moved on to tomorrow's departures, so the
@@ -1319,7 +1324,7 @@ export function rollCallAlertedText(
 }
 
 /**
- * The blank emergency card's row (fifth loop, item 3): what is missing, and the
+ * The blank emergency card's row: what is missing, and the
  * first boat that would sail without it, by its time and day.
  */
 export function emergencyCardBlankText(
@@ -1328,7 +1333,7 @@ export function emergencyCardBlankText(
 ): { subject: string; detail: string; actionLabel: string } {
   return {
     subject: t("today.emergencyCard.subject"),
-    // A boat already out is named as out, not as one about to sail (#2802).
+    // A boat already out is named as out, not as one about to sail.
     detail: input.out
       ? t("today.emergencyCard.detailOut", { time: input.time })
       : t("today.emergencyCard.detail", { time: input.time, day: input.day }),
@@ -1336,7 +1341,7 @@ export function emergencyCardBlankText(
   };
 }
 
-/** Found items still waiting for their owners (fifth loop, item 7), as one count. */
+/** Found items still waiting for their owners, as one count. */
 export function lostItemsWaitingText(
   t: StaffTranslator,
   count: number,

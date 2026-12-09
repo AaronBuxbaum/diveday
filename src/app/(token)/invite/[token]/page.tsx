@@ -9,7 +9,7 @@ import {
 } from "@/components/account/passwordConfirmError";
 import { DeadLink } from "@/components/DeadLink";
 import { buttonClass } from "@/components/ui/button";
-import { checkAccountToken } from "@/db/account-tokens";
+import { checkAccountToken } from "@/db/accounts/account-tokens";
 import { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
@@ -46,7 +46,7 @@ export default async function InvitePage({
 
   const db = await getDb();
   const check = await checkAccountToken(db, { token, purpose: "invite" });
-  // **Terse on purpose, and decided rather than inherited** (issue #801).
+  // **Terse on purpose, and decided rather than inherited**.
   //
   // The three bearer-token pages that carry a *booking* now name the shop on a
   // dead link, because the diver's question is "who do I ask" and the token

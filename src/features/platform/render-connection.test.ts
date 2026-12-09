@@ -9,7 +9,7 @@ vi.mock("next/server", () => ({
   },
 }));
 
-vi.mock("../../lib/observability/query-timing", () => ({
+vi.mock("@/lib/platform/observability/query-timing", () => ({
   reportRenderQueries: (route: string, schedule: unknown, options?: { fallback?: boolean }) =>
     calls.push(`report:${route}:${typeof schedule}:${options?.fallback ?? "own"}`),
 }));

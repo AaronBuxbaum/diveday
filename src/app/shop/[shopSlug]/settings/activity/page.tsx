@@ -5,7 +5,7 @@ import { Pager, staffPagerWords } from "@/components/Pager";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { FactLine } from "@/components/ui/FactLine";
-import type { ShopActivityLine } from "@/db/shop-activity";
+import type { ShopActivityLine } from "@/db/day/shop-activity";
 import { requireShopSurface } from "@/features/accounts/session";
 import {
   canPersonViewShopActivity,
@@ -14,16 +14,16 @@ import {
 import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "@/i18n/activity-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz, formatDateWithYear, formatTimeZoneName } from "@/lib/format";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import {
   isShopActivityKind,
   SHOP_ACTIVITY_KINDS,
   type ShopActivityKind,
   shopActivityDay,
-} from "@/lib/shop-activity";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
-import { wallTimeToUtc } from "@/lib/zoned";
+} from "@/lib/shop-setup/shop-activity";
+import { formatDateTimeTz, formatDateWithYear, formatTimeZoneName } from "@/lib/time/format";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { ActivityToolbar } from "./_components/ActivityToolbar";
 
@@ -51,7 +51,7 @@ const OBJECT_LINK = `${tapTargetLinkClass} font-medium text-primary hover:underl
  * completion, alone, ahead of the page's own reads, the export page's order.
  * Everyone else lands on Today with the reason.
  *
- * The lines are the trails' own (`src/db/shop-activity.ts`): an erased
+ * The lines are the trails' own (`src/db/day/shop-activity.ts`): an erased
  * diver's lines already read `[redacted]` in the table, and every other name
  * is the people row as it reads today, so nothing here filters or redacts at
  * read time.

@@ -32,7 +32,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 
-import type { FirstBooking } from "../../../../../features/bookings/first-booking";
+import type { FirstBooking } from "@/features/bookings/first-booking";
 import { DaySpine } from "./DaySpine";
 import {
   action,
@@ -55,8 +55,7 @@ afterEach(() => {
  * are restated in spine terms and nothing was dropped.
  */
 /**
- * **A claim a wind row would contradict waits for the wind** (code review
- * 2026-10-11, item 1, dive-domain review). The high-wind rows stream in after
+ * **A claim a wind row would contradict waits for the wind**. The high-wind rows stream in after
  * the queue, so the two good-news claims render only once the forecast has
  * answered. Rendered on the server, as the page streams it: `signal` stops the
  * render with the forecast still out, so the fallbacks stand where it lands.
@@ -219,7 +218,7 @@ describe("the first morning", () => {
   it("stands the queue's own good-news state down: this shop has no roster to praise", () => {
     // "Nothing is waiting on you" is a claim about a week of divers. A shop
     // that has never had a departure has none, and it read directly beneath
-    // the step telling it to schedule its first trip (issue #711).
+    // the step telling it to schedule its first trip.
     renderSpine({ firstRun: ledger, departures: [], actions: [] });
     expect(screen.queryByText("Nothing is waiting on you")).toBeNull();
   });

@@ -23,8 +23,7 @@ export type IdentityCheckWords = {
 };
 
 /**
- * **Both answers to a held seat's question** (H-20260724-one-person-per-email; Aaron, 2026-10-05: the
- * old row named the problem and offered one of its two answers).
+ * **Both answers to a held seat's question** (H-20260724-one-person-per-email).
  *
  * A seat flagged `identity_unconfirmed` was attached to an existing diver on a
  * guess, and its reason line already names the two people the guess was
@@ -34,7 +33,7 @@ export type IdentityCheckWords = {
  * the seat off into a new diver of its own (`splitBookingIdentity`), named by
  * the staffer and prefilled with the name it was booked under.
  *
- * The split also takes who the new diver is (issue #2081): a date of birth,
+ * The split also takes who the new diver is: a date of birth,
  * required on a course with a minimum age because the age check and the
  * guardian rule both read it and fail open without it; anywhere else, the date
  * or a "They're 18 or older" tick, one of the two (H-20261007-held-seat-split-into), which the writer
@@ -46,11 +45,11 @@ export type IdentityCheckWords = {
  * staffer can tell.
  *
  * A seat held because the shop holds more than one diver with its name has a
- * third answer, "Another diver on file" (issue #2129): the other people with
+ * third answer, "Another diver on file": the other people with
  * that name, by name only and never pre-picked, even when there is one.
  *
  * Nothing from the matched record is printed here: the flag gates disclosure
- * as well as boarding (security review 2026-09-11). Every field starts empty
+ * as well as boarding. Every field starts empty
  * but the name, which is what the seat was booked under.
  */
 export function IdentityCheck({
@@ -83,7 +82,7 @@ export function IdentityCheck({
    */
   sameNameSeats?: { label: string; bookingIds: ReadonlyArray<string> };
   /**
-   * **The third answer** (issue #2129, Aaron 2026-10-13, option a): on a seat
+   * **The third answer** (option a): on a seat
    * held because the shop holds more than one diver with its name, the shop's
    * other live people with that name, **by name only**, each with a link to
    * their record for the staffer to check. Picking one moves the seat there

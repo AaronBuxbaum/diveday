@@ -6,8 +6,8 @@ import { birthdayCalloutText } from "@/i18n/birthday-labels";
 import { staffParticipantTypeLabel, staffSeatTypeNote } from "@/i18n/participant-labels";
 import { presenceText } from "@/i18n/presence-labels";
 import { readinessStatusText, readinessStatusTone } from "@/i18n/readiness-labels";
-import { isDiver } from "@/lib/participant-types";
-import { diverPhotoDisplayPath } from "@/lib/person-photo";
+import { isDiver } from "@/lib/bookings/participant-types";
+import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
 
 import type { RosterSeat } from "./roster-seat";
 
@@ -144,8 +144,8 @@ export function rowHeader(seat: RowHeaderInput, { omitName = false }: { omitName
     // `lg`: the readiness word is the one fact on this row a staffer reads
     // to decide, which principle 2's own definition makes critical text —
     // 16px, not the pill default.
-    // A record says who sailed, not who was blocked (UX review 2026-10-10,
-    // item 10): the band above already says whether they sailed.
+    // A record says who sailed, not who was blocked: the band above already says whether they
+    // sailed.
     !record && readiness && readiness.status !== "ready" ? (
       <Badge
         key="readiness"
@@ -158,7 +158,7 @@ export function rowHeader(seat: RowHeaderInput, { omitName = false }: { omitName
       </Badge>
     ) : null,
     // A note nobody knows exists was never written: the one-line row still
-    // says there are notes to read (dive-domain review, 2026-08-21).
+    // says there are notes to read.
     !holdOpen && notes.length > 0 ? (
       <span key="notes" className="text-sm text-muted">
         {t("trips.roster.noteCount", { count: notes.length })}

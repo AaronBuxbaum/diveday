@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueCapability } from "@/db/capabilities";
+import { issueCapability } from "@/db/accounts/capabilities";
 import { capabilities, people, personRoles, userAccounts } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { listStaff } from "@/db/trips/trips";
+import { deleteDiver, restoreDiver } from "@/features/people/divers/store";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { deleteDiver, restoreDiver } from "../../people/divers/store";
 import {
   issueCalendarFeed,
   listCalendarFeeds,

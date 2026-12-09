@@ -51,7 +51,7 @@ it("a", async () => { const db = await createTestDb(); });`;
   });
 
   /**
-   * The bug of issue #1302: both helpers are exported from `@/test/db`, so the
+   * The trap: both helpers are exported from `@/test/db`, so the
    * import alone cannot tell a file that hydrates once from one that hydrates
    * per test — and the two are an order of magnitude apart. Measured on the
    * tree, `dive-sites` (per test) and `trips-queries` (file-scoped) ran 30 and

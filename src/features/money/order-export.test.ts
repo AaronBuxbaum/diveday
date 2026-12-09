@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { orderLineItems, orders, people, shops } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
+import { orderLineItems, orders, people, shops } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
 import { listOrderLinesForExport } from "./order-export";
 
 const ctx = fileScopedShopContext();
@@ -45,7 +45,7 @@ async function orderFor(
 
 /**
  * The Orders ledger as a file holds what the ledger's filter holds, one row per
- * line, and nothing of another shop's (third UX review, item 34).
+ * line, and nothing of another shop's.
  */
 describe("listOrderLinesForExport", () => {
   it("writes one row per line of every order the filter finds", async () => {

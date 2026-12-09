@@ -1,12 +1,12 @@
-import { BASEMAP_TILE_HOSTS, VECTOR_LABEL_HOSTS } from "../../lib/basemap";
-import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "../../lib/maps";
+import { BASEMAP_TILE_HOSTS, VECTOR_LABEL_HOSTS } from "@/lib/sites/basemap";
+import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
 
 /**
  * The app's Content-Security-Policy.
  *
- * Until 2026-08-24 the entire CSP was `frame-ancestors 'none'` — clickjacking
+ * `frame-ancestors 'none'` alone is clickjacking
  * protection and nothing else. No `default-src`, no `script-src`, no
- * `connect-src`, no `object-src`, no `base-uri`, no `form-action` (issue #718).
+ * `connect-src`, no `object-src`, no `base-uri`, no `form-action`.
  *
  * It matters here rather than as a generic best practice because of what a
  * staff session can do: refund money on the shop's connected Stripe account,
@@ -75,13 +75,13 @@ const AWS_REGION = /^[a-z]{2}(-gov)?-[a-z]+-\d$/;
  * distribution that fronts it. Wildcarded over the *bucket name* because this
  * header is built in the edge layer -- so it is a backstop, not the allowlist.
  * The allowlist that decides whether a URL may be *stored* is
- * `isManagedStorageUrl` (src/lib/storage/blob-host.ts), which compares against
+ * `isManagedStorageUrl` (src/lib/platform/blob-host.ts), which compares against
  * the configured bucket and nothing else.
  *
  * The regional form is a **function of the region**, for the same reason
  * {@link rumConnectHosts} is: a CSP host source may wildcard only the leftmost
- * label. This list carried `https://*.s3.*.amazonaws.com` until 2026-09-02, and
- * Chromium had been dropping it on every page load with
+ * label. A source like `https://*.s3.*.amazonaws.com` is dropped by Chromium
+ * on every page load with
  *
  *     The source list for the Content Security Policy directive 'img-src'
  *     contains an invalid source: 'https://*.s3.*.amazonaws.com'.
@@ -147,7 +147,7 @@ function mediaPublicImageHosts(publicUrlBase: string | null | undefined): string
   // one. `https://*.s3.amazonaws.com` matches exactly one leftmost label, so it
   // covers `<bucket>.s3.amazonaws.com` and does **not** cover
   // `<bucket>.s3.<region>.amazonaws.com` -- the lesson this module's own
-  // docblock above records from issue #1263. The regional form is admitted only
+  // docblock above records. The regional form is admitted only
   // by {@link mediaRegionalImageHosts}, which is conditional on a *different*
   // variable, so skipping it here would remove the one source that admits the
   // pre-verification bucket endpoint whenever `MEDIA_AWS_REGION` is absent or
@@ -171,20 +171,20 @@ function mediaRegionalImageHosts(region: string | null | undefined): string[] {
 
 /**
  * The meeting point's map on `/ready` frames an OpenStreetMap export embed
- * (`src/lib/maps.ts`).
+ * (`src/lib/sites/maps.ts`).
  */
 const MAP_FRAME_HOSTS = ["https://www.openstreetmap.org"];
 
 /**
  * The basemap's tile host, for every Leaflet map (ADR
- * 20261019-map-centric-dive-sites, `src/lib/basemap.ts`).
+ * 20261019-map-centric-dive-sites, `src/lib/sites/basemap.ts`).
  */
 const MAP_TILE_IMAGE_HOSTS: readonly string[] = BASEMAP_TILE_HOSTS;
 
 /**
  * The images the route maps may read from a frame host: each probe URL itself,
  * path and all, so an injected `<img>` to any other path on those origins is
- * still a violation (#2441: one per host the embed needs).
+ * still a violation (one per host the embed needs).
  */
 const MAP_PROBE_IMAGE_SOURCES: readonly string[] = [
   ...MAP_REACHABILITY_PROBES,
@@ -255,8 +255,8 @@ const STRIPE_FORM_HOSTS = [
  * The two halves read **different** variables because aws-rum-web does. The
  * data plane follows the region argument (`NEXT_PUBLIC_RUM_REGION`); Cognito
  * and STS are addressed at `identityPoolId.split(":")[0]` and nothing else
- * (`@aws-rum/web-core`'s `BasicAuthentication`). Both halves came from the
- * region variable until 2026-10-05, when a production page reported
+ * (`@aws-rum/web-core`'s `BasicAuthentication`). Both halves cannot come from
+ * one region variable: a production page reported
  * `connect-src` against `cognito-identity.us-east-1` — the one host the SDK
  * picked by a rule this policy did not follow.
  */
@@ -382,7 +382,7 @@ export function enforcedPolicy(options: CspOptions): string {
         ...mediaRegionalImageHosts(options.mediaRegion),
         ...mediaPublicImageHosts(options.mediaPublicUrlBase),
         // The one-pixel reads the route maps make before showing their frame
-        // (`MAP_REACHABILITY_PROBES`, src/lib/maps.ts): frame hosts already.
+        // (`MAP_REACHABILITY_PROBES`, src/lib/sites/maps.ts): frame hosts already.
         ...MAP_PROBE_IMAGE_SOURCES,
         ...MAP_TILE_IMAGE_HOSTS,
       ],

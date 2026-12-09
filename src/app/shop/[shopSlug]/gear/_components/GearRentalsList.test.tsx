@@ -2,13 +2,10 @@
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { groupGearRentals } from "@/features/gear/gear-rentals/rules";
+import type { GearRentalsPage, GearRentalUnit } from "@/features/gear/gear-rentals/store";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { CounterRentalWaiverStanding } from "@/lib/counter-rentals";
-import { groupGearRentals } from "../../../../../features/gear/gear-rentals/rules";
-import type {
-  GearRentalsPage,
-  GearRentalUnit,
-} from "../../../../../features/gear/gear-rentals/store";
+import type { CounterRentalWaiverStanding } from "@/lib/gear/counter-rentals";
 import { GearRentalsList } from "./GearRentalsList";
 
 afterEach(cleanup);
@@ -174,7 +171,7 @@ describe("GearRentalsList", () => {
 });
 
 /**
- * **The holder's waiver on a counter rental** (issue #2261, H-20261008-counter-rental-waiver-informs): said in
+ * **The holder's waiver on a counter rental** (H-20261008-counter-rental-waiver-informs): said in
  * the release's own word when it is short of signed, never on a trip rental
  * (the booking's readiness says that on the departure), and silent once
  * signed.

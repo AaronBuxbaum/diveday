@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { boats, cards, diveSites, people, tripDives, tripRequirements, trips } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { boats, cards, diveSites, people, tripDives, tripRequirements, trips } from "@/db/schema";
 import { at } from "./clock";
 import { HISTORY_DIVER_NAMES } from "./history";
 
@@ -16,7 +16,7 @@ export async function seedHistoryTimeline(
     .where(and(eq(people.shopId, shopId), inArray(people.fullName, [...HISTORY_DIVER_NAMES])));
   if (cohort.length) {
     // Keep their original cast ordering without consuming the shared seed tick,
-    // in one statement for the cohort (#4763).
+    // in one statement for the cohort.
     const stamps = sql.join(
       cohort.map((person) => {
         const index = HISTORY_DIVER_NAMES.indexOf(person.fullName);

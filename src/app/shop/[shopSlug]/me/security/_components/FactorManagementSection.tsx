@@ -5,7 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { verifyFactorManagementPasswordAction, verifyStepUpAction } from "../actions";
 
 export function FactorManagementSection({
@@ -46,10 +46,7 @@ export function FactorManagementSection({
           />
         ) : null}
         {hasTotp ? (
-          <form
-            action={verifyStepUpAction.bind(null, shopSlug)}
-            className="flex flex-wrap items-end gap-3"
-          >
+          <form action={verifyStepUpAction} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="purpose" value="security" />
             <input type="hidden" name="returnTo" value={returnTo} />
             <Field label={t("settings.security.stepUpCodeLabel")}>
@@ -70,7 +67,7 @@ export function FactorManagementSection({
           </form>
         ) : null}
         <form
-          action={verifyFactorManagementPasswordAction.bind(null, shopSlug)}
+          action={verifyFactorManagementPasswordAction}
           className="flex flex-wrap items-end gap-3"
         >
           <Field label={t("settings.security.factorManagement.password")}>

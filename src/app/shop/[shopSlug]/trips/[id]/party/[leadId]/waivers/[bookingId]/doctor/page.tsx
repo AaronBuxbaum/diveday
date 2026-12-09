@@ -9,14 +9,14 @@ import { getCounterDoctorReferral } from "@/features/waivers/party-waiver-queue"
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { recipientLocale } from "@/lib/notifications";
-import { capabilityPagePrintRule } from "@/lib/print-sheets";
-import { uuidParam } from "@/lib/uuid";
+import { recipientLocale } from "@/lib/messages/notifications";
+import { capabilityPagePrintRule } from "@/lib/platform/print-sheets";
+import { uuidParam } from "@/lib/platform/uuid";
 
 export const instant = true;
 
 /**
- * **The physician form, printed at the desk** (issue #3984). A diver referred
+ * **The physician form, printed at the desk**. A diver referred
  * at the counter signed on the shop's tablet, so they hold no doctor's page:
  * the desk prints the same sheet the doctor's page prints, for the diver to
  * carry. Their answers stay off it (`getCounterDoctorReferral`). It prints in

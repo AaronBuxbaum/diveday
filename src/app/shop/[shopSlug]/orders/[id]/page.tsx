@@ -19,12 +19,12 @@ import {
 import { ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate, nowMs } from "@/lib/clock";
-import { formatMoneyCents } from "@/lib/format";
-import { currencySymbol, minorToMajor } from "@/lib/money";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { noticeFromParam, noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { currencySymbol, minorToMajor } from "@/lib/money/money";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { noticeFromParam, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { formatMoneyCents } from "@/lib/time/format";
 import {
   PaidAtCounterLine,
   RecordPaymentForm,
@@ -44,7 +44,7 @@ import { NOTICES, STATUS_KEYS, undoTooLateText } from "./order-detail-keys";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -90,7 +90,7 @@ export default async function OrderDetailPage({
   const canVoidCounter = page.can.voidCounter;
   // What is left to give back, as a number a person types. Read off the order
   // rather than its total, so a second partial refund offers the remainder
-  // instead of re-offering the whole charge (issue #699).
+  // instead of re-offering the whole charge.
   const refundableMajor = minorToMajor(order.order.amountPaidCents, order.order.currency);
   // Built above the JSX rather than nested in it: `check:copy` reads a ternary
   // chain inside an element as prose, and with the demo branch this one is
@@ -107,10 +107,10 @@ export default async function OrderDetailPage({
   // Record payment: an open invoice, or one whose counter claim died (stale).
   const recordable =
     stripeOpen || (order.order.status === "open" && isStaleCounterClaim(order.order, nowDate()));
-  // A counter payment tapped and still inside its Undo hold (issue #3030).
+  // A counter payment tapped and still inside its Undo hold.
   const counterHold = recordable ? await pendingCounterPayment(db, shop.id, order.order.id) : null;
   // The amount typed before a step-up challenge, put back on the way in
-  // (issue 4063). A prefill only: refundAction re-reads the balance under its lock.
+  //. A prefill only: refundAction re-reads the balance under its lock.
   const refundPrefill =
     refundAmount && Number(refundAmount) > 0 && Number(refundAmount) <= refundableMajor
       ? Number(refundAmount)
@@ -211,7 +211,7 @@ export default async function OrderDetailPage({
             moved without saying how much, so $10 back on $240 and $230 back on
             $240 render identically. `refunded_cents` and `amount_paid_cents`
             carry the whole story in the row — they were simply never put on
-            the screen (issue #699; found by looking at the new capture).
+            the screen (found by looking at the new capture).
             Only on an order that has actually given something back, so a plain
             paid order gains no line. */}
         {order.order.refundedCents > 0 ? (
@@ -273,9 +273,9 @@ export default async function OrderDetailPage({
           {canVoidCounter ? <VoidCounterOrderForm orderId={order.order.id} t={t} /> : null}
           {recordable ? (
             // Cash and the card machine never touch Stripe, so a demo records
-            // them (market sheet 2026-10-22, item 6); no room charge there.
+            // them; no room charge there.
             // A tap holds the whole balance eight seconds with Undo, then
-            // records it (issue #3030, H-20260906-diveday-fill-already-knows); a reload inside the hold shows
+            // records it (H-20260906-diveday-fill-already-knows); a reload inside the hold shows
             // it still draining.
             <RecordPaymentForm
               orderId={order.order.id}
@@ -313,7 +313,7 @@ export default async function OrderDetailPage({
                  than a cliff, keeping a non-refundable fee, releasing one
                  diver out of a party on a shared checkout, and the goodwill
                  half-refund after weather cuts a boat short — are the reason
-                 it can be edited at all (issue #699).
+                 it can be edited at all.
 
                  `max` is the balance and `step` the currency's own minor unit,
                  so the browser catches the ordinary slip. It is a courtesy,

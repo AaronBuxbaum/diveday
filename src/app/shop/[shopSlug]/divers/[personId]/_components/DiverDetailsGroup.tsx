@@ -14,9 +14,9 @@ import {
 } from "@/components/ui/form";
 import type { DiverStatusRow } from "@/features/people/diver-status";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { ageOnDate, isMinorOnDate, maxPlausibleBirthDate } from "@/lib/age";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { ageOnDate, isMinorOnDate, maxPlausibleBirthDate } from "@/lib/people/age";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { savePersonAction } from "../details-actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 import { fileGap } from "./file-gap";
@@ -31,15 +31,13 @@ import type { DiverProfile } from "./shared";
  * like the waiver and the gear now, and its summary is the one fact a crew
  * needs from it on the day: who to call.
  *
- * **It is the one place a missing contact is named.** The status ledger used
- * to say "No emergency contact on file" above this row and link down to it;
- * now that gap is this row's own (`splitDiverStatus`), worded by its summary
- * and inked by `gap`. `#edit-details` is kept for the deep links that still
- * name it, and the disclosure opens itself for that hash.
+ * **It is the one place a missing contact is named**: the gap is this row's
+ * own (`splitDiverStatus`), worded by its summary and inked by `gap`. The
+ * status ledger links to `#edit-details`, and the disclosure opens itself for
+ * that hash.
  */
 export function DiverDetailsGroup({
   diver,
-  shopSlug,
   personId,
   t,
   locale,
@@ -50,7 +48,6 @@ export function DiverDetailsGroup({
   open = false,
 }: {
   diver: DiverProfile;
-  shopSlug: string;
   personId: string;
   t: StaffTranslator;
   /** The reader's language, for the forgiving fields' readings. */
@@ -63,7 +60,7 @@ export function DiverDetailsGroup({
   status?: DiverNotice;
   /**
    * The status row this group answers: a date of birth under a departure's
-   * minimum age (issue #2073), or else a missing emergency contact.
+   * minimum age, or else a missing emergency contact.
    */
   gap?: DiverStatusRow;
   /**
@@ -85,8 +82,8 @@ export function DiverDetailsGroup({
     timezone,
     factSaysIt: !(gap && "blocker" in gap.sentence),
   });
-  // **A booked "Under 18" with no date on file asks for the date** (issue
-  // #2553, Option A). The release already reads as a minor's off that seat;
+  // **A booked "Under 18" with no date on file asks for the date.** The release already reads
+  // as a minor's off that seat;
   // the date is what the staffer can correct a wrong tick with. Nothing
   // writes one from the stamp.
   const askForDateOfBirth = diver.minorDeclared && !diver.person.dateOfBirth;
@@ -117,7 +114,7 @@ export function DiverDetailsGroup({
     >
       <FieldGrid
         as="form"
-        action={savePersonAction.bind(null, shopSlug, personId)}
+        action={savePersonAction.bind(null, personId)}
         columns={2}
         className={sectionCardClass({ className: "w-full gap-y-3" })}
       >
@@ -181,7 +178,7 @@ export function DiverDetailsGroup({
             defaultValue={diver.person.dateOfBirth ?? ""}
           />
         </Field>
-        {/* Issue #2167: emptying a stored date takes the staffer's "18 or
+        {/* Emptying a stored date takes the staffer's "18 or
             older" in the same save, or the guardian rule and the minimum-age
             gate would read a known minor as an adult. Only offered while a
             date is on file, since that is the only save that reads it. */}
@@ -190,11 +187,9 @@ export function DiverDetailsGroup({
             {clearDateAnswerLabel(t, diver.person.dateOfBirth, timezone)}
           </ChoiceRow>
         ) : null}
-        {/* Task 144 — Today used to tell staff to "ask at the counter" and
-            link to a roster with nowhere to type it in. This and the
-            roster's per-diver card are the two staff entry points; both
-            write through the same columns the diver's own /ready and
-            /waivers capture use, and it prints on the manifest. */}
+        {/* One of the two staff entry points, with the roster's per-diver card; both write the
+            columns the diver's own /ready and /waivers capture use, and it prints on the
+            manifest. */}
         <Field
           label={t("divers.header.emergencyContactNameLabel")}
           hint={t("divers.header.optionalHint")}
@@ -261,7 +256,7 @@ export function DiverDetailsGroup({
 /**
  * The box that clears a stored date. The answer overrides the date, so when
  * that date makes the diver a minor today, the box says the age on file and
- * what ticking it claims (dive-domain review of #2167).
+ * what ticking it claims.
  */
 function clearDateAnswerLabel(t: StaffTranslator, dateOfBirth: string, timezone: string): string {
   const today = calendarDateInTimezone(nowDate(), timezone);

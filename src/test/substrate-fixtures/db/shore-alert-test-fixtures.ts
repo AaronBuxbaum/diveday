@@ -1,8 +1,8 @@
-import type { DbExecutor } from "../../../db/client";
-import { capabilities } from "../../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { capabilities } from "@/db/schema/index";
 
 /**
- * One `shore_alert_stop` capability (issue #3721) for the retention guard: the
+ * One `shore_alert_stop` capability for the retention guard: the
  * stop link a roll-call alert carries, at the given issue time.
  */
 export async function insertShoreAlertStop(

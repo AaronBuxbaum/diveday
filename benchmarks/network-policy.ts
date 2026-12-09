@@ -1,5 +1,5 @@
-import { BASEMAP_TILE_HOSTS } from "../src/lib/basemap";
-import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "../src/lib/maps";
+import { BASEMAP_TILE_HOSTS } from "../src/lib/sites/basemap";
+import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "../src/lib/sites/maps";
 
 /** No external dependency and no Playwright routing, which disables the HTTP cache. */
 export function measurementNetworkPolicy(

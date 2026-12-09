@@ -43,12 +43,12 @@ const TAP_MS = 1800;
 
 /**
  * Card 1 holds its first frame this long before its beat starts, so a reader lands on the shop's
- * page and has time to look at it before it moves (ms). It was 3 s (Aaron, 2026-11-20), and a
- * phone reader still saw the page go within a flick of the thumb (Aaron, 2026-11-22).
+ * page and has time to look at it before it moves (ms). It was 3 s, and a
+ * phone reader still saw the page go within a flick of the thumb.
  */
 export const FIRST_CARD_HOLD_MS = 7000;
 
-/** How long the finished screen stays for reading (ms), about a hundred seconds a walk (Aaron, 2026-11-18). */
+/** How long the finished screen stays for reading (ms), about a hundred seconds a walk. */
 const HOLD_AFTER_MS = 4200;
 
 /**
@@ -73,7 +73,7 @@ const HOLD_AFTER_MS = 4200;
  * the beat's share of the walk and the beat moves on when it is full, so what
  * the reader sees is what the player waits for. Holding a finger or the mouse
  * down anywhere on the walk freezes it, and letting go carries on from the
- * same place (Instagram's stories, which Aaron named, 2026-11-17).
+ * same place, as stories do.
  */
 export function HomeWalkthrough({
   beats,
@@ -149,7 +149,7 @@ export function HomeWalkthrough({
 
   // It plays only while the current slide's own screen is well in view (a third of it), not the whole tall list:
   // a reader who has scrolled to the controls has not yet reached the screen, and the first card's
-  // hold runs only from the moment they do (Aaron, 2026-11-21).
+  // hold runs only from the moment they do.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the beat is the trigger; the frame is found in the list
   useEffect(() => {
     const target =

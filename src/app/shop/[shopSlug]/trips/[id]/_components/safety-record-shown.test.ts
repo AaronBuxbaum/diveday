@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { safetyRecordShown } from "./safety-record-shown";
 
 /**
- * **The dive safety record stays reachable wherever someone sailed** (domain
- * review of layer D, finding 4): a cancelled trip keeps the record when the
+ * **The dive safety record stays reachable wherever someone sailed** (domain review of layer D): a
+ * cancelled trip keeps the record when the
  * dock count boarded anyone, and loses it only when nobody boarded.
  */
 describe("the dive safety record row", () => {

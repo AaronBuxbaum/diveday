@@ -8,10 +8,10 @@ import { canRaiseInvoiceFor } from "@/features/money/invoice-door";
 import { bookingIsAhead } from "@/features/people/diver-status";
 import { ORDER_STATUS_KEYS } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatMoneyCents, formatNearDay, formatShortDate, formatTime } from "@/lib/format";
-import { SHOP_HISTORY_PREVIEW_COUNT } from "@/lib/prior-visits";
+import { SHOP_HISTORY_PREVIEW_COUNT } from "@/lib/people/prior-visits";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatMoneyCents, formatNearDay, formatShortDate, formatTime } from "@/lib/time/format";
 import { seatMayBeFirstDive, storyNotes } from "../_lib/story-notes";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 import { bookingMoney, bookingMoneyStatusKey, type DiverProfile, type Shop } from "./shared";
@@ -115,15 +115,14 @@ type StoryEntry = {
  * The record offers it. The sheet laid over the day does not: it is a reading
  * whose one door is the record (ADR 20260919-one-idea, slice 23e), and an
  * invoice link is a second exit that takes the day off the screen to open a
- * form somewhere else entirely — the exact trade the sheet exists to refuse
- * (found by review on #1921).
+ * form somewhere else entirely, the exact trade the sheet exists to refuse.
  *
- * `canManageOrders` is the live `src/db/authz.ts` answer for the signed-in
+ * `canManageOrders` is the live `src/db/accounts/authz.ts` answer for the signed-in
  * staffer. `orders?add=1` already refuses one without it — `requireShopSurface`'s
  * `allow` gate bounces to the Orders index with `notice=not-authorized` — so
  * unasked, the foot offers a captain an act they cannot perform and answers by
  * taking the person off the screen. The route guard is the boundary and stays;
- * this is the surface agreeing with it (issue #1920).
+ * this is the surface agreeing with it.
  *
  * **A union rather than two booleans, so that no caller can state something
  * false.** A reading that offers nothing has no opinion on who may raise an
@@ -203,7 +202,7 @@ export function DiverStory({
         <BookingStoryRow
           key={`booking:${booking.id}`}
           t={t}
-          // "Today" and "Tomorrow" as the Inbox says them (fourth review, item 45).
+          // "Today" and "Tomorrow" as the Inbox says them.
           date={
             formatNearDay(trip.startsAt, now, locale, shop.timezone) ??
             formatShortDate(trip.startsAt, locale, shop.timezone)

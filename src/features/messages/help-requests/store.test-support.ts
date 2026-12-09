@@ -2,8 +2,8 @@
 
 /** The helper's sign-in account, made active, with another owner kept so a removal is allowed. */
 import { eq } from "drizzle-orm";
-import type { AppDb } from "../../../db/client";
-import { personRoles, userAccounts } from "../../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { personRoles, userAccounts } from "@/db/schema/index";
 
 export async function withActiveAccount(db: AppDb, personId: string): Promise<void> {
   const [account] = await db

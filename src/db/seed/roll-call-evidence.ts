@@ -1,15 +1,15 @@
 import { and, eq } from "drizzle-orm";
-import { canonicalRollCallEvidenceId } from "@/lib/roll-call-causality";
-import type { DbExecutor } from "../client";
 import {
   causalMeetingDay,
   prepareCausalRollCall,
   refreshCausalRollCall,
-} from "../roll-call-causal-store";
-import { newestMarkFirst } from "../roll-call-order";
-import { crewMarks, seatMarks } from "../roll-call-subject";
-import { rollCallEvents, trips } from "../schema";
-import { liveTrip } from "../trips-live";
+} from "@/db/boarding/roll-call-causal-store";
+import { newestMarkFirst } from "@/db/boarding/roll-call-order";
+import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
+import type { DbExecutor } from "@/db/client";
+import { rollCallEvents, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips/trips-live";
+import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { seedRollCallEvidenceBatch } from "./roll-call-evidence-batch";
 
 /** A fixture names its subject kind or means a diver's seat; the row always stores it. */

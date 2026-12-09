@@ -9,11 +9,11 @@ import { buttonClass } from "@/components/ui/button";
 import { DisclosureRow } from "@/components/ui/disclosure";
 import { ChoiceFieldset, ChoiceRow, Field, FieldActions } from "@/components/ui/form";
 import type { AppDb } from "@/db/client";
-import { listDiveSites, listSiteBottomTimeOverrides } from "@/db/dive-sites";
 import { diveSites, shops } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { listDiveSites, listSiteBottomTimeOverrides } from "@/db/sites/dive-sites";
 import { STAFF_MESSAGES, staffTranslator } from "@/i18n/staff-messages";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements, hrefsIn, inputNamesIn, selectNamesIn } from "@/test/jsx-inspect";
 import { BrandColorField } from "../BrandColorField";
@@ -26,7 +26,7 @@ import { RentalsForm } from "./RentalsForm";
 const ctx = fileScopedShopContext();
 
 /**
- * **The editors that left the hub for pages of their own** (#1854). Each is
+ * **The editors that left the hub for pages of their own**. Each is
  * the row's form, unchanged, so the hub's old assertions about it travel here
  * and are read off the editor directly rather than off a disclosure.
  */
@@ -112,7 +112,7 @@ describe("the profile editor", () => {
     expect(findElements(form, BrandPreview)).toHaveLength(1);
   });
 
-  /** The welcome note (#4387) is two or three sentences: the box stops at 280. */
+  /** The welcome note is two or three sentences: the box stops at 280. */
   it("holds the welcome note to 280 characters", async () => {
     const [note] = named(await profileForm(), "welcomeText") as ReactElement<{
       maxLength?: number;
@@ -484,7 +484,7 @@ describe("the emergency reference editor", () => {
 });
 
 /**
- * **The count beside the catalog** (issue #1792, H-20260916-rental-fit-describe-shop): how many divers' fits
+ * **The count beside the catalog** (H-20260916-rental-fit-describe-shop): how many divers' fits
  * still ask for a piece the shop dropped, said where the catalog is edited and
  * silent at zero. The form offers no way to clear them.
  */

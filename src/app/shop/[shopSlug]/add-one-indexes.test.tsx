@@ -1,19 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 import { AddPanel } from "@/components/AddPanel";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
-import type { DiveDaySession } from "@/lib/auth";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
 import { nextHeadersStub } from "@/test/next-headers";
-import { listShopStaff } from "../../../features/accounts/staff-accounts";
 import { DiverList } from "./divers/_components/DiverList";
 import { RegisterRentOutPanel } from "./gear/rentals/_components/RentOutPanel";
 import { OrdersAddPanel } from "./orders/_components/NewOrderPanel";
 
 /*
- * "Add one" is one grammar (#2737): each object's index opens its add panel on
+ * "Add one" is one grammar: each object's index opens its add panel on
  * `?add=` and draws nothing extra without it. The pages are invoked directly,
  * as in orders/page.test.tsx, with only the db handle, better-auth and request
  * headers stubbed.
@@ -24,11 +24,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/lib/auth")) as unknown as {
+const { auth } = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 

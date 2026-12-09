@@ -1,10 +1,13 @@
-import { type MedicalAlertResult, MedicalAlertReveal } from "@/components/MedicalAlertReveal";
 import { SectionCard } from "@/components/ui/card";
+import {
+  type MedicalAlertResult,
+  MedicalAlertReveal,
+} from "@/features/boarding/medical-alert-reveal";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 
 /**
- * **The medical alert for the crew, on the signed record** (issue #2960). An
+ * **The medical alert for the crew, on the signed record**. An
  * owner or manager reads the words behind "Show the alert", which records the
  * read; every other staffer reads that one is on file. Never a gate, so it
  * sits below the medical card, not in it.

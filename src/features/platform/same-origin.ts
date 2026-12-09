@@ -1,9 +1,9 @@
-import { publicAppUrl } from "../../lib/notifications/app-url";
+import { publicAppUrl } from "@/lib/messages/notifications";
 
 /**
  * **Whether a cookie-authenticated route handler, server action or page render
- * should refuse a request as coming from another site** (security review 2, L5;
- * #2990, M1 and L1). Server actions get Next's own origin check; a route handler
+ * should refuse a request as coming from another site**. Server actions get Next's own origin
+ * check; a route handler
  * gets none, so a state-changing one that trusts the session cookie asks this
  * first. SameSite=Lax session cookies already keep a cross-site POST from
  * carrying the session, so this is defense in depth against a later

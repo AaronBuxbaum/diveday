@@ -12,11 +12,11 @@ import type { ReadyPageData } from "@/features/boarding/ready";
 import { DIVER_DIVE_INTENT_KEYS, DIVER_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
 import type { DiverTranslator } from "@/i18n/messages";
 import { DIVER_DIVE_RECENCY_KEYS } from "@/i18n/readiness-labels";
-import { DIVE_INTENTS } from "@/lib/dive-intent";
-import { DIVE_RECENCY_BANDS } from "@/lib/dive-recency";
-import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
-import { isDiver } from "@/lib/participant-types";
-import { reEntryOffersFor } from "@/lib/re-entry";
+import { isDiver } from "@/lib/bookings/participant-types";
+import { DIVE_RECENCY_BANDS } from "@/lib/certifications/dive-recency";
+import { reEntryOffersFor } from "@/lib/training/re-entry";
+import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
+import { DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
 import { saveDayOfDetailsFromReady } from "../day-of-actions";
 
 /** One radio, worded on its right. */
@@ -59,7 +59,7 @@ function RadioRow({
  * genuinely asked of everybody. The others ride inside it and gate nothing:
  * answering none of them still finishes the step.
  *
- * **One form, one Save** (third UX review, item 24). It was six forms and six
+ * **One form, one Save**. It was six forms and six
  * Save buttons, and a diver who answered all six and tapped the last Save kept
  * one answer. `saveDayOfDetailsFromReady` writes only the answers that changed,
  * each to its own column, so answering one still cannot blank another.
@@ -186,7 +186,7 @@ export function DayOfDetails({
           </>
         ) : null}
         {/* **The diver's own words.** Written to the note column alone, so it
-            cannot blank sizes set last week (issue 627). */}
+            cannot blank sizes set last week. */}
         <div className="py-5">
           <Field hint={t("common.optional")} label={t("rental.anythingElse")} htmlFor="crew-note">
             <textarea
@@ -225,7 +225,7 @@ export function DayOfDetails({
             </Field>
           </div>
         ) : null}
-        {/* **Lunch aboard** (fifth-loop ideas, item 56): asked only on a
+        {/* **Lunch aboard**: asked only on a
             departure that serves it. For the galley; a severe allergy is told
             to the shop directly too, and the hint says so. */}
         {data.lunchAboard ? (
@@ -251,8 +251,7 @@ export function DayOfDetails({
         {/* Help requests switched off (the Features page) take no new ask: the
             question goes, a request already open still says where it stands
             and can be withdrawn, and the shop's own contact stands in for the
-            question so a diver who needs a hand still knows who to ask
-            (review 2026-10-23, item 3). */}
+            question so a diver who needs a hand still knows who to ask. */}
         {data.helpRequestsOn || data.helpRequest || shopReachable ? (
           <div className="py-5">
             <h3 className="text-base font-semibold">{t("ready.helpHeading")}</h3>
@@ -336,7 +335,7 @@ export function DayOfDetails({
             ) : null}
           </div>
         ) : null}
-        {/* **A word to the crew** (issue #1182, delight report D22). Rendered
+        {/* **A word to the crew**. Rendered
             only when there is something to offer: a first trip with this shop,
             or a return after a long gap. Budget rule 6's grammar, in order: the
             question names the fact it would share, the line under it says who

@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TrainingMarkRosterSeat } from "@/db/training-marks";
+import type { TrainingMarkRosterSeat } from "@/db/training/training-marks";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { TrainingMarkControl } from "./TrainingMarkControl";
 

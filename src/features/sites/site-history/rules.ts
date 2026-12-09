@@ -1,5 +1,5 @@
 /**
- * **What the reef was like last time** (fifth-loop ideas, item 6).
+ * **What the reef was like last time**.
  *
  * Every executed dive records the site actually dived and what the crew saw
  * (`executed_dives.observed_conditions`), and until this nothing read them

@@ -8,7 +8,7 @@ import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { ForgivingInput } from "@/components/ui/ForgivingInput";
 import { ChoiceRow, controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
-import { maxPlannedDives } from "@/lib/trip-dive-limits";
+import { maxPlannedDives } from "@/lib/trips/trip-dive-limits";
 import {
   CapacityField,
   CourseSelect,
@@ -176,7 +176,7 @@ export function AddPanel({
   initialCourse: BuilderInitialCourse | null;
   initialSite?: BuilderInitialSite | null;
   requestPlan?: BuilderRequestPlan | null;
-  /** The full departure whose wait list the add carries to the new one (#2559). */
+  /** The full departure whose wait list the add carries to the new one. */
   carryFrom?: string;
   /** Opened straight into its full depth — a link that meant the whole form. */
   startExpanded: boolean;
@@ -335,7 +335,7 @@ export function AddPanel({
       {/* A departure minted here is on the public schedule the moment it is on
           the board, so this is where the price belongs — the board used to
           have no price box at all and then flag its own work with a "No price
-          set" badge (task 150, UX persona lens 17). Still optional: the badge
+          set" badge. Still optional: the badge
           stays for the departure someone puts up before the season's rate is
           settled. The box is narrow, its helper line is not, so only the input
           is capped, by `max-w-28`: a `w-28` beside `controlClass`'s `w-full`
@@ -357,8 +357,8 @@ export function AddPanel({
             this exists for is a *standing* unguided charter — created once as a
             series template and materialized weekly — so a mark you can only
             apply after the fact is a mark the case it was built for never gets
-            in time (issue #973). */}
-        {/* **Absent once a course is picked** (issue #1342), not merely
+            in time. */}
+        {/* **Absent once a course is picked**, not merely
             ignored: the mark silences the shop's own divemaster target, and a
             departure running a course has an instructor of record, so that
             target is exactly the signal that should keep applying to it.

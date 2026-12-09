@@ -1,8 +1,8 @@
+import type { AppDb } from "@/db/client";
+import { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { listActiveCourses } from "@/features/training/courses";
-import type { AppDb } from "../../db/client";
-import { pagedUpcomingTripsWithCounts } from "../../db/trips";
 
-export { canPersonManageShopSettings } from "../../db/authz";
+export { canPersonManageShopSettings } from "@/db/accounts/authz";
 
 /**
  * The embed settings page's question in one call: the next thirty public

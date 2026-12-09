@@ -1,33 +1,34 @@
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ReadyPageData } from "../../../../features/boarding/ready";
+import type { ReadyPageData } from "@/features/boarding/ready";
 
-vi.mock("../../../../features/platform/render-connection", () => ({
+vi.mock("@/features/platform/render-connection", () => ({
   connectionForRoute: vi.fn(async () => undefined),
 }));
 vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(async () => ({})),
 }));
-vi.mock("@/db/booking-capabilities", async (original) => ({
-  ...(await original<typeof import("@/db/booking-capabilities")>()),
+vi.mock("@/db/bookings/booking-capabilities", async (original) => ({
+  ...(await original<typeof import("@/db/bookings/booking-capabilities")>()),
   verifyBookingCapability: vi.fn(async () => ({
     bookingId: "booking",
     shopId: "shop",
+    tripEndsAt: new Date("2099-10-26T16:00:00Z"),
     delivered: true,
   })),
 }));
-vi.mock("../../../../features/boarding/ready", () => ({
+vi.mock("@/features/boarding/ready", () => ({
   getBookedCard: vi.fn(),
   getReadyPageData: vi.fn(),
 }));
-vi.mock("../../../../features/bookings/seat-claims/store", async (original) => ({
-  ...(await original<typeof import("../../../../features/bookings/seat-claims/store")>()),
+vi.mock("@/features/bookings/seat-claims/store", async (original) => ({
+  ...(await original<typeof import("@/features/bookings/seat-claims/store")>()),
   issuePartySeatClaims: vi.fn(async () => []),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-const { getBookedCard, getReadyPageData } = await import("../../../../features/boarding/ready");
-const { issuePartySeatClaims } = await import("../../../../features/bookings/seat-claims/store");
+const { getBookedCard, getReadyPageData } = await import("@/features/boarding/ready");
+const { issuePartySeatClaims } = await import("@/features/bookings/seat-claims/store");
 const { ReadyBookedShell } = await import("./_components/ReadyBookedShell");
 const { default: ReadyTokenPage } = await import("./page");
 const trip = {

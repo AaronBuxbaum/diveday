@@ -1,9 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, lt, or } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
-import { fileScopedShopContext } from "@/test/db";
-import { fareCheckout } from "../checkout-purpose";
-import { listTripReadiness } from "../readiness";
+import { listTripReadiness } from "@/db/boarding/readiness";
+import { fareCheckout } from "@/db/money/checkout-purpose";
 import {
   boats,
   bookingCheckoutBookings,
@@ -31,7 +29,9 @@ import {
   trips,
   waiverRecords,
   waiverTemplates,
-} from "../schema";
+} from "@/db/schema";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
 
 const ctx = fileScopedShopContext({ history: true });

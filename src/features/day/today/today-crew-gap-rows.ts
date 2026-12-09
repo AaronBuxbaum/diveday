@@ -1,4 +1,4 @@
-import { NO_SUPERVISION } from "@/db/course-crew-counts";
+import { NO_SUPERVISION } from "@/db/training/course-crew-counts";
 import { crewGapFor } from "@/features/crew-and-boats/staffing-week";
 import { urgencyFor } from "@/features/day/today-urgency";
 import {
@@ -12,9 +12,9 @@ import {
   uncrewedCourseDetailText,
   uncrewedDepartureDetailText,
 } from "@/i18n/today-labels";
-import { courseSession } from "@/lib/course-ratios";
-import type { InWaterCrewCount } from "@/lib/crew-roles";
-import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/divemaster-ratio";
+import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
+import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/lib/crew-and-boats/divemaster-ratio";
+import { courseSession } from "@/lib/training/course-ratios";
 import type { TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 
@@ -24,7 +24,7 @@ type WindowTrip = TodayRowsContext["inWindow"][number];
  * A departure's crew rows: `uncrewed_departure`, `course_crew_gap` and
  * `crew_below_target`, off the one "course crew gap" computation the trip page
  * and the staffing list read too, with a lapse named when it is what opened
- * the gap (issue #1853).
+ * the gap.
  */
 export function pushCrewGapRows(
   actions: TodayAction[],
@@ -44,13 +44,13 @@ export function pushCrewGapRows(
   const { t, now, locale, diversPerDivemaster } = ctx;
   const { courseCrewCounts } = ctx.wave;
   // **One decision, shared with the staffing week** (`crewGapFor`,
-  // src/features/crew-and-boats/staffing-week/rules.ts; issue #2482): the agency training ratio, the
+  // src/features/crew-and-boats/staffing-week/rules.ts): the agency training ratio, the
   // shop's own target, and which of them a departure's one row names. The
   // trip page and the staffing coverage list read the same course crew gap
-  // (Lens 17 task 151), so a session Today flags as over its ratio can
+  // so a session Today flags as over its ratio can
   // neither read as "Covered" on staffing nor be filed there under "needs an
   // instructor" when it already has one. A departure the shop has marked
-  // self-guided raises no row (issue #973).
+  // self-guided raises no row.
   const counts = courseCrewCounts.get(trip.id) ?? NO_SUPERVISION;
   const decide = (claim: InWaterCrewCount) =>
     crewGapFor({
@@ -64,7 +64,7 @@ export function pushCrewGapRows(
   const gap = decide(counts);
   if (gap.code === null) return;
   const { courseGap: crewGap, ratioGap, uncrewed } = gap;
-  // **A gap a lapse opened says so, and only that gap** (issue #1853).
+  // **A gap a lapse opened says so, and only that gap**.
   // `counts` reads each rostered professional's recorded ratings, so a crew
   // list with an instructor's name on it can still raise these rows. The
   // same decision is taken again on the roster's claim, and a row carries
@@ -126,19 +126,19 @@ export function pushCrewGapRows(
               : instructorMissingDetailText(t),
       actionLabel: openCrewActionText(t),
       // The trip's crew editor, not the bare Overview it used to land on
-      // (Lens 17 task 139) — the fix for either gap lives right there.
+      // the fix for either gap lives right there.
       href: `${tripHref}?view=edit#crew`,
       dueAt: trip.startsAt,
     });
   }
 
-  // The shop's own target (`divemasterRatioGap`, src/lib/divemaster-ratio.ts)
+  // The shop's own target (`divemasterRatioGap`, src/lib/crew-and-boats/divemaster-ratio.ts)
   // — every dive the shop runs, course session or fun dive alike, unlike
   // `courseCrewGap` above, which is an agency-published training ratio and
-  // only ever fires for a course (issue #732). It reuses `counts`: the same
+  // only ever fires for a course. It reuses `counts`: the same
   // crew count `courseCrewGap` read, never a second query or a second
   // definition of who is in the water (`countInWaterCrew`,
-  // src/lib/crew-roles.ts). Binds nothing — informs only, as on the trip page.
+  // src/lib/crew-and-boats/crew-roles.ts). Binds nothing — informs only, as on the trip page.
   //
   // Still one row per departure. The below-target row is suppressed when the
   // instructor gap was placed above, because that gap is the more precise

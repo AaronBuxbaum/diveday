@@ -56,7 +56,7 @@ reminder is commercial: it carries the courtesy-email unsubscribe and honours th
 email is off and there is no phone, nothing is sent and no row is written. Reminders ride the
 hourly trip-reminders cron, so each shop's daytime send window applies. They skip a piece that is
 on an open ticket right now. **Which dates a piece has is read by one function**,
-`customerGearDueDates` in `src/lib/work-order-follow-up.ts`.
+`customerGearDueDates` in `src/lib/gear/work-order-follow-up.ts`.
 
 **Today gains two rows for the bench.** A ticket past its promised day and not yet ready (warning),
 and a ticket ready for seven days or more and not collected (neutral). Both go to every staff role,

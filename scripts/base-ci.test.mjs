@@ -27,13 +27,13 @@ describe("the base's verdict", () => {
       run(4, "Typecheck", "success"),
     ];
     const notes = {
-      2: [fails(".github"), fails("src/db/open-local-db.test.ts")],
-      3: [fails("src/db/open-local-db.test.ts"), fails("src/test/db.ts")],
+      2: [fails(".github"), fails("src/db/platform/open-local-db.test.ts")],
+      3: [fails("src/db/platform/open-local-db.test.ts"), fails("src/test/db.ts")],
     };
     expect(baseVerdict(runs, (r) => notes[r.id])).toEqual({
       red: ["Lint", "Unit tests shard 2/4", "Unit tests shard 4/4"],
       pending: [],
-      files: ["src/db/open-local-db.test.ts"],
+      files: ["src/db/platform/open-local-db.test.ts"],
       specs: [],
       unnamed: [],
     });
@@ -67,6 +67,8 @@ describe("the base's verdict", () => {
       [
         run(7, "reg-suit visual regression", "failure"),
         run(8, "Visual capture shard 2/8", "failure"),
+        run(13, "Visual / Visual capture shard 3/8", "failure"),
+        run(14, "Visual / reg-suit PR report", "failure"),
         run(9, "Playwright shard 1/6", null, "in_progress"),
       ],
       () => [],

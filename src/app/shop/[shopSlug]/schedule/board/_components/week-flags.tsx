@@ -5,8 +5,8 @@ import { fill } from "@/i18n/fill";
 import type { WeekDeparture } from "./WeekBoard";
 
 /**
- * What a departure on the board is standing in that a person has to sort out
- * (issue #4474): divers the desk saw at the dock whose seat has not come back,
+ * What a departure on the board is standing in that a person has to sort out:
+ * divers the desk saw at the dock whose seat has not come back,
  * and people on two overlapping departures. The same reads as the departure's
  * own panels.
  */
@@ -29,8 +29,7 @@ export type ConflictFlagCopy = {
  * worst place in the app to notice a diver nobody has accounted for.
  *
  * Drawn mark and words together, never hue alone, and it **outranks** the
- * price flag rather than stacking with it: one slot, one grammar (issue 758,
- * the same call the stream made).
+ * price flag rather than stacking with it: one slot, one grammar (the same call the stream made).
  *
  * Both flags are a 44px target that ends at its words (`FLAG_CLASS`), lifted
  * over the row's own door.
@@ -60,7 +59,7 @@ export function RollCallFlag({
 }
 
 /**
- * **A departure with something for a person to sort out** (issue #4474): a
+ * **A departure with something for a person to sort out**: a
  * diver at the dock with no seat outranks a person booked twice, because the
  * first is somebody standing there now. Links to the departure's own panel.
  * Warning ink, glyph and words: overlaps are warnings, never refusals.

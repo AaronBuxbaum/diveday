@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { recordDiverActivity } from "@/db/operations";
+import { recordDiverActivity } from "@/db/platform/operations";
 import { waiverRecords } from "@/db/schema";
-import { completeWaiver } from "@/db/waivers-completion";
-import { attachDiverMedicalForm, contactOnFile } from "@/db/waivers-medical";
-import { issueWaiverRequest } from "@/db/waivers-requests";
-import { DAY_MS, nowMs } from "@/lib/clock";
+import { completeWaiver } from "@/db/waivers/waivers-completion";
+import { attachDiverMedicalForm, contactOnFile } from "@/db/waivers/waivers-medical";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
+import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -13,10 +13,7 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import {
-  clearAnswers,
-  waiverContextFor,
-} from "../../../../../test/substrate-fixtures/db/waivers-test-fixtures";
+import { clearAnswers, waiverContextFor } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -25,7 +22,7 @@ const waiverContext = waiverContextFor(ctx);
 
 /**
  * **A physician's letter from before the latest referral, from the diver's own
- * record** (issue #2616). The form's tick is the staff confirmation that the
+ * record**. The form's tick is the staff confirmation that the
  * physician evaluated the diver's current condition; the action passes it
  * through as typed and the domain refuses the earlier letter without it.
  */
@@ -39,13 +36,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", async () =>
+vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { recordMedicalClearanceAction, rejectDiverMedicalFormAction } = await import(
   "./waiver-actions"
 );
@@ -98,9 +95,9 @@ function form(letterOn: string, confirmed: boolean) {
 
 describe("recording an earlier physician letter", () => {
   it("refuses it when the confirmation is not ticked", async () => {
-    const { db, shop, person, letterOn } = await reSignedDiver();
+    const { db, person, letterOn } = await reSignedDiver();
     const to = await redirectedTo(() =>
-      recordMedicalClearanceAction(shop.slug, person.id, form(letterOn, false)),
+      recordMedicalClearanceAction(person.id, form(letterOn, false)),
     );
     expect(to).toContain("notice=medical-clearance-date-too-early");
     const cleared = await db
@@ -111,9 +108,9 @@ describe("recording an earlier physician letter", () => {
   });
 
   it("records it when the confirmation is ticked, and says another seat is still held", async () => {
-    const { shop, person, letterOn } = await reSignedDiver();
+    const { person, letterOn } = await reSignedDiver();
     const to = await redirectedTo(() =>
-      recordMedicalClearanceAction(shop.slug, person.id, form(letterOn, true)),
+      recordMedicalClearanceAction(person.id, form(letterOn, true)),
     );
     // The earlier referral still holds the seat it was signed on.
     expect(to).toContain("notice=medical-clearance-recorded-earlier-held");
@@ -121,7 +118,7 @@ describe("recording an earlier physician letter", () => {
 });
 
 /**
- * **The signed form the diver sent, used as the evaluation** (issue #2797).
+ * **The signed form the diver sent, used as the evaluation**.
  * The checkbox carries the release that holds it; the action narrows it to an
  * id and the domain decides whether it is still this diver's to use.
  */
@@ -181,13 +178,11 @@ describe("recording with the form the diver sent", () => {
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     // The tick alone is refused, and so is a name typed without opening it.
     expect(
-      await redirectedTo(() =>
-        recordMedicalClearanceAction(shop.slug, person.id, usingForm(record.id)),
-      ),
+      await redirectedTo(() => recordMedicalClearanceAction(person.id, usingForm(record.id))),
     ).toContain("notice=medical-clearance-diver-form-physician");
     expect(
       await redirectedTo(() =>
-        recordMedicalClearanceAction(shop.slug, person.id, usingForm(record.id, "Dr. Imani Reyes")),
+        recordMedicalClearanceAction(person.id, usingForm(record.id, "Dr. Imani Reyes")),
       ),
     ).toContain("notice=medical-clearance-diver-form-not-opened");
     await recordDiverActivity(db, {
@@ -198,7 +193,7 @@ describe("recording with the form the diver sent", () => {
       waiverRecordId: record.id,
     });
     const to = await redirectedTo(() =>
-      recordMedicalClearanceAction(shop.slug, person.id, usingForm(record.id, "Dr. Imani Reyes")),
+      recordMedicalClearanceAction(person.id, usingForm(record.id, "Dr. Imani Reyes")),
     );
     expect(to).toContain("notice=medical-clearance-recorded");
     const [after] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, record.id));
@@ -208,24 +203,24 @@ describe("recording with the form the diver sent", () => {
   });
 
   it("turns a form away, and lets the diver send another", async () => {
-    const { db, shop, person, record } = await diverSentForm();
+    const { db, person, record } = await diverSentForm();
     const formData = new FormData();
     formData.set("recordId", record.id);
-    expect(
-      await redirectedTo(() => rejectDiverMedicalFormAction(shop.slug, person.id, formData)),
-    ).toContain("notice=diver-form-not-used");
+    expect(await redirectedTo(() => rejectDiverMedicalFormAction(person.id, formData))).toContain(
+      "notice=diver-form-not-used",
+    );
     const [after] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, record.id));
     expect(after?.diverMedicalFormUrl).toBeNull();
     expect(after?.diverMedicalFormSentAt).toBeNull();
-    expect(
-      await redirectedTo(() => rejectDiverMedicalFormAction(shop.slug, person.id, formData)),
-    ).toContain("notice=diver-form-gone");
+    expect(await redirectedTo(() => rejectDiverMedicalFormAction(person.id, formData))).toContain(
+      "notice=diver-form-gone",
+    );
   });
 
   it("asks for evidence when the posted release is not an id", async () => {
-    const { db, shop, person, record } = await diverSentForm();
+    const { db, person, record } = await diverSentForm();
     const to = await redirectedTo(() =>
-      recordMedicalClearanceAction(shop.slug, person.id, usingForm("' or 1=1 --")),
+      recordMedicalClearanceAction(person.id, usingForm("' or 1=1 --")),
     );
     expect(to).toContain("notice=medical-clearance-evidence-required");
     const [after] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, record.id));

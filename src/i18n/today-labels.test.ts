@@ -114,7 +114,7 @@ describe("the shop home's pinned sentences", () => {
   });
 
   it("carries no emoji on the shop home's lines", () => {
-    // Aaron, 2026-10-03: the shaka on the morning all-clear and on a new
+    // The shaka on the morning all-clear and on a new
     // departure's confirmation read as cute rather than useful, and went with
     // the turtle beside the all-clear.
     for (const key of [
@@ -163,8 +163,8 @@ describe("a crew clash, said once per other departure", () => {
 });
 
 /**
- * **The missing-person row says the recaps are held** (domain review of
- * #2123). The recap waits while the word stands, and the staffer who sees the
+ * **The missing-person row says the recaps are held**. The recap waits while the word stands, and
+ * the staffer who sees the
  * row is the one who has to know that is why no "welcome back" went out.
  */
 describe("a missing-person row", () => {
@@ -186,7 +186,7 @@ describe("a missing-person row", () => {
   });
 });
 
-// Fourth review, item 43: "Diego Alvarez · Diego Alvarez asked for help: Carry
+// "Diego Alvarez · Diego Alvarez asked for help: Carry
 // gear." said the name twice and capitalized mid-sentence, and Needs you rows
 // ended with and without a period. One rule: a row's sentence ends with a
 // period, in both locales; the name that leads a row is a label and does not.

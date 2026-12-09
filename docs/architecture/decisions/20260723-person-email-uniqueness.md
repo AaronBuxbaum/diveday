@@ -24,8 +24,8 @@ notice short of staff spotting a duplicate on the roster.
   undelete that would collide with a since-created active person is refused rather than silently
   merging two records.
 - **One shared conflict-safe helper**, not four independent retrofits: `findOrCreatePerson`
-  (`src/db/people.ts`) is now the single path every walk-in-identity write goes through
-  (`src/db/bookings.ts`, `src/db/waitlist.ts`, `src/features/records/import/store.ts`). It still reads first (the
+  (`src/db/people/people.ts`) is now the single path every walk-in-identity write goes through
+  (`src/db/bookings/bookings/`, `src/db/waitlist.ts`, `src/features/records/import/store.ts`). It still reads first (the
   common case never touches the constraint), but on an insert that loses the race, it catches the
   unique-violation and re-reads the winner instead of throwing — two concurrent calls for the same
   email always converge on one person, never a throw the caller has to handle.
@@ -42,7 +42,7 @@ notice short of staff spotting a duplicate on the roster.
   shape.
 - **Application-layer normalization stays**: every insertion path already did
   `.trim().toLowerCase()` before comparing/writing (an audit confirmed all four — booking,
-  wait-list, staff diver creation, CSV import via `src/lib/import.ts`'s `prepare` step — were
+  wait-list, staff diver creation, CSV import via `src/lib/records/import/`'s `prepare` step — were
   already consistent). The `lower(email)` index is defense-in-depth against a *future* write path
   that forgets to normalize, not a workaround for a currently-inconsistent one.
 
@@ -90,7 +90,7 @@ notice short of staff spotting a duplicate on the roster.
   parent's email) where a new diver's booking could silently inherit an existing person's verified
   cert and current waiver with no medical questionnaire or cert check ever collected for them. The
   product owner chose the name-mismatch safeguard: `findOrCreatePerson` now returns `nameMatches`
-  (a case/accent/order/middle-initial-tolerant comparison, `src/lib/person-name.ts`), and a public
+  (a case/accent/order/middle-initial-tolerant comparison, `src/lib/people/person-name.ts`), and a public
   booking that reuses an email under a genuinely different name is stamped
   `bookings.identity_unconfirmed_at`, which raises a fail-closed `identity_unconfirmed` readiness
   blocker until staff **Confirm identity** on the roster. Reuse itself is unchanged (the person is
@@ -115,7 +115,7 @@ notice short of staff spotting a duplicate on the roster.
 - **Concurrency-closing path is not exercisable in the current test suite:** the catch-and-reread
   branch in `findOrCreatePerson`/`createDiver`/`editDiver`/`restoreDiver`/`commitContactImport`
   only fires under a genuine race between two open transactions, which PGlite's single-connection
-  test database cannot produce (the same acknowledged limitation as `src/db/bookings.ts`'s row
+  test database cannot produce (the same acknowledged limitation as `src/db/bookings/bookings/`'s row
   lock). The insert runs inside a nested transaction (a savepoint via drizzle's `tx.transaction()`)
   specifically so a losing race rolls back only its own insert rather than aborting the caller's
   whole enclosing transaction — verified by reading `drizzle-orm`'s session implementation, not by

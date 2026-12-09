@@ -9,7 +9,7 @@ import { settingsPaneClass } from "./settings-pane";
 
 /**
  * **One editor on a page of its own, hung off the settings hub** — the shape
- * `/settings/boats` set and the five editors #1854 moved out of hub rows
+ * `/settings/boats` set and the editors moved out of hub rows
  * follow: the eyebrow back to the hub, the page's title, what the setting is
  * for under it, the action's `?notice=` as a banner, and the editor in one
  * card at the hub's width. A collection passes `unframed` and owns its row

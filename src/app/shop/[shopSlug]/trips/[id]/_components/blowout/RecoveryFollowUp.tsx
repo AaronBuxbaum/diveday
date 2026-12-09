@@ -3,11 +3,11 @@ import Link from "next/link";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
-import type { BlowoutDiverState } from "@/db/blowouts";
+import type { BlowoutDiverState } from "@/db/trips/blowouts";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { RECOVERY_OUTCOMES } from "@/lib/disruption-recovery";
-import { formatDateTimeTz } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatDateTimeTz } from "@/lib/time/format";
+import { RECOVERY_OUTCOMES } from "@/lib/trips/disruption-recovery";
 import { recordRecoveryFollowUpAction } from "../../blowout-actions";
 
 export function RecoveryFollowUp({
@@ -42,7 +42,7 @@ export function RecoveryFollowUp({
       </Link>
       {diver.canRecordRecovery ? (
         <form
-          action={recordRecoveryFollowUpAction.bind(null, shopSlug, tripId)}
+          action={recordRecoveryFollowUpAction.bind(null, tripId)}
           className="mt-3 grid max-w-3xl gap-3 sm:grid-cols-2"
         >
           <input type="hidden" name="blowoutDiverId" value={diver.id} />

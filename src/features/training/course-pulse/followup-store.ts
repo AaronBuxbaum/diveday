@@ -1,7 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { readActiveStaffRoles } from "@/db/authz";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { recordActivityRow } from "@/db/operations";
+import { recordActivityRow } from "@/db/platform/operations";
 import {
   bookings,
   people,
@@ -11,8 +11,8 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 import { getCoursePulse } from "./store";
 
 export type CourseFollowupResult = { ok: true } | { ok: false; reason: "changed" | "unavailable" };

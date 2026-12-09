@@ -15,7 +15,7 @@ import {
   type RollCallRecord,
   type RollCallRecordedTone,
   rollCallRowState,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
 
 /**
  * **The manifest's two roll-call gestures, and why they are two components.**
@@ -67,7 +67,7 @@ const BOAT_TARGET_CLASS = buttonClass({
 
 /**
  * The affirmative tap's circle, shared with the offline copy's roll call
- * (`src/components/RollCallMarkTap.tsx`, #1840), where its drawing and hit
+ * (`src/components/RollCallMarkTap.tsx`), where its drawing and hit
  * area are explained. One class, so the two manifests cannot drift apart on
  * the control a crew member learns at the rail.
  */
@@ -78,7 +78,7 @@ const MARK_BUTTON_CLASS = ROLL_CALL_MARK_BUTTON_CLASS;
  * result wears — both re-exported from the domain layer, where they moved so
  * the offline boat-mode manifest could stop keeping its own copy.
  *
- * `src/components/OfflineManifestView.tsx` is the fourth reader, and it may
+ * `src/features/boarding/offline-manifest/OfflineManifestView.tsx` is the fourth reader, and it may
  * not import from `src/app` (`pnpm check:architecture`) — which is why it had
  * a copy at all, and why that copy had drifted into painting an *awaiting*
  * diver amber with a ring, the two marks reserved for "left ashore" and "did
@@ -90,7 +90,7 @@ export {
   type RollCallRowState,
   rollCallRecordedTone,
   rollCallRowState,
-} from "@/lib/manifests";
+} from "@/lib/boarding/manifests";
 /**
  * The fills themselves live in the shared row-tone vocabulary
  * (`src/components/row-tones.ts`), which the offline manifest's diver and crew
@@ -240,7 +240,7 @@ export const ROW_DISCLOSURE_PANEL_CLASS =
 
 /**
  * Which drawn mark a row wears — in `src/components/RollCallMarkTap.tsx` now,
- * because the offline copy derives it too (#1840). Re-exported here, where
+ * because the offline copy derives it too. Re-exported here, where
  * every roll-call consumer on this page already looks.
  */
 export { rollCallMarkState };
@@ -463,7 +463,7 @@ export function RollCallExceptionControl({
         }
         status={recordedNotBoarded ? "cleared" : "not_boarded"}
         // The undo names the mark on screen, carried from an earlier day or
-        // not, and lands only while that mark still stands (#3995).
+        // not, and lands only while that mark still stands.
         retracts={rollCall?.eventId}
         label={
           recordedNotBoarded

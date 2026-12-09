@@ -14,7 +14,7 @@ import {
   MIN_ROUTE_ZOOM,
   type RoutePoint,
   routePathD,
-} from "@/lib/dive-site-route";
+} from "@/lib/sites/dive-site-route";
 
 export type RouteEditorCopy = {
   /** Shown instead of the map when the site has no coordinates yet. */
@@ -42,7 +42,7 @@ export type RouteEditorCopy = {
 
 /**
  * Draw a route on the site's terrain view. Waypoints are percentages of a
- * persisted frame (`src/lib/dive-site-route.ts`): only the site coordinates
+ * persisted frame (`src/lib/sites/dive-site-route.ts`): only the site coordinates
  * and saved zoom move it, so the briefing reproduces the same geometry.
  * Drawing uses a named pointer surface; route points remain in a hidden input,
  * and label, note, and zoom remain ordinary controls.

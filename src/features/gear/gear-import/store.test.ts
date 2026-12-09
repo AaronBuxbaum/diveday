@@ -1,15 +1,15 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   gearItems,
   gearServiceEvents,
   people,
   priorGearAssignments,
   shops,
-} from "../../../db/schema/index";
-import { nowDate } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+} from "@/db/schema/index";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { prepareGearImport } from "./rules";
 import { commitGearImport } from "./store";
 

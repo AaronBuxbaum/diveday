@@ -37,8 +37,8 @@ export function ChromeBar({
   staffChrome?: boolean;
   /**
    * Below `sm`, two rows rather than one: the leading slot on its own line
-   * above the trailing cluster (issue #2303, the shopfront's name above its
-   * tabs). `globals.css` reads the marker and sets the two-row baseline.
+   * above the trailing cluster (the shopfront's name above its tabs). `globals.css` reads the
+   * marker and sets the two-row baseline.
    * Natural-height public chrome can grow above it, with its observer keeping
    * every sticky offset in step.
    */

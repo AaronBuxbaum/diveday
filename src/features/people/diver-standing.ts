@@ -1,16 +1,16 @@
 import type { DiverProfile } from "@/features/people/diver-profile";
 import { bookingIsAhead } from "@/features/people/diver-status";
-import type { CalendarDate } from "../../lib/calendar-date";
-import { mergeShopHistory, priorVisitStanding } from "../../lib/prior-visits";
+import { mergeShopHistory, priorVisitStanding } from "@/lib/people/prior-visits";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
- * **Who this person is to the shop, in one line** (fifth-loop ideas, item 36):
+ * **Who this person is to the shop, in one line**:
  * "23 dive days since Mar 2024 · last out Sep 30 · $2,140 spent · brought 2
  * friends", under the name on the diver record. Facts and counts; the header
  * words them.
  *
- * - **Dive days** are the milestone's, the recap's and Your days' unit
- *   (issue 2809): distinct days in the shop's zone, merged across the seats
+ * - **Dive days** are the milestone's, the recap's and Your days' unit:
+ * distinct days in the shop's zone, merged across the seats
  *   the database counts as numbered dive days (`numberedDiveDay()`, no
  *   cancelled seat, no-show, ride-along or held seat) that are no longer
  *   ahead, and imported visits that did not stand `did_not_happen`

@@ -1,6 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { recordDiveSiteClosure } from "@/features/sites/dive-site-closures";
-import type { AppDb } from "../../../db/client";
+import type { AppDb } from "@/db/client";
+import type { DiveSiteFitTone, DiveSpecialty } from "@/db/schema/index";
+import { certificationLevel, diveSiteFitTone, diveSites, diveSpecialty } from "@/db/schema/index";
 import {
   createDiveSite,
   type DiveSiteInput,
@@ -8,17 +9,11 @@ import {
   refusingNameClash,
   replaceDiveSiteCreatures,
   SITE_NAME_TAKEN,
-} from "../../../db/dive-sites";
-import type { MarineLifeSlug } from "../../../db/marine-life-catalog";
-import type { DiveSiteFitTone, DiveSpecialty } from "../../../db/schema/index";
-import {
-  certificationLevel,
-  diveSiteFitTone,
-  diveSites,
-  diveSpecialty,
-} from "../../../db/schema/index";
-import type { CertificationLevel } from "../../../lib/certification-levels";
-import { MAX_SITE_CREATURES } from "../../../lib/dive-site-field-guide";
+} from "@/db/sites/dive-sites";
+import { recordDiveSiteClosure } from "@/features/sites/dive-site-closures";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
+import type { MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import type {
   PreparedDiveSiteCreaturesImport,
   PreparedDiveSiteImport,
@@ -46,7 +41,7 @@ export type DiveSiteImportSummary = {
 };
 
 /**
- * **Reading a shop's own `dive_sites.csv` back into its library** (issue #1771).
+ * **Reading a shop's own `dive_sites.csv` back into its library**.
  *
  * The export bundled thirty-eight columns of dive site and three comments
  * around it described a shop exporting and re-importing, while nothing in the
@@ -56,10 +51,10 @@ export type DiveSiteImportSummary = {
  * touching the table**, which is the whole of its design. Those two own rules a
  * restore must not be able to skip, and every one of them was written for a
  * caller exactly like this: `confirmedStationWrite` grants a tide
- * acknowledgement only for the station id the stored row already holds
- * (issue #1731), `availableSiteSlug` mints a segment unique among this shop's
+ * acknowledgement only for the station id the stored row already holds,
+ * `availableSiteSlug` mints a segment unique among this shop's
  * live sites, `planningNoteWrite` moves the note's stamp only when its words
- * move (issue #1204), and the row version bumps so an editor open in another
+ * move, and the row version bumps so an editor open in another
  * tab is refused rather than reverted. `DiveSiteInput`'s own docblocks already
  * say "the CSV import" in three places; this is the caller they were written
  * for.
@@ -90,7 +85,7 @@ export type DiveSiteImportSummary = {
  *   what "this caller does not manage them" means — so with the sites file
  *   alone an existing site keeps the guide it has rather than being emptied.
  *   With the creatures file beside it, {@link restoreFieldGuides} gives every
- *   site this pass placed the guide the bundle carried (issue #1841).
+ *   site this pass placed the guide the bundle carried.
  * - **`planning_note_at` and `planning_note_by_person_id`.** The words are
  *   restored; the stamp is `planningNoteWrite`'s, and it attributes the note to
  *   whoever ran the import. Carrying a person id from a bundle would either
@@ -144,7 +139,7 @@ export async function commitDiveSiteImport(
     const input = diveSiteInput(shopId, row, importedByPersonId, Boolean(match));
     if (match) {
       // **Both refusals the writer can hand back, and neither used to be
-      // read** (security review, issue #1771). `editDiveSite` carries
+      // read**. `editDiveSite` carries
       // `deleted_at is null`, so a row matching a *deleted* site by name
       // matched nothing and wrote nothing — and this counted it as updated,
       // then `applyDeletedState` counted it as deleted. "1 updated, 1 deleted"
@@ -197,7 +192,7 @@ export async function commitDiveSiteImport(
 /**
  * **Each placed site gets the guide the bundle carried, wholesale** — the
  * shape `replaceDiveSiteCreatures` and the editor both write, so there is no
- * diff to compute (issue #1841).
+ * diff to compute.
  *
  * - A row naming a site this file did not place is skipped and counted
  *   (`site_not_restored`): a site whose own row was refused, or an id from
@@ -332,7 +327,7 @@ function diveSiteInput(
     forecastLongitude: row.forecastLongitude,
     tideStationId: row.tideStationId,
     // **Claimed by the file; granted only where there is a pairing to compare
-    // against** (issue #1731, and #1771 asked for exactly this).
+    // against**.
     //
     // On an update `confirmedStationWrite` does the work: the tick lands only
     // if the stored row still holds this station id. On an **insert** it does

@@ -16,7 +16,7 @@ type RevealState = "ready" | "pending" | "visible";
  * left unstamped before its scroll-through, which is the pass that reveals the
  * sections again — without it the two race, and the race is what put a hero,
  * nine thousand blank pixels and a footer into the `product-dark-vw-390`
- * baseline (issue #1910), and what left three blank chapters on `/` (#3932).
+ * baseline, and what left three blank chapters on `/`.
  *
  * Stamped per element, not once on `<html>`: a page carries one
  * `MarketingReveal` per chapter, each decides in its own layout effect, and a
@@ -39,7 +39,7 @@ export const REVEAL_READY_ATTRIBUTE = "data-marketing-reveal-ready";
  * `MarketingReveal` wrapper on itself, `MarketingSectionMotion` on a hidden
  * span — and every other page carries none and pays one `querySelector` for
  * the distinction. A reveal without it is invisible to the camera, which is
- * exactly how `/` came to be swept before it hydrated (#3932).
+ * exactly how `/` came to be swept before it hydrated.
  */
 export const REVEAL_MARKER_ATTRIBUTE = "data-marketing-reveal";
 

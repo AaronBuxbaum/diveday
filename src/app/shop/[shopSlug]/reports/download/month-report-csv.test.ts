@@ -3,9 +3,9 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { MONTH_REPORT_CSV_HEADER, monthReportCsv } from "./month-report-csv";
 
 /**
- * The month's CSV is one table a spreadsheet opens as it comes (third UX
- * review, item 34): one header row, one fact per row. The money by line keeps
- * the page's words (issue #2305).
+ * The month's CSV is one table a spreadsheet opens as it comes: one header row, one fact per row.
+ * The money by line keeps
+ * the page's words.
  */
 describe("monthReportCsv", () => {
   const money = (cents: number) => `$${cents / 100}`;

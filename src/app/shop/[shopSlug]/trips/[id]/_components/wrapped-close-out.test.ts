@@ -268,8 +268,8 @@ describe("the close-out list", () => {
 });
 
 /**
- * **A planned dive the crew recorded not made** (issue #4681, the safety
- * contract Aaron accepted 2026-11-19). It closes that dive's roll-call item and
+ * **A planned dive the crew recorded not made** (the safety contract Aaron accepted 2026-11-19). It
+ * closes that dive's roll-call item and
  * nothing else: it is never a finished count, never says everyone is back, and
  * never hides somebody not recorded back or an open missing-diver alert.
  */

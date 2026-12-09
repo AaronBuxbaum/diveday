@@ -1,11 +1,11 @@
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   listShopActivityPeople,
   pagedShopActivity,
   type ShopActivityFilter,
-} from "../../db/shop-activity";
+} from "@/db/day/shop-activity";
 
-export { canPersonViewShopActivity } from "../../db/authz";
+export { canPersonViewShopActivity } from "@/db/accounts/authz";
 
 /**
  * The activity log page's question in one call: one page of the shop's

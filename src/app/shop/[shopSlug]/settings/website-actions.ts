@@ -1,26 +1,29 @@
 "use server";
 
 import { z } from "zod";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import {
   getShopById,
   replaceShopfrontPhotos,
   setShopProfile,
   setShopSearchListing,
-} from "@/db/shops";
+} from "@/db/shop-setup/shops";
 import { allValues, checkbox, formValue, text, trimmedText } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
 import { type ShopPick, setShopPick } from "@/features/public-site/shop-pick";
+import {
+  MAX_NEW_SHOPFRONT_PHOTOS_PER_SAVE,
+  MAX_SHOPFRONT_PHOTOS,
+} from "@/lib/platform/image-limits";
+import { storeShopHeroImage, storeShopLogoImage } from "@/lib/platform/storage";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import {
   isBrandDisplayFontCode,
   parseBrandBadges,
   parseBrandColor,
   WELCOME_TEXT_MAX,
-} from "@/lib/brand";
-import { nowDate } from "@/lib/clock";
-import { publicSchedulePath } from "@/lib/public-routes";
-import { storeShopHeroImage, storeShopLogoImage } from "@/lib/storage";
-import { MAX_NEW_SHOPFRONT_PHOTOS_PER_SAVE, MAX_SHOPFRONT_PHOTOS } from "@/lib/storage/limits";
+} from "@/lib/shop-setup/brand";
+import { nowDate } from "@/lib/time/clock";
 import { SETTINGS_GATE } from "./action-gates";
 
 const profileSchema = z.object({

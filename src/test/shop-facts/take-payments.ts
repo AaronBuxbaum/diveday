@@ -1,30 +1,23 @@
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { startBookingCheckout } from "../../db/checkouts";
-import type { AppDb } from "../../db/client";
-import { DEMO_SHOP_SLUG } from "../../db/demo-shop";
-import { createDivePackage } from "../../db/dive-packages";
-import { createOrder } from "../../db/orders";
-import { ownerLogins } from "../../db/owner-logins";
-import {
-  bookings,
-  orderLineItems,
-  orders,
-  people,
-  personRoles,
-  shops,
-} from "../../db/schema/index";
+import { ownerLogins } from "@/db/accounts/owner-logins";
+import type { AppDb } from "@/db/client";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
+import { startBookingCheckout } from "@/db/money/checkouts";
+import { createDivePackage } from "@/db/money/dive-packages";
+import { createOrder } from "@/db/money/orders";
 import {
   canAcceptPayments,
   getShopStripeAccount,
   setShopStripeAccountStatus,
   upsertShopStripeAccount,
-} from "../../db/stripe-accounts";
-import { seatNotCancelled } from "../../db/trips-queries";
-import type { CheckoutProvider, InvoicingProvider } from "../../features/money/payments/index";
-import { createDiver } from "../../features/people/divers/store";
-import { holdNonDemoFixture } from "../../features/platform/e2e-test-routes/rules";
-import { DAY_MS } from "../../lib/clock";
+} from "@/db/money/stripe-accounts";
+import { bookings, orderLineItems, orders, people, personRoles, shops } from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
+import type { CheckoutProvider, InvoicingProvider } from "@/features/money/payments/index";
+import { createDiver } from "@/features/people/divers/store";
+import { holdNonDemoFixture } from "@/features/platform/e2e-test-routes/rules";
+import { DAY_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
 
 /**
@@ -137,7 +130,7 @@ const SEAT_CENTS = 18_000;
 
 /**
  * **An open Stripe invoice for the diver's seat and a ten-dive package**
- * (`openPackageInvoice`, issue #2306): paying it through `invoice.paid` settles
+ * (`openPackageInvoice`): paying it through `invoice.paid` settles
  * the seat and grants the dives "N package dives left" on `/ready` counts. It is
  * raised on the shop's connected account (`stripeAccount`, earlier in the
  * registry), so the webhook's own account cross-check is what lets it through.

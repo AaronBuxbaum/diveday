@@ -19,7 +19,7 @@ import {
  * typed.
  *
  * What this guards is the join. The rhythm's arithmetic has unit tests
- * (src/lib/diver-planning.test.ts) and its authorization has its own
+ * (src/lib/sites/diver-planning.test.ts) and its authorization has its own
  * (settings/actions.authz.test.ts), but neither can see the thing that was
  * actually broken before: the diver-facing timeline was *derived* — the
  * briefing from a formula, the two beats on the water from the trip window's
@@ -84,7 +84,7 @@ test("a shop's own minutes are the day the diver reads", async ({ page, privateS
 
   // Zero bottom time is the one beat with no "we don't do that" reading, and
   // the box itself refuses it before a submission is ever made — the server
-  // refuses a forged one too (src/lib/diver-planning.test.ts).
+  // refuses a forged one too (src/lib/sites/diver-planning.test.ts).
   const bottomTime = page.getByLabel("Time in the water per dive");
   await bottomTime.fill("0");
   expect(await bottomTime.evaluate((box: HTMLInputElement) => box.checkValidity())).toBe(false);

@@ -233,7 +233,7 @@ AWS houses 21 distinct infrastructure subsystems managed via AWS CDK:
 - **Cost & Privacy Impact:** Reduces storage costs from $0.15/GB (Vercel Blob) to $0.023/GB (AWS S3) and consolidates media assets within DiveDay's AWS system of record. (Delivered 2026-08-26 via AWS-8).
 
 #### W-6: In-Memory Rate Limiting
-- **The Issue:** Upstash Redis is currently unconfigured (`RateLimitStore` falls back to an in-memory token bucket in `src/lib/rate-limit.ts`).
+- **The Issue:** Upstash Redis is currently unconfigured (`RateLimitStore` falls back to an in-memory token bucket in `src/lib/platform/rate-limit.ts`).
 - **Security Impact:** In-memory state is local to each serverless instance and resets on cold starts, diluting abuse prevention against distributed scrapers or card-testing attacks.
 - **Remedy:** Provide Upstash Redis credentials or deploy AWS WAF rate-limiting rules at the edge ([AWS-10](../../architecture/aws-migration-dossier.md#aws-10--cdn-waf-and-where-rate-limiting-lives)).
 
@@ -263,7 +263,7 @@ providers.
          └───────────────┬───────────────┘
                          ▼
          ┌───────────────────────────────┐
-         │   src/lib/cost-guardrails.ts  │
+         │   src/lib/platform/cost-guardrails.ts  │
          │   evaluateCeilings()          │
          └───────────────┬───────────────┘
                          ▼

@@ -12,15 +12,15 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn(async () => ({}) as never) };
 });
-vi.mock("../../../../../features/messages/unsubscribe", () => ({ unsubscribeByToken: vi.fn() }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/features/messages/unsubscribe", () => ({ unsubscribeByToken: vi.fn() }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
-const { unsubscribeByToken } = await import("../../../../../features/messages/unsubscribe");
-const { checkRateLimit, rateLimitKey, RATE_LIMITS } = await import("@/lib/rate-limit");
+const { unsubscribeByToken } = await import("@/features/messages/unsubscribe");
+const { checkRateLimit, rateLimitKey, RATE_LIMITS } = await import("@/lib/platform/rate-limit");
 const { POST } = await import("./route");
 
 const TOKEN = "tok_abc123";

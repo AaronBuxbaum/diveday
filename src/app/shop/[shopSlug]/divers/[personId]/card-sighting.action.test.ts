@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { cards, people } from "@/db/schema";
-import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -42,13 +42,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", async () =>
+vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { notFound } = await import("next/navigation");
 const {
   clearNoCertificationAction,
@@ -101,14 +101,11 @@ function sighting(certificationId: string, fields: Record<string, string>) {
 }
 
 describe("the diver-record action subject", () => {
-  it("404s a malformed bound person id before any session or database read", async () => {
-    await expect(reviewAction("blue-mantis", "not-a-uuid", new FormData())).rejects.toThrow(
-      "NOT_FOUND",
-    );
+  it("404s a malformed bound person id before any record read", async () => {
+    await context();
+    await expect(reviewAction("not-a-uuid", new FormData())).rejects.toThrow("NOT_FOUND");
 
     expect(notFound).toHaveBeenCalledOnce();
-    expect(requireStaffSession).not.toHaveBeenCalled();
-    expect(getDb).not.toHaveBeenCalled();
   });
 });
 
@@ -119,7 +116,6 @@ describe("a card sighting whose number is not a card number", () => {
 
     const to = await redirectedTo(() =>
       reviewAction(
-        shop.slug,
         personId,
         sighting(card.id, {
           sightedAgency: "padi",
@@ -154,7 +150,6 @@ describe("a card sighting whose number is not a card number", () => {
 
     const to = await redirectedTo(() =>
       reviewSpecialtyAction(
-        shop.slug,
         personId,
         sighting(card.id, {
           cardType: "nitrox",
@@ -181,7 +176,6 @@ describe("a card sighting whose number is not a card number", () => {
 
     const to = await redirectedTo(() =>
       reviewAction(
-        shop.slug,
         personId,
         sighting(card.id, {
           sightedAgency: "ssi",
@@ -216,7 +210,6 @@ describe("a card sighting whose number is not a card number", () => {
 
     const to = await redirectedTo(() =>
       reviewAction(
-        shop.slug,
         personId,
         sighting(card.id, {
           sightedAgency: "padi",
@@ -251,9 +244,7 @@ describe("a card id that is not a uuid", () => {
   it("refuses the review instead of raising", async () => {
     const { shop, personId } = await context();
 
-    const to = await redirectedTo(() =>
-      reviewAction(shop.slug, personId, sighting("../../etc", {})),
-    );
+    const to = await redirectedTo(() => reviewAction(personId, sighting("../../etc", {})));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${personId}?notice=invalid&form=cards#certifications`,
@@ -263,9 +254,7 @@ describe("a card id that is not a uuid", () => {
   it("refuses the delete instead of raising", async () => {
     const { shop, personId } = await context();
 
-    const to = await redirectedTo(() =>
-      deleteCertificationAction(shop.slug, personId, sighting("42", {})),
-    );
+    const to = await redirectedTo(() => deleteCertificationAction(personId, sighting("42", {})));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${personId}?notice=invalid&form=cards#certifications`,
@@ -276,7 +265,7 @@ describe("a card id that is not a uuid", () => {
     const { shop, personId } = await context();
 
     const to = await redirectedTo(() =>
-      reviewSpecialtyAction(shop.slug, personId, sighting("nope", { cardType: "nitrox" })),
+      reviewSpecialtyAction(personId, sighting("nope", { cardType: "nitrox" })),
     );
 
     expect(to).toBe(
@@ -294,9 +283,7 @@ describe("clearing a wrong 'not certified yet'", () => {
     const { db, shop, personId } = await context();
     await recordSelfDeclaredCards(db, { shopId: shop.id, personId, noCertification: true });
 
-    const to = await redirectedTo(() =>
-      clearNoCertificationAction(shop.slug, personId, new FormData()),
-    );
+    const to = await redirectedTo(() => clearNoCertificationAction(personId, new FormData()));
 
     // Page-level, deliberately: the panel holding the control renders only
     // while the stamp is set, so a successful clear unmounts it.
@@ -324,9 +311,7 @@ describe("clearing a wrong 'not certified yet'", () => {
   it("reports nothing to clear rather than a correction that did not happen", async () => {
     const { shop, personId } = await context();
 
-    const to = await redirectedTo(() =>
-      clearNoCertificationAction(shop.slug, personId, new FormData()),
-    );
+    const to = await redirectedTo(() => clearNoCertificationAction(personId, new FormData()));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${personId}?notice=no-certification-nothing-to-clear`,
@@ -353,9 +338,7 @@ describe("clearing a wrong 'not certified yet'", () => {
       staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: stranger.id }),
     );
 
-    const to = await redirectedTo(() =>
-      clearNoCertificationAction(shop.slug, personId, new FormData()),
-    );
+    const to = await redirectedTo(() => clearNoCertificationAction(personId, new FormData()));
 
     expect(to).toBe(`/shop/${shop.slug}/divers/${personId}?notice=not-authorized-cards`);
     const [row] = await db.select().from(people).where(eq(people.id, personId));
@@ -384,7 +367,6 @@ describe("clearing a wrong 'not certified yet'", () => {
 
     const to = await redirectedTo(() =>
       reviewAction(
-        shop.slug,
         personId,
         sighting(card.id, {
           sightedAgency: "ssi",

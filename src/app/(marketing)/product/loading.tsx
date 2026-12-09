@@ -7,8 +7,8 @@ import {
   ITEM_TITLE_CLASS,
   MARKETING_EYEBROW_CLASS,
 } from "@/components/ui/typography";
-import { FEATURE_PHASES, featurePagesIn } from "@/lib/feature-pages";
-import { hubOnlyCapabilityGroups } from "@/lib/marketing";
+import { FEATURE_PHASES, featurePagesIn } from "@/lib/public-site/feature-pages";
+import { hubOnlyCapabilityGroups } from "@/lib/public-site/marketing";
 
 /**
  * The `/product` segment's `<Suspense>` boundary, and what a client navigation

@@ -1,6 +1,10 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type CalendarDate, formatCalendarDate, isValidCalendarDate } from "@/lib/calendar-date";
-import { cachedListFormat } from "@/lib/intl-cache";
+import {
+  type CalendarDate,
+  formatCalendarDate,
+  isValidCalendarDate,
+} from "@/lib/time/calendar-date";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * **The fleet row's certificate error** (H-20261009-certificate-caps-seats), read back off the redirect
@@ -23,7 +27,7 @@ function count(raw: string | undefined): number | null {
 }
 
 /**
- * The departures' dates, as the redirect carried them (`2026-10-11,…`), joined
+ * The departures' dates, as the redirect carried them (…`), joined
  * in the shop's language — or null when the list is missing or not dates.
  */
 function datesList(raw: string | undefined, locale: string): string | null {

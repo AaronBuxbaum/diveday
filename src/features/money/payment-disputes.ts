@@ -1,7 +1,9 @@
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
-import { recordCheckoutCollection, recordOrderCollection } from "@/db/collection-ledger";
-import type { AppDb, AppTransaction } from "../../db/client";
-import type { PaymentDispute } from "../../db/schema/index";
+import type { AppDb, AppTransaction } from "@/db/client";
+import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
+import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
+import { lockedTipFor, recordTipLostDispute } from "@/db/money/tip-reversals";
+import type { PaymentDispute } from "@/db/schema/index";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -10,11 +12,9 @@ import {
   paymentDisputes,
   people,
   trips,
-} from "../../db/schema/index";
-import { findStripePaymentTarget } from "../../db/stripe-payment-targets";
-import { lockedTipFor, recordTipLostDispute } from "../../db/tip-reversals";
-import type { PaymentSourceLookup } from "../../lib/payments/payment-sources";
-import { isUuid } from "../../lib/uuid";
+} from "@/db/schema/index";
+import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
+import { isUuid } from "@/lib/platform/uuid";
 
 /**
  * Stripe's dispute statuses that mean the bank has decided, or the inquiry is
@@ -67,7 +67,7 @@ export type DisputeOutcome =
  *
  * Never moves money and never touches the order's balance or a seat's
  * payment. A close with status `lost` writes the **reversal line**
- * (`reversed_at`, issue #2292, Aaron 2026-10-13): money the bank took back,
+ * (`reversed_at`): money the bank took back,
  * read on the order page ({@link listLostDisputes}) and in Reports' money out,
  * beside what was paid rather than instead of it. The first lost close sets it
  * and nothing moves it, so a replay writes no second reversal.
@@ -148,8 +148,8 @@ export async function recordStripeDispute(
   };
 
   if (target.kind === "tip") {
-    // A tip lost in a dispute stops counting toward the crew's split (issue
-    // #3736), once: the lock on the tip, then the dispute's own first reversal.
+    // A tip lost in a dispute stops counting toward the crew's split, once:
+    // the lock on the tip, then the dispute's own first reversal.
     const written = await db.transaction(async (tx) => {
       const tip = await lockedTipFor(tx, target.checkout.id);
       if (!tip) return undefined;
@@ -297,7 +297,7 @@ export async function listOpenPaymentDisputes(
   }));
 }
 
-/** A dispute the shop lost: the reversal line the order page shows (issue #2292). */
+/** A dispute the shop lost: the reversal line the order page shows. */
 export type LostPaymentDispute = {
   id: string;
   amountCents: number;

@@ -299,7 +299,7 @@ test.describe("staff", () => {
     await expect(page.getByRole("link", { name: "Clear search" })).toHaveCount(0);
 
     // One screenful of sites is never told it is on "page 1 of 1"; the pager
-    // only exists when there is somewhere to go. (`src/db/dive-sites.test.ts`
+    // only exists when there is somewhere to go. (`src/db/sites/dive-sites.test.ts`
     // pins the paging arithmetic at real volume — seeding 25 sites into the
     // demo shop to make a pager appear here would distort every other surface
     // that reads the library.)
@@ -990,7 +990,7 @@ test.describe("an owner's own library", () => {
  *
  * The round trip is the point. Warning → tick → save → gone, then edit the id
  * → save → back: each leg goes through the real writer, which is the path
- * `src/db/dive-sites.test.ts` pins at the database and nothing pinned through
+ * `src/db/sites/dive-sites.test.ts` pins at the database and nothing pinned through
  * the form.
  */
 test.describe("a site whose station is nowhere near it", () => {

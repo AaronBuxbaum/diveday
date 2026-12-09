@@ -198,7 +198,7 @@ proof (a migration merged on another branch, a base image moving) arrives withou
 
 | Proof | Test | Catches |
 | --- | --- | --- |
-| Every migration applies to an **empty** database | `src/db/migrations.postgres.test.ts` | SQL that PGlite tolerates and Postgres does not. `CREATE EXTENSION pg_trgm` is the live example: a real statement in `drizzle/`, satisfied in PGlite by a wasm extension loaded in JavaScript before any migration runs |
+| Every migration applies to an **empty** database | `src/db/platform/migrations.postgres.test.ts` | SQL that PGlite tolerates and Postgres does not. `CREATE EXTENSION pg_trgm` is the live example: a real statement in `drizzle/`, satisfied in PGlite by a wasm extension loaded in JavaScript before any migration runs |
 | Today's migrations apply **on top of the previous release's schema** | same file | The only shape in which a *contracting* migration can fail. From empty there is nothing to drop, rename, or tighten, so a `DROP COLUMN` that breaks the running deployment applies perfectly cleanly. This is the expand/contract rule's own test |
 | The two paths land on the **same schema** | same file | An upgrade path that has diverged from the fresh-install path — a shop provisioned tomorrow running a different schema from one that upgraded into it. Compared by reading `information_schema` and `pg_constraint`/`pg_indexes`, not by asking Drizzle whether its model is in sync |
 
@@ -210,7 +210,7 @@ on that job's checkout.
 
 The same job also races the two locks that PGlite structurally cannot contend, since it is
 single-connection: the oversell guard in `createBookingRecord` and the serialization in
-`withBookingPaymentLock` (`src/db/bookings.postgres.test.ts`, `src/db/payments.postgres.test.ts`).
+`withBookingPaymentLock` (`src/db/bookings/bookings.postgres.test.ts`, `src/db/money/payments.postgres.test.ts`).
 
 **What it does not prove.** Keep reviewing SQL by hand; this job narrows the gap, it does not close it.
 

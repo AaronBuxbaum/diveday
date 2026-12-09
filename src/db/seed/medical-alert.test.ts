@@ -1,12 +1,12 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { verifyWaiverIntegrity } from "@/lib/waiver-integrity";
+import { canPersonReadMedicalAlertOnTrip } from "@/db/accounts/authz";
+import { getTripManifests } from "@/db/boarding/manifests";
+import { listTripReadiness } from "@/db/boarding/readiness";
+import { medicalAlertsForTrip } from "@/db/safety/medical-alerts";
+import { tripAssignments, trips, waiverRecords } from "@/db/schema";
+import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { seededShopContext } from "@/test/db";
-import { canPersonReadMedicalAlertOnTrip } from "../authz";
-import { getTripManifests } from "../manifests";
-import { medicalAlertTextsForTrip } from "../medical-alerts";
-import { listTripReadiness } from "../readiness";
-import { tripAssignments, trips, waiverRecords } from "../schema";
 import {
   DEMO_MEDICAL_ALERT,
   DEMO_MEDICAL_ALERT_DIVER,
@@ -49,8 +49,8 @@ describe("the seeded medical alert", () => {
     // Never a gate: she is as ready as she was.
     expect(seat?.readiness.status).toBe("ready");
 
-    const texts = await medicalAlertTextsForTrip(db, shop.id, trip.id);
-    expect([...texts.values()]).toEqual([DEMO_MEDICAL_ALERT]);
+    const alerts = await medicalAlertsForTrip(db, shop.id, trip.id);
+    expect([...alerts.values()].map((alert) => alert.text)).toEqual([DEMO_MEDICAL_ALERT]);
     const manifests = await getTripManifests(db, shop.id, trip.id);
     const flagged = manifests?.[0]?.divers.filter((diver) => diver.medicalAlert) ?? [];
     expect(flagged.map((diver) => diver.fullName)).toEqual([DEMO_MEDICAL_ALERT_DIVER]);

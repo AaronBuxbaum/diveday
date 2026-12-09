@@ -154,6 +154,12 @@ grouped list stays — it is already the right anatomy — but **standing captio
 its label and its current value; explanation appears where the row opens. (The copy-restraint
 question, asked of every settings caption at once.)
 
+**2026-12-07 amendment, approved in #5175:** a section's `#fragment` is its id
+(`/settings#reviewLink`). The slice shipped pinning the kebab-case anchors the hub carried before
+the rail (`#review-link`, `#cert-check` and six more) so old bookmarks kept opening their row;
+with no shop using DiveDay yet no such bookmark exists, so that pin is withdrawn and one spelling
+remains.
+
 ### 7. Orders is a day ledger
 
 Orders group by **day**: the group header owns the date and the day's order count and subtotal;

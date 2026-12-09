@@ -10,19 +10,16 @@ vi.mock("@/app/actions/demo", () => ({ enterDemoAction: vi.fn() }));
 
 const {
   ClosingCta,
-  ScopePhase,
-  FareHarborTransferChoice,
-  ImportPhase,
   DividedList,
   GUIDE_BAND_CLASS,
   GUIDE_BAND_LEDE_CLASS,
-  GuideBodySkeleton,
   GuideContext,
   GuideHero,
-  MovePath,
-  MovePhase,
   SourcesFootnote,
 } = await import("./guide");
+const { ScopePhase, ImportPhase, MovePath, MovePhase } = await import("./guide-phases");
+const { FareHarborTransferChoice } = await import("./guide-fareharbor");
+const { GuideBodySkeleton } = await import("./guide-skeleton");
 
 afterEach(cleanup);
 
@@ -404,7 +401,7 @@ describe("guide contents and import reference", () => {
   );
 
   it("keeps import categories visible and preserves every detail in the expandable reference", async () => {
-    const { ScopePhase } = await import("./guide");
+    const { ScopePhase } = await import("./guide-phases");
     const { container } = render(
       <ol>
         <ScopePhase locale="en-US" />
@@ -415,7 +412,7 @@ describe("guide contents and import reference", () => {
     expect(reference?.textContent).toContain("Comes across");
     expect(reference?.textContent).toContain("Stays behind");
     // Every row remains in the detailed reference, from the importer-owned registry.
-    const { IMPORT_HONESTY_TABLE } = await import("@/lib/import");
+    const { IMPORT_HONESTY_TABLE } = await import("@/lib/records/import");
     expect(reference?.querySelectorAll("li")).toHaveLength(IMPORT_HONESTY_TABLE.length);
   });
 });

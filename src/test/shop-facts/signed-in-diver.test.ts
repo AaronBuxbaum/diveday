@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
-import { readDiverSession, startDiverSession } from "../../db/diver-sign-in";
-import { getShopBySlug } from "../../db/shops";
-import { getTripWithBooked } from "../../db/trips";
-import { plainSeatCreditFare, readTripCredit } from "../../features/money/trip-credit";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../db";
+import { readDiverSession, startDiverSession } from "@/db/accounts/diver-sign-in";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { getTripWithBooked } from "@/db/trips/trips";
+import { plainSeatCreditFare, readTripCredit } from "@/features/money/trip-credit";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { prepareSignedInDiver } from "./signed-in-diver";
 
 const context = fileScopedShopContext();

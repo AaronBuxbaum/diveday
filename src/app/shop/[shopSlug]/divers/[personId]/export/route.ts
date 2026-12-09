@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { canPersonExportShopData, loadDiverExportBundleInput } from "@/db/export";
-import { recordDiverActivity } from "@/db/operations";
+import { recordDiverActivity } from "@/db/platform/operations";
 import { requireStaffSession } from "@/features/accounts/session";
-import { nowDate } from "@/lib/clock";
+import { uuidParam } from "@/lib/platform/uuid";
 import {
   buildDiverExportBundle,
   diverExportFileName,
@@ -11,11 +11,11 @@ import {
   exportMediaFiles,
   fetchExportPhotos,
   zipExportBundle,
-} from "@/lib/export";
-import { uuidParam } from "@/lib/uuid";
+} from "@/lib/records/export";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * One diver's own record, as a ZIP — the subject-access-request answer #726
+ * One diver's own record, as a ZIP, the subject-access-request answer.
  * asked for. Same shape as `settings/export/download` (ADR
  * 20260722-full-shop-export), same gate (`canPersonExportShopData` — see that
  * function's own doc for why this is a database re-check rather than a role

@@ -43,7 +43,7 @@ surface that groups by them.**
    stating a range, not booking a slot. `timing` stays exactly as it was — the free-text box is
    still the only field that can hold "any weekend in the autumn".
 3. `/shop/<shop>/requests` renders them **grouped by day**, and that surface is what justifies the
-   columns. The grouping rules live once, in `src/lib/date-requests.ts`: one group per date a
+   columns. The grouping rules live once, in `src/lib/bookings/date-requests.ts`: one group per date a
    request actually named; a request appears in the group for its preferred date *and* its
    alternate, so a group's count is "people who could make this day" with a firm count beside it;
    a flexible request joins groups within a few days of a date it named rather than getting a

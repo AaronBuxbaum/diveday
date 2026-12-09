@@ -1,7 +1,7 @@
 /**
  * The processor half of diver erasure (ADR 20260803-processor-erasure-obligations).
  *
- * `anonymizeDiver` (src/features/records/anonymize.ts) empties every column DiveDay owns.
+ * `anonymizeDiver` (src/features/records/anonymize/) empties every column DiveDay owns.
  * Three tables keep pointers at records that live at Stripe instead — `orders`,
  * `tips` and `booking_checkouts` — and this module is what happens to them:
  *
@@ -23,7 +23,7 @@
  *     diver completes it. Stripe has no delete for a session — `expire` closes
  *     it and rewrites neither field — so it is the same manual shape as the
  *     invoice. `tips` and `booking_checkouts` both carry one, which is how a
- *     diver who only ever tipped now reaches this ledger at all (issue #1621).
+ *     diver who only ever tipped now reaches this ledger at all.
  *
  * **The delete never runs inside the erasure transaction, and never gates it.**
  * The obligation row commits with the scrub; the Stripe call happens after. A
@@ -34,19 +34,19 @@
  */
 
 import { and, asc, eq, lt } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { idempotencyKeyFor } from "../../db/payment-operations";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { idempotencyKeyFor } from "@/db/money/payment-operations";
+import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
 import {
   type ProcessorErasureObligation,
   type ProcessorErasureTarget,
   processorErasureObligations,
   shopStripeAccounts,
-} from "../../db/schema/index";
-import { customerProviderFromEnvironment } from "../../db/stripe-providers";
-import { nowDate } from "../../lib/clock";
-import { log } from "../../lib/log";
-import type { CustomerProvider } from "../../lib/payments/customers";
-import { ERASURE_FAILURE_DETAIL } from "../../lib/payments/erasure-failure";
+} from "@/db/schema/index";
+import type { CustomerProvider } from "@/lib/money/payments/customers";
+import { ERASURE_FAILURE_DETAIL } from "@/lib/money/payments/erasure-failure";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * How many delete attempts a `stripe_customer` obligation gets from the
@@ -74,7 +74,7 @@ export type RecordProcessorErasureObligationsInput = {
 /**
  * Drop what cannot become a row, and say so: a handle with no account is an
  * erasure that will report finished while Stripe still holds the object, which
- * must not be silent (security review of #1721, F2). A blank handle is no
+ * must not be silent. A blank handle is no
  * object at all and drops quietly. The log carries the target and the ids,
  * never the handle.
  */
@@ -251,7 +251,7 @@ async function accountBelongsToShop(
  * Stripe's, and the ones that never reach Stripe — leaves the same shape on
  * the row: still `owed`, still visible, with the detail behind it. An owner
  * reads it as a code in shop words (`erasureFailureOf`,
- * src/lib/payments/erasure-failure.ts), never as Stripe's own string.
+ * src/lib/money/payments/erasure-failure.ts), never as Stripe's own string.
  */
 async function recordFailedAttempt(
   db: DbExecutor,
@@ -300,7 +300,7 @@ export async function attemptProcessorErasures(
         shopId: obligation.shopId,
         obligationId: obligation.id,
         // The class, never the message: a thrown text can carry a request
-        // fragment or an address (issue #2239).
+        // fragment or an address.
         errorCode: error instanceof Error ? error.name : "unknown_error",
       });
     }
@@ -315,7 +315,7 @@ export type RetryProcessorErasureResult =
 
 /**
  * The owner-visible "Retry" for one obligation, scoped to the shop. Mirrors
- * `retryMediaDeletion` (src/db/media-deletions.ts): re-read the row *under the
+ * `retryMediaDeletion` (src/db/platform/media-deletions.ts): re-read the row *under the
  * shop scope* before doing anything with it, so an id from another tenant
  * resolves to nothing rather than to a delete on somebody else's account.
  */

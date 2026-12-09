@@ -1,15 +1,15 @@
 import { and, eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { recordInboundMessage, recordStaffReply } from "../../db/inbound-messages";
-import { courses, inboundMessages, people, personRoles, shops, trips } from "../../db/schema/index";
-import { setShopFeature, setShopReplyNotes } from "../../db/shops.test-support";
-import type { ClaudeProvider, ClaudeRequest } from "../../lib/claude/provider";
-import { nowDate, nowMs } from "../../lib/clock";
-import { formatShortDate } from "../../lib/format";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeClaude, fakeClaudeMessage } from "../../test/fakes";
-import { REDACTED_TEXT } from "../records/anonymization";
-import { anonymizeDiver } from "../records/anonymize";
+import { recordInboundMessage, recordStaffReply } from "@/db/messages/inbound-messages";
+import { courses, inboundMessages, people, personRoles, shops, trips } from "@/db/schema/index";
+import { setShopFeature, setShopReplyNotes } from "@/db/shop-setup/shops.test-support";
+import { REDACTED_TEXT } from "@/features/records/anonymization";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import type { ClaudeProvider, ClaudeRequest } from "@/lib/ai/claude/provider";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { formatShortDate } from "@/lib/time/format";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
 import {
   awaitsTriage,
   diverReplyLanguage,
@@ -223,7 +223,7 @@ describe("triageInboundMessage", () => {
 
 describe("awaitsTriage", () => {
   // The pages hand triage only these, so its per-view slots never go to a
-  // message it would skip and leave unstamped (review of the assists, item 2).
+  // message it would skip and leave unstamped (review of the assists).
   it.each([
     { name: "a plain message", set: {}, reads: true },
     { name: "an Ask to move", set: { channel: "page" as const }, reads: false },

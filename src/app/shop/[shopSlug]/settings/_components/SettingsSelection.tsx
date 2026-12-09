@@ -1,14 +1,9 @@
 "use client";
 
 import { type ReactNode, useEffect, useState } from "react";
-import {
-  SECTION_IDS,
-  SETTINGS_GROUPS,
-  type SectionId,
-  settingsSectionFragment,
-} from "../settings-groups";
+import { SECTION_IDS, SETTINGS_GROUPS, type SectionId } from "../settings-groups";
 
-const fragments = SECTION_IDS.map(settingsSectionFragment);
+const fragments: readonly string[] = SECTION_IDS;
 const groupIds: string[] = SETTINGS_GROUPS.map((group) => group.id);
 export const SETTINGS_SELECTION_EVENT = "settings-selection-change";
 const styles =
@@ -77,7 +72,7 @@ export function SettingsSelection({
         ? fragment
         : groupIds.includes(fragment)
           ? `group:${fragment}`
-          : settingsSectionFragment(initialSection ?? "timezone");
+          : (initialSection ?? "timezone");
       const pressedControl = document.querySelector<HTMLElement>("[data-settings-group] :active");
 
       if (!pressedControl) {

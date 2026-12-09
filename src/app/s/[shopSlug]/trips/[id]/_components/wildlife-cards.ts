@@ -1,12 +1,12 @@
+import { type MarineLifeCard, marineLifeCard } from "@/i18n/marine-life-labels";
+import type { DiverTranslator } from "@/i18n/messages";
 import {
   isMarineLifeSlug,
   MARINE_LIFE_BY_SLUG,
   type MarineLifeKind,
-} from "@/db/marine-life-catalog";
-import { type MarineLifeCard, marineLifeCard } from "@/i18n/marine-life-labels";
-import type { DiverTranslator } from "@/i18n/messages";
-import type { SiteSightings } from "@/lib/sightings";
-import { utcToWallTime } from "@/lib/zoned";
+} from "@/lib/sites/marine-life-catalog";
+import type { SiteSightings } from "@/lib/sites/sightings";
+import { utcToWallTime } from "@/lib/time/zoned";
 import type { DiveBriefing } from "./types";
 
 // Editorial preference, not a claim about rarity. Categories absent here have equal priority.

@@ -7,7 +7,7 @@ import {
   parseShopQuestions,
   SHOP_QUESTIONS_MAX,
   type ShopQuestion,
-} from "@/lib/waiver-questions";
+} from "@/lib/waivers/waiver-questions";
 import { type ShopQuestionsCopy, ShopQuestionsEditor } from "./ShopQuestionsEditor";
 import { shopQuestionHealthWords, shopQuestionsCopy } from "./ShopQuestionsPanel";
 

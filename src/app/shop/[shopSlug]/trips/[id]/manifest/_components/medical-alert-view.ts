@@ -2,7 +2,7 @@ import type {
   MedicalAlertEmergencyCopy,
   MedicalAlertResult,
   MedicalAlertRevealCopy,
-} from "@/components/MedicalAlertReveal";
+} from "@/features/boarding/medical-alert-reveal";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /** What a diver row's medical alert block needs. */
@@ -16,12 +16,12 @@ export type MedicalAlertView = {
   keepAs: string;
   /** This seat on the device's saved copy, for the no-signal fallback. */
   savedCopy: { tripId: string; bookingId: string };
-  /** "Emergency: show the alert", for a reader the crew rule refuses, until the trip's days end (issue #2990). */
+  /** "Emergency: show the alert", for a reader the crew rule refuses, until the trip's days end. */
   emergency?: { show: () => Promise<MedicalAlertResult>; copy: MedicalAlertEmergencyCopy };
 };
 
 /**
- * **The medical alert on this row, for this reader** (issue #2960, H-20261023-medical-alert-for-the).
+ * **The medical alert on this row, for this reader** (H-20261023-medical-alert-for-the).
  * Every staffer sees the chip; `show` is bound (`bindManifestActions`) only
  * when `canPersonReadMedicalAlertOnTrip` admitted the reader, and each tap
  * re-checks on the server. Others are told who can read it (the owner, a

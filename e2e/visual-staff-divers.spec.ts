@@ -5,6 +5,7 @@
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
 import type { Page } from "@playwright/test";
+import { installExtensionStandIn, installExtensionStandInNow } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   openDiverFileGroup,
@@ -272,9 +273,8 @@ for (const scheme of ["light", "dark"] as const) {
         await openDiverFileGroup(page, "Certification records");
         await page.getByRole("link", { name: "Check with SSI", exact: true }).waitFor();
         await capture(page, "diver-agency-verification-link", scheme);
+        await installExtensionStandInNow(page);
         await page.evaluate(() => {
-          document.documentElement.setAttribute("data-diveday-cert-check", "1.6.0");
-          window.dispatchEvent(new Event("diveday-cert-check-ready"));
           window.addEventListener("message", (event) => {
             const data = event.data;
             if (data?.source !== "diveday-page" || data.type !== "ssi-manual-fill") return;
@@ -592,16 +592,8 @@ for (const scheme of ["light", "dark"] as const) {
       test(`an agency check's offer of the page's other cards renders true to the design (${scheme})`, async ({
         page,
       }) => {
+        await installExtensionStandIn(page);
         await page.addInitScript(() => {
-          const announce = () => {
-            document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
-            window.dispatchEvent(new Event("diveday-cert-check-ready"));
-          };
-          if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", announce);
-          } else {
-            announce();
-          }
           window.addEventListener("message", (event) => {
             const data = event.data;
             if (data?.source !== "diveday-page" || data.type !== "agency-check") return;
@@ -688,16 +680,8 @@ for (const scheme of ["light", "dark"] as const) {
       test(`a Divers-tab row's agency check, short of a match, renders true to the design (${scheme})`, async ({
         page,
       }) => {
+        await installExtensionStandIn(page);
         await page.addInitScript(() => {
-          const announce = () => {
-            document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
-            window.dispatchEvent(new Event("diveday-cert-check-ready"));
-          };
-          if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", announce);
-          } else {
-            announce();
-          }
           window.addEventListener("message", (event) => {
             const data = event.data;
             if (data?.source !== "diveday-page" || data.type !== "agency-check") return;

@@ -1,8 +1,8 @@
-import type { DayLoadOut } from "@/lib/closeout-kinds";
+import type { DayLoadOut } from "@/lib/day/closeout-kinds";
 import type { StaffTranslator } from "./staff-messages";
 
 /**
- * **A day's load-out in one line** (fifth-loop ideas, item 2): "42 tanks to
+ * **A day's load-out in one line**: "42 tanks to
  * fill (36 air, 6 nitrox) · 29 rental pieces to pick · 3 departures". The
  * evening close and the printed day say the same words. The nitrox split only
  * when there is nitrox to fill, and the pieces only when there are any.

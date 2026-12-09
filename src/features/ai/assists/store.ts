@@ -1,5 +1,8 @@
 import { and, eq, gt, gte, lt, sql } from "drizzle-orm";
 import type { z } from "zod";
+import type { AppDb } from "@/db/client";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
+import { claudeDemoSpend, claudeUsage, shops } from "@/db/schema/index";
 import {
   type AssistDarkReason,
   assistDarkReason,
@@ -9,24 +12,23 @@ import {
   shopMonthlyCapMicroUsd,
 } from "@/features/ai/claude";
 import { keepClaudeCallContent } from "@/features/ai/claude-call-content";
-import type { AppDb } from "../../../db/client";
-import { DEMO_SHOP_SLUG } from "../../../db/demo-shop";
-import { claudeDemoSpend, claudeUsage, shops } from "../../../db/schema/index";
 import {
   CLAUDE_MODELS,
   type ClaudeModel,
   MODEL_PRICES_MICRO_USD_PER_TOKEN,
-} from "../../../lib/claude/models";
-import { type ClaudeProvider, claudeProviderFromEnv } from "../../../lib/claude/provider";
+} from "@/lib/ai/claude/models";
+import { type ClaudeProvider, claudeProviderFromEnv } from "@/lib/ai/claude/provider";
 import {
   CLAUDE_CALL_MAX_MS,
   callStructured,
   type StructuredCall,
   type StructuredResult,
-} from "../../../lib/claude/structured";
-import { MINUTE_MS, nowDate } from "../../../lib/clock";
-import { periodBounds } from "../../../lib/cost-guardrails";
-import { log } from "../../../lib/log";
+} from "@/lib/ai/claude/structured";
+import { periodBounds } from "@/lib/platform/cost-guardrails";
+import { log } from "@/lib/platform/log";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { MINUTE_MS, nowDate } from "@/lib/time/clock";
+import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { e2eClaudeFixtureProvider } from "./e2e-fixtures";
 
 /**
@@ -96,13 +98,26 @@ function withE2eFixture(shopId: string, options: AssistOptions): AssistOptions {
   return provider ? { ...options, provider } : options;
 }
 
-/** The shop's recorded Claude spend since the first of this UTC month, in micro-USD. */
+/**
+ * The month a shop's own cap runs over: its own calendar month, opening at
+ * midnight where the shop is, so "back on Jan 1" means the shop's Jan 1. The
+ * allowance every minted demo shares stays on UTC months: it is DiveDay's
+ * ledger, not any one shop's.
+ */
+function allowanceMonth(now: Date, timeZone: string): { start: Date; end: Date } {
+  const wall = utcToWallTime(now, timeZone);
+  const { from, to } = shopMonthBounds({ year: wall.year, month: wall.month }, timeZone);
+  return { start: from, end: to };
+}
+
+/** The shop's recorded Claude spend in its own calendar month holding `now`, in micro-USD. */
 export async function shopClaudeSpendMicroUsd(
   db: AppDb,
   shopId: string,
-  now: Date = nowDate(),
+  now: Date,
+  timeZone: string,
 ): Promise<number> {
-  const { start, end } = periodBounds("calendar_month", now);
+  const { start, end } = allowanceMonth(now, timeZone);
   const [row] = await db
     .select({ total: sql<string | null>`sum(${claudeUsage.costMicroUsd})` })
     .from(claudeUsage)
@@ -119,7 +134,7 @@ export async function shopClaudeSpendMicroUsd(
 /**
  * Every shop's recorded spend over `[start, end)`, in USD: the number the
  * platform's usage guardrail compares with its ceiling (`anthropic_spend` in
- * `src/lib/cost-guardrails.ts`).
+ * `src/lib/platform/cost-guardrails.ts`).
  */
 export async function claudeSpendUsdBetween(db: AppDb, start: Date, end: Date): Promise<number> {
   const [row] = await db
@@ -157,14 +172,19 @@ function pooledDemo(shop: { isDemo: boolean; slug: string }): boolean {
   return shop.isDemo && shop.slug !== DEMO_SHOP_SLUG;
 }
 
-async function shopIsPooledDemo(db: AppDb, shopId: string): Promise<boolean> {
+async function shopCapTerms(
+  db: AppDb,
+  shopId: string,
+): Promise<{ isDemo: boolean; timeZone: string }> {
   const [shop] = await db
-    .select({ isDemo: shops.isDemo, slug: shops.slug })
+    .select({ isDemo: shops.isDemo, slug: shops.slug, timeZone: shops.timezone })
     .from(shops)
     .where(eq(shops.id, shopId))
     .limit(1);
   // A shop we could not find reserves under the demo allowance: the smaller cap.
-  return shop ? pooledDemo(shop) : true;
+  return shop
+    ? { isDemo: pooledDemo(shop), timeZone: shop.timeZone }
+    : { isDemo: true, timeZone: "UTC" };
 }
 
 /** The shop's own monthly cap: the small demo one for a minted demo. */
@@ -195,7 +215,12 @@ export async function assistDarkReasonFor(
   if (early) return early;
 
   const [shop] = await db
-    .select({ enabled: shops.claudeSuggestionsEnabled, isDemo: shops.isDemo, slug: shops.slug })
+    .select({
+      enabled: shops.claudeSuggestionsEnabled,
+      isDemo: shops.isDemo,
+      slug: shops.slug,
+      timeZone: shops.timezone,
+    })
     .from(shops)
     .where(eq(shops.id, shopId))
     .limit(1);
@@ -207,7 +232,7 @@ export async function assistDarkReasonFor(
     externalHttpDisabled: blocked,
     shopEnabled: true,
     shopIsDemo: pooledDemo(shop),
-    spentMicroUsd: await shopClaudeSpendMicroUsd(db, shopId, now),
+    spentMicroUsd: await shopClaudeSpendMicroUsd(db, shopId, now, shop.timeZone),
     capMicroUsd: capFor(pooledDemo(shop), env),
     ...(pooledDemo(shop)
       ? {
@@ -235,6 +260,51 @@ export async function assistsAvailable(
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether a page offers its assists, and when they are dark only because the
+ * shop spent this month's allowance, the shop's own day they come back
+ * (`backOn`), so the page can keep the button, disabled, with that one line
+ * instead of letting it vanish. Never throws, like {@link assistsAvailable}.
+ */
+export type AssistGate = { lit: true } | { lit: false; backOn: CalendarDate | null };
+
+export async function assistGate(
+  db: AppDb,
+  shopId: string,
+  options: AssistOptions = {},
+): Promise<AssistGate> {
+  try {
+    const reason = await assistDarkReasonFor(db, shopId, options);
+    if (reason === null) return { lit: true };
+    if (reason !== "over_cap") return { lit: false, backOn: null };
+    const { timeZone } = await shopCapTerms(db, shopId);
+    const { end } = allowanceMonth(options.now ?? nowDate(), timeZone);
+    return { lit: false, backOn: calendarDateInTimezone(end, timeZone) };
+  } catch {
+    return { lit: false, backOn: null };
+  }
+}
+
+/**
+ * What a real shop has spent of its own monthly cap, and the shop's day the
+ * month starts over: Settings > Features' "This month: $4.10 of $15". Null for
+ * a minted demo, whose limit is the pool every demo shares.
+ */
+export async function assistAllowanceFor(
+  db: AppDb,
+  shopId: string,
+  options: Pick<AssistOptions, "env" | "now"> = {},
+): Promise<{ spentMicroUsd: number; capMicroUsd: number; resetsOn: CalendarDate } | null> {
+  const { isDemo, timeZone } = await shopCapTerms(db, shopId);
+  if (isDemo) return null;
+  const now = options.now ?? nowDate();
+  return {
+    spentMicroUsd: await shopClaudeSpendMicroUsd(db, shopId, now, timeZone),
+    capMicroUsd: capFor(false, options.env ?? process.env),
+    resetsOn: calendarDateInTimezone(allowanceMonth(now, timeZone).end, timeZone),
+  };
 }
 
 /** How many calls one shop may have out at once; a third waits for none and is refused. */
@@ -310,7 +380,14 @@ function oneAtATime<T>(key: string, run: () => Promise<T>): Promise<T> {
  */
 async function reserveClaudeCall(
   db: AppDb,
-  input: { shopId: string; feature: string; model: ClaudeModel; reserve: number; now: Date },
+  input: {
+    shopId: string;
+    feature: string;
+    model: ClaudeModel;
+    reserve: number;
+    now: Date;
+    timeZone: string;
+  },
   capMicroUsd: number,
   /** For a demo tenant, the allowance every demo shares; null for a real shop. */
   demoCapMicroUsd: number | null,
@@ -329,7 +406,7 @@ async function reserveClaudeCall(
       await tx.execute(
         sql`select pg_advisory_xact_lock(hashtext('claude_usage'), hashtext(${input.shopId}))`,
       );
-      const { start, end } = periodBounds("calendar_month", input.now);
+      const { start, end } = allowanceMonth(input.now, input.timeZone);
       if (demoCapMicroUsd !== null) {
         const [ledger] = await tx
           .select({ spent: claudeDemoSpend.spentMicroUsd })
@@ -450,7 +527,12 @@ export async function runAssist<S extends z.ZodType>(
  * nothing was asked or nothing came back (dark, over the cap, two calls
  * already in flight, a provider error), so a later attempt may succeed.
  */
-export type AssistOutcome<T> = { status: "answered" | "skipped"; value: T | null };
+export type AssistOutcome<T> = {
+  status: "answered" | "skipped";
+  value: T | null;
+  /** Why an answered call has no value (`truncated`, `refused`, …); absent when skipped. */
+  outcome?: StructuredResult<unknown>["outcome"];
+};
 
 export async function runAssistOutcome<S extends z.ZodType>(
   db: AppDb,
@@ -473,7 +555,7 @@ export async function runAssistOutcome<S extends z.ZodType>(
     if (!provider) return skipped;
     const reserve = reservedMicroUsd(input.call);
     const env = input.env ?? process.env;
-    const isDemo = await shopIsPooledDemo(db, shopId);
+    const { isDemo, timeZone } = await shopCapTerms(db, shopId);
     const now = input.now ?? nowDate();
     const usageId = await reserveClaudeCall(
       db,
@@ -483,6 +565,7 @@ export async function runAssistOutcome<S extends z.ZodType>(
         model: CLAUDE_MODELS[input.call.model],
         reserve,
         now,
+        timeZone,
       },
       capFor(isDemo, env),
       isDemo ? demoMonthlyCapMicroUsd(env) : null,
@@ -510,7 +593,9 @@ export async function runAssistOutcome<S extends z.ZodType>(
       costMicroUsd: result.costMicroUsd,
       latencyMs: result.latencyMs,
     });
-    return result.outcome === "error" ? skipped : { status: "answered", value: result.value };
+    return result.outcome === "error"
+      ? skipped
+      : { status: "answered", value: result.value, outcome: result.outcome };
   } catch {
     // The database failing under an assist is not the assist's problem to
     // report: the feature carries on dark and the database error surfaces

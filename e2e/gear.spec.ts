@@ -425,7 +425,7 @@ test.describe("staff", () => {
    * The counter case behind issue #614: a customer asks when a deleted
    * regulator was last serviced. The unit's record still reads, so answering
    * costs no restore-onto-the-live-register-and-delete-it-again round trip —
-   * and it is read-only, because every writer in `src/db/gear.ts` refuses a
+   * and it is read-only, because every writer in `src/db/gear/gear.ts` refuses a
    * deleted row and a rendered form would be a control that cannot work.
    */
   test("a deleted unit's record still reads its history, with nothing on it that writes", async ({

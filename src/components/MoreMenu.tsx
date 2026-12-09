@@ -20,11 +20,10 @@ import { useMenuDismissal } from "@/components/useMenuDismissal";
  *
  * `RowMenu` is a row's "⋯"; this is the same floating panel under a button
  * that says what it holds, for a page header whose secondary doors would
- * otherwise sit at the primary's weight or wrap alone on a phone (visual
- * review 2026-10-24: A06's three downloads, A16's Refresh, Void and Print,
- * A17's schedule doors at 390). The rows are the caller's, built with
+ * otherwise sit at the primary's weight or wrap alone on a phone (downloads,
+ * Refresh, Void and Print, the schedule's doors at 390). The rows are the caller's, built with
  * `menuRowClass(…, { gutter: false })`: links and small forms. A document
- * prints from its own sheet's page, never from a menu row (issue #2745).
+ * prints from its own sheet's page, never from a menu row.
  *
  * The panel hangs from the trigger's end edge, and from its start edge when
  * that would push it off the left of the screen (a phone's wrapped header).

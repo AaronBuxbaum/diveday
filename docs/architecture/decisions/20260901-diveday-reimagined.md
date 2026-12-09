@@ -54,7 +54,7 @@ What lands, and where each rule comes from:
 | Coral budget | three sanctioned appearances per surface, **named**: the earned moment (Clearwater's table, one at a time), one drawn creature's single warm detail, and the mark's smallest bubble. So a spine of three boats gives its detail to the *next* boat out and draws the rest in the line; the week board, with no one boat to give it to, draws none (`SiteMark`'s `coral` prop, 2026-09-02). And a harder ban: never a status, never a fill behind reading text, never on a manifest, roll call, cert, waiver or payment surface — `src/components/illustration/illustration.test.ts` walks `src/app` **and** `src/components` for the token | Clearwater's one earned moment |
 | Illustration | a line-drawn reef and its creatures, one hand, used as a departure's site mark and in the three moments; **no drawing may appear on a manifest, roll call, cert check, waiver or payment surface**. The hand as it ships (2026-09-02): the parrotfish (a reef departure), the sea fan (a course session), the bubble trail (open water), the brain coral (a *site* with no photograph of its own), the green turtle (the morning's all-clear line — the one drawing a staff surface's earned moment may carry; *removed 2026-10-03 at Aaron's request, so that line is words alone*) and the swell (`Swell.tsx`, one component under the station that settles and the course card with no photo); plus **one drawing the canvas did not draw, the wreck** — Key Largo's boats dive the Spiegel Grove weekly and a wreck marked with a reef fish says the wrong thing. A boat that leaves after dark takes the tile with wash and ink swapped (`siteMarkGroundFor`) | none existed |
 | The three moments | the water closing over a departure's finished work; the count that fills as divers come back; the diver's day drawn as a postcard on the recap | Clearwater's earned-moment ration |
-| Dark scheme | Reef drew none. The current night palette stays until one is drawn; only the tokens whose *shape* changed (the washes, the radii, the bed) apply in both schemes. **Drawn 2026-09-02 (13j):** open ocean stays the ground and the brand's night values stand; the five washes became drawn hues instead of 10% mixes — a mix over the dark shell goes grey exactly as it did on the warm one — each measured against its signal and both inks, and held by `src/lib/night-palette.test.ts` | — |
+| Dark scheme | Reef drew none. The current night palette stays until one is drawn; only the tokens whose *shape* changed (the washes, the radii, the bed) apply in both schemes. **Drawn 2026-09-02 (13j):** open ocean stays the ground and the brand's night values stand; the five washes became drawn hues instead of 10% mixes — a mix over the dark shell goes grey exactly as it did on the warm one — each measured against its signal and both inks, and held by `src/lib/platform/night-palette.test.ts` | — |
 
 The safety floor is untouched: 44px targets, 16px critical text, AA contrast, never colour alone, and
 principle 9 in full.
@@ -94,7 +94,7 @@ overlay with a default, never a requirement.
   form is nine checkboxes and its copy no longer promises an order it cannot take. `logo_url` and
   `tagline` already exist, and `boats.description` joined them the same day: the storefront's boats
   block is a name, a capacity and the shop's own sentence, or the first two alone.
-- **The derivation rule** (`src/lib/brand.ts`, pure): the brand colour is checked for 4.5:1 against
+- **The derivation rule** (`src/lib/shop-setup/brand.ts`, pure): the brand colour is checked for 4.5:1 against
   the shop's ground and against white; if it fails as a button fill it is darkened until it passes
   and the storefront says nothing about it; hover is the colour darkened 12%; the tint is an 8% mix
   over the surface (10% until 2026-09-02, when the text-on-tint check joined the rule); ink-on-brand is white or ink by contrast. The result is emitted as the public
@@ -171,7 +171,7 @@ overlay with a default, never a requirement.
   two surfaces whose rules already differ (a lens is single-select, never a safety signal, and
   rendered verbatim to a diver). This closes a question and touches no code in either direction: the
   set is still unbuilt — there is no `embed_sets` table in `src/db/schema.ts` and no `data-set`
-  attribute in `src/lib/embed-snippets.ts` or `public/embed.js` — and the set stays the chosen shape
+  attribute in `src/lib/public-site/embed-snippets.ts` or `public/embed.js` — and the set stays the chosen shape
   if and when a shop asks.
 
 ### 3. The offer gains a hosted website, built to order
@@ -205,7 +205,7 @@ table is the record of which have landed.
 | Slice | What | Depends on |
 | --- | --- | --- |
 | 13a | Reef's tokens for the staff app: ground, lagoon, washes, radii, the warm bed, `shallows`; `SectionCard` at 28px on the bed; brand.md updated | — |
-| 13b | The shop's brand: schema (`shops` columns + `shop_badges`), `src/lib/brand.ts` (derivation, curated faces, badge codes), the Settings *Brand* group, the demo shop seeded with a brand | — |
+| 13b | The shop's brand: schema (`shops` columns + `shop_badges`), `src/lib/shop-setup/brand.ts` (derivation, curated faces, badge codes), the Settings *Brand* group, the demo shop seeded with a brand | — |
 | 13c | Harbor's storefront: the public layout emits the brand tokens; hero photo, badge wall, review quotes, boats, established year, the credit line; embed mode inherits | 13b |
 | 13d | The embed catalogue: `/embed.js`, the widget views (`calendar`, `grid`, `departure`, `courses`) under `/s/<slug>/embed/*`, host-inherit look, the lightbox, the QR code, the partner link; Settings → Website embed as the generator; the embed ADR amended | 13c |
 | 13e | The offer: `/pricing`, `/product` and the FareHarbor guide say Harbor, the embeds and the built-to-order website; the switching page's mapping ledger | 13d |

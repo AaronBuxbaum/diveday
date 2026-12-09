@@ -1,17 +1,17 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, cards, shops } from "../../../db/schema/index";
-import { getTripRoster } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { DAY_MS, nowDate } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+import { bookings, cards, shops } from "@/db/schema/index";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { readBoatWork } from "./store";
 
 const ctx = fileScopedShopContext();
 
 /**
- * **Nitrox asked for with no card that authorizes a fill** (issue #2549), read
+ * **Nitrox asked for with no card that authorizes a fill**, read
  * live through the fill gate's own predicate. The warning on a departure's band
  * and Today's row both read this count, so each way a card can fail to count is
  * pinned here against a real database: pending, an import nobody confirmed, a

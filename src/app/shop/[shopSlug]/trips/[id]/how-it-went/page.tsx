@@ -3,9 +3,9 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { getHowItWentPage } from "@/features/day/how-it-went";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 import { HowItWentSheet } from "./HowItWentSheet";
 
 export const instant = true;

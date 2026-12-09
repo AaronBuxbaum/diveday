@@ -3,7 +3,7 @@ import type { ShopPayout } from "@/features/money/payouts";
 import { payoutSentence } from "@/features/money/payouts";
 import type { RoomChargeTotal } from "@/features/money/room-charges";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { monthNames } from "@/lib/format";
+import { monthNames } from "@/lib/time/format";
 import { RoomChargesLine } from "./RoomChargesLine";
 
 /** Shows failed payouts as warnings and the latest paid payout as a quiet bank-statement reference. */

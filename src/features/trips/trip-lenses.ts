@@ -1,9 +1,9 @@
 import { and, asc, count, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
+import type { AppDb } from "@/db/client";
+import { tripLenses, trips } from "@/db/schema/index";
 import { tripHasStandingSailedRollCall } from "@/features/boarding/standing-sailed-roll-call";
-import type { AppDb } from "../../db/client";
-import { tripLenses, trips } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
-import { lensSlugFrom } from "../../lib/trip-lenses";
+import { nowDate } from "@/lib/time/clock";
+import { lensSlugFrom } from "@/lib/trips/trip-lenses";
 
 export type TripLens = typeof tripLenses.$inferSelect;
 
@@ -52,8 +52,8 @@ export async function countDeparturesByTripLens(
   db: AppDb,
   shopId: string,
 ): Promise<Map<string, number>> {
-  // One read for the vocabulary, grouped by word (code review 2026-10-13b,
-  // item 36). A word nothing carries is absent, and reads as 0.
+  // One read for the vocabulary, grouped by word. A word nothing carries is
+  // absent, and reads as 0.
   const rows = await db
     .select({ lensId: trips.lensId, departures: count(trips.id) })
     .from(trips)

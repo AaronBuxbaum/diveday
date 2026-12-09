@@ -14,14 +14,14 @@ the first Saturday's "back aboard" closed the second's count (#2557). It amends
 ## Decision
 
 - **A result belongs to the meeting day it was taken on**, by `occurred_at` (`rollCallDayOf`,
-  `src/lib/trip-days.ts`). Day two's boundary is halfway from day one's end to its start, never
+  `src/lib/trips/trip-days.ts`). Day two's boundary is halfway from day one's end to its start, never
   after that start. A one-day trip reads as before.
 - **Each begun day is its own head count** (`listRollCallGaps`), with its own diver, crew and dock
   rows, newest day first. A day has begun when its window opens, or when its boundary has passed
   and somebody was counted on it. A later day whose first count is at a later checkpoint numbers
   its dives on from the days before, so the checkpoints below it keep the earlier days' results.
   The board badges the newest day; the close-out reads one row per half (`oneRowPerHalf`).
-- **Missing stays missing across days.** One fold (`src/lib/roll-call-days.ts`) serves the
+- **Missing stays missing across days.** One fold (`src/lib/boarding/roll-call-days.ts`) serves the
   detector, the manifest and `listUnaccountedForByTrip`, which compares dive numbers within a day.
   An earlier day's stated missing person stays on the manifest past the boundary until counted
   again at the dock or at that checkpoint or later (#4056). A later `cleared` takes back an earlier day's "not back" only by naming it

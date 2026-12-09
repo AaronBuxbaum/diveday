@@ -8,7 +8,7 @@
 [The 2026-07-23 codebase review](../../product/archive/codebase-review-20260723.md) (CR-011)
 found that every upload surface — card/specialty capture, course hero and gallery photos, recap
 photos — validates and promises a 5 MB image (`MAX_CARD_IMAGE_BYTES` and siblings in
-`src/lib/storage/index.ts`, and matching UI copy going back to
+`src/lib/platform/storage/index.ts`, and matching UI copy going back to
 [20260718-card-image-storage](20260718-card-image-storage.md)), but every one of them is proxied
 through a Next.js Server Action, whose request body Next caps at 1 MB by default. A single 5 MB
 photo already exceeds that; the course editor's gallery input (`multiple`, up to eight photos) can
@@ -47,12 +47,12 @@ publicly reachable callback URL to function. It was set aside for now rather tha
   `MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION` new gallery photos (5 MB each) in one submission, plus
   multipart overhead (Next's docs recommend 10–20 KB headroom per upload; 16 MB leaves over 1 MB of
   margin above the 15 MB raw worst case).
-- **`MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION = 2`** (`src/lib/storage/limits.ts`) caps how many *new*
+- **`MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION = 2`** (`src/lib/platform/image-limits.ts`) caps how many *new*
   gallery files one course-editor save accepts, enforced both client-side (immediate rejection, no
   round trip) and server-side in `saveCourseContentAction` (authoritative — a tampered client can't
   bypass it). This is what keeps the global body limit from having to absorb an unbounded multi-file
   body (up to eight photos × 5 MB = 40 MB) — the specific amplifying case the review named. It is
-  unrelated to `MAX_COURSE_IMAGES = 8` in `src/lib/courses.ts`, which bounds the gallery's total size,
+  unrelated to `MAX_COURSE_IMAGES = 8` in `src/lib/training/courses.ts`, which bounds the gallery's total size,
   not one upload; reaching eight photos from empty takes four saves instead of one, which is the
   accepted cost of keeping the transport limit small.
 - **This is deliberately conservative for the public surface it also covers.** The same global limit
@@ -63,9 +63,9 @@ publicly reachable callback URL to function. It was set aside for now rather tha
   need (one 5 MB file, ~6 MB would suffice) — capping the gallery batch at 2 rather than 3+ was
   chosen specifically to keep that shared ceiling as low as the multi-file UX can reasonably bear,
   minimizing (not eliminating) the exposure CR-013 is the ticket actually responsible for closing.
-- **`src/lib/storage/limits.ts` is new** and holds the constraints (`ALLOWED_IMAGE_CONTENT_TYPES`,
+- **`src/lib/platform/image-limits.ts`** holds the constraints (`ALLOWED_IMAGE_CONTENT_TYPES`,
   `MAX_IMAGE_BYTES`, `MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION`) that both server validation
-  (`src/lib/storage/index.ts`) and client-side pre-checks need, with no server-only imports — so a
+  (`src/lib/platform/storage/index.ts`) and client-side pre-checks need, with no server-only imports — so a
   "use client" component can import it without pulling in code that reads `process.env` for the Blob
   token.
 - **`src/components/ImageFileInput.tsx` is a new client component** wrapping every image `<input
@@ -73,7 +73,7 @@ publicly reachable callback URL to function. It was set aside for now rather tha
   wrong-type, oversize, or (for the gallery) over-batch file selection immediately — clearing the
   input and showing an inline, specific error (`"<name>: that's over 5 MB — try a smaller photo."` /
   `"Choose up to 2 photos at a time."`) — before any request is sent. The server-side check in
-  `storeImage` (`src/lib/storage/index.ts`) and the new per-submission gallery-count check in
+  `storeImage` (`src/lib/platform/storage/index.ts`) and the new per-submission gallery-count check in
   `saveCourseContentAction` are unchanged in authority: the client check is a convenience that saves a
   round trip, never a replacement for it.
 
@@ -104,7 +104,7 @@ publicly reachable callback URL to function. It was set aside for now rather tha
 - `pnpm check:clock`-style enforcement doesn't apply here, but the same "shared constant, not a
   hand-typed number" discipline does: `MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION` and
   `MAX_IMAGE_BYTES`/`ALLOWED_IMAGE_CONTENT_TYPES` are each defined once in
-  `src/lib/storage/limits.ts` and read by both the client pre-check and the server's authoritative
+  `src/lib/platform/image-limits.ts` and read by both the client pre-check and the server's authoritative
   validation, so they cannot drift apart.
 
 ## Security review (2026-07-23)

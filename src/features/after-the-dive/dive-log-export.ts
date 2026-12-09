@@ -1,10 +1,10 @@
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { csvCell } from "../../lib/export";
-import { utcToWallTime } from "../../lib/zoned";
+import { csvCell } from "@/lib/records/export";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { utcToWallTime } from "@/lib/time/zoned";
 
 /**
- * **The diver's log entry as a file** (loop 5, row 13; glossary "Log entry
- * file"): the recap's dive record, handed over as a CSV row or a UDDF dive so
+ * **The diver's log entry as a file** (glossary "Log entry file"): the recap's dive record, handed
+ * over as a CSV row or a UDDF dive so
  * the diver can carry it into the logbook app they already use.
  *
  * It holds what the shop wrote down and nothing else, the same floor

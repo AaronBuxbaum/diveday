@@ -10,16 +10,16 @@ import type { CounterRentalTicket } from "@/features/gear/gear-counter-rentals";
 import { rentableItemLabel, rentalFitLineText, rentalItemLabel } from "@/i18n/rental-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { suitChoiceLabel } from "@/i18n/suit-choice-labels";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { rentalFitLine } from "@/lib/dive-prep";
-import { cachedListFormat } from "@/lib/intl-cache";
 import {
   defaultSuitChoice,
   offeredRentableItems,
   offeredSuitChoices,
   SUIT_KINDS,
-} from "@/lib/rentals";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/gear/rentals";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import { rentalFitLine } from "@/lib/trips/dive-prep";
 import { readGearNoteAction } from "../card-assist-actions";
 import { saveProfileAction, setNeedsStaffFitAction } from "../fit-actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
@@ -115,7 +115,7 @@ export function GearAndSizes({
   const offers = new Set(offered.map((item) => item.kind));
   // The same catalog the size list below is built from: the summary at the top
   // of this group must not read a piece the shop dropped as one to hand over
-  // while the form under it offers no size for it (issue #1804).
+  // while the form under it offers no size for it.
   const line = rentalFitLine(profile ?? null, rentalItems);
   const statusText =
     line.state === "needs_staff_fit"
@@ -141,10 +141,10 @@ export function GearAndSizes({
       requires: ["wetsuit"],
     },
     // Free text, not the diver form's select: staff-side is where a size off
-    // the proposed drysuit grid gets recorded (issue 1414). The hint is the
+    // the proposed drysuit grid gets recorded. The hint is the
     // other half of that freedom. A drysuit renter gets no boots line at all,
     // because a rental drysuit usually has its boots vulcanised on
-    // (`src/lib/dive-prep.ts`); a fleet whose suits take separate rock boots
+    // (`src/lib/trips/dive-prep.ts`); a fleet whose suits take separate rock boots
     // has no column, no tick and no piece to say so with, and a missing line
     // on a packing list is invisible until the dock. This box is the one field
     // that reaches the line verbatim, so it is where the rock-boot size goes,
@@ -162,7 +162,7 @@ export function GearAndSizes({
     },
     // Free text too, and for a narrower reason than the drysuit's: a hood and
     // gloves both rack by size and thickness ("M, 5 mm", "L, 3 mm"), and no
-    // closed grid has an owner yet (H-20261007-hood-glove-sizes, issue #1816).
+    // closed grid has an owner yet (H-20261007-hood-glove-sizes).
     offers.has("hood") && {
       name: "hoodSize",
       label: t("divers.rentalFit.hoodSizeLabel"),
@@ -203,7 +203,7 @@ export function GearAndSizes({
 
   // The suit is its own question, one choice of four (H-20260916-rental-fit-describe-shop), so the wetsuit
   // and drysuit leave the ticks. The diver's stored choice stays on offer even
-  // after the shop drops that suit, so a save does not rewrite it (issue #1755).
+  // after the shop drops that suit, so a save does not rewrite it.
   // A diver with no fit on file starts where the ticks always started them:
   // on the shop's wetsuit when it rents one.
   const storedSuit = defaultSuitChoice(profile, rentalItems);
@@ -240,8 +240,7 @@ export function GearAndSizes({
       open={Boolean(status) || flagged || counterRentals.length > 0}
     >
       <InsetGroup>
-        {/* What this person has from the counter right now (ADR
-            20260815-minimal-gear-register, amended 2026-10-08): units that
+        {/* What this person has from the counter right now (ADR 20260815-minimal-gear-register): units that
             leave the building are the first thing a record should say. */}
         {counterRentals.length > 0 ? (
           <FactRow label={t("counterRentals.diver.rented")}>
@@ -304,7 +303,7 @@ export function GearAndSizes({
             </summary>
             <FieldGrid
               as="form"
-              action={saveProfileAction.bind(null, shopSlug, personId)}
+              action={saveProfileAction.bind(null, personId)}
               columns={2}
               className="mt-4 gap-y-3"
             >
@@ -326,7 +325,7 @@ export function GearAndSizes({
               <FieldActions>
                 {canAssist && profile?.note?.trim() ? (
                   <AssistFillButton
-                    draft={readGearNoteAction.bind(null, shopSlug, personId)}
+                    draft={readGearNoteAction.bind(null, personId)}
                     label={t("deskAssists.gearNote")}
                     pendingLabel={t("deskAssists.gearNotePending")}
                     emptyLabel={t("deskAssists.nothing")}
@@ -366,7 +365,7 @@ export function GearAndSizes({
         {profile ? (
           flagged ? (
             <form
-              action={setNeedsStaffFitAction.bind(null, shopSlug, personId)}
+              action={setNeedsStaffFitAction.bind(null, personId)}
               className="px-5 py-4 sm:px-6"
             >
               <p className="font-medium text-warning-strong">
@@ -408,7 +407,7 @@ export function GearAndSizes({
               </summary>
               <FieldGrid
                 as="form"
-                action={setNeedsStaffFitAction.bind(null, shopSlug, personId)}
+                action={setNeedsStaffFitAction.bind(null, personId)}
                 columns={1}
                 className="mt-3"
               >

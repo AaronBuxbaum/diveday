@@ -1,18 +1,10 @@
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, lte, ne, not, or } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import { markPersonRunningLate } from "@/features/boarding/running-late";
-import {
-  type CancellationRefundSeen,
-  sendBookingCancelledNotice,
-} from "@/features/bookings/booking-cancelled-notice";
-import { partyCounts, settleReleasedPartySeats } from "@/features/bookings/self-cancel-settle";
-import { hasSailed } from "@/lib/trips";
-import { heldAtTheDoor } from "../../../db/aboard-at-sea";
-import { seatCheckedIn } from "../../../db/arrival-provenance";
-import { previewPartyCancel, selfCancelBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { getInboundMessage } from "../../../db/inbound-messages";
-import { refundBookingOnCancellation } from "../../../db/refunds";
+import { heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import { previewPartyCancel, selfCancelBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { getInboundMessage } from "@/db/messages/inbound-messages";
+import { sendStaffReply } from "@/db/messages/staff-reply";
 import {
   bookings,
   inboundMessages,
@@ -20,18 +12,26 @@ import {
   people,
   shops,
   trips,
-} from "../../../db/schema/index";
-import { sendStaffReply } from "../../../db/staff-reply";
-import { trackEvent } from "../../../lib/analytics";
-import { HOUR_MS, nowDate } from "../../../lib/clock";
-import { normalizeEmailAddress, normalizePhoneAddress } from "../../../lib/inbox";
-import { log } from "../../../lib/log";
+} from "@/db/schema/index";
+import { liveTrip } from "@/db/trips/trips";
+import { markPersonRunningLate } from "@/features/boarding/running-late";
+import {
+  type CancellationRefundSeen,
+  sendBookingCancelledNotice,
+} from "@/features/bookings/booking-cancelled-notice";
+import { partyCounts, settleReleasedPartySeats } from "@/features/bookings/self-cancel-settle";
+import { refundCancelledSeat } from "@/features/money/owed-cancellation-refunds";
+import { normalizeEmailAddress, normalizePhoneAddress } from "@/lib/messages/inbox";
 import {
   type NotificationProvider,
   type ReplyKeywordAnswer,
+  recipientLocale,
   replyKeywordText,
-} from "../../../lib/notifications/index";
-import { recipientLocale } from "../../../lib/notifications/kinds";
+} from "@/lib/messages/notifications";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { hasSailed } from "@/lib/trips/trips";
 
 import {
   CONFIRMATION_WINDOW_MS,
@@ -76,7 +76,7 @@ import {
  * deliberately leaves it **unanswered** so it stays on the worklist.
  *
  * Words: this module answers with a code (`ReplyKeywordAnswer`) and
- * `src/lib/notifications/reply-keyword-text.ts` words it in the diver's
+ * `src/lib/messages/notifications/reply-keyword-text.ts` words it in the diver's
  * language (ADR 20260731-notification-locale).
  */
 
@@ -171,10 +171,10 @@ async function cancellableBookings(
         eq(bookings.shopId, shopId),
         eq(bookings.personId, personId),
         eq(bookings.status, "booked"),
-        // Not a seat the desk has checked in (the trail, issue #2702).
+        // Not a seat the desk has checked in (the trail).
         not(seatCheckedIn),
         // Not a minor's seat whose contact a party's lead typed: that mailbox
-        // may not cancel it (issue #4003, `seatAddressIsLeadTyped`).
+        // may not cancel it (`seatAddressIsLeadTyped`).
         or(isNull(bookings.contactTypedByLeadAt), isNotNull(bookings.claimedAt)),
         liveTrip(),
       ),
@@ -348,7 +348,7 @@ export async function handleInboundReplyKeyword(
   // is a settings field one staffer can change. A keyword needs the address on
   // file to be the address that wrote, exactly, with nothing resolved in
   // between. Since every writer of `people.phone` stores E.164 (`storedPhone`,
-  // src/db/person-phone.ts), that is the ordinary case rather than the lucky
+  // src/db/people/person-phone.ts), that is the ordinary case rather than the lucky
   // one: the number on the record and the number the provider reports are the
   // same digits, and the shortcut works. A row still holding a number `toE164`
   // could not read loses the shortcut, which is the safe way to lose it.
@@ -428,7 +428,7 @@ export async function handleInboundReplyKeyword(
   }
 
   // A lead's unclaimed seats go with them, the same rule `/ready` applies
-  // (batch 6 item 10): a lead who cancels by reply must not leave seats they
+  // a lead who cancels by reply must not leave seats they
   // booked held under nobody.
   const cancelled = await selfCancelBooking(db, {
     shopId: input.shopId,
@@ -452,9 +452,10 @@ export async function handleInboundReplyKeyword(
   // either way; a refund a transient failure lost is a thing staff can see and fix.
   let refund: CancellationRefundSeen = { status: "not_attempted" };
   try {
-    refund = await refundBookingOnCancellation(db, {
+    refund = await refundCancelledSeat(db, {
       shopId: input.shopId,
       bookingId: matched.bookingId,
+      by: "diver",
     });
     if (
       refund.status !== "no_policy" &&
@@ -475,7 +476,7 @@ export async function handleInboundReplyKeyword(
     true,
   );
   // The written record every other cancel path sends, with the money line in
-  // it (issue #2294). The reply above answers on the channel the diver used;
+  // it. The reply above answers on the channel the diver used;
   // this goes to the address on their record, as it does from `/ready` and the
   // roster. Never throws, so a mail failure cannot undo the outcome.
   await sendBookingCancelledNotice(

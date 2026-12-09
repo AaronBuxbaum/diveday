@@ -1,8 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { diveSites, shops } from "@/db/schema";
-import { depthInUnit } from "@/lib/depth-units";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { depthInUnit } from "@/lib/sites/depth-units";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -33,10 +33,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const {
   deleteDiveSiteAction,
   pullDiveSiteTemplateAction,
@@ -92,7 +92,7 @@ describe("pulling a template update", () => {
 });
 
 /**
- * **Only an owner or manager edits the dive-site library** (Aaron, 2026-11-13):
+ * **Only an owner or manager edits the dive-site library**:
  * the level, specialties, nitrox and max depth of a site decide who may buy a
  * seat. A hidden control is not a gate, so these post straight to the actions
  * as a captain and read the row back.

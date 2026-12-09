@@ -4,12 +4,13 @@ import { APIError } from "better-auth/api";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { auth, getAuth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
-import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo-account-guard";
-import { DemoSightingCleanupBlocked } from "@/db/demo-sighting-guard";
-import { demoRoleEmail } from "@/db/people";
+import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
+import { DemoSightingCleanupBlocked } from "@/db/demo/demo-sighting-guard";
+import { demoRoleEmail } from "@/db/people/people";
 import { resetDemoSchedule } from "@/db/seed";
-import { dismissDemoStarts, getShopById, getShopBySlug } from "@/db/shops";
+import { dismissDemoStarts, getShopById, getShopBySlug } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   findPreview,
@@ -28,16 +29,15 @@ import {
 import { demoStartDeparture, demoStartFrom } from "@/features/demo/demo-starts";
 import { mintDemoShop } from "@/features/demo/demo-template";
 import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo-device";
-import { auth, getAuth } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
-import { DEMO_BYPASS_PASSWORD } from "@/lib/demo-bypass";
-import { demoLandingFrom, demoLandingPath } from "@/lib/demo-landings";
-import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo-roles";
-import { eventSource } from "@/lib/funnel";
-import { publicSchedulePath } from "@/lib/public-routes";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
+import { demoLandingFrom, demoLandingPath } from "@/lib/demo/demo-landings";
+import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo/demo-roles";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import { eventSource } from "@/lib/reports/funnel";
+import { nowDate } from "@/lib/time/clock";
 // A plain module, deliberately not a second server action — see its own file
 // comment: exporting it from here would publish it as an unauthenticated
 // endpoint taking a caller-supplied shop slug.
@@ -126,7 +126,7 @@ function requestedDemoRole(formData?: FormData): DemoRoleId {
  * rather than sharing the canonical fixture (ADR 20260724-per-visitor-demo-shops);
  * a reaper clears them after 7 days with no sign-in or staff input. Forms may carry a hidden `source` field naming
  * the page the click came from, and a hidden `landing` naming the staff page
- * the door was about (`src/lib/demo-landings.ts`, a closed list) — a feature
+ * the door was about (`src/lib/demo/demo-landings.ts`, a closed list) — a feature
  * page about the gear register opens the demo on the gear register rather
  * than on Today. A diver has no staff page to land on, so `landing` means
  * nothing to that role.

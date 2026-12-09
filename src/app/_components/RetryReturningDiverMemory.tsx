@@ -8,13 +8,13 @@ import {
   type ReturningDiverMemoryScope,
   revokeClearedReturningDiverReceipt,
 } from "@/app/actions/returning-diver-memory";
-import { looksLikeBookingLinkToken } from "@/lib/booking-link-shape";
+import { looksLikeBookingLinkToken } from "@/lib/bookings/booking-link-shape";
 import {
   getReturningDiverDeviceSlots,
   saveReturningDiver,
   snapshotReturningDiverClearGenerations,
   subscribeToReturningDiverClears,
-} from "@/lib/returning-diver";
+} from "@/lib/bookings/returning-diver";
 
 function scopeForPublicPath(pathname: string | null): ReturningDiverMemoryScope | null {
   if (!pathname) return null;

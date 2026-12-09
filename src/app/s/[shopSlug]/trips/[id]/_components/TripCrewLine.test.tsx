@@ -3,11 +3,11 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { groupLabelClass } from "@/components/ui/group-label";
-import type { PublicCrewMember } from "@/db/trips";
+import type { PublicCrewMember } from "@/db/trips/trips";
 import { TripCrewLine } from "./TripCrewLine";
 
 /**
- * **The people, not a faceless crew label** (issue #1181, D21) — and the three
+ * **The people, not a faceless crew label** — and the three
  * things this line will not say, which is the half worth guarding.
  */
 

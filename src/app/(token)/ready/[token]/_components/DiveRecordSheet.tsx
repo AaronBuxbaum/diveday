@@ -1,13 +1,13 @@
 import { BrandStyle } from "@/components/BrandStyle";
 import { PaperSheet, SheetMark } from "@/components/paper/PaperSheet";
 import type { AfterStateProps } from "@/features/after-the-dive/recap-after-state";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import {
   capabilityPagePrintRule,
   PACKET_PAPER,
   printSheetPageRule,
   storefrontAddress,
-} from "@/lib/print-sheets";
+} from "@/lib/platform/print-sheets";
 import { AFTER_STATE_TEST_IDS } from "./after-state-test-ids";
 import { RecordFacts } from "./DiveRecordFacts";
 
@@ -15,7 +15,7 @@ import { RecordFacts } from "./DiveRecordFacts";
 const DIVE_RECORD_PAPER = PACKET_PAPER;
 
 /**
- * **The dive record on paper** (issue #2745): a logbook page in the shop's
+ * **The dive record on paper**: a logbook page in the shop's
  * colour, the one thing the diver's after-state prints.
  *
  * The same facts the card shows (`RecordFacts`, its sheet face), then what a
@@ -25,7 +25,7 @@ const DIVE_RECORD_PAPER = PACKET_PAPER;
  * and no sighting (see `RecordFacts`). The rules for what a line may claim are
  * `DiveRecord`'s, and they hold here because the lines are the same.
  *
- * **What ties the page to the shop's record** (reviews of #2745): the fold
+ * **What ties the page to the shop's record**: the fold
  * carries the dive's day, then the booking's short reference and the instant
  * this page read the record, in the shop's zone with the zone named. A tab
  * printed after the shop corrected the record shows its old "as of", and the

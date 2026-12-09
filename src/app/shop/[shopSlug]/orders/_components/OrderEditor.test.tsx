@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { keptTypedKey } from "@/components/kept-typed-scope";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { invoiceTargetKey } from "../_lib/order-form";
 import { INVOICE_FORM, retainInvoice } from "../_lib/retained-invoice";
 import { ClearCreatedInvoice } from "./ClearCreatedInvoice";

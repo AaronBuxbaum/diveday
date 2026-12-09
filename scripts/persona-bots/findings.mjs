@@ -342,7 +342,7 @@ function promptLines(entry, probe, touches, judged = false) {
       "",
       `If they do not, close this issue with the answer — that is a finished piece of work, and a closed judged finding is suppressed forever rather than re-filed next Monday. If they do, the fix is usually the words: a sentence comes from a message bundle under src/i18n/ (en-US and es-ES both, every time), never from the component, and \`pnpm check:copy\` refuses a string written in one. Some of these lists ask for behaviour instead — a confirm before a session-ending action, a path that stays reachable without a login — and that fix is in the surface. Start in ${paths}.`,
       "",
-      "Done is: the surface says something the persona's own list would accept, `pnpm check:copy` and `pnpm verify:push` pass, and any e2e assertion keyed on the old wording has been updated rather than deleted. Close this issue either way — with the fix, or with the reason the claim was wrong.",
+      "Done is: the surface says something the persona's own list would accept, `pnpm check:copy` and `pnpm verify --push` pass, and any e2e assertion keyed on the old wording has been updated rather than deleted. Close this issue either way — with the fix, or with the reason the claim was wrong.",
     ];
   }
   return [
@@ -352,7 +352,7 @@ function promptLines(entry, probe, touches, judged = false) {
     "",
     "Reproduce it first: run `pnpm dev`, wait for the supervisor's `serving` line, then `node scripts/screenshot.mjs <path>` for each surface named above and look at what came back. Fix the cause in the component or page that produces the markup, not at the call site that renders it, and never by narrowing the probe.",
     "",
-    "Done is: the defect is gone on every surface the issue names, `pnpm check` passes, and the specs `pnpm e2e:affected` names still pass. Add or extend a test that would have caught it. Close this issue when the work lands.",
+    "Done is: the defect is gone on every surface the issue names, `pnpm check` passes, and the specs `pnpm verify --plan` names still pass. Add or extend a test that would have caught it. Close this issue when the work lands.",
   ];
 }
 

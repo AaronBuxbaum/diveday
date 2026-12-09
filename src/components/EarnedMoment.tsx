@@ -8,7 +8,7 @@ import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
  * stays rationed and keeps its meaning, and `rise-in` gives it a ≤400 ms
  * entrance that the reduced-motion kill-switch still neutralises.
  *
- * **Two shapes, one vocabulary** (issue 761). This module owns the look and the
+ * **Two shapes, one vocabulary**. This module owns the look and the
  * rationing rule; a surface picks the shape its moment is, and never redraws
  * either at the call site:
  *
@@ -60,8 +60,7 @@ export function EarnedMomentLine({
   /**
    * `wash` is the coral fill. `ink` is coral text on a neutral surface, for a
    * line that has to be read as good news at a glance on a phone in the sun,
-   * where the fill reads as the amber of a warning (issue #2400; Today's
-   * good-news lines).
+   * where the fill reads as the amber of a warning (Today's good-news lines).
    */
   tone?: "wash" | "ink";
   className?: string;
@@ -114,7 +113,7 @@ export function EarnedMoment({
   eyebrow?: string;
   /**
    * A picture across the top of the panel, edge to edge: the booked ticket's
-   * site photo (issue #4386). Decorative; the words under it name the place.
+   * site photo. Decorative; the words under it name the place.
    */
   media?: React.ReactNode;
   title: React.ReactNode;

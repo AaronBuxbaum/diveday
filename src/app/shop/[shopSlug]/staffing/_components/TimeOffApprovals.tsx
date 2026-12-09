@@ -3,7 +3,7 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDateRange } from "@/lib/format";
+import { formatCalendarDateRange } from "@/lib/time/format";
 
 type Pending = {
   id: string;

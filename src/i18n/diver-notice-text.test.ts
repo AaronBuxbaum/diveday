@@ -3,8 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { tripAdmissionRefusalText } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
-import { signTripAdmissionGate, type TripAdmissionGateScope } from "@/lib/trip-admission-gate";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
+import {
+  signTripAdmissionGate,
+  type TripAdmissionGateScope,
+} from "@/lib/bookings/trip-admission-gate";
 import { levelShort } from "@/test/admission-refusals";
 import { resolveDiverNotice } from "./diver-notice-text";
 
@@ -117,7 +120,7 @@ describe("the diver record's notice", () => {
 });
 
 /**
- * **A refused merge names the departure it is about** (issue #2333). The
+ * **A refused merge names the departure it is about**. The
  * departure is read by the page from the shop's own trips, never from words in
  * the URL, and a refusal with none to name keeps the general sentence.
  */

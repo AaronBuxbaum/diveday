@@ -5,8 +5,8 @@ vi.mock("@/app/api/offline-manifests/staff-context", () => ({
   authorizeOfflineManifestStaff: vi.fn(),
   OFFLINE_MANIFEST_NO_STORE: { "Cache-Control": "private, no-store" },
 }));
-vi.mock("@/db/shops", () => ({ getShopOfflineErasureEpoch: vi.fn() }));
-const { getShopOfflineErasureEpoch } = await import("@/db/shops");
+vi.mock("@/db/shop-setup/shops", () => ({ getShopOfflineErasureEpoch: vi.fn() }));
+const { getShopOfflineErasureEpoch } = await import("@/db/shop-setup/shops");
 const { authorizeOfflineManifestStaff } = await import("@/app/api/offline-manifests/staff-context");
 const { POST } = await import("./route");
 const tripId = "11111111-1111-4111-8111-111111111111";

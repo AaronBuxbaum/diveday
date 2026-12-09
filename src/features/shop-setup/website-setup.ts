@@ -1,4 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
+import type { AppDb, AppTransaction } from "@/db/client";
+import { courses, shops, websiteSetupDrafts } from "@/db/schema/index";
 import { type AssistOptions, assistsAvailable, runAssist } from "@/features/ai/assists";
 import { allowedFetchHost } from "@/features/ai/claude";
 import {
@@ -10,9 +12,7 @@ import {
 import { setShopDeskHours } from "@/features/messages/desk-pings";
 import { recordFormDraft } from "@/features/platform/form-drafts";
 import { listActiveCourses } from "@/features/training/courses";
-import type { AppDb, AppTransaction } from "../../db/client";
-import { courses, shops, websiteSetupDrafts } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The website setup, against the database** (ADR 20261018-claude-assists;

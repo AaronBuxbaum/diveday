@@ -10,14 +10,23 @@ import { localeEndonym } from "@/i18n/language-labels";
 import { requestLocale } from "@/i18n/request";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { brandDisplayFontFamily, DIVEDAY_BRAND_COLOR, isBrandDisplayFontCode } from "@/lib/brand";
-import { nowDate } from "@/lib/clock";
-import { EMBED_KINDS, type EmbedKind, PLATFORMS, type Platform } from "@/lib/embed-snippets";
-import { formatDayParts, formatTime } from "@/lib/format";
-import { WEBSITE_LEDGER_ID } from "@/lib/migration-guides";
-import { publicAppUrl } from "@/lib/notifications";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import {
+  EMBED_KINDS,
+  type EmbedKind,
+  PLATFORMS,
+  type Platform,
+} from "@/lib/public-site/embed-snippets";
+import { WEBSITE_LEDGER_ID } from "@/lib/public-site/migration-guides";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import {
+  brandDisplayFontFamily,
+  DIVEDAY_BRAND_COLOR,
+  isBrandDisplayFontCode,
+} from "@/lib/shop-setup/brand";
+import { nowDate } from "@/lib/time/clock";
+import { formatDayParts, formatTime } from "@/lib/time/format";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { EmbedGenerator, type EmbedGeneratorCopy } from "./EmbedGenerator";
 
@@ -73,7 +82,7 @@ export default async function EmbedSettingsPage({
       label: `${parts.weekday} ${parts.day} ${parts.month} · ${formatTime(trip.startsAt, locale, shop.timezone)} — ${trip.title}`,
     };
   });
-  // The courses widget can frame one course (issue #1284). Active only, and in
+  // The courses widget can frame one course. Active only, and in
   // the roster's progression order rather than alphabetically — the same order
   // `listActiveCourses` gives every other surface, so a shop picking "Open
   // Water" finds it where it always is.

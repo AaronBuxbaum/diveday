@@ -1,9 +1,5 @@
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
-import { inWaterCrewRole } from "@/lib/crew-roles";
-import { utcToWallTime } from "@/lib/zoned";
-import { seededShopContext } from "@/test/db";
 import {
   courses,
   people,
@@ -13,17 +9,21 @@ import {
   tripDives,
   tripScheduleDays,
   trips,
-} from "../schema";
-import { crewClashes, setTripCrew } from "../trips-crew";
-import { listUpcomingSessionsForCourse } from "../trips-queries";
-import { tripPublicCrew } from "../trips-record";
+} from "@/db/schema";
+import { crewClashes, setTripCrew } from "@/db/trips/trips-crew";
+import { listUpcomingSessionsForCourse } from "@/db/trips/trips-queries";
+import { tripPublicCrew } from "@/db/trips/trips-record";
+import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
+import { inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
+import { utcToWallTime } from "@/lib/time/zoned";
+import { seededShopContext } from "@/test/db";
 import { createDemoShop, resetDemoSchedule } from ".";
 import { LEAD_INSTRUCTOR_NAME, RELIEF_INSTRUCTOR_NAME } from "./cast";
 import { DEMO_TODAY_TRIP_ID } from "./identifiers";
 import { DEMO_TODAY_TRIP_TITLE } from "./trips";
 
 /**
- * DOM-M7 (review 20260802). `crew-roles.test.ts` asserts the rule abstractly —
+ * DOM-M7. `crew-roles.test.ts` asserts the rule abstractly —
  * a per-trip role can only narrow what a person is worth to the in-water ratio,
  * never widen it — and the seed showed every (shop role × trip role) pair it
  * produces except the one that matters most for reading the rule: an
@@ -54,7 +54,7 @@ describe("seeded crew — every shop role × trip role combination", () => {
     if (!relief || !lead) throw new Error("expected both seeded instructors");
 
     // She holds the instructor role shop-wide (and captain, for the weekly boat's
-    // relief, issue #2685). If instructor ever narrows to "divemaster" the
+    // relief). If instructor ever narrows to "divemaster" the
     // assignment below stops being the DOM-M7 case and becomes an ordinary
     // divemaster on a boat.
     const reliefRoles = await db
@@ -110,7 +110,7 @@ describe("seeded crew — every shop role × trip role combination", () => {
 });
 
 /**
- * **The pair the Move panel's clash capture lands on** (issue #1688).
+ * **The pair the Move panel's clash capture lands on**.
  *
  * The board's move preview draws its loudest line — one `role="alert"` per
  * person who would be on two boats at once — only when the target hours overlap
@@ -155,7 +155,7 @@ describe("seeded charters share their crew", () => {
  * `seed-cert-gates`), and none of them can see what the others rostered. Every
  * constraint `setTripCrew` enforces is therefore one the fixture can violate
  * without anybody noticing until a reader is built that looks — and crew
- * overlap was the first such reader (`crewClashes`, issue #1695), which found
+ * overlap was the first such reader (`crewClashes`), which found
  * ten standing clashes across seven seeded departures the day it shipped.
  *
  * A prospective customer opening the demo met ten warnings about physically
@@ -164,7 +164,7 @@ describe("seeded charters share their crew", () => {
  * away at a real shop too.
  *
  * This walks the whole board rather than the three days that were wrong, so the
- * eleventh cannot arrive silently (issue #1781).
+ * eleventh cannot arrive silently.
  */
 describe("the seeded board holds no standing crew clash", () => {
   it("rosters nobody onto two overlapping departures", async () => {
@@ -190,10 +190,10 @@ describe("the seeded board holds no standing crew clash", () => {
 });
 
 /**
- * **Every seeded crew is one `setTripCrew` would write (issue #1813).** The
- * five seed modules insert `trip_assignments` directly, and Aaron ruled (2026-09-16) that the
- * question of routing them through the product writer be measured before
- * anything was converted. Measured on 2026-10-12: `setTripCrew` accepted all
+ * **Every seeded crew is one `setTripCrew` would write.** The
+ * five seed modules insert `trip_assignments` directly, and routing them
+ * through the product writer is measured before
+ * anything is converted: `setTripCrew` accepts all
  * twelve of `seed-trips`' crews unchanged, at no measurable cost to the
  * template build — but it records a pending crew notice for every assignment
  * (26 rows), flushes the urgent ones and publishes a manifest event per trip,
@@ -244,7 +244,7 @@ describe("every seeded crew passes the product's own crew writer", () => {
 });
 
 /**
- * B42 (visual review 2026-10-24): the course page's date row names who leads
+ * B42: the course page's date row names who leads
  * the Open Water class and where it dives, as plain words. The demo is where
  * that row is seen, so the seeded session carries both: a site on the
  * session, and an instructor of record who agreed to be named to divers.

@@ -4,10 +4,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/trips", () => ({ rollAllSeriesForward: vi.fn() }));
-vi.mock("@/db/shops", () => ({ clearPassedReopensOn: vi.fn(async () => 0) }));
-vi.mock("@/db/rehearsals", () => ({ clearFinishedRehearsals: vi.fn() }));
-vi.mock("../../../../features/money/stale-package-invoices", () => ({
+vi.mock("@/db/trips/trips", () => ({ rollAllSeriesForward: vi.fn() }));
+vi.mock("@/db/shop-setup/shops", () => ({ clearPassedReopensOn: vi.fn(async () => 0) }));
+vi.mock("@/db/demo/rehearsals", () => ({ clearFinishedRehearsals: vi.fn() }));
+vi.mock("@/features/money/stale-package-invoices", () => ({
   voidStalePublicPackageInvoices: vi.fn(async () => ({
     considered: 2,
     voided: 1,
@@ -17,11 +17,11 @@ vi.mock("../../../../features/money/stale-package-invoices", () => ({
     stuck: 0,
   })),
 }));
-vi.mock("../../../../features/bookings/interest-roll", () => ({
+vi.mock("@/features/bookings/interest-roll", () => ({
   rollSailedSeriesInterests: vi.fn(async () => ({ rolled: 0, invited: 0 })),
 }));
 // The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("../../../../features/platform/sentry-dsn", () => ({
+vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
 }));
 vi.mock("@sentry/nextjs", () => ({
@@ -31,13 +31,11 @@ vi.mock("@sentry/nextjs", () => ({
 }));
 
 const { getDb } = await import("@/db/client");
-const { rollAllSeriesForward } = await import("@/db/trips");
-const { clearPassedReopensOn } = await import("@/db/shops");
-const { clearFinishedRehearsals } = await import("@/db/rehearsals");
-const { voidStalePublicPackageInvoices } = await import(
-  "../../../../features/money/stale-package-invoices"
-);
-const { rollSailedSeriesInterests } = await import("../../../../features/bookings/interest-roll");
+const { rollAllSeriesForward } = await import("@/db/trips/trips");
+const { clearPassedReopensOn } = await import("@/db/shop-setup/shops");
+const { clearFinishedRehearsals } = await import("@/db/demo/rehearsals");
+const { voidStalePublicPackageInvoices } = await import("@/features/money/stale-package-invoices");
+const { rollSailedSeriesInterests } = await import("@/features/bookings/interest-roll");
 const Sentry = await import("@sentry/nextjs");
 const { GET } = await import("./route");
 

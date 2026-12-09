@@ -4,8 +4,8 @@ import { buttonClass } from "@/components/ui/button";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { REQUEST_PATH_HEADER } from "@/lib/embed-routes";
-import { publicSchedulePath, shopSlugFromPublicPath } from "@/lib/public-routes";
+import { REQUEST_PATH_HEADER } from "@/lib/public-site/embed-routes";
+import { publicSchedulePath, shopSlugFromPublicPath } from "@/lib/public-site/public-routes";
 
 /**
  * **A dead link inside a shop's namespace stays inside that shop.**
@@ -14,7 +14,7 @@ import { publicSchedulePath, shopSlugFromPublicPath } from "@/lib/public-routes"
  * the app-wide backstop, which renders no shop chrome, says `DIVEDAY` in the
  * one word above the heading, and offers a single button to `/`, DiveDay's
  * *sales* homepage. A diver who tapped a last-season link for a reef trip was
- * handed "Run the whole dive day" and "Start a trial" (issue #765). Stale
+ * handed "Run the whole dive day" and "Start a trial". Stale
  * links outlive the departures they point at, so that was the single most
  * likely first impression a diver would ever have of a DiveDay shop.
  *

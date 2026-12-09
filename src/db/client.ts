@@ -1,15 +1,20 @@
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { drizzle as drizzleNodePostgres } from "drizzle-orm/node-postgres";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { Pool } from "pg";
-import { getDbPoolConfig, listenForPoolErrors, retryConnectOnce } from "@/lib/db-pool-config";
-import { queryTimingLogger, withStatementTiming } from "@/lib/observability/query-timing";
-import { closePglite } from "./close-pglite";
-import { withExplicitSslMode } from "./connection-string";
-import { acquireDataDirLock } from "./data-dir-lock";
+import {
+  getDbPoolConfig,
+  listenForPoolErrors,
+  retryConnectOnce,
+} from "@/lib/platform/db-pool-config";
+import { queryTimingLogger, withStatementTiming } from "@/lib/platform/observability/query-timing";
+import { closePglite } from "./platform/close-pglite";
+import { withExplicitSslMode } from "./platform/connection-string";
+import { acquireDataDirLock } from "./platform/data-dir-lock";
 
 // drizzle 1.0 moved relational config out of the driver `schema` option
 // (into `defineRelations`); we build queries through `.select()/.from()`, which
@@ -51,13 +56,13 @@ export function getDb(): Promise<AppDb> {
  * through them most of `src/db` — which imports `getDb` back from here. A
  * static edge put this module, the one that owns boot order, in a 26-file
  * import cycle with the Stripe providers and the trips modules
- * (`src/db/import-cycles.test.ts`); a dynamic one runs after this module has
+ * (`src/db/platform/import-cycles.test.ts`); a dynamic one runs after this module has
  * finished evaluating, so the cycle cannot decide evaluation order. It also
  * keeps the bootstrap out of the module closure of every route that never
  * opens a cold database.
  */
 function loadBootstrap() {
-  return import("./dev-bootstrap");
+  return import("./platform/dev-bootstrap");
 }
 
 /**
@@ -67,12 +72,12 @@ function loadBootstrap() {
  * processes. Two openers of the same `.pglite` do not error, do not warn and do
  * not block — they fork the database, each seeing only its own writes, and
  * whichever closes last lands its copy on disk over the other's. Verified by
- * experiment on 2026-09-03: two processes, forty committed rows each, neither
+ * experiment: two processes, forty committed rows each, neither
  * observing the other, one set surviving and no output from anybody.
  *
  * The file-backed branch below therefore takes one from outside PGlite, so a
  * `pnpm build` beside a running `pnpm dev` is a refusal naming the process to
- * stop rather than silent data loss — `src/db/data-dir-lock.ts` carries the
+ * stop rather than silent data loss — `src/db/platform/data-dir-lock.ts` carries the
  * mechanism and what it cannot reach (ADR 20260903-one-process-per-pglite-directory).
  * `pnpm db:reset` refuses on the same grounds from the other side.
  *
@@ -87,7 +92,7 @@ async function init(): Promise<AppDb> {
       // Sized for serverless: every concurrent cold instance gets its own
       // `Pool`, so pg's un-tuned default (`max: 10`, no timeouts) multiplies
       // badly against Neon's shared per-database connection cap. See
-      // src/lib/db-pool-config.ts for the reasoning behind each value and
+      // src/lib/platform/db-pool-config.ts for the reasoning behind each value and
       // their env-var overrides.
       ...getDbPoolConfig(),
     });
@@ -95,7 +100,7 @@ async function init(): Promise<AppDb> {
     // listener is an uncaught exception that ends the process.
     listenForPoolErrors(pool);
     // A connection that times out (a suspended Neon compute waking up) is tried once more before
-    // anyone sees an error; a statement never is (src/lib/db-pool-config.ts, H-20261023-no-always-on-database).
+    // anyone sees an error; a statement never is (src/lib/platform/db-pool-config.ts, H-20261023-no-always-on-database).
     retryConnectOnce(pool);
     // Same schema, same query-builder surface as the PGlite driver below;
     // the driver classes differ only in how they execute over the wire.
@@ -145,7 +150,7 @@ export async function openLocalDb(
     },
   }: { databaseUrl?: string; runMigrate?: (db: AppDb) => Promise<void> } = {},
 ): Promise<AppDb> {
-  // One process at a time on a directory on disk — see `src/db/data-dir-lock.ts`
+  // One process at a time on a directory on disk — see `src/db/platform/data-dir-lock.ts`
   // for why PGlite needs that from outside itself. Taken before the client is
   // constructed, because after it there is already a second copy of the
   // database in memory. The in-memory branch is skipped: every process gets its
@@ -157,20 +162,21 @@ export async function openLocalDb(
   // process refused to open the database it had locked against itself.
   let client: PGlite | undefined;
   try {
-    // pg_trgm backs the trigram GIN search indexes (CR-018) and btree_gist the
+    // pg_trgm backs the trigram GIN search indexes (CR-018), unaccent the accent-blind name
+    // search over them, and btree_gist the
     // gear-reservation exclusion constraint (ADR 20260815-minimal-gear-register)
     // — PGlite bundles each extension's wasm but only loads it when explicitly
     // requested here, unlike Neon/real Postgres where CREATE EXTENSION alone is
     // enough.
     client =
       dataDir === "memory"
-        ? new PGlite({ extensions: { pg_trgm, btree_gist } })
-        : new PGlite(dataDir, { extensions: { pg_trgm, btree_gist } });
+        ? new PGlite({ extensions: { pg_trgm, btree_gist, unaccent } })
+        : new PGlite(dataDir, { extensions: { pg_trgm, btree_gist, unaccent } });
     const db = drizzle({ client: withStatementTiming(client), logger: queryTimingLogger });
     await runMigrate(db);
     // No advisory lock here, because a Postgres advisory lock is a *database*
     // lock and each opener of this directory has its own database — see
-    // `src/db/data-dir-lock.ts`, which is where that race is actually stopped.
+    // `src/db/platform/data-dir-lock.ts`, which is where that race is actually stopped.
     // The fast-path skip and the transactional atomicity are the same as the
     // Postgres branch above, and both still earn their keep across dev-server
     // restarts against a persisted `.pglite`.
@@ -192,7 +198,7 @@ export async function openLocalDb(
 
 /** Fresh in-memory database for tests: migrated, unseeded, isolated per call. */
 export async function createTestDb(): Promise<AppDb> {
-  const db = drizzle({ client: new PGlite({ extensions: { pg_trgm, btree_gist } }) });
+  const db = drizzle({ client: new PGlite({ extensions: { pg_trgm, btree_gist, unaccent } }) });
   await migrate(db, { migrationsFolder: "drizzle" });
   return db;
 }

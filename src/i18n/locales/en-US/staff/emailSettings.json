@@ -13,5 +13,10 @@
     "heading": "How each departure went",
     "description": "An email a few hours after each boat is due back, with a link to its head counts, what was sorted before boarding, and the waivers."
   },
+  "seatSold": {
+    "heading": "Seats sold",
+    "description": "An email within the hour when divers book seats online, counted by departure."
+  },
+  "alwaysSent": "Always sent: changes to departures you crew, requests to move a diver, and notices about the shop’s payments. They carry safety and schedule news.",
   "saveFailed": "Not saved. Try again."
 }

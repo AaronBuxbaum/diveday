@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { createDiveSite, getDiveSite, listDiveSitesForSitemap } from "../../db/dive-sites";
-import { fileScopedShopContext } from "../../test/db";
+import { createDiveSite, getDiveSite, listDiveSitesForSitemap } from "@/db/sites/dive-sites";
+import { fileScopedShopContext } from "@/test/db";
 import { recordDiveSiteClosure } from "./dive-site-closures";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
 /**
- * Loop 5, row 5: a site closed this month is one window and a reason. The
+ * A site closed this month is one window and a reason. The
  * public page hides it while the window covers the shop's today, and the
  * sitemap leaves it out; the staff library keeps it.
  */

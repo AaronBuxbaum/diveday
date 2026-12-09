@@ -8,7 +8,7 @@ what is wrong with them.
 - Crew: `crew-schedule.ts`, `crew-week.ts`, `crew-sheet/`, `crew-away.ts`, `crew-away-diver.ts`,
   `crew-languages.ts`, `staffing/`, `staffing-week/`, `team-settings-page.ts`,
   `invite-suggestions/`, `calendar-sync/` (the staff calendar feed).
-- Boats: `boats/`, `boats-page.ts`, `boat-day/`, `boat-snags.ts`, `boat-work/`.
+- Boats: `boats/`, `boats-page.ts`, `boat-day/`, `boat-snags.ts`, `boat-work/`, `boat-tag/` (the printed tag on a boat that opens its roll call for crew).
 
 ## Does not own
 

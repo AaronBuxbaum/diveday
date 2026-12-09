@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MINUTE_MS } from "../../lib/clock";
-import { forgetWebhookRefusalReports, logWebhookRefusal } from "./webhook-refusal";
+import { MINUTE_MS } from "@/lib/time/clock";
+import {
+  __resetForTests as forgetWebhookRefusalReports,
+  logWebhookRefusal,
+} from "./webhook-refusal";
 
 function linesFrom(spy: { mock: { calls: unknown[][] } }) {
   return spy.mock.calls.map((call) => JSON.parse(String(call[0])));

@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { and, eq, isNotNull, isNull, not } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { seatCheckedIn } from "@/db/arrival-provenance";
-import { createBooking } from "@/db/bookings";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { activityEvents, bookings, cards, courses, tripRequirements, trips } from "@/db/schema";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { shopClock } from "@/features/day/shop-clock";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -20,7 +21,6 @@ import {
   paymentForm,
   unpaidSeatAt120,
 } from "@/test/substrate-fixtures/db/roster-payment-action.test-support";
-import { shopClock } from "../../../../../features/day/shop-clock";
 import { TRIP_CONFIG_ACTIONS } from "./action-gate-test-fixtures";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -30,7 +30,7 @@ const ctx = fileScopedShopContext();
 /**
  * Two different gates live in this file, and the line between them is the point:
  *
- * - `requireTripConfig` — what the dive *is* and who it admits. A captain runs
+ * - `tripConfigGate` — what the dive *is* and who it admits. A captain runs
  *   the boat but does not get to lower the certification a trip demands, which
  *   is a safety gate, not a preference.
  * - `canPersonRefund` inside `removeBookingAction` — a captain *may* free a seat
@@ -51,18 +51,21 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 // The money seam. Mocked so a refusal can be checked where the refund would
 // actually have been issued, rather than inferred from a notice string.
-vi.mock("@/db/refunds", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/refunds")>();
+vi.mock("@/db/money/refunds", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/money/refunds")>();
   return { ...actual, refundBookingOnCancellation: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("../../../../../features/accounts/session");
-const { refundBookingOnCancellation } = await import("@/db/refunds");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
+const { refundBookingOnCancellation } = await import("@/db/money/refunds");
 const { markPaymentAction } = await import("./roster-payment-actions");
 const { removeBookingAction, setParticipantTypeAction } = await import("./roster-seating-actions");
 const { reinstateTripAction } = await import("./details-actions");
@@ -83,7 +86,7 @@ async function seededTripId(db: AppDb, shopId: string): Promise<string> {
     .where(
       and(
         eq(trips.shopId, shopId),
-        not(seatCheckedIn), // a seat still to come at the desk (#2702)
+        not(seatCheckedIn), // a seat still to come at the desk
         isNull(trips.courseId),
         isNotNull(tripRequirements.minimumCertificationLevel),
         eq(tripRequirements.requiresWaiver, true),
@@ -145,6 +148,7 @@ function signIn(shop: { id: string; slug: string }, personId: string) {
   if (!activeSurface) throw new Error("test surface is not initialized");
   const surface = activeSurface;
   const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
+  vi.mocked(requireStaffSession).mockResolvedValue(session);
   vi.mocked(requireShopSurface).mockImplementation(async (_shopSlug, options) => {
     if (options?.allow && !(await options.allow(surface.db, shop.id, personId))) {
       throw new Error(
@@ -187,9 +191,7 @@ describe("setting what a trip admits", () => {
     signIn(shop, captain);
     // An empty select posts as `""`, which the action reads as "no C-card
     // required" — the cheapest possible forged post, and a safety gate.
-    const to = await redirectedTo(() =>
-      saveRequirementsAction(shop.slug, tripId, requirementsForm("")),
-    );
+    const to = await redirectedTo(() => saveRequirementsAction(tripId, requirementsForm("")));
 
     expect(to).toBe(`/shop/${shop.slug}/trips/${tripId}?notice=not-authorized`);
     expect(before.minimumCertificationLevel).not.toBeNull();
@@ -207,7 +209,7 @@ describe("setting what a trip admits", () => {
     const formData = new FormData();
     formData.set("minimumCertificationLevel", before.minimumCertificationLevel ?? "");
 
-    const to = await redirectedTo(() => saveRequirementsAction(shop.slug, tripId, formData));
+    const to = await redirectedTo(() => saveRequirementsAction(tripId, formData));
 
     expect(to).toBe(`/shop/${shop.slug}/trips/${tripId}?notice=not-authorized`);
     expect((await requirementsOf(db, tripId)).requiresWaiver).toBe(true);
@@ -217,9 +219,7 @@ describe("setting what a trip admits", () => {
     const { db, shop, tripId, owner } = await context();
     signIn(shop, owner);
 
-    const to = await redirectedTo(() =>
-      saveRequirementsAction(shop.slug, tripId, requirementsForm("")),
-    );
+    const to = await redirectedTo(() => saveRequirementsAction(tripId, requirementsForm("")));
 
     // Nothing about the card ladder is demanded any more, so no booked diver
     // carries a certification blocker and the save settles on the plain notice.
@@ -239,9 +239,7 @@ describe("setting what a trip admits", () => {
     const { db, shop, tripId, owner } = await context();
     signIn(shop, owner);
 
-    const to = await redirectedTo(() =>
-      saveRequirementsAction(shop.slug, tripId, requirementsForm("rescue")),
-    );
+    const to = await redirectedTo(() => saveRequirementsAction(tripId, requirementsForm("rescue")));
 
     expect(to).toMatch(
       new RegExp(
@@ -261,8 +259,7 @@ describe("setting what a trip admits", () => {
    * every diver aboard and reported zero — then rendered the plain success
    * notice, which actively tells the staffer nobody was affected. Those two
    * are the toggles most likely to block a whole roster at once, because
-   * certification varies diver by diver while "has anyone paid yet" does not
-   * (issue #693).
+   * certification varies diver by diver while "has anyone paid yet" does not.
    *
    * Nothing could have caught it: a test asserting the notice fires when the
    * certification gate tightens passes whether or not the other categories
@@ -274,7 +271,7 @@ describe("setting what a trip admits", () => {
 
     // Demand nothing about certification, so any count here is payment's.
     const to = await redirectedTo(() =>
-      saveRequirementsAction(shop.slug, tripId, requirementsForm("", { requiresPayment: true })),
+      saveRequirementsAction(tripId, requirementsForm("", { requiresPayment: true })),
     );
 
     expect(blockedCountFrom(to)).toBeGreaterThan(0);
@@ -287,14 +284,12 @@ describe("setting what a trip admits", () => {
     signIn(shop, owner);
     // Clear the seeded gate first, so the roster starts unblocked and the
     // count below is what *this* save did rather than what was already true.
-    await saveRequirementsAction(
-      shop.slug,
-      tripId,
-      requirementsForm("", { requiresWaiver: false }),
-    ).catch(() => {});
+    await saveRequirementsAction(tripId, requirementsForm("", { requiresWaiver: false })).catch(
+      () => {},
+    );
 
     const to = await redirectedTo(() =>
-      saveRequirementsAction(shop.slug, tripId, requirementsForm("", { requiresWaiver: true })),
+      saveRequirementsAction(tripId, requirementsForm("", { requiresWaiver: true })),
     );
 
     expect(blockedCountFrom(to)).toBeGreaterThan(0);
@@ -316,7 +311,7 @@ describe("setting what a trip admits", () => {
     const before = await requirementsOf(db, tripId);
 
     const to = await redirectedTo(() =>
-      saveRequirementsAction(shop.slug, tripId, requirementsForm("", { requiresPayment: true })),
+      saveRequirementsAction(tripId, requirementsForm("", { requiresPayment: true })),
     );
 
     expect(to).toBe(
@@ -333,7 +328,7 @@ describe("setting what a trip admits", () => {
 
     // The rule is about the *combination*. An unpriced charter that demands a
     // waiver and a card is ordinary, and must stay saveable.
-    await redirectedTo(() => saveRequirementsAction(shop.slug, tripId, requirementsForm("rescue")));
+    await redirectedTo(() => saveRequirementsAction(tripId, requirementsForm("rescue")));
 
     const saved = await requirementsOf(db, tripId);
     expect(saved?.minimumCertificationLevel).toBe("rescue");
@@ -350,17 +345,12 @@ describe("setting what a trip admits", () => {
     const { shop, tripId, owner } = await context();
     signIn(shop, owner);
     await saveRequirementsAction(
-      shop.slug,
       tripId,
       requirementsForm("rescue", { requiresWaiver: true }),
     ).catch(() => {});
 
     const to = await redirectedTo(() =>
-      saveRequirementsAction(
-        shop.slug,
-        tripId,
-        requirementsForm("rescue", { requiresWaiver: true }),
-      ),
+      saveRequirementsAction(tripId, requirementsForm("rescue", { requiresWaiver: true })),
     );
 
     expect(to).toBe(`/shop/${shop.slug}/trips/${tripId}?notice=requirements`);
@@ -398,9 +388,7 @@ describe("certifying from an intro session's roster", () => {
     formData.set("personId", seat.personId);
     formData.set("award", "open_water");
 
-    const to = await redirectedTo(() =>
-      certifyDiverFromRosterAction(shop.slug, seat.tripId, formData),
-    );
+    const to = await redirectedTo(() => certifyDiverFromRosterAction(seat.tripId, formData));
 
     expect(to).toContain("notice=certify-failed");
     const cardsAfter = await db
@@ -417,7 +405,7 @@ describe("putting a canceled trip back on the board", () => {
     await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
     signIn(shop, captain);
 
-    const to = await redirectedTo(() => reinstateTripAction(shop.slug, tripId));
+    const to = await redirectedTo(() => reinstateTripAction(tripId));
 
     expect(to).toBe(`/shop/${shop.slug}/trips/${tripId}?notice=not-authorized`);
     const [after] = await db
@@ -427,16 +415,13 @@ describe("putting a canceled trip back on the board", () => {
     expect(after?.status).toBe("cancelled");
   });
 
-  it("passes the route slug and trip landing to the throwing surface preamble", async () => {
+  it("lands a captain back on the departure with the gate's notice", async () => {
     const { shop, tripId, captain } = await context();
     signIn(shop, captain);
 
-    await redirectedTo(() => reinstateTripAction(shop.slug, tripId));
+    const to = await redirectedTo(() => reinstateTripAction(tripId));
 
-    expect(requireShopSurface).toHaveBeenCalledWith(shop.slug, {
-      allow: expect.any(Function),
-      refusal: { notice: "not-authorized", landing: ["trips", tripId] },
-    });
+    expect(to).toBe(noticeUrl(shopPath(shop.slug, "trips", tripId), "not-authorized"));
   });
 
   it("lets an owner reinstate it", async () => {
@@ -444,7 +429,7 @@ describe("putting a canceled trip back on the board", () => {
     await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
     signIn(shop, owner);
 
-    const to = await redirectedTo(() => reinstateTripAction(shop.slug, tripId));
+    const to = await redirectedTo(() => reinstateTripAction(tripId));
 
     expect(to).toBe(`/shop/${shop.slug}/trips/${tripId}?notice=reinstated`);
     const [after] = await db
@@ -463,7 +448,7 @@ describe("removing a paid diver from the manifest", () => {
     const formData = new FormData();
     formData.set("bookingId", bookingId);
 
-    const to = await redirectedTo(() => removeBookingAction(shop.slug, tripId, formData));
+    const to = await redirectedTo(() => removeBookingAction(tripId, formData));
 
     expect(to).toBe(
       `/shop/${shop.slug}/trips/${tripId}?notice=booking-removed-refund-owner&bid=${bookingId}`,
@@ -482,15 +467,13 @@ describe("removing a paid diver from the manifest", () => {
     const formData = new FormData();
     formData.set("bookingId", bookingId);
 
-    const to = await redirectedTo(() => removeBookingAction(shop.slug, tripId, formData));
+    const to = await redirectedTo(() => removeBookingAction(tripId, formData));
 
     expect(to).toBe(
       `/shop/${shop.slug}/trips/${tripId}?notice=booking-removed-refunded&bid=${bookingId}`,
     );
-    expect(refundBookingOnCancellation).toHaveBeenCalledWith(expect.anything(), {
-      shopId: shop.id,
-      bookingId,
-    });
+    const [, input, provider] = vi.mocked(refundBookingOnCancellation).mock.calls[0] ?? [];
+    expect([input, provider]).toEqual([{ shopId: shop.id, bookingId }, undefined]);
     // And the activity log names who sent the money back (D5).
     expect(await activityLines(db, bookingId, "seat_refunded")).toEqual([
       expect.objectContaining({ actorPersonId: owner, bookingId }),
@@ -501,12 +484,11 @@ describe("removing a paid diver from the manifest", () => {
 /**
  * **Every action in this file has a written-down answer, open or closed.**
  *
- * `requireTripConfig` was introduced for the configuration actions and named
+ * `tripConfigGate` was introduced for the configuration actions and named
  * for them, so it reads as "the trips gate" — and the nineteen actions that are
  * not about *configuring* a trip naturally did not take it. Two of those moved
  * money and nobody had noticed, because a test asserting "a captain may not
- * lower the certification gate" passes whether or not anything else is gated
- * (issue #714).
+ * lower the certification gate" passes whether or not anything else is gated.
  *
  * So this is a roster of intent rather than a behaviour test. A new action that
  * is not listed here fails, which is the point: defaulting open by omission is
@@ -538,7 +520,7 @@ describe("who may run each action on the trip page", () => {
   /**
    * The day's work, and deliberately open. Running the boat, the roster, the
    * notes, the wait list and the head count is what the crew are for, and
-   * `src/lib/authz.ts` is explicit that these stay open. `removeBookingAction`
+   * `src/lib/accounts/authz.ts` is explicit that these stay open. `removeBookingAction`
    * is the subtle one and has its own case above: a captain may free a seat,
    * and the refund that would otherwise fire is handed up to an owner.
    */
@@ -552,7 +534,7 @@ describe("who may run each action on the trip page", () => {
     // decision: its 2026-07-24 `dive-domain-expert` review lists reinstate
     // among trip *definition* and one departure's weather cancellation among
     // the day-of operating actions. So `cancelTripAction` takes the ordinary
-    // preamble and `reinstateTripAction` calls `requireTripConfig`, and this
+    // preamble and `reinstateTripAction` calls `tripConfigGate`, and this
     // roster listed reinstate here anyway until issue #788 — precisely the
     // failure a name-only check cannot see.
     "addInternalNoteAction",
@@ -579,7 +561,7 @@ describe("who may run each action on the trip page", () => {
     // shared inbox, and a staffer who cannot clear the flag they just raised
     // strands a walk-in until a manager walks past. What carries it instead is
     // the trail `confirmBookingIdentity` now writes under the staffer's name,
-    // on the departure and on the matched diver's record — `src/lib/authz.ts`'s
+    // on the departure and on the matched diver's record — `src/lib/accounts/authz.ts`'s
     // own standard for the most sensitive read in the product.
     "confirmDiverIdentityAction",
     // The other answer to the same flag, open for the same reason: the staffer
@@ -595,16 +577,16 @@ describe("who may run each action on the trip page", () => {
     // took it, and `recordPaperCourseForm` refuses anyone not active staff.
     "recordPaperCourseFormAction",
     "saveRosterEmergencyContactAction",
-    // Day-of crew assignment (H-20260724-staff-role-reach, #788; #2678 away ack; #4474 move) stays open.
+    // Day-of crew assignment (H-20260724-staff-role-reach, #2678 away ack, #4474 move) stays open.
     "updateTripCrewAction",
     "moveTripCrewAction",
     "withdrawCrewAwayAcknowledgementAction",
     // Same H-20260814-may-sight-card trust boundary as reviewCertification (any active staff
     // role, not instructor-only) — scoped to the surface rather than the role: the tap only
-    // ever lands beside a name on that session's own roster (issue #717).
+    // ever lands beside a name on that session's own roster.
     "certifyDiverFromRosterAction",
     "setCourseStepDoneAction",
-    // The other half of teaching a session (issues #1196, #1205), open on the
+    // The other half of teaching a session, open on the
     // same terms as the tap above it: it appears only beside a name on that
     // session's own roster, and records a sentence rather than a credential.
     "saveCourseNextStepAction",
@@ -669,17 +651,14 @@ describe("who may run each action on the trip page", () => {
       "utf8",
     );
     const bodies = new Map<string, string>();
-    for (const match of source.matchAll(/^export async function (\w+)/gm)) {
-      const name = match[1];
+    const exported = /^export (?:async function (\w+)|const (\w+) = define(?:Action|Answer)\b)/gm;
+    for (const match of source.matchAll(exported)) {
+      const name = match[1] ?? match[2];
       if (!name || match.index === undefined) continue;
-      // A top-level function's closing brace is the only `}` at column zero
-      // after it, because everything nested is indented. Brace-counting from
-      // the signature is the obvious alternative and it is wrong here: a return
-      // type of `Promise<{ ok: boolean }>` opens a brace before the body does,
-      // and counting from that one ends the "body" at `}>`. That is not
-      // hypothetical — `updateTripCrewAction` is written exactly that way, and
-      // it is the action whose gate this file got wrong.
-      const end = source.indexOf("\n}\n", match.index);
+      // A top-level body closes at the only `}` (a declaration's `});`) at column zero after it,
+      // because everything nested is indented. Brace-counting is wrong here: a return type of
+      // `Promise<{ ok: boolean }>` opens a brace before the body does, as `updateTripCrewAction`'s.
+      const end = source.indexOf(match[1] ? "\n}\n" : "\n});\n", match.index);
       bodies.set(name, source.slice(match.index, end === -1 ? undefined : end));
     }
     return bodies;
@@ -691,7 +670,7 @@ describe("who may run each action on the trip page", () => {
    * The three answers are distinguished by how the action refuses somebody,
    * which is the only thing that makes them different:
    *
-   * - **`TRIP_CONFIG`** — the preamble is `requireTripConfig`, which re-reads
+   * - **`TRIP_CONFIG`** — the preamble is `tripConfigGate`, which re-reads
    *   live roles and bounces anyone `canPersonConfigureTrips` refuses.
    * - **`MONEY`** — somebody is refused on a money predicate. The last-minute
    *   deal's gate now lives on its held send (`holdSendAction`, tested beside
@@ -707,8 +686,9 @@ describe("who may run each action on the trip page", () => {
    *   and the refund that would otherwise fire is handed up to an owner.
    */
   function gateInBody(body: string): string {
-    if (/await requireTripConfig\(/.test(body)) return "TRIP_CONFIG";
-    const refuses = body.includes('"not-authorized"');
+    if (/^ {2}gate: tripConfigGate,$/m.test(body)) return "TRIP_CONFIG";
+    // A declaration refuses through a gate list or `demand`; `gate: "staff"` alone refuses nobody.
+    const refuses = body.includes('"not-authorized"') || /\bgate: \[|\.demand\(/.test(body);
     const weighsMoney = /canPerson(?:Refund|ManagePaymentSettings)\b/.test(body);
     if (refuses && weighsMoney) return "MONEY";
     if (refuses && /canPersonRetireMedicalRefusal\b/.test(body)) return "MEDICAL";
@@ -734,8 +714,8 @@ describe("who may run each action on the trip page", () => {
     expect([...recorded.keys()].filter((name) => !bodies.has(name))).toEqual([]);
 
     // **The half the name-only version could not see.** Both of these were
-    // already wrong when it was written (issue #788): `reinstateTripAction` was
-    // filed open and calls `requireTripConfig`, and `updateTripCrewAction` was
+    // already wrong when it was written: `reinstateTripAction` was
+    // filed open and calls `tripConfigGate`, and `updateTripCrewAction` was
     // filed as trip configuration and gates nobody. The first is harmless as
     // shipped and dangerous as documentation — a reader reconciling the code to
     // the roster removes a working gate. The second was two sources of truth
@@ -756,7 +736,7 @@ describe("who may run each action on the trip page", () => {
  * The money actions themselves, which had no gate at all: a captain could
  * mint a percentage coupon on the shop's connected Stripe account and mail it
  * to a list of divers, on a departure whose price they are explicitly not
- * allowed to change (issue #714). The deal blast is a held send now, and its
+ * allowed to change. The deal blast is a held send now, and its
  * gate is tested beside it (`src/app/actions/held-sends.test.ts`).
  */
 describe("changing a seat into diving past a missing card", () => {
@@ -786,9 +766,7 @@ describe("changing a seat into diving past a missing card", () => {
     const bookingId = await snorkelerSeat(db, shop.id, tripId);
     signIn(shop, captain);
 
-    const to = await redirectedTo(() =>
-      setParticipantTypeAction(shop.slug, tripId, overrideForm(bookingId)),
-    );
+    const to = await redirectedTo(() => setParticipantTypeAction(tripId, overrideForm(bookingId)));
 
     expect(to).toBe(`/shop/${shop.slug}/trips/${tripId}?notice=not-authorized`);
     expect((await bookingRow(db, bookingId)).participantType).toBe("snorkeler");
@@ -799,9 +777,7 @@ describe("changing a seat into diving past a missing card", () => {
     const bookingId = await snorkelerSeat(db, shop.id, tripId);
     signIn(shop, owner);
 
-    const to = await redirectedTo(() =>
-      setParticipantTypeAction(shop.slug, tripId, overrideForm(bookingId)),
-    );
+    const to = await redirectedTo(() => setParticipantTypeAction(tripId, overrideForm(bookingId)));
 
     expect(to).not.toContain("notice=not-authorized");
   });
@@ -813,7 +789,7 @@ describe("changing a seat into diving past a missing card", () => {
     form.set("bookingId", "00000000-0000-4000-8000-000000000000");
     form.set("participantType", "rider");
 
-    const to = await redirectedTo(() => setParticipantTypeAction(shop.slug, "not-a-uuid", form));
+    const to = await redirectedTo(() => setParticipantTypeAction("not-a-uuid", form));
 
     expect(to).not.toContain("notice=");
   });
@@ -831,7 +807,7 @@ describe("money on the trip page", () => {
    * Three consequences, none of them cosmetic: reported revenue rises on money
    * that was returned (`COLLECTED_PAYMENT_STATUSES`), the row stops pointing at
    * the real Stripe refund, and the seat re-enters
-   * the owed-refund read (`src/db/unfinished.ts`) — whose own docstring calls a `paid` row
+   * the owed-refund read (`src/db/platform/unfinished.ts`) — whose own docstring calls a `paid` row
    * on a cancelled trip "the obvious way to get this wrong".
    *
    * Found by `security-reviewer` after #714 shipped.
@@ -843,14 +819,10 @@ describe("money on the trip page", () => {
 
     // The owner writes the refund off, as they may.
     signIn(shop, owner);
-    await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, paymentForm(booking.id, "refunded")),
-    );
+    await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "refunded")));
 
     signIn(shop, captain);
-    const to = await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, paymentForm(booking.id, "paid")),
-    );
+    const to = await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "paid")));
 
     expect(to).toContain("notice=not-authorized");
     // And the row still says what the owner decided.
@@ -867,13 +839,11 @@ describe("money on the trip page", () => {
     if (!booking) throw new Error("seeded trip has no bookings");
 
     signIn(shop, owner);
-    await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, paymentForm(booking.id, "waived")),
-    );
+    await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "waived")));
 
     signIn(shop, captain);
     const to = await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, paymentForm(booking.id, "waived")),
+      markPaymentAction(tripId, paymentForm(booking.id, "waived")),
     );
 
     expect(to).not.toContain("not-authorized");
@@ -897,7 +867,7 @@ describe("money on the trip page", () => {
     const cash = form("paid");
     cash.set("amount", "120");
     cash.set("method", "cash");
-    const paid = await redirectedTo(() => markPaymentAction(shop.slug, tripId, cash));
+    const paid = await redirectedTo(() => markPaymentAction(tripId, cash));
     expect(paid).not.toContain("notice=not-authorized");
     expect(await getBookingPayment(db, shop.id, booking.id)).toMatchObject({
       status: "paid",
@@ -907,9 +877,9 @@ describe("money on the trip page", () => {
     });
 
     // Crew cannot erase cash by relabeling it unpaid.
-    expect(
-      await redirectedTo(() => markPaymentAction(shop.slug, tripId, form("unpaid"))),
-    ).toContain("notice=not-authorized");
+    expect(await redirectedTo(() => markPaymentAction(tripId, form("unpaid")))).toContain(
+      "notice=not-authorized",
+    );
     expect(await getBookingPayment(db, shop.id, booking.id)).toMatchObject({
       status: "paid",
       amountCents: 12_000,
@@ -917,7 +887,7 @@ describe("money on the trip page", () => {
     // A Paid mark with no money on a fresh seat is a write-off.
     const freshBookingId = await unpaidSeatAt120(db, shop.id, tripId);
     const noMoney = await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, paymentForm(freshBookingId, "paid")),
+      markPaymentAction(tripId, paymentForm(freshBookingId, "paid")),
     );
     expect(noMoney).toContain("notice=payment-amount");
     expect((await getBookingPayment(db, shop.id, freshBookingId))?.status ?? "unpaid").toBe(
@@ -925,13 +895,11 @@ describe("money on the trip page", () => {
     );
 
     // A free seat is not.
-    const waived = await redirectedTo(() => markPaymentAction(shop.slug, tripId, form("waived")));
+    const waived = await redirectedTo(() => markPaymentAction(tripId, form("waived")));
     expect(waived).toContain("notice=not-authorized");
 
     // And `refunded` — which reduces reported revenue without moving money.
-    const refunded = await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, form("refunded")),
-    );
+    const refunded = await redirectedTo(() => markPaymentAction(tripId, form("refunded")));
     expect(refunded).toContain("notice=not-authorized");
     // A refused write-off leaves no line claiming one happened.
     expect(await activityLines(db, booking.id, "payment_waived")).toEqual([]);
@@ -948,13 +916,13 @@ describe("money on the trip page", () => {
     const garbled = paymentForm(booking.id, "paid");
     garbled.set("amount", "a hundred");
     garbled.set("method", "cash");
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, garbled))).toContain(
+    expect(await redirectedTo(() => markPaymentAction(tripId, garbled))).toContain(
       "notice=payment-amount",
     );
     const noMethod = paymentForm(booking.id, "paid");
     noMethod.set("amount", "120");
     noMethod.set("method", "bitcoin");
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, noMethod))).toContain(
+    expect(await redirectedTo(() => markPaymentAction(tripId, noMethod))).toContain(
       "notice=payment-method",
     );
     expect(await getBookingPayment(db, shop.id, booking.id)).toEqual(before);
@@ -965,13 +933,9 @@ describe("money on the trip page", () => {
     signIn(shop, owner);
     const [booking] = await db.select().from(bookings).where(eq(bookings.tripId, tripId)).limit(1);
     if (!booking) throw new Error("seeded trip has no bookings");
-    await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, paymentForm(booking.id, "unpaid")),
-    );
+    await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "unpaid")));
 
-    const to = await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, paymentForm(booking.id, "paid")),
-    );
+    const to = await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "paid")));
     expect(to).not.toContain("not-authorized");
     expect(await getBookingPayment(db, shop.id, booking.id)).toMatchObject({
       status: "paid",
@@ -1010,7 +974,7 @@ describe("money on the trip page", () => {
       [owner, paymentForm(bookingId, "refunded")],
     ] as const) {
       signIn(shop, who);
-      expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, form))).toContain(
+      expect(await redirectedTo(() => markPaymentAction(tripId, form))).toContain(
         "notice=payment-online",
       );
     }
@@ -1023,13 +987,11 @@ describe("money on the trip page", () => {
     const bookingId = await unpaidSeatAt120(db, shop.id, tripId);
     signIn(shop, captain);
     expect(
-      await redirectedTo(() =>
-        markPaymentAction(shop.slug, tripId, moneyForm(bookingId, "paid", "lots")),
-      ),
+      await redirectedTo(() => markPaymentAction(tripId, moneyForm(bookingId, "paid", "lots"))),
     ).toContain("notice=payment-amount");
     const noMethod = paymentForm(bookingId, "paid");
     noMethod.set("amount", "120");
-    expect(await redirectedTo(() => markPaymentAction(shop.slug, tripId, noMethod))).toContain(
+    expect(await redirectedTo(() => markPaymentAction(tripId, noMethod))).toContain(
       "notice=payment-method",
     );
   });
@@ -1046,14 +1008,12 @@ describe("money on the trip page", () => {
     signIn(shop, captain);
 
     expect(
-      await redirectedTo(() =>
-        markPaymentAction(shop.slug, tripId, moneyForm(bookingId, "paid", "0.01")),
-      ),
+      await redirectedTo(() => markPaymentAction(tripId, moneyForm(bookingId, "paid", "0.01"))),
     ).toContain("notice=payment-short");
     expect((await getBookingPayment(db, shop.id, bookingId))?.status ?? "unpaid").toBe("unpaid");
 
     await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, moneyForm(bookingId, "deposit_paid", "0.01")),
+      markPaymentAction(tripId, moneyForm(bookingId, "deposit_paid", "0.01")),
     );
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "deposit_paid",
@@ -1062,7 +1022,7 @@ describe("money on the trip page", () => {
     // The rest of the fare, in full, is crew work again.
     const balance = moneyForm(bookingId, "paid", "119.99");
     balance.set("paymentEntryId", (await getBookingPayment(db, shop.id, bookingId))?.id ?? "");
-    await redirectedTo(() => markPaymentAction(shop.slug, tripId, balance));
+    await redirectedTo(() => markPaymentAction(tripId, balance));
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "paid",
       amountCents: 12_000,
@@ -1074,7 +1034,7 @@ describe("money on the trip page", () => {
     const bookingId = await unpaidSeatAt120(db, shop.id, tripId);
     signIn(shop, owner);
     const to = await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, moneyForm(bookingId, "paid", "100")),
+      markPaymentAction(tripId, moneyForm(bookingId, "paid", "100")),
     );
     expect(to).not.toContain("notice=payment-");
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
@@ -1096,13 +1056,13 @@ describe("money on the trip page", () => {
     const bookingId = await unpaidSeatAt120(db, shop.id, tripId);
     signIn(shop, captain);
     await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, moneyForm(bookingId, "deposit_paid", "50", "card")),
+      markPaymentAction(tripId, moneyForm(bookingId, "deposit_paid", "50", "card")),
     );
 
     signIn(shop, owner);
     const writeOff = paymentForm(bookingId, "paid");
     writeOff.set("paymentEntryId", (await getBookingPayment(db, shop.id, bookingId))?.id ?? "");
-    await redirectedTo(() => markPaymentAction(shop.slug, tripId, writeOff));
+    await redirectedTo(() => markPaymentAction(tripId, writeOff));
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "paid",
       amountCents: 5_000,
@@ -1119,14 +1079,10 @@ describe("money on the trip page", () => {
     if (!booking) throw new Error("seeded trip has no bookings");
     signIn(shop, owner);
 
-    await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, paymentForm(booking.id, "waived")),
-    );
-    await redirectedTo(() =>
-      markPaymentAction(shop.slug, tripId, paymentForm(booking.id, "refunded")),
-    );
+    await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "waived")));
+    await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "refunded")));
     // Counter cash is not a decision about money, and writes no line.
-    await redirectedTo(() => markPaymentAction(shop.slug, tripId, paymentForm(booking.id, "paid")));
+    await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "paid")));
 
     expect(await activityLines(db, booking.id, "payment_waived")).toEqual([
       expect.objectContaining({ actorPersonId: owner }),

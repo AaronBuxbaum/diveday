@@ -10,19 +10,18 @@ import { translatorOnError } from "./on-error";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./settings";
 
 /**
- * **The two staff namespaces the offline boat manifest reads** (issues #1353, #1359,
- * and #1368 which shrank one of them from underneath).
+ * **The two staff namespaces the offline boat manifest reads**.
  *
  * `OfflineManifestView` is a Client Component -- it has to be, because the
  * whole point is a manifest that opens from cache on a phone with no signal at
  * the rail -- and it imported `staffTranslator`. That module statically imports
  * both locale barrels, so the route shipped **31 namespaces in two locales, 62
- * JSON modules** (a measurement from #1353, not the current count) for the
+ * JSON modules** (not the current count) for the
  * handful it reads. At 438.9 KB gzip first load it was the
  * heaviest page in the app by a wide margin, against a 237.3 KB floor, and the
  * next largest browser-byte item was about ten times smaller.
  *
- * **Then two, not three** (issue #1359). `trips` was here for six keys — the
+ * **Then two, not three**. `trips` was here for six keys — the
  * emergency card and one heading — out of 613 lines, and every one of them is
  * read on a manifest surface rather than in the departure editor where that
  * copy had accumulated. Moving those six across and dropping the namespace is
@@ -38,7 +37,7 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./setting
  * where the strings are, and a stripper that guesses wrong deletes a real
  * `t()` call from the scan silently, on a safety surface.
  *
- * **The same problem one layer in** (issue #1368). `shared` had become too wide
+ * **The same problem one layer in**. `shared` had become too wide
  * for this route: the manifest used 15 of its 41 subtrees and shipped the other
  * 26, the largest being the shop home's `today` copy. The fix was giving `today`
  * its own area bundle (ADR 20260807-per-area-staff-bundles), not a third

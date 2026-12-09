@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 import { chromiumLaunchOptions } from "./e2e/browser";
 import {
@@ -17,9 +17,10 @@ import {
 
 // The worker servers and this runner process must agree on the signing secret:
 // e2e/visual-recap.spec.ts mints a signed recap token in this process (signRecapToken)
-// and a worker server verifies it. Pin one resolved value into the environment
-// before anything.
-process.env.AUTH_SECRET ??= randomBytes(32).toString("base64");
+// and a worker server verifies it. A fixed test-only value, never a random one:
+// a link signed under it (a boat tag's QR code) is drawn in visual captures, and
+// a fresh secret per run redrew it on every pull request.
+process.env.AUTH_SECRET ??= "diveday-e2e-auth-secret-not-for-production";
 // The runner creates this once; its workers inherit the same atlas run.
 if (process.env.PIXEL_PROBE === "1") {
   process.env.PIXEL_PROBE_RUN_ID ??= `${Date.now()}-${randomUUID()}`;
@@ -57,13 +58,13 @@ const serverEnv = {
   // render resolve to one fixed instant on every run — the server half of what
   // keeps visual baselines stable (the browser half is the `context` init
   // script in e2e/fixtures.ts).
-  // src/lib/clock.ts reads this and, as a guard, ignores
+  // src/lib/time/clock.ts reads this and, as a guard, ignores
   // it whenever a real DATABASE_URL is set, so it can never freeze production.
   DIVEDAY_CLOCK: E2E_FROZEN_CLOCK,
   // The fleet can run as few as one worker (E2E_WORKER_COUNT), sharing one
   // server and one 127.0.0.1 "IP" across every spec file — real per-IP
   // throttling there would fail unrelated tests on nothing but replayed
-  // shared state. src/lib/rate-limit.ts reads this and, like DIVEDAY_CLOCK
+  // shared state. src/lib/platform/rate-limit.ts reads this and, like DIVEDAY_CLOCK
   // above, ignores it whenever a real DATABASE_URL is set.
   DIVEDAY_RATE_LIMIT_DISABLED: "1",
   AUTH_TRUST_HOST: "true",
@@ -99,7 +100,7 @@ const serverEnv = {
   VAPID_PRIVATE_KEY: "UUxI4O8-FbRouAevSmBQ6o18hgE4nSG3qwvJTfKc-ls",
   VAPID_SUBJECT: "mailto:e2e@dive.day",
   // Names the bucket that media URLs belong to, without the credentials to
-  // reach it. `isManagedStorageUrl` (src/lib/storage/blob-host.ts) derives
+  // reach it. `isManagedStorageUrl` (src/lib/platform/blob-host.ts) derives
   // "one of ours" from the configured bucket rather than from a hostname
   // suffix, and it gates `queueMediaDeletion` -- so with no bucket named, the
   // stuck-deletion row that `/api/test/seed-trouble-states` exists to create

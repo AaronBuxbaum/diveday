@@ -4,19 +4,17 @@ import { buttonClass } from "@/components/ui/button";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **Who a staffer said is working it anyway** (issue #2678), under the crew
+ * **Who a staffer said is working it anyway**, under the crew
  * panel, each with **"No longer working it"** (dock review S2): the way back
  * when the plan changes, so Today's row and the diver-side mark return.
  * Nothing renders when nobody was acknowledged. A Server Component, so it
  * words its own lines.
  */
 export function CrewAwayWorkingList({
-  shopSlug,
   tripId,
   people,
   t,
 }: {
-  shopSlug: string;
   tripId: string;
   /** Each live acknowledgement (`listCrewAwayAcknowledgements`). */
   people: readonly { personId: string; fullName: string; acknowledgedByName: string | null }[];
@@ -36,12 +34,10 @@ export function CrewAwayWorkingList({
               : t("trips.crew.awayWorkingNoActor", { name: person.fullName })}
           </span>
           <form
-            action={withdrawCrewAwayAcknowledgementAction.bind(
-              null,
-              shopSlug,
+            action={withdrawCrewAwayAcknowledgementAction.bind(null, {
               tripId,
-              person.personId,
-            )}
+              personId: person.personId,
+            })}
           >
             <SubmitButton
               pendingLabel={t("words.busy.saving")}

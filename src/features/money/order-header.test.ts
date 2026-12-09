@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { orders, paymentDisputes, people } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
+import { orders, paymentDisputes, people } from "@/db/schema/index";
+import { fileScopedShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-} from "../../test/staff-session";
+} from "@/test/staff-session";
 import { loadOrderHeader } from "./order-header";
 
 const ctx = fileScopedShopContext();

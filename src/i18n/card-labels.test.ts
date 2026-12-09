@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { CERTIFICATION_ROW_STATE_BADGE, heldCardStatusTone } from "./card-labels";
 
 /**
- * **Confirm to clear: one fact, two tones** (issue #1869). An imported
+ * **Confirm to clear: one fact, two tones**. An imported
  * specialty card nobody has confirmed is a neutral prompt on its own row and a
  * warning wherever the unfinished work is summarized. The glossary, this
  * module's two tone sources and the diver-record door once said three

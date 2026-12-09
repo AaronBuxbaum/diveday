@@ -44,7 +44,7 @@ describe("the roll call's touch guard", () => {
   });
 
   /**
-   * **A refused press is never silent** (issue #2328). The control it landed
+   * **A refused press is never silent**. The control it landed
    * on carries the cue for a moment, and the surface hears about it so it can
    * say "Tap again with one finger". Nothing is submitted, then or later.
    */
@@ -80,8 +80,8 @@ describe("the roll call's touch guard", () => {
   });
 
   /**
-   * **A lifted finger the page never heard about is forgotten** (dive-domain
-   * review of #2328). Backgrounding the app mid-touch can lose the pointerup,
+   * **A lifted finger the page never heard about is forgotten**. Backgrounding the app mid-touch
+   * can lose the pointerup,
    * and a contact left counted made every later single tap read as a palm:
    * refused, with the cue, on every name.
    */

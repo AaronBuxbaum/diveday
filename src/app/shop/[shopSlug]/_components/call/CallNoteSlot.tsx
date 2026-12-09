@@ -10,19 +10,11 @@ import { readCallNoteAction } from "../../call-assist-actions";
  * a dark shop's form is exactly what it was. Its own read, so the route file
  * stays a list of sections.
  */
-export async function CallNoteSlot({
-  shopId,
-  shopSlug,
-  t,
-}: {
-  shopId: string;
-  shopSlug: string;
-  t: StaffTranslator;
-}) {
+export async function CallNoteSlot({ shopId, t }: { shopId: string; t: StaffTranslator }) {
   if (!(await assistsAvailable(await getDb(), shopId))) return null;
   return (
     <CallNoteAssist
-      read={readCallNoteAction.bind(null, shopSlug)}
+      read={readCallNoteAction}
       words={{
         label: t("assistsFront.callNote.label"),
         hint: t("assistsFront.callNote.hint"),

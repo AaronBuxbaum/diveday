@@ -4,10 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { PaperWaiverControl } from "@/components/PaperWaiverControl";
 import type { PaperWaiverCopy } from "@/components/paper-waiver-copy";
-import type { PaperWaiverFormState, PaperWaiverRefusal } from "@/lib/paper-waiver-form";
+import type { PaperWaiverFormState, PaperWaiverRefusal } from "@/lib/waivers/paper-waiver-form";
 
 /**
- * **What the staffer is still holding after a refusal** (issue #1674).
+ * **What the staffer is still holding after a refusal**.
  *
  * Recording a paper release for a minor is three typed things: the medical
  * attestation, the co-signer's name, the relationship. Every refusal used to
@@ -133,7 +133,7 @@ describe("a refused paper release", () => {
   });
 
   /**
-   * The refusal an *honest* submission produces (issue 1539), and the reason
+   * The refusal an *honest* submission produces, and the reason
    * this matters most: the namesake confirmation exists only on the second
    * pass, so before this the staffer retyped all three values to reach the one
    * new box.
@@ -260,8 +260,8 @@ describe("a refused paper release", () => {
 });
 
 /**
- * **Who answered the health questions** (issue #1668, owner decision
- * 2026-09-16). #1452 widened the *online* guardian consent on 2026-09-10 to
+ * **Who answered the health questions**. #1452 widened the *online* guardian consent on 2026-09-10
+ * to
  * name the health questions, for the reason every agency form is built around:
  * a twelve-year-old answers "No" to the lungs question because nobody told
  * them they were treated for asthma at six. The paper path kept the narrower

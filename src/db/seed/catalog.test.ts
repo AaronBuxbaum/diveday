@@ -5,11 +5,11 @@ import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { COURSE_TEMPLATES } from "@/content/course-templates";
-import { nowDate } from "@/lib/clock";
-import { courseSlug } from "@/lib/courses";
-import { CORE_RENTAL_KINDS } from "@/lib/rentals";
+import { courseForms, courseFormVersions, courses } from "@/db/schema";
+import { CORE_RENTAL_KINDS } from "@/lib/gear/rentals";
+import { nowDate } from "@/lib/time/clock";
+import { courseSlug } from "@/lib/training/courses";
 import { seededShopContext } from "@/test/db";
-import { courseForms, courseFormVersions, courses } from "../schema";
 import { courseTemplateDisplayTitle } from "./catalog";
 import { SEED_COURSE_ILLUSTRATIONS } from "./course-illustrations";
 
@@ -53,7 +53,7 @@ describe("course template display titles", () => {
   });
 
   it("keeps the two Search and Recovery courses apart", () => {
-    // Raised in review on PR #1024 as a suspected collision: PADI's "Search and
+    // PADI's "Search and
     // Recovery Diver" against SDI's "Search & Recovery Diver". It is not one —
     // `courseSlug` collapses " & " to a single hyphen, so the ampersand drops
     // out rather than becoming "and" — but the pair is close enough to the edge
@@ -64,7 +64,7 @@ describe("course template display titles", () => {
 });
 
 /**
- * **The course forms' dates come off the frozen clock** (issue #2297). The
+ * **The course forms' dates come off the frozen clock**. The
  * waivers page prints each form's "version N · {date}" from its version row's
  * `created_at`, a `defaultNow()` column that Postgres stamps from the wall
  * clock, which `DIVEDAY_CLOCK` does not reach. So three visual captures of

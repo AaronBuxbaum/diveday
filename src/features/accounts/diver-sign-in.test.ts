@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { people, personRoles } from "@/db/schema";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { sendDiverSignInMail } from "./diver-sign-in";

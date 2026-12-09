@@ -5,7 +5,7 @@ const NOW = new Date("2026-07-20T14:00:00Z");
 const hoursFromNow = (hours: number) => new Date(NOW.getTime() + hours * 60 * 60 * 1000);
 
 /**
- * **The quiet day's suggestions** (issue #4257): the boats just past the
+ * **The quiet day's suggestions**: the boats just past the
  * queue's one-week horizon that already have someone to clear. A quiet day is
  * the time to start on them, and a day with nothing real to suggest says
  * nothing more than the pinned pair of `spineIsQuiet` in `today.test.ts`.

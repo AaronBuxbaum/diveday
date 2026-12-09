@@ -17,7 +17,7 @@
   was another). A count or a log of the dive outranks it. It is never a count or a completed dive,
   and nothing that decides an uncounted person, a missing diver, or someone not recorded back
   reads it. An undo appends a second word; both stay on the departure's trail
-  (`src/db/dive-not-made.ts`).
+  (`src/db/trips/dive-not-made.ts`).
 
 - **Blow-out** — the captain's call that weather or sea state makes a departure un-runnable: the
   trip is cancelled by the shop, not the diver. Distinct from a **conditions hold** (below), which
@@ -108,7 +108,7 @@
   browser for a marina with no signal. The server builds it from one verified booking, choosing
   each field by name (`src/app/(token)/ready/[token]/offline/`); it is not the `/ready/<token>` page and
   holds no token, link, form or script. The one service-worker script, registered a second time
-  from `/ready/` with that scope (`src/lib/ready-offline.ts`), fetches it each time the page is
+  from `/ready/` with that scope (`src/lib/boarding/ready-offline.ts`), fetches it each time the page is
   kept; the staff registration at `/` never keeps one. One copy under a key that names no token
   (saving one deletes any other; the copy answers a path only by its hash), network-first (served
   only when `fetch` fails, with a policy that allows no script or request), and kept only until the
@@ -140,7 +140,7 @@
   note names the day still to come rather than day one (H-20261025-departure-note-limits, #2393). Sent as a
   **held send** with the same eight-second Undo every held send has; the checks run at the hold
   and again when it drains. Recorded in `departure_notes` and on the activity trail
-  (`src/lib/departure-notes.ts`, `src/db/departure-notes.ts`).
+  (`src/lib/trips/departure-notes.ts`, `src/db/trips/departure-notes.ts`).
 - **Lost item** — something the crew found aboard after a departure, written down under Wrapped
   up's More ("Blue mask, seat 4"), optionally tied to the seat it was found at, and so to that
   diver. One tap tells the diver by their usual channel, once. It is **open** until it goes home
@@ -155,9 +155,9 @@
   over.
 - **Dock line** — the one sentence under a consented first-timer's "First dive with us" on the
   arrivals roster ("First time with us" under a snorkeler or a rider, whose seat is not a dive, and
-  a no-show or a non-diving seat never counts as a prior dive; `src/db/welcome-cues.ts`): the first name to greet and the level they hold ("Say hello to Priya: Open
+  a no-show or a non-diving seat never counts as a prior dive; `src/db/day/welcome-cues.ts`): the first name to greet and the level they hold ("Say hello to Priya: Open
   Water."). It names a level only when a card at that level is **verified** (`verifiedLevel` on
-  `listCertificationSummaries`, `src/db/self-declared-cards.ts`); any card nobody has verified,
+  `listCertificationSummaries`, `src/db/certifications/self-declared-cards.ts`); any card nobody has verified,
   whether the diver typed it or a staffer did, is what the diver *says* ("says Open Water", es
   "dice Open Water"), and a stated "no card" is "Not certified yet". Either of those wears the
   warning tone the certification phrase wears everywhere (`welcomeDockLineUnchecked`,
@@ -219,3 +219,34 @@
   change a refund, or establish that the diver has accepted it.
 
 - **Classroom recovery activity** — A complimentary, non-diving activity arranged after a departure cancellation. A prepared offer is neither sent nor accepted. Staff confirm a place after contact; this is not attendance, a booking, course completion or certification, and the original refund process continues. Erasure does not release a promised place; staff cancel it explicitly.
+
+- **Boat tag** — a printed tag (QR, optionally an NFC sticker) fixed to a boat. Its link names the
+  boat by a signed id and carries no session: a signed-in crew member of that shop lands on the
+  boat's departure for today by meeting day, so a course's day two counts. A departure someone may
+  still be out from comes first (an after-dive count open, a seat recorded not back aboard, an
+  at-sea tap); else the next one not yet back, else the last. Anyone else sees a closed door or
+  sign-in (`src/features/crew-and-boats/boat-tag/`).
+- **Dock Board** — the shop's wall screen of today's departures by meeting day, opened by one
+  reusable link an owner or manager makes in Settings and can turn off. It shows each boat, time,
+  stage, captain's first name and who is ready, as first name and last initial only, never a reason
+  or anything medical. The stage is the crew's tap, never the clock alone: Boarding only on a
+  Boarding tap, Out on the water on an at-sea tap or once the departure counts as sailed, Weather
+  hold while the crew holds it (over Scheduled and Boarding), else Scheduled. Names drop only once
+  the boat has sailed. Past three minutes without a refresh it says "Not updated since"
+  (`src/features/boarding/dock-board/`).
+- **Area** — a stretch of water The water today has a page for, kept by hand in
+  `src/features/public-site/water-areas.ts`: a name, a time zone, one offshore point the forecast
+  is read at, and a NOAA tide station. A shop or catalog site belongs to every area whose point is
+  within 40 km of it, so one shop can sit in two. Not the dive-site catalog's areas
+  (`src/content/dive-areas.ts`), which file sites by address.
+- **The water today** — DiveDay's public page per area (`/water/<area>`, listed at `/water`): wind,
+  seas, water temperature, tides and sun for the morning, yesterday's crew records from listed shops
+  inside the area whose Morning Report is on, and those shops' public fun dives with open seats today
+  (tomorrow when today has none). Numbers and records only; it never says how good the diving will
+  be (`src/features/public-site/water-today/`).
+- **Morning Report** — a shop's public page (`/s/<shop>/conditions`) behind its own Features switch,
+  off until the owner turns it on; while on, the dive record's Visibility and Current fields say
+  they are shown there. It lists the last seven days of dives crew recorded after the dive (site,
+  visibility, current, species seen) as facts, never a forecast, and the next public fun dive with
+  open seats that is not on a weather hold. Not the **marine forecast** (`publicConditions`), the
+  automated outlook on a trip page (`src/features/public-site/morning-report/`).

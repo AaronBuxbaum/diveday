@@ -14,8 +14,8 @@ afterEach(cleanup);
  * **The box and "Add diver" are one row, so they are one size.** The box wore
  * the stacked field's 44px floor beside a 48px `md` primary: centred on one
  * line, it sat 2px inside the button at the top and at the bottom, on every
- * door that seats a returning diver (seventeen trip captures in the pixel
- * probe's `mismatched-controls` cluster, 2026-09-25). The button is `md`
+ * door that seats a returning diver (seventeen trip captures in the pixel probe's
+ * `mismatched-controls` cluster). The button is `md`
  * because the band is a card body; the box follows it to 48px.
  */
 describe("PersonSearchForm", () => {

@@ -215,7 +215,7 @@ export function checks(facts) {
         ? "no origin/main ref"
         : `origin/main tip ${facts.mainTip}, ${facts.fetchAgeMs === null ? "never fetched in this checkout" : `fetched ${minutes(facts.fetchAgeMs)} ago`}`,
     fix: stale
-      ? "git fetch origin main — `verify:push` (off a stack), `check:closing-keywords` and the migration guard measure from it."
+      ? "git fetch origin main — `verify --push` (off a stack), `check:closing-keywords` and the migration guard measure from it."
       : "",
   });
   const hooks = facts.hooksCheckout;
@@ -277,25 +277,42 @@ export function checks(facts) {
           : `${names.length} remote branches with no open PR${shown ? ` (${shown}${names.length > 5 ? ", …" : ""})` : ""}`,
       fix:
         names.length > 0
-          ? 'Every session start fetches them. A merged one is safe to delete on GitHub; one of yours with unpushed intent wants its pull request opened. Turning on "Automatically delete head branches" in the repository settings stops the merged ones piling up (a human\'s switch).'
+          ? "Every session start fetches them. The weekly Branch GC workflow deletes an agent branch with no open pull request and no commit in 14 days (`node scripts/branch-gc.mjs` lists them); one of yours with unpushed intent wants its pull request opened."
           : "",
     });
   }
   if (facts.redScheduled !== undefined) {
-    const red = facts.redScheduled ?? [];
+    const listed = facts.redScheduled ?? [];
+    const red = listed.filter((w) => !w.waiting);
+    const waiting = listed.filter((w) => w.waiting);
+    const fixes = [];
+    if (red.length > 0) {
+      fixes.push(
+        `Nobody else reads these. Fix it like any red test (a failing test is part of the work): ${red.map((w) => `${w.path} (${w.url})`).join(", ")}; \`gh run view <id> --log-failed\` reads the failure, and \`gh api -X POST repos/<owner>/<repo>/actions/workflows/<file>/dispatches -f ref=<branch>\` proves the fix before main's next night.`,
+      );
+    }
+    if (waiting.length > 0) {
+      fixes.push(
+        `Held by the environment's required reviewer; GitHub expires it as cancelled after 30 days. Tell the owner to approve it (${waiting.map((w) => w.url).join(", ")}) or to drop the reviewer in the repository's Environments settings (a human's switch).`,
+      );
+    }
     rows.push({
       name: "scheduled runs",
-      status: facts.redScheduled === null ? "unknown" : red.length > 0 ? "warn" : "ok",
+      status:
+        facts.redScheduled === null
+          ? "unknown"
+          : red.length > 0
+            ? "warn"
+            : waiting.length > 0
+              ? "info"
+              : "ok",
       detail:
         facts.redScheduled === null
           ? "could not read main's scheduled workflow runs"
-          : red.length > 0
-            ? redScheduledText(red)
+          : listed.length > 0
+            ? redScheduledText(listed)
             : "no scheduled workflow is red twice running",
-      fix:
-        red.length > 0
-          ? `Nobody else reads these. Fix it like any red test (a failing test is part of the work): ${red.map((w) => `${w.path} (${w.url})`).join(", ")}; \`gh run view <id> --log-failed\` reads the failure, and \`gh api -X POST repos/<owner>/<repo>/actions/workflows/<file>/dispatches -f ref=<branch>\` proves the fix before main's next night.`
-          : "",
+      fix: fixes.join(" "),
     });
   }
   rows.push({

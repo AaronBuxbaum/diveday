@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { TripManifest } from "@/lib/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
 import { DiverRollCallRow } from "./DiverRollCallRow";
 import {
   boardedAt,
@@ -16,7 +16,7 @@ import {
 afterEach(cleanup);
 
 /**
- * **A blocked diver's mark still says what was recorded** (review of #1840).
+ * **A blocked diver's mark still says what was recorded**.
  * Readiness takes the tap away at the dock, but it must not take the fact
  * away: a diver blocked *and* recorded aboard drew the empty dashed "held"
  * ring while the pill beside it said Boarded — the rail's one picture of
@@ -47,7 +47,7 @@ describe("a blocked diver's mark at the dock", () => {
     expect(markOf(container)).toBe("ashore");
   });
 
-  // The row says it too (review of #1840): aboard over a block is the
+  // The row says it too: aboard over a block is the
   // count's loud line ("1 blocked person aboard", HeadCount), so the row
   // wears the blocked tone, not the calm boarded green. The circle still
   // draws aboard — the tone is the exception, the mark is the fact.
@@ -74,7 +74,7 @@ describe("a blocked diver's mark at the dock", () => {
 /**
  * **The mark keeps room for its focus ring on the last row.** The roll-call
  * card is `overflow-hidden`. While glare's 44px floor shrank the name button
- * to 52px (#1981), the mark column set the
+ * to 52px, the mark column set the
  * row's height, and the last row's mark ended on the card's bottom edge: its
  * 5px ring lost its bottom (pixel probe, `manifest-seen-boat-mode`). Pinned as
  * structure, because jsdom has no layout; the probe measures the ring.
@@ -148,8 +148,8 @@ describe("the mark beside a name that wraps", () => {
 });
 
 /**
- * **A diver first counted aboard after a dive is boarding then** (domain
- * review of #2123): they joined at the second site, so the row says what the
+ * **A diver first counted aboard after a dive is boarding then**: they joined at the second site,
+ * so the row says what the
  * dock would have said about their readiness. The tap stays — after a dive the
  * roll call is a head count readiness never gates — but the crew decide with
  * the blocker in view.
@@ -247,7 +247,7 @@ describe("DiverRollCallRow, drawn on its own", () => {
 
 /**
  * **The person sheet says role and age once, status as a line, and keeps one
- * primary at its foot** (visual review 2026-10-24, B08). The contact card holds
+ * primary at its foot**. The contact card holds
  * the contact alone; the minor flag stays where it was.
  */
 describe("the person sheet's head and foot", () => {

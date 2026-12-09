@@ -110,7 +110,9 @@ test("Garmin FIT retains the UTC instant and profile without inventing a local t
   await page.getByRole("link", { name: t("computerDives.title"), exact: true }).click();
   await page
     .getByLabel(t("computerDives.files"), { exact: true })
-    .setInputFiles("src/lib/computer-import/fixtures/garmin-connect-summary-first.fit");
+    .setInputFiles(
+      "src/lib/after-the-dive/computer-import/fixtures/garmin-connect-summary-first.fit",
+    );
   await page.getByRole("button", { name: t("computerDives.preview"), exact: true }).click();
   await expect(
     page.getByRole("heading", { name: t("computerDives.previewHeading") }),
@@ -164,7 +166,7 @@ test("ZIP import rejects an empty archive and preserves preview-only behavior fo
   await page.getByRole("button", { name: t("computerDives.cancel"), exact: true }).click();
   await page
     .getByLabel(t("computerDives.files"), { exact: true })
-    .setInputFiles("src/lib/computer-import/fixtures/si.uddf");
+    .setInputFiles("src/lib/after-the-dive/computer-import/fixtures/si.uddf");
   await page.getByRole("button", { name: t("computerDives.preview"), exact: true }).click();
   await expect(
     page.getByRole("heading", { name: t("computerDives.previewHeading") }),
@@ -299,7 +301,7 @@ test("multi-entry ZIP preview cancels without saving and extracted files dedupli
   await page.getByTestId("diver-file-group-computer-dives").locator("summary").click();
   await page.getByRole("link", { name: t("computerDives.title"), exact: true }).click();
   const files = page.getByLabel(t("computerDives.files"), { exact: true });
-  await files.setInputFiles("src/lib/computer-import/fixtures/multi-entry.zip");
+  await files.setInputFiles("src/lib/after-the-dive/computer-import/fixtures/multi-entry.zip");
   await page.getByRole("button", { name: t("computerDives.preview"), exact: true }).click();
   await expect(
     page.getByRole("heading", { name: t("computerDives.previewHeading") }),
@@ -316,7 +318,7 @@ test("multi-entry ZIP preview cancels without saving and extracted files dedupli
   await page.getByRole("button", { name: t("computerDives.cancel"), exact: true }).click();
   await expect(files).toBeFocused();
   await expect(files).toHaveValue("");
-  await files.setInputFiles("src/lib/computer-import/fixtures/multi-entry.zip");
+  await files.setInputFiles("src/lib/after-the-dive/computer-import/fixtures/multi-entry.zip");
   await page.getByRole("button", { name: t("computerDives.preview"), exact: true }).click();
   const timezoneReviews = page.getByRole("checkbox", {
     name: t("computerDives.confirmZone"),
@@ -332,7 +334,7 @@ test("multi-entry ZIP preview cancels without saving and extracted files dedupli
   await expect(
     page.getByRole("region", { name: t("computerDives.history") }).locator("details"),
   ).toHaveCount(2);
-  await files.setInputFiles("src/lib/computer-import/fixtures/si.uddf");
+  await files.setInputFiles("src/lib/after-the-dive/computer-import/fixtures/si.uddf");
   await page.getByRole("button", { name: t("computerDives.preview"), exact: true }).click();
   await expect(page.getByText(t("computerDives.exact"), { exact: true })).toBeVisible();
   await expect(

@@ -10,7 +10,7 @@
 
 ## Context
 
-`src/db/manifest-events.ts` opens one dedicated Neon **direct** (unpooled) `pg.Client` per warm
+`src/db/boarding/manifest-events.ts` opens one dedicated Neon **direct** (unpooled) `pg.Client` per warm
 process and issues `LISTEN manifest_events`; every SSE viewer in that process subscribes to an
 in-memory dispatcher. 20260726 chose that shape deliberately, and it is still the right shape: a
 connection per *viewer* would multiply the scarcest Neon resource by concurrent viewers instead of by

@@ -1,4 +1,10 @@
-import { unguardFormula } from "@/lib/csv-formula";
+import {
+  DIVER_NAME_MAX,
+  DIVER_PHONE_MAX,
+  diverEmailSchema,
+  phoneDigits,
+} from "@/lib/people/person-fields";
+import { unguardFormula } from "@/lib/platform/csv-formula";
 import {
   importFieldForHeader,
   MAX_IMPORT_BYTES,
@@ -6,17 +12,11 @@ import {
   MAX_IMPORT_COLUMNS,
   parseCsv,
   widestRow,
-} from "@/lib/import";
-import {
-  DIVER_NAME_MAX,
-  DIVER_PHONE_MAX,
-  diverEmailSchema,
-  phoneDigits,
-} from "@/lib/person-fields";
+} from "@/lib/records/import";
 
 /**
- * **A trip's passenger list, pasted onto one departure** ("Try it Saturday",
- * item 1): rows copied out of a spreadsheet or a booking tool's manifest
+ * **A trip's passenger list, pasted onto one departure**: rows copied out of
+ * a spreadsheet or a booking tool's manifest
  * download, or a CSV file's text, read into the people to seat.
  *
  * Name, email and phone in any column order, with a header row or without.

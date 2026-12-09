@@ -12,7 +12,7 @@ import { CrewAwayWorkingList } from "./CrewAwayWorkingList";
 afterEach(cleanup);
 
 /**
- * **"No longer working it"** (issue #2678, dock review S2): each person a
+ * **"No longer working it"**: each person a
  * staffer said is working it anyway, with the way to take it back.
  */
 describe("CrewAwayWorkingList", () => {
@@ -21,7 +21,6 @@ describe("CrewAwayWorkingList", () => {
       const t = staffTranslator(locale);
       render(
         <CrewAwayWorkingList
-          shopSlug="blue-mantis"
           tripId="t9"
           people={[
             { personId: "marcus", fullName: "Marcus Webb", acknowledgedByName: "Dana Ortiz" },
@@ -36,12 +35,7 @@ describe("CrewAwayWorkingList", () => {
 
   it("renders nothing when nobody was said to be working it", () => {
     const { container } = render(
-      <CrewAwayWorkingList
-        shopSlug="blue-mantis"
-        tripId="t9"
-        people={[]}
-        t={staffTranslator("en-US")}
-      />,
+      <CrewAwayWorkingList tripId="t9" people={[]} t={staffTranslator("en-US")} />,
     );
     expect(container.textContent).toBe("");
   });

@@ -1,8 +1,9 @@
 import { and, eq, gte, inArray, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { enqueueOrderIntegrationEvent } from "../../db/integration-events";
-import { recordRollCall } from "../../db/manifests";
-import { paymentEntries } from "../../db/payments";
+import { recordRollCall } from "@/db/boarding/manifests";
+import { paymentEntries } from "@/db/money/payments";
+import { upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { listUnfinished } from "@/db/platform/unfinished";
 import {
   authProviderAccounts,
   authVerifications,
@@ -33,14 +34,13 @@ import {
   waiverDeliveries,
   waiverRecords,
   waiverTemplates,
-} from "../../db/schema/index";
-import { upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { listUnfinished } from "../../db/unfinished";
-import { STAFF_ROLES } from "../../lib/authz";
-import type { DeleteCustomerResult } from "../../lib/payments/customers";
-import { fileScopedShopContext } from "../../test/db";
-import { insertTip, tipsOf } from "../../test/tips";
-import { recordShopIntegration } from "../shop-setup/integrations/store";
+} from "@/db/schema/index";
+import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
+import { recordShopIntegration } from "@/features/shop-setup/integrations/store";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import type { DeleteCustomerResult } from "@/lib/money/payments/customers";
+import { fileScopedShopContext } from "@/test/db";
+import { insertTip, tipsOf } from "@/test/tips";
 import { anonymizeDiver } from "./anonymize";
 
 const fileCtx = fileScopedShopContext({ history: true });
@@ -68,8 +68,8 @@ describe("anonymizeDiver — the roll-call note (ADR 20260828-a-missing-diver-ge
    * The note is free text a crew member typed at the rail about a person who
    * was unaccounted for, and it sits on a row that legitimately survives an
    * erasure: the boarding fact is a safety record, the sentence about the
-   * person is not. It was scrubbed before #1058 deleted the column, and the
-   * sweep had to come back with it — H-20260730-evidence-retention-period-deletion's erasure promise is explicitly one
+   * person is not. The sweep covers it —
+   * H-20260730-evidence-retention-period-deletion's erasure promise is explicitly one
    * of the things pre-pilot status does not relax.
    */
   it("clears what a crew member wrote about a diver who is erased", async () => {
@@ -251,8 +251,8 @@ describe("anonymizeDiver — the welcome consent (issue #1182)", () => {
 
   /**
    * `bookings.last_dived_band` is the diver's own answer to "when did you last
-   * dive?", and it predates all of the above — it has sat beside two columns
-   * that *were* cleared since #1222 without being one of them (issue #1404).
+   * dive?", and it sits beside two columns that *are* cleared without being
+   * one of them.
    *
    * The argument for keeping it is that a band is coarse, names nobody, and
    * describes a boat rather than a person. The argument that wins is that a
@@ -385,8 +385,8 @@ describe("anonymizeDiver — a provider login (issue #1594)", () => {
   /**
    * `auth_provider_accounts` is better-auth's `account` model, and every column
    * that matters on it is credential material: `password`, `access_token`,
-   * `refresh_token`, `id_token` and two expiries (issue #1588 added them,
-   * because the adapter refuses to serve a request while one is missing).
+   * `refresh_token`, `id_token` and two expiries (the adapter refuses to
+   * serve a request while one is missing).
    *
    * Nothing writes a row today — no OAuth provider is configured and no route
    * mounts the handler — so this test inserts one by hand. That is the point of
@@ -461,7 +461,7 @@ describe("anonymizeDiver — a provider login (issue #1594)", () => {
 });
 
 /**
- * The six gaps the structural sweep found (issue #1607), each the same shape as
+ * The six gaps the structural sweep found, each the same shape as
  * something the erasure was already doing one table over.
  *
  * They are written as one fixture because that is how they were found: a single
@@ -782,7 +782,7 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
 
 /**
  * **The erasure is one transaction, so a foreign key that refuses is not a
- * partial erasure — it is no erasure at all** (issue #1616).
+ * partial erasure — it is no erasure at all**.
  *
  * `scrub` hard-deletes the erased diver's `trip_waitlist_entries`, and
  * `trip_invitations` used to carry a `waitlist_entry_id` referencing that table
@@ -857,8 +857,7 @@ describe("anonymizeDiver — a wait-listed diver who was also invited (issue #16
 });
 
 /**
- * **A draft is a work queue, and it was outliving the erasure by up to a week**
- * (issue #1620).
+ * **A draft is a work queue, and it was outliving the erasure by up to a week**.
  *
  * `form_drafts.person_id` is the staffer who typed, not the person typed about,
  * so nothing person-scoped reaches a `new_diver` draft holding this diver's
@@ -1029,7 +1028,7 @@ describe("anonymizeDiver — the address sweeps stop at the shop boundary", () =
  * The erasure ledger used to read `orders` and nothing else, so a diver who
  * only ever tipped — or who paid through a checkout that never became an
  * order — was erased locally and left no trace of what Stripe still held
- * (issue #1621, ADR 20260803-processor-erasure-obligations).
+ * (ADR 20260803-processor-erasure-obligations).
  *
  * A Checkout Session is a snapshot: Stripe can expire one but rewrites neither
  * `customer_email` nor `customer_details`, so it is owed manually like an
@@ -1223,7 +1222,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     // session snapshot is owed for every session row whatever this column says,
     // so the owner still files Stripe's data-deletion request rather than being
     // told nothing is owed. The automated customer delete is the half genuinely
-    // lost for such a row (`security-reviewer`, 2026-09-12).
+    // lost for such a row.
     expect(await obligationsFor(db, shop.id)).toEqual([
       "stripe_checkout_session_snapshot:cs_pre_column",
     ]);
@@ -1308,8 +1307,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     // sweep is the only statement that touches it, and while it nulled only
     // `customer_email` the hosted page minted for her stayed live and
     // reusable: `startBookingCheckout` hands an unexpired `pending` row's
-    // `checkout_url` to whoever starts checkout on Theo's seat next (issue
-    // #1722).
+    // `checkout_url` to whoever starts checkout on Theo's seat next.
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
@@ -1445,7 +1443,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     // The ordinary self-booked checkout: her own address on her own seat. The
     // address sweep matches it first and nulls `customer_email`, which is
     // exactly the row the sole-occupant sweep used to skip — leaving the
-    // hosted page that renders her standing (issue #1607).
+    // hosted page that renders her standing.
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
@@ -1503,7 +1501,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     // row today. It is the shape the ledger has to survive the day the column
     // is nullable at write: the booking join is then the only handle on the
     // session, and a sweep that reads its handles out of `returning()` on an
-    // address-filtered UPDATE hands back nothing (issue #1621).
+    // address-filtered UPDATE hands back nothing.
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({

@@ -1,13 +1,14 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { setDateInterestOutcome } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
-import { markInboundAnswered, recordInboundMessage } from "@/db/inbound-messages";
-import { startIncidentReport } from "@/db/incident-reports";
-import { setDateInterestOutcome } from "@/db/interests";
-import { queueMediaDeletion, resolveMediaDeletion } from "@/db/media-deletions";
-import { startPaymentOperation } from "@/db/payment-operations";
-import { setBookingPayment } from "@/db/payments";
+import { markInboundAnswered, recordInboundMessage } from "@/db/messages/inbound-messages";
+import { startPaymentOperation } from "@/db/money/payment-operations";
+import { setBookingPayment } from "@/db/money/payments";
+import { applyStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { queueMediaDeletion, resolveMediaDeletion } from "@/db/platform/media-deletions";
+import { startIncidentReport } from "@/db/safety/incident-reports";
 import {
   inboundMessages,
   incidentReports,
@@ -18,17 +19,16 @@ import {
   tripAssignments,
   tripReviews,
 } from "@/db/schema";
-import { applyStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
-import { getTripRoster, listStaff, setTripStatus } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster, listStaff, setTripStatus } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { submitTripReview } from "@/features/after-the-dive/reviews/store";
+import { shopClock } from "@/features/day/shop-clock";
+import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { unansweredMessagesSubjectText } from "@/i18n/today-labels";
-import { nowDate, nowMs } from "@/lib/clock";
-import { formatShortDate } from "@/lib/format";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { formatShortDate } from "@/lib/time/format";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
-import { submitTripReview } from "../../after-the-dive/reviews/store";
-import { recordStripeDispute } from "../../money/payment-disputes";
-import { shopClock } from "../shop-clock";
 import type { TodayAction } from "./today";
 import { getTodayWork } from "./today-reader";
 import { rowsContext } from "./today-rows-test-fixtures";
@@ -151,7 +151,7 @@ describe("pushShopRows", () => {
     });
   });
 
-  // Issue #2658: one unanswered count on Today, date requests included.
+  // One unanswered count on Today, date requests included.
   it("counts open date requests into the same row, opening Requests when no message waits", () => {
     const [onlyRequests] = rows({ openDateRequests: 2 });
     expect(onlyRequests).toMatchObject({
@@ -595,7 +595,7 @@ describe("unanswered messages", () => {
       dueAt: null,
       href: `/shop/${shop.slug}/inbox`,
     });
-    // The demo shop also holds seven open date requests (issue #2658).
+    // The demo shop also holds seven open date requests.
     expect(rows[0]?.subject).toBe("3 messages and 7 date requests are waiting on an answer.");
   });
 

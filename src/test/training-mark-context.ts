@@ -1,7 +1,6 @@
 import { and, asc, eq, gt, isNotNull, ne, notInArray } from "drizzle-orm";
+import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { createCourseForm, listCourseForms, setCourseFormRequirements } from "@/db/course-forms";
-import { getBookingReadiness } from "@/db/readiness";
 import {
   bookings,
   people,
@@ -11,12 +10,17 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { markTrainingDive } from "@/db/training-marks";
-import { seatNotCancelled } from "@/db/trips-queries";
-import { nowDate } from "@/lib/clock";
+import {
+  createCourseForm,
+  listCourseForms,
+  setCourseFormRequirements,
+} from "@/db/training/course-forms";
+import { markTrainingDive } from "@/db/training/training-marks";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { nowDate } from "@/lib/time/clock";
 import { SEEDED_CAPTAIN_EMAIL, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "./staff-session";
 
-/** The charter, course seat and staff the training-mark suites share (issue #2275). */
+/** The charter, course seat and staff the training-mark suites share. */
 const BODY =
   "I understand the course's in-water sessions follow the instructor's plan, and I will tell the instructor before any session if anything about my health changes.";
 export const HOUR = 60 * 60 * 1000;

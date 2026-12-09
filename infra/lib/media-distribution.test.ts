@@ -74,9 +74,12 @@ function prefixesTheAppWrites(): string[] {
   // compile time. And a scan for `keyPrefix: "..."` reads *prose* too -- a
   // docblock in that file naming a hypothetical prefix was duly counted as a
   // tenth one.
-  const source = readFileSync(path.join(process.cwd(), "src/lib/storage/index.ts"), "utf8");
+  const source = readFileSync(
+    path.join(process.cwd(), "src/lib/platform/storage/index.ts"),
+    "utf8",
+  );
   const block = source.match(/export const MEDIA_KEY_PREFIXES = \[([^\]]+)\] as const;/);
-  expect(block, "MEDIA_KEY_PREFIXES not found in src/lib/storage/index.ts").not.toBeNull();
+  expect(block, "MEDIA_KEY_PREFIXES not found in src/lib/platform/storage/index.ts").not.toBeNull();
   const found = [...(block?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((match) => match[1] as string);
   // A read that came back empty or short would make every assertion below
   // vacuously true -- the one way a test that reads a file is worse than one
@@ -560,7 +563,7 @@ describe("the media uploader credential", () => {
  * deciding *which* object, and the grant used to be `arnForObjects("*")` -- so
  * a key that escaped its namespace was a delete anywhere in the bucket.
  *
- * The list is read out of `src/lib/storage/index.ts` rather than restated here,
+ * The list is read out of `src/lib/platform/storage/index.ts` rather than restated here,
  * because a short list fails *silently*: `s3ImageStorageProvider.upload`
  * returns `{ status: "failed" }` on a non-ok response instead of throwing, so
  * the tenth prefix somebody adds next year would surface as a shop's upload not

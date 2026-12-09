@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { ReadinessBlocker } from "@/lib/readiness";
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { diverBlockerAction, filterActionsForRoles } from "./today";
 
 const EN = staffTranslator("en-US");
@@ -91,7 +91,7 @@ describe("diverBlockerAction", () => {
 
   it("says the headline blocker in a few words, and nothing about the rest", () => {
     // The record the row opens lists every blocker in full; the row names the
-    // one the tap fixes (Aaron, 2026-10-05: "reduce the amount of copy").
+    // one the tap fixes ("reduce the amount of copy").
     const result = diverBlockerAction(
       {
         ...input,
@@ -104,7 +104,7 @@ describe("diverBlockerAction", () => {
     expect(result?.detail).toBe("Medical answer needs a doctor’s sign-off.");
   });
 
-  // Issue #2124: held seats get no readiness reminder until staff confirm who it is.
+  // Held seats get no readiness reminder until staff confirm who it is.
   it("says a held seat's reminders wait on the confirm", () => {
     const result = diverBlockerAction(
       { ...input, blockers: [blocker("identity_unconfirmed")] },
@@ -160,7 +160,7 @@ describe("diverBlockerAction", () => {
   it("says a medical hold aboard as a doctor's call, to the boat roles too", () => {
     // Deliberate: the departure card said "a medical hold" by name to every
     // Today viewer before this row replaced it, and the person at the rail is
-    // who needs to know (dive-domain-expert and security-reviewer, 2026-10-05).
+    // who needs to know.
     const result = diverBlockerAction(
       { ...input, blockers: [blocker("medical_review")], aboard: true },
       "blue-reef",

@@ -1,8 +1,8 @@
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { people, privatePersonPhotoUploads } from "@/db/schema";
-import { DAY_MS, HOUR_MS, nowDate } from "@/lib/clock";
-import { purgeStoredImageTracked } from "@/lib/storage";
+import { purgeStoredImageTracked } from "@/lib/platform/storage";
+import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 
 /**
  * Retired keys remain tombstones and are purged repeatedly: an S3 PUT may

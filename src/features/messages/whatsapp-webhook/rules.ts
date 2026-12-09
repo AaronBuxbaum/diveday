@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { type ProviderEmailStatus, timestampFrom } from "../../../lib/notifications/index";
+import { type ProviderEmailStatus, timestampFrom } from "@/lib/messages/notifications/index";
 
 /**
  * Meta's WhatsApp delivery webhook: signature verification and event parsing
@@ -345,7 +345,7 @@ function failureDetail(errors: z.infer<typeof statusSchema>["errors"]): string |
   // undeliverable"); the code is what Meta's error reference is indexed by.
   // Never `error_data.details` or `message`: they are free prose that can
   // quote the recipient or the message, and this is stored on the delivery
-  // row (security review of issue #2531).
+  // row.
   const parts = [first.code?.toString(), first.title?.slice(0, 120)].filter(Boolean);
   return parts.length > 0 ? parts.join(" ") : null;
 }

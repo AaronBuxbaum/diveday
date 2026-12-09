@@ -1,9 +1,9 @@
 import { and, eq, inArray, isNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { shopSubscriptions, shops } from "@/db/schema/index";
 import type { BillingEventEffect } from "@/features/money/billing";
 import { recordShopMilestone } from "@/features/reports/founder-metrics";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { isUniqueConstraintViolation } from "../../db/query-helpers";
-import { shopSubscriptions, shops } from "../../db/schema/index";
 import {
   configuredPricing,
   effectivePricing,
@@ -13,10 +13,10 @@ import {
   type PricingPlanSource,
   type StoredPricing,
   termsFor,
-} from "../../lib/billing/pricing-plans";
-import type { SubscriptionSnapshot } from "../../lib/billing/standing";
-import { type CalendarDate, isValidCalendarDate } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
+} from "@/lib/money/billing/pricing-plans";
+import type { SubscriptionSnapshot } from "@/lib/money/billing/standing";
+import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * A shop's subscription to DiveDay, as this database knows it (ADR

@@ -11,10 +11,9 @@ import {
   isNull,
   sql,
 } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import type { DbExecutor } from "../../db/client";
-import { offsetPage, PAGE_SIZE } from "../../db/paging";
-import { queryAll } from "../../db/query-helpers";
+import type { DbExecutor } from "@/db/client";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -25,8 +24,9 @@ import {
   people,
   shops,
   trips,
-} from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
+} from "@/db/schema/index";
+import { liveTrip } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **A last-minute deal**: a `deals` row sent for one departure
@@ -135,7 +135,7 @@ export type OutstandingLastMinutePromoPage = {
  * Every `active`, unexpired last-minute code across the whole shop, soonest to
  * expire first — the shop-wide counterpart to `listTripLastMinutePromos`'s
  * one-trip history. Backs the read-only "Trip deals" section on `/promos`
- * (task 148, UX-persona Lens 17): before this, a live trip-scoped code was
+ *before this, a live trip-scoped code was
  * only ever visible from the one departure it was sent on, so a code nobody
  * remembered sending kept discounting quietly. `pending`/`failed` rows are
  * excluded — they were never redeemable and showing them here would just be
@@ -277,7 +277,7 @@ export async function tripIdsSuitedToADeal(
   return new Set(rows.map((row) => row.id));
 }
 
-/** What a last-minute deal sold (fifth loop, item 28). */
+/** What a last-minute deal sold. */
 export type DealOutcome = { seats: number; seatsCents: number };
 
 /**

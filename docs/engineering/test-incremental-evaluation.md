@@ -62,7 +62,7 @@ experimental mode. Full-suite measurements remain necessary.
 
 ## Decision
 
-Do not replace `test:affected` or make raw `--since-last-run` a push gate. It is useful for
+Do not replace the `pnpm verify` selector (`scripts/test-affected.mjs`) or make raw `--since-last-run` a push gate. It is useful for
 repeated local feedback in a stable checkout, especially runtime imports, but it cannot prove
 that the current working tree passes CI. A warm cache is evidence about the last execution,
 not evidence about inputs it never recorded.
@@ -74,7 +74,7 @@ a changed file whose mtime has been preserved. Neither import selection nor mtim
 can infer an arbitrary changed external database or environment; such changes require an
 explicit unconditional verification run.
 
-`pnpm test:incremental <file>` now exposes this as an optional iteration accelerator; the
+`pnpm test <file> --since-last-run` is the optional iteration accelerator; the
 [local workflow](../agents/verifying.md#local-incremental-unit-loop) documents cache use and
 unconditional fallbacks. Separate conservative pre-push verification remains available. The
 incremental cache is never proof that full CI can be skipped. Before adopting it as a default,

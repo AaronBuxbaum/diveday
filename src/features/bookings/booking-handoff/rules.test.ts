@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { WaiverRecord } from "../../../db/schema/index";
-import { redactCapabilityUrl } from "../../../lib/capability-urls";
+import type { WaiverRecord } from "@/db/schema/index";
+import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import {
   foldKnownDiverFacts,
   HANDOFF_TTL_MS,

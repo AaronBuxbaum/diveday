@@ -14,7 +14,7 @@ import { menuRowClass } from "@/components/ui/menu";
  * **The two acts nobody wants by accident, behind one "⋯"**: download the
  * record, and delete the diver. They used to stand in the header and the foot
  * of every record; a staffer opening a diver to book or take a payment never
- * needs either, so they sit one tap away (Aaron, 2026-11-05).
+ * needs either, so they sit one tap away.
  *
  * Delete still asks before it posts, and the question is the sentence that
  * used to sit under the old disclosure: what comes off the lists, what stays on

@@ -1,10 +1,10 @@
 "use server";
 
+import type { DiveDaySession } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
 import { discardFormDraft, recordFormDraft } from "@/features/platform/form-drafts";
-import type { DiveDaySession } from "@/lib/auth";
-import { isFormDraftKind } from "@/lib/form-drafts";
+import { isFormDraftKind } from "@/lib/platform/form-drafts";
 
 type DraftOrigin = Pick<DiveDaySession["user"], "shopId" | "personId" | "sessionId">;
 

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
  */
 const SOURCE = readFileSync(join(__dirname, "RentOutPanel.tsx"), "utf8");
 const CODE = SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-/** The panel's one reader (issue #2757): where the form's reads now live. */
+/** The panel's one reader: where the form's reads now live. */
 const READER = readFileSync(
   join(process.cwd(), "src/features/gear/counter-rental-new-page.ts"),
   "utf8",

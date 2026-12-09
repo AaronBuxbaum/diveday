@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -122,7 +123,7 @@ describe("distribute-env", () => {
 
   // The checked-in constants this used to cover are gone -- DiveDay's own
   // origin, sender, Connect client id and Sentry DSN now live in the code that
-  // reads them (src/lib/configured.ts), so `.env.manual` speaks for exactly
+  // reads them (src/lib/platform/configured.ts), so `.env.manual` speaks for exactly
   // the manual keys and nothing else. The refusal above is the rule that
   // remains, and it has its own case.
 
@@ -244,7 +245,9 @@ describe("the registry every one of those files reads", () => {
     // `fillEnvExample` refuses a key the template does not declare, so a section
     // added to the stack without a registry row fails the synth. Assert it here
     // too, where the message can say why.
-    const stack = readFileSync("infra/lib/infra-stack.ts", "utf8");
+    const stack = readdirSync("infra/lib/stack")
+      .map((name) => readFileSync(`infra/lib/stack/${name}`, "utf8"))
+      .join("\n");
     const written = [...stack.matchAll(/envValues\.([A-Z][A-Z0-9_]*)\s*=/g)].map((m) => m[1]);
     for (const key of written) {
       expect(ENV_KEYS, `${key} is written by the stack but missing from the registry`).toContain(

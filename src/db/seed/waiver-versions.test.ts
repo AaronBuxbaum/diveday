@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { isCompletedWaiverCurrent, isSampleRelease } from "@/lib/waivers";
+import { waiverRecords } from "@/db/schema";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import { isCompletedWaiverCurrent, isSampleRelease } from "@/lib/waivers/waivers";
 import { seededShopContext } from "@/test/db";
 import { waiverTemplateHistory } from "@/test/waiver-history";
-import { waiverRecords } from "../schema";
-import { getCurrentWaiverTemplate } from "../waivers";
 
 /**
  * The demo shop's release has a history behind it (src/db/seed/waiver-versions.ts).
@@ -41,7 +41,7 @@ describe("seeded waiver template history", () => {
   });
 
   it("is in the shop's own words, not DiveDay's sample", async () => {
-    // Fourth review, item 53: the demo opened Waivers on "Divers are signing
+    // The demo opened Waivers on "Divers are signing
     // DiveDay's sample wording." on a shop presented as running.
     const { db, shop } = await seededShopContext();
     const current = await getCurrentWaiverTemplate(db, shop.id);

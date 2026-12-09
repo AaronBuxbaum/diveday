@@ -7,7 +7,7 @@ import {
   DIVEDAY_BRAND_COLOR,
   deriveBrandTheme,
   deriveDarkBrandTheme,
-} from "@/lib/brand";
+} from "@/lib/shop-setup/brand";
 import { BrandStyle } from "./BrandStyle";
 
 const COLOR = DIVEDAY_BRAND_COLOR;

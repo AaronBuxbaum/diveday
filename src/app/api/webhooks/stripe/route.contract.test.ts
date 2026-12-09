@@ -1,11 +1,11 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import {
   type StripeEventFixture,
   stripeEventFixture,
   stripeEventFixtureRaw,
-} from "../../../../test/substrate-fixtures/lib/payments/__fixtures__/stripe/index";
+} from "@/test/substrate-fixtures/lib/payments/__fixtures__/stripe/index";
 
 /**
  * The webhook route, driven by **real-shaped Stripe event payloads** instead of
@@ -18,7 +18,7 @@ import {
  * `default_currency` the handler would otherwise never see. Its payloads are
  * shaped by the same person who wrote the assertions.
  *
- * So this file replays the fixtures in `src/lib/payments/__fixtures__/stripe/`
+ * So this file replays the fixtures in `src/lib/money/payments/__fixtures__/stripe/`
  * through the same `POST`, and asserts the values the handlers actually
  * extracted. A shape drift in a payload the route parses by hand
  * (`invoiceObjectSchema`, `checkoutSessionObjectSchema`, `accountObjectSchema`
@@ -29,24 +29,24 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/db/checkouts", () => ({
+vi.mock("@/db/money/checkouts", () => ({
   markCheckoutPaidBySessionId: vi.fn(),
   markCheckoutExpiredBySessionId: vi.fn(),
   markCheckoutPaymentFailedBySessionId: vi.fn(),
   recordCheckoutStripeCustomer: vi.fn(),
   recordCheckoutPaymentIntent: vi.fn(),
 }));
-vi.mock("@/db/orders", () => ({
+vi.mock("@/db/money/orders", () => ({
   applyInvoicePaid: vi.fn(),
   markOrderVoidedByInvoiceId: vi.fn(),
   recordOrderPaymentIntent: vi.fn(),
 }));
-vi.mock("@/db/refunds", () => ({ recordStripeChargeRefund: vi.fn() }));
-vi.mock("../../../../features/money/refund-failures", () => ({
+vi.mock("@/db/money/refunds", () => ({ recordStripeChargeRefund: vi.fn() }));
+vi.mock("@/features/money/refund-failures", () => ({
   recordStripeRefundFailure: vi.fn(),
 }));
-vi.mock("../../../../features/money/payment-disputes", () => ({ recordStripeDispute: vi.fn() }));
-vi.mock("../../../../features/money/payouts/store", () => ({
+vi.mock("@/features/money/payment-disputes", () => ({ recordStripeDispute: vi.fn() }));
+vi.mock("@/features/money/payouts/store", () => ({
   recordStripePayout: vi.fn(),
   summarizeStripePayout: vi.fn(),
 }));
@@ -55,20 +55,20 @@ vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: vi.fn(),
 }));
-vi.mock("../../../../features/money/stripe-restricted", () => ({
+vi.mock("@/features/money/stripe-restricted", () => ({
   tellOwnersPaymentsRestricted: vi.fn(),
 }));
-vi.mock("@/db/stripe-accounts", () => ({
+vi.mock("@/db/money/stripe-accounts", () => ({
   applyStripeAccountStatus: vi.fn(),
   disconnectShopStripeAccount: vi.fn(),
 }));
-vi.mock("../../../../features/platform/webhook-events", () => ({
+vi.mock("@/features/platform/webhook-events", () => ({
   claimStripeWebhookEvent: vi.fn(),
   hasNewerAccountUpdate: vi.fn(),
   releaseStripeWebhookEventClaim: vi.fn(),
 }));
 // The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("../../../../features/platform/sentry-dsn", () => ({
+vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
@@ -79,22 +79,22 @@ const {
   markCheckoutExpiredBySessionId,
   markCheckoutPaymentFailedBySessionId,
   recordCheckoutPaymentIntent,
-} = await import("@/db/checkouts");
+} = await import("@/db/money/checkouts");
 const { applyInvoicePaid, markOrderVoidedByInvoiceId, recordOrderPaymentIntent } = await import(
-  "@/db/orders"
+  "@/db/money/orders"
 );
-const { recordStripeChargeRefund } = await import("@/db/refunds");
-const { recordStripeRefundFailure } = await import("../../../../features/money/refund-failures");
-const { recordStripeDispute } = await import("../../../../features/money/payment-disputes");
+const { recordStripeChargeRefund } = await import("@/db/money/refunds");
+const { recordStripeRefundFailure } = await import("@/features/money/refund-failures");
+const { recordStripeDispute } = await import("@/features/money/payment-disputes");
 const { recordStripePayout, summarizeStripePayout } = await import(
-  "../../../../features/money/payouts/store"
+  "@/features/money/payouts/store"
 );
 const { after } = await import("next/server");
 const { applyStripeAccountStatus, disconnectShopStripeAccount } = await import(
-  "@/db/stripe-accounts"
+  "@/db/money/stripe-accounts"
 );
 const { claimStripeWebhookEvent, hasNewerAccountUpdate } = await import(
-  "../../../../features/platform/webhook-events"
+  "@/features/platform/webhook-events"
 );
 const { POST } = await import("./route");
 

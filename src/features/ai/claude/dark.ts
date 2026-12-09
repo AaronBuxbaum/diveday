@@ -15,8 +15,8 @@
  * - `demo_over_cap`: a demo tenant, and every demo together spent the demo
  *   allowance this month. Anyone can mint a demo from the public demo door,
  *   so a per-shop cap alone would be no cap at all: each visitor would get a
- *   fresh allowance of somebody else's money. Demos were dark outright until
- *   Aaron lit them under this shared allowance (2026-10-23).
+ *   fresh allowance of somebody else's money. Demos run under this shared
+ *   allowance.
  */
 export const ASSIST_DARK_REASONS = [
   "no_key",

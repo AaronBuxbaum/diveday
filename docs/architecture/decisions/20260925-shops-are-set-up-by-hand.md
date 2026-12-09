@@ -26,9 +26,9 @@ everyone else.
   of the two keys written in this repository means no shop can be created by anyone. Outside production a fixed key keeps `pnpm dev`
   zero-setup; the e2e fleet pins its own (`E2E_ONBOARD_SETUP_KEY`, `e2e/servers.ts`).
 - **Without the key, `/onboard` says where to write.** One sentence and a mail to
-  `onboarding@dive.day` (`ONBOARDING_EMAIL`, `src/lib/platform-mail.ts`). The page is `noindex` and
+  `onboarding@dive.day` (`ONBOARDING_EMAIL`, `src/lib/platform/platform-mail.ts`). The page is `noindex` and
   out of the sitemap. `?setup=` is a capability query parameter, redacted from telemetry
-  (`src/lib/capability-urls.ts`).
+  (`src/lib/platform/capability-urls.ts`).
 - **Every public "Start a trial" becomes "Get set up"**: the second door beside the demo in
   `FunnelCtas`, and sign-in's "Need a shop?" line, are a `mailto:` to the same inbox with the
   subject written. The switching guides' signed-out import door is removed, since the concierge band
@@ -57,7 +57,7 @@ browser history, anyone who can read Vercel's request logs — can create shops 
 rotated. Changing `ONBOARD_SETUP_KEY` revokes every copy at once; the five-an-hour rate limit is per
 IP, not a cap. So the link is not sent to a shop. If shops should ever fill the form in themselves,
 the shape is a per-invite token (hashed, expiring, spent in the same transaction as the shop
-insert, like `src/db/account-tokens.ts`), not this key. The page sets `referrer: no-referrer`, and
+insert, like `src/db/accounts/account-tokens.ts`), not this key. The page sets `referrer: no-referrer`, and
 Sentry's query string is redacted with the URL, so the key does not travel on from it.
 Funnel attribution for the second door is gone, because a mail carries no tag; `trial_started`
 still fires, with `source` from any `?from=` the owner adds to the link.

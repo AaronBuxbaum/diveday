@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
-import type { DbExecutor } from "../client";
-import { tripDives, trips } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { tripDives, trips } from "@/db/schema";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **How far the boat actually runs, on the three departures where the answer is

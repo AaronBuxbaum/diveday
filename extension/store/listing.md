@@ -4,7 +4,7 @@ What to paste into the Chrome Web Store developer dashboard (and Edge Add-ons, w
 zip and the same words) for the extension in this folder. `scripts/pack-extension.mjs` leaves this
 folder out of the zip. Publishing is Aaron's (#2253); the steps are in
 [the runbook](../../docs/engineering/cert-check-extension-runbook.md#publishing). Every claim here
-is readable off `extension/` and `src/lib/agency-check.ts`; change this file in the same change as
+is readable off `extension/` and `src/lib/certifications/agency-check.ts`; change this file in the same change as
 anything it describes.
 
 Each field below is one line, so it pastes without hard breaks.
@@ -23,7 +23,7 @@ Checks a diver's certification on their agency's own lookup page, from DiveDay, 
 
 **Description:**
 
-For dive shops that run on DiveDay. When a staff member checks an SSI card, the extension opens SSI's page in the foreground and fills the known name and birth date. The staff member reviews SSI's terms and completes the search; the extension does not submit or read the answer. For NAUI, SDI, GUE, CMAS and PADI, the extension fills the agency's lookup in a background tab and returns the answer to DiveDay, which decides whether the card is certified. The staff member sees the answer beside the card, with an Undo.
+For dive shops that run on DiveDay. When a staff member checks an SSI card, the extension opens SSI's page in the foreground and fills the known name and birth date. The staff member reviews SSI's terms and completes the search; the extension does not submit or read the answer, and closing SSI's tab brings the staff member back to the DiveDay page they started from. For NAUI, SDI, GUE, CMAS and PADI, the extension fills the agency's lookup in a minimized window of its own and returns the answer to DiveDay, which decides whether the card is certified. The staff member sees the answer beside the card, with an Undo.
 
 When a check cannot read the agency's answer (its form is not where it was, the answer never comes, or a captcha on the form asks for a person), the extension may send DiveDay the page's structure (its labels, button words and headings, never anything typed into it or anyone's details) so DiveDay can fix the reader.
 
@@ -48,6 +48,7 @@ Looks up a diver's dive certification on the certifying agency's own public or m
 | Permission | Justification (paste as written) |
 | --- | --- |
 | `scripting` | Fills in the agency's certification lookup form in the tab the extension opened, and reads the agency's answer from it, when a DiveDay staff member asks for a check. |
+| `storage` | Remembers, for this browser session only, which DiveDay tab opened an SSI lookup, so closing the SSI tab brings that DiveDay tab back. Nothing from SSI's page is stored. |
 | `https://my.divessi.com/*` | Fills SSI's public Online Diver Check form when a DiveDay staff member asks. The staff member submits and reads it. |
 | `https://www.naui.org/*` | Fills in NAUI's public certification lookup form when a DiveDay staff member asks, and reads the answer. |
 | `https://www.tdisdi.com/*` | Fills in SDI's public certification search form when a DiveDay staff member asks, and reads the answer. |

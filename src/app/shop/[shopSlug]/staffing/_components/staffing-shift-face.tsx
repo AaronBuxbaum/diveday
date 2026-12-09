@@ -1,5 +1,5 @@
 import type { WeekShift } from "@/features/crew-and-boats/staffing-week";
-import { formatTimeRange } from "@/lib/format";
+import { formatTimeRange } from "@/lib/time/format";
 
 /**
  * A shift at rest: the range, and the note if there is one. `text-muted` on a

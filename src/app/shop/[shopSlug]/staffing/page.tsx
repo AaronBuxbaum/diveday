@@ -11,10 +11,10 @@ import { WeekPager } from "@/components/ui/week-pager";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDateRange } from "@/lib/format";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
-import { shiftWeek, WEEK_PARAM, weekStartOf } from "@/lib/week-board";
-import { ScheduleViews } from "../schedule/_components/ScheduleViews";
+import { shiftWeek, WEEK_PARAM, weekStartOf } from "@/lib/crew-and-boats/week-board";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { formatCalendarDateRange } from "@/lib/time/format";
+import { ScheduleViews, scheduleViewsCopy } from "../schedule/_components/ScheduleViews";
 import { CrewPageHeader } from "./_components/CrewPageHeader";
 import { staffingGapWords } from "./_components/gap-words";
 import { SchedulePicker } from "./_components/SchedulePicker";
@@ -58,7 +58,7 @@ const notices: Record<string, { tone: "success" | "danger" | "warning"; key: Sta
   invalid: { tone: "danger", key: "staffing.notice.invalid" },
   "not-authorized": { tone: "danger", key: "staffing.notice.notAuthorized" },
 
-  // The crew's own acts and the owner's answer (issue #1235). The refusal
+  // The crew's own acts and the owner's answer. The refusal
   // codes are the domain layer's own, in its casing — `noticeUrl` normalises
   // them to the kebab spelling this map holds.
   "away-saved": { tone: "success", key: "staffing.notice.awaySaved" },
@@ -74,8 +74,8 @@ const notices: Record<string, { tone: "success" | "danger" | "warning"; key: Sta
     tone: "warning",
     key: "staffing.notice.requestApprovedNotAssigned",
   },
-  // Approved, assigned, and the session is *still* over an intro ratio (issue
-  // #1339). Warning, not success: the plain success line read as a gap closed
+  // Approved, assigned, and the session is *still* over an intro ratio. Warning, not success:
+  // the plain success line read as a gap closed
   // to the one person who could close it, and the boat has not changed.
   "request-approved-ratio-open": {
     tone: "warning",
@@ -155,7 +155,7 @@ export default async function StaffingPage({
   const createShift = createShiftAction.bind(null, weekStart);
   const deleteShift = deleteShiftAction.bind(null, weekStart);
   // Crew requests and availability, plus the manager's
-  // answer (issue #1235). Each carries the week so a save keeps the reader on
+  // answer. Each carries the week so a save keeps the reader on
   // the roster they were editing.
   const requestCrew = requestCrewAction.bind(null, weekStart);
   const decideRequest = decideCrewRequestAction.bind(null, weekStart);
@@ -177,13 +177,7 @@ export default async function StaffingPage({
         crewSchedule
         current={plan ? "plan" : "crew"}
         week={weekStart}
-        copy={{
-          label: t("schedule.views.label"),
-          week: t("schedule.views.week"),
-          boats: t("schedule.views.boats"),
-          crew: t("schedule.views.crew"),
-          plan: t("schedule.views.plan"),
-        }}
+        copy={scheduleViewsCopy(t)}
       />
 
       {pageNotice ? (

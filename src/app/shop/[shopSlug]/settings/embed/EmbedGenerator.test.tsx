@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEGMENT_CORNER, segmentedTrackClass } from "@/components/ui/segmented";
-import { DIVEDAY_BRAND_COLOR } from "@/lib/brand";
-import { EMBED_KINDS, PLATFORMS } from "@/lib/embed-snippets";
+import { EMBED_KINDS, PLATFORMS } from "@/lib/public-site/embed-snippets";
+import { DIVEDAY_BRAND_COLOR } from "@/lib/shop-setup/brand";
 import { rendersFlush } from "@/test/button-flush";
 import { EmbedGenerator, type EmbedGeneratorCopy } from "./EmbedGenerator";
 
@@ -80,7 +80,7 @@ function renderGenerator(
 afterEach(cleanup);
 
 /**
- * The generator composes through `src/lib/embed-snippets.ts`; what these pin
+ * The generator composes through `src/lib/public-site/embed-snippets.ts`; what these pin
  * is that each choice reaches the snippet (ADR 20260901-diveday-reimagined,
  * slice 13d).
  */
@@ -117,7 +117,7 @@ describe("EmbedGenerator", () => {
 
   /**
    * Too narrow to read (a phone), the widget is not drawn small: the same
-   * frame opens in a tab of its own (Aaron, 2026-10-03). Which of the two
+   * frame opens in a tab of its own. Which of the two
    * shows is a container query, so both are in the DOM and must agree.
    */
   it("offers the framed widget full size in a new tab, at the frame's own URL", () => {
@@ -143,8 +143,8 @@ describe("EmbedGenerator", () => {
   });
 
   /**
-   * **"What it shows" now has four answers, not two** (issue #1284, completing
-   * ADR 20260901-diveday-reimagined decision 2). The courses widget can frame
+   * **"What it shows" now has four answers, not two** (completing ADR 20260901-diveday-reimagined
+   * decision 2). The courses widget can frame
    * one course, chosen by slug from the shop's active list.
    */
   it("offers the shop's courses when the widget is the course list", async () => {
@@ -234,8 +234,7 @@ describe("EmbedGenerator", () => {
    * the label carries; the probe's `small-target` check measures it.
    */
   /**
-   * Each snippet's Copy is a secondary button in its box's corner (visual
-   * review 2026-10-24, A45), not a bare word under it.
+   * Each snippet's Copy is a secondary button in its box's corner, not a bare word under it.
    */
   it("draws each snippet's Copy as a small secondary button", () => {
     renderGenerator();
@@ -260,7 +259,7 @@ describe("EmbedGenerator", () => {
   /**
    * The look's caption wrapped both radios in its `<label>`, so it labelled the
    * first: "Your site" was named by the caption and its own words together, and
-   * a click on "Look" chose it (#1972, K-13 review). The caption names the pair
+   * a click on "Look" chose it. The caption names the pair
    * as a group now and labels neither.
    */
   it("captions the two looks as a group, each radio named by its own words", () => {

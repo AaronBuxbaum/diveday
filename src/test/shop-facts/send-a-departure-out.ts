@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import type { AppDb } from "../../db/client";
-import { trips } from "../../db/schema/index";
-import { liveTrip } from "../../db/trips";
-import { MINUTE_MS } from "../../lib/clock";
+import type { AppDb } from "@/db/client";
+import { trips } from "@/db/schema/index";
+import { liveTrip } from "@/db/trips/trips";
+import { MINUTE_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
 
 export const departTripArgs = z
@@ -20,7 +20,7 @@ export const departTripArgs = z
  *
  * The counter's "Not here" door opens when the boat leaves without the diver
  * and says a different thing once it is really gone (`noShowGate` and
- * `noShowClaim`, src/lib/no-show.ts). Neither state can be built inside a spec
+ * `noShowClaim`, src/lib/boarding/no-show.ts). Neither state can be built inside a spec
  * otherwise: the fleet's clock is frozen and process-wide per worker, a seat
  * cannot be *sold* onto a departure that has sailed (`createBooking` refuses
  * `trip_unavailable`), and nobody can join a wait list for one that has left.
@@ -29,7 +29,7 @@ export const departTripArgs = z
  * names, so a spec cannot quietly re-time somebody else's boat.
  *
  * `minutesAgo` is how long ago it left. Under 60 leaves it inside the standing
- * one-hour late-arrival buffer (`hasSailed`, src/lib/trips.ts), the
+ * one-hour late-arrival buffer (`hasSailed`, src/lib/trips/trips.ts), the
  * seat-still-sellable half of the door; past 60 it is gone. The whole trip
  * slides, `endsAt` keeping its duration, because a boat that left earlier gets
  * home earlier.

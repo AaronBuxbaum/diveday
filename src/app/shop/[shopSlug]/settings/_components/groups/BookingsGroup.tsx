@@ -3,14 +3,13 @@ import { buttonClass } from "@/components/ui/button";
 import { CompactDisclosureRow } from "@/components/ui/disclosure";
 import { ChoiceRow, Field, FieldActions, FieldGrid, textareaClassFor } from "@/components/ui/form";
 import { InsetGroup } from "@/components/ui/ledger";
-import { EXTENSION_STORE_URL } from "@/lib/cert-check-extension";
-import { publicAppUrl } from "@/lib/notifications";
-import { publicShopRegisterPath } from "@/lib/public-routes";
-import { shopPath } from "@/lib/staff-notices";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { publicShopRegisterPath } from "@/lib/public-site/public-routes";
 import { savePackingAction } from "../../booking-actions";
 import { CounterQrCard } from "../../CounterQrCard";
-import { CertCheckExtensionStatus } from "../CertCheckExtensionStatus";
-import { CertCheckTryPanel } from "../CertCheckTryPanel";
+import { CertCheckReadinessFixes, CertCheckReadinessLine } from "../CertCheckReadiness";
+import { CertCheckReadinessFrame, CertCheckTryPanel } from "../CertCheckTryPanel";
 import { SettingsDoorRow, SettingsRow } from "../SettingsRows";
 import { BOOKINGS_GROUP, SectionNotice, SettingsGroup, type SettingsView } from "./kit";
 import { rentalRows } from "./rental-rows";
@@ -48,7 +47,7 @@ export function BookingsGroup({
           />
         ) : null}
 
-        {/* The counter's own door (issue #1236): a QR a shop prints and
+        {/* The counter's own door: a QR a shop prints and
             puts on the desk, so a walk-in who has booked nothing can put
             themselves on file before they reach the front of the queue.
             A row of this group rather than a bordered card standing above
@@ -65,48 +64,31 @@ export function BookingsGroup({
           />
         ) : null}
 
-        {/* The DiveDay browser extension (H-20261008-cert-check-extension): whether this browser has
-            it, where to get it once it is listed, and a try-it disclosure (#2817).
-            Nothing to save. PADI's own opt-in is a row on the Features page. */}
-        <SettingsRow
-          heading={t("settings.main.certCheck.heading")}
-          value={
-            <CertCheckExtensionStatus
-              added={t.raw("settings.main.certCheck.added")}
-              notAdded={t("settings.main.certCheck.notAdded")}
-              outdated={t.raw("settings.main.certCheck.outdated")}
-            />
-          }
-          description={t("settings.main.certCheck.description")}
-          sectionId="certCheck"
-          activeSection={activeSection}
-        >
-          <div className="mt-4 flex flex-wrap gap-3">
-            {EXTENSION_STORE_URL ? (
-              <a
-                href={EXTENSION_STORE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClass({ variant: "secondary" })}
-              >
-                {t("settings.main.certCheck.install")}
-              </a>
-            ) : null}
-          </div>
-          {/* The extension's own steps, sample pages only (no agency is
-              looked up), for a staffer to run alone and send back (#2817:
-              a disclosure on this row, not a page of its own). */}
-          <CompactDisclosureRow
-            label={t("settings.main.certCheck.try")}
-            className="mt-4"
-            bodyClassName="mt-2 mb-3"
+        {/* The DiveDay browser extension (H-20261008-cert-check-extension): what this
+            browser can check right now, the one step its state asks for, and the
+            steps behind it under Details. Nothing to save; PADI's own opt-in is a
+            row on the Features page. Not drawn on a phone, which never has it. */}
+        <CertCheckReadinessFrame t={t} padiOn={shop.padiChecksEnabled}>
+          <SettingsRow
+            heading={t("settings.main.certCheck.heading")}
+            value={<CertCheckReadinessLine />}
+            description={t("settings.main.certCheck.description")}
+            sectionId="certCheck"
+            activeSection={activeSection}
           >
-            <p className="text-sm text-muted">{t("settings.certChecks.description")}</p>
-            <div className="mt-3">
-              <CertCheckTryPanel t={t} padiOn={shop.padiChecksEnabled} />
-            </div>
-          </CompactDisclosureRow>
-        </SettingsRow>
+            <CertCheckReadinessFixes />
+            <CompactDisclosureRow
+              label={t("settings.main.certCheck.details")}
+              className="mt-4"
+              bodyClassName="mt-2 mb-3"
+            >
+              <p className="text-sm text-muted">{t("settings.certChecks.description")}</p>
+              <div className="mt-3">
+                <CertCheckTryPanel t={t} padiOn={shop.padiChecksEnabled} />
+              </div>
+            </CompactDisclosureRow>
+          </SettingsRow>
+        </CertCheckReadinessFrame>
 
         <SettingsRow
           heading={t("settings.main.packing.heading")}
@@ -146,10 +128,16 @@ export function BookingsGroup({
         </SettingsRow>
 
         {/* How the day on the dock runs: the arrival call and the minutes the
-          rest of the day is built from. A page of its own (#1854). */}
+          rest of the day is built from. A page of its own. */}
         <SettingsDoorRow
           href={`/shop/${shopSlug}/settings/dock-day`}
           heading={t("settings.main.dockCall.heading")}
+        />
+
+        {/* Today's boats on a screen in the shop, and the link that opens it. */}
+        <SettingsDoorRow
+          href={`/shop/${shopSlug}/settings/dock-board`}
+          heading={t("dock.boardHeading")}
         />
 
         {/* Rentals are payment-settings work: the catalogue and its prices

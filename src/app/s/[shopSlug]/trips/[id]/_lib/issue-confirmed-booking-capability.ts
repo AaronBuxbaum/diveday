@@ -1,5 +1,5 @@
-import { issueBookingCapability } from "@/db/booking-capabilities";
-import type { getBookingForTrip } from "@/db/bookings";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import type { getBookingForTrip } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 
 export async function issueConfirmedBookingCapability(

@@ -187,7 +187,7 @@ describe("the review row's responsive actions", () => {
   });
 
   /**
-   * **The ⋯ behaves like every menu in the app** (the Reviews bug, 2026-10-03).
+   * **The ⋯ behaves like every menu in the app** (the Reviews bug).
    * It was a `<details>` that opened inside the row: a second tap did close
    * it, but Escape and a tap elsewhere did nothing, and the row grew under it.
    */

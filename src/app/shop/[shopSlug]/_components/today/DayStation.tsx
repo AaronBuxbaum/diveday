@@ -8,15 +8,16 @@ import { SectionCard } from "@/components/ui/card";
 import { ReadinessBar } from "@/components/ui/ProgressBar";
 import { INLINE_LINE_BOX } from "@/components/ui/StatusMark";
 import { FIGURE_INLINE_CLASS, ITEM_TITLE_CLASS } from "@/components/ui/typography";
+import { OnThisPhoneChip } from "@/features/boarding/on-this-phone-chip";
 import type { DayStation as DayStationData } from "@/features/day/today";
 import { staffDiveIntentLine } from "@/features/trips/dive-intent";
 import { STAGE_TONE } from "@/features/trips/trip-stage-tone";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { sayHelloSentences } from "@/i18n/welcome-cue-labels";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { formatMoneyScanned, formatTime } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
-import { STAGE_WORD_KEYS } from "@/lib/trip-stages";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { formatMoneyScanned, formatTime } from "@/lib/time/format";
+import { STAGE_WORD_KEYS } from "@/lib/trips/trip-stages";
 import { FormattedWords } from "./FormattedWords";
 
 /**
@@ -34,13 +35,13 @@ import { FormattedWords } from "./FormattedWords";
  *
  * One safety sentence stays on the card, because it is not a job anybody taps
  * here and describes a checkpoint: a full boat whose **crew** roll call is
- * still open (issue #789). A blocked diver who is **already aboard** (issue
- * #791) used to be a second one; it is a `blocked_aboard` row in Needs you
+ * still open. A blocked diver who is **already aboard** used to be a second one; it is a
+ * `blocked_aboard` row in Needs you
  * now, because that diver already had a row there with the fix on it, and the
  * card's sentence told the same person a second way. The departure log's door
  * is not here: a live card is the day's briefing, and the log is offered on
  * the departure's Details tab and on the settled card once it is back (ADR
- * 20260804-incident-export-owner-gate, amendment 2026-10-07).
+ * 20260804-incident-export-owner-gate).
  *
  * A Server Component, so it takes the translator rather than a copy object.
  */
@@ -75,8 +76,8 @@ export function DayStation({
   t: StaffTranslator;
 }) {
   const stage = station.stage ?? null;
-  // The pill is the word the crew tapped, the manifest strip's own word (UX
-  // review 2026-10-10, item 1); where and since when ride beside it.
+  // The pill is the word the crew tapped, the manifest strip's own word; where and since when
+  // ride beside it.
   const stageSince = stage
     ? stage.siteName && (stage.stage === "underway" || stage.stage === "surface")
       ? t("shopHome.spine.stage.sinceAtSite", {
@@ -87,9 +88,9 @@ export function DayStation({
     : "";
   const blocked = Math.min(station.blocked, station.booked);
   const ready = station.booked - blocked;
-  // The seats on sale, not the stated number (H-20261009-certificate-caps-seats, #2388).
+  // The seats on sale, not the stated number (H-20261009-certificate-caps-seats).
   const open = Math.max(0, station.sellableCapacity - station.booked);
-  // **A boat that is home has no boarding left to read** (Aaron, 2026-11-22): the bar, "N of M
+  // **A boat that is home has no boarding left to read**: the bar, "N of M
   // ready", "blocked" and "seats open" are pre-departure facts; the settled card says who went.
   const home = stage?.stage === "home";
   const meta = [
@@ -125,8 +126,7 @@ export function DayStation({
         <span className="text-sm text-muted tabular-nums">
           {/* One range form across the app, the en-dash one the trip header
               and the public card print; "until" is kept for a boat that comes
-              home the next day, where the dash would read as the same evening
-              (third review, item 9). */}
+              home the next day, where the dash would read as the same evening. */}
           {t(
             calendarDateInTimezone(station.startsAt, timeZone) ===
               calendarDateInTimezone(station.endsAt, timeZone)
@@ -142,6 +142,20 @@ export function DayStation({
             </Badge>
             <span className="text-sm text-muted tabular-nums">{stageSince}</span>
           </>
+        ) : null}
+        {/* Before leaving the dock: is this boat on the phone? (mobile-dock-06) */}
+        {!home ? (
+          <OnThisPhoneChip
+            tripId={station.tripId}
+            locale={locale}
+            timeZone={timeZone}
+            words={{
+              saved: t.raw("shared.offlineManifest.onThisPhone.saved"),
+              stale: t.raw("shared.offlineManifest.onThisPhone.stale"),
+              expired: t.raw("shared.offlineManifest.onThisPhone.expired"),
+              notSaved: t("shared.offlineManifest.onThisPhone.notSaved"),
+            }}
+          />
         ) : null}
       </p>
       <h3 className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 ${ITEM_TITLE_CLASS}`}>
@@ -203,7 +217,7 @@ export function DayStation({
       {/* What the divers said they came for is the briefing's colour, not the
           day's work: a desktop line, never a phone's third row of grey. */}
       {intentLine ? <p className="mt-1 text-sm text-muted max-sm:hidden">{intentLine}</p> : null}
-      {/* **Who to say hello to** (fifth loop, item 10): a line on the card at
+      {/* **Who to say hello to**: a line on the card at
           both widths, never a Needs you row, because a greeting has no done
           state. The roster and manifest carry the same cue on the diver's row. */}
       {hello ? (
@@ -219,7 +233,7 @@ export function DayStation({
       {/* **The readiness bar.** Ready, then blocked, then the open seats, as
           one bar the boat's capacity wide; the words under it are the
           accessible reading, so the bar itself is decoration. The arrival
-          desk draws the same bar (`ReadinessBar`, #2100). A boat that is home
+          desk draws the same bar (`ReadinessBar`). A boat that is home
           draws neither: they are boarding facts. */}
       {home ? null : (
         <>
@@ -245,7 +259,7 @@ export function DayStation({
         </>
       )}
 
-      {/* **Home said with people unaccounted for** (#4885): the tap is never refused, so the card
+      {/* **Home said with people unaccounted for**: the tap is never refused, so the card
           says so in the manifest strip's words rather than look as settled as a counted boat. */}
       {home && stage?.notCounted ? (
         <p className="mt-3 text-sm font-medium text-warning">
@@ -259,7 +273,7 @@ export function DayStation({
         </p>
       ) : null}
 
-      {/* **The crew's door to the roll call** (UX review 2026-10-13, item 17).
+      {/* **The crew's door to the roll call**.
           The title goes to Divers, the desk's tab; a captain at the rail wants
           the manifest, which was the title, then the Boat tab, then a scroll.
           Only on a card the reader crews: for everyone else Divers is right. */}

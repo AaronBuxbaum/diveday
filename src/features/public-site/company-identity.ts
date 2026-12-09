@@ -1,8 +1,8 @@
 /**
- * **Who DiveDay is, as a matter of record** (Aaron, 2026-11-11). The public
+ * **Who DiveDay is, as a matter of record**. The public
  * pages said "we" and named nobody and no company, and a shop deciding whether
- * to hand over its divers' records asked who it would be dealing with (#4316,
- * #4323). These are names and an address, not copy: they read the same in
+ * to hand over its divers' records asked who it would be dealing with. These are names and an
+ * address, not copy: they read the same in
  * every language, so they live here and reach a sentence as a parameter.
  *
  * The site still speaks as "we" (H-20261022-the-site-says-we). The founder's
@@ -18,8 +18,8 @@ export const COMPANY_POSTAL_ADDRESS = "12851 Capital St, Suite 100, Oak Park, MI
 /** The founder, who signs `/about` and `/hello`. */
 export const FOUNDER_NAME = "Aaron Buxbaum"; // i18n-exempt: a person's name
 
-/** Where `/about` and `/hello` let a reader write to the founder (Aaron, 2026-11-17). */
+/** Where `/about` and `/hello` let a reader write to the founder. */
 export const FOUNDER_EMAIL = "aaron@dive.day"; // i18n-exempt: a mailbox address
 
-/** Governing law confirmed by Aaron on #4323, 2026-11-11. */
+/** Governing law, confirmed by the owner. */
 export const COMPANY_GOVERNING_LAW = "Massachusetts"; // i18n-exempt: a jurisdiction name

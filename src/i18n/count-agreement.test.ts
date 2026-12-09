@@ -15,7 +15,7 @@ import { daySpineSummaryText } from "./today-labels";
  * The two are worth having separately. The check is a grep over bundles and
  * cannot know that four fragments get joined by a template at a call site; this
  * file composes them the way the component does, so a pair that exists but is
- * wired to the wrong count still fails here (issue #778).
+ * wired to the wrong count still fails here.
  *
  * Why one: it is the value nothing in the tree ever rendered. The seeded demo
  * shop produces counts above one for almost everything, so every screenshot and
@@ -27,8 +27,7 @@ import { daySpineSummaryText } from "./today-labels";
  * **The station's head count, read at one, in every language we ship.**
  *
  * This block used to compose the departure card's four-fragment boarding line
- * ("1 aboard · 1 clear to board · 1 blocked · 1 seat open"), which was the
- * sentence issue #778 was reported against: Spanish inflects the adjective as
+ * ("1 aboard · 1 clear to board · 1 blocked · 1 seat open"): Spanish inflects the adjective as
  * well as the noun, so a boat with one diver in each state produced three
  * ungrammatical fragments at once. That card retired with the shop home's
  * recomposition into the day spine (ADR 20260827-clearwater-surface-language,

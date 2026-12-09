@@ -1,10 +1,10 @@
 import { asksNoMoreThan, worthALook } from "@/features/bookings/worth-a-look";
 import type { DiverLocale } from "@/i18n/settings";
-import { embedTripPath } from "@/lib/embed-routes";
-import { formatDayParts, formatShortDate, formatTime } from "@/lib/format";
-import { publicTripPath } from "@/lib/public-routes";
-import { similarDepartures } from "@/lib/similar-departures";
-import { spotsRemaining } from "@/lib/trips";
+import { similarDepartures } from "@/lib/bookings/similar-departures";
+import { embedTripPath } from "@/lib/public-site/embed-routes";
+import { publicTripPath } from "@/lib/public-site/public-routes";
+import { formatDayParts, formatShortDate, formatTime } from "@/lib/time/format";
+import { spotsRemaining } from "@/lib/trips/trips";
 import type { publicTripRecord, readTripPage } from "../_lib/page-reads";
 
 type PublicTrip = NonNullable<Awaited<ReturnType<typeof publicTripRecord>>>;
@@ -28,8 +28,8 @@ function opensToUncertified(trip: PublicTrip): boolean {
 }
 
 /**
- * **What else this shop is running, for a boat with no seats left** (issue
- * #1166, D06), off the one read of the shop's own board. Each row's day is
+ * **What else this shop is running, for a boat with no seats left**, off the one read of the shop's
+ * own board. Each row's day is
  * preformatted in the shop's own zone, like every other date the booking page
  * hands a client component.
  *
@@ -44,7 +44,6 @@ export function fullTripAlternatives(trip: PublicTrip, board: Board, where: Othe
   const ownCourseOnly = opensToUncertified(trip);
   return similarDepartures({
     // Its run, so next week's date of a full weekly boat is offered first
-    // (fourth UX review, item 31).
     full: {
       tripId: trip.id,
       courseId: trip.courseId,
@@ -52,7 +51,7 @@ export function fullTripAlternatives(trip: PublicTrip, board: Board, where: Othe
       seriesId: trip.seriesId,
       startsAt: trip.startsAt,
     },
-    // Never a boat that asks more than the full one (fourth UX review, item 10),
+    // Never a boat that asks more than the full one,
     // and a first-timer's session is only offered its own course.
     candidates: board.departures
       .filter((candidate) => asksNoMoreThan(candidate.requirement, board.ceiling))
@@ -80,7 +79,7 @@ export function fullTripAlternatives(trip: PublicTrip, board: Board, where: Othe
 }
 
 /**
- * **The right departure, not just the next open seat** (issue #1161, D01).
+ * **The right departure, not just the next open seat**.
  *
  * Only for a boat a diver can still get on: a full one already stands
  * `TripFullSection` with D06's own list, and two lists of other boats on one

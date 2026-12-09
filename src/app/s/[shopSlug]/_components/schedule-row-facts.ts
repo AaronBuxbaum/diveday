@@ -1,17 +1,17 @@
-import { isMarineLifeSlug } from "@/db/marine-life-catalog";
 import { conditionReadings } from "@/i18n/condition-labels";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
-import type { DepthUnit } from "@/lib/depth-units";
-import { type CrewPrediction, hasCrewPrediction } from "@/lib/marine-forecast";
-import type { SiteSightings } from "@/lib/sightings";
-import { type TemperatureUnit, temperatureUnitFor } from "@/lib/temperature-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { type CrewPrediction, hasCrewPrediction } from "@/lib/sites/marine-forecast";
+import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
+import type { SiteSightings } from "@/lib/sites/sightings";
+import { type TemperatureUnit, temperatureUnitFor } from "@/lib/sites/temperature-units";
 
 /**
  * One earned fact: a near departure’s crew reading, otherwise an eligible
  * recent sighting.
  *
- * `shown` counts the sighting sentences the rows above already carry (#4932).
+ * `shown` counts the sighting sentences the rows above already carry.
  * The same sentence down a list stops reading as news about a boat, so a row
  * takes the site’s first species no row above used; with none left it repeats
  * a sentence once and then says nothing, never inventing a fact.

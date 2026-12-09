@@ -6,15 +6,15 @@ import { InsetGroup } from "@/components/ui/ledger";
 import type { DiverStatusRow } from "@/features/people/diver-status";
 import { CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/boarding/readiness";
 import {
   type CertificationCardKind,
   certificationCardRowState,
   isImportedCard,
   isShopIssuedCard,
   needsImportConfirm,
-} from "@/lib/certification-cards";
-import { formatShortDate } from "@/lib/format";
-import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/readiness";
+} from "@/lib/certifications/certification-cards";
+import { formatShortDate } from "@/lib/time/format";
 import {
   deleteCertificationAction,
   deleteSpecialtyAction,
@@ -58,7 +58,7 @@ import { onlyNotHeld, saysNotCertified, TripNeedsRow, tripNeedsLines } from "./t
  * The row itself is the shared `CertificationCardRow` (8a), so "verify a card"
  * looks identical here, on the counter and on a trip roster; the four-state
  * badge table and the H-20260725-two-findings-dive-domain rule about an imported card's gate live once, in
- * `src/lib/certification-cards.ts` and `src/i18n/card-labels.ts`, and are
+ * `src/lib/certifications/certification-cards.ts` and `src/i18n/card-labels.ts`, and are
  * deliberately not re-derived here.
  *
  * **One add flow, one select.** The two forms asked different questions
@@ -151,7 +151,7 @@ function PendingCardFoot({
   };
   awaiting: boolean;
   /**
-   * The agency check, for a card the extension may check (issue #2592): the
+   * The agency check, for a card the extension may check: the
    * link becomes a button when the extension is here. Rendered for a settled
    * card too, so a check that just certified it keeps its Undo toast.
    */
@@ -394,11 +394,11 @@ export function CertificationsGroup({
   const groupStatus = numberError && status?.cardId ? undefined : status;
 
   const markCertified = markCertifiedCopy(t);
-  const markCertify = markCertifiedAction.bind(null, shopSlug, personId);
-  const agencyCheck = agencyCheckActions(shopSlug, personId);
-  const listed = listedChecks(diver.person, shop, agencyCheck);
-  const deleteLevel = deleteCertificationAction.bind(null, shopSlug, personId);
-  const deleteSpecialty = deleteSpecialtyAction.bind(null, shopSlug, personId);
+  const markCertify = markCertifiedAction.bind(null, personId);
+  const agencyCheck = agencyCheckActions(personId);
+  const listed = listedChecks(diver.person, { ...shop, locale }, agencyCheck);
+  const deleteLevel = deleteCertificationAction.bind(null, personId);
+  const deleteSpecialty = deleteSpecialtyAction.bind(null, personId);
   // The diver's own "I hold no card", still standing: set, never cleared by
   // staff, and not yet refuted by a card the shop holds.
   const noCertificationDeclared =
@@ -410,7 +410,7 @@ export function CertificationsGroup({
 
   const onFile = cardsOnFile(diver, t, noCertificationDeclared);
   // A card the diver does not hold reads as one fact on the row, and the
-  // reasons wait behind the door (Aaron, 2026-10-23). The row stays in danger
+  // reasons wait behind the door. The row stays in danger
   // ink with the departure it keeps them off, so the block is never quieter;
   // only the paragraph explaining it moved.
   // A card the fact already names (an empty file's "None on file") keeps the
@@ -490,7 +490,7 @@ export function CertificationsGroup({
               check={{
                 certificationId: card.id,
                 awaiting: awaiting || needsImportConfirm(card),
-                ...levelCardCheck(card, diver.person, shop, selfDeclared),
+                ...levelCardCheck(card, diver.person, { ...shop, locale }, selfDeclared),
                 ...agencyCheck,
               }}
             />
@@ -517,7 +517,7 @@ export function CertificationsGroup({
             {selfDeclared ? (
               <CardSightingForm
                 t={t}
-                action={reviewAction.bind(null, shopSlug, personId)}
+                action={reviewAction.bind(null, personId)}
                 certificationId={card.id}
                 claimedLevel={card.level}
                 numberError={numberErrorFor(card.id)}
@@ -576,7 +576,7 @@ export function CertificationsGroup({
             {selfDeclared || listedWithoutANumber(card) ? (
               <CardSightingForm
                 t={t}
-                action={reviewSpecialtyAction.bind(null, shopSlug, personId)}
+                action={reviewSpecialtyAction.bind(null, personId)}
                 certificationId={card.id}
                 numberError={numberErrorFor(card.id)}
               />
@@ -636,7 +636,7 @@ export function CertificationsGroup({
             {selfDeclared || listedWithoutANumber(card) ? (
               <CardSightingForm
                 t={t}
-                action={reviewSpecialtyAction.bind(null, shopSlug, personId)}
+                action={reviewSpecialtyAction.bind(null, personId)}
                 certificationId={card.id}
                 cardType="nitrox"
                 numberError={numberErrorFor(card.id)}
@@ -684,24 +684,15 @@ export function CertificationsGroup({
         <NoCertificationRows
           diver={diver}
           shop={shop}
-          shopSlug={shopSlug}
           personId={personId}
           locale={locale}
           t={t}
           declared={noCertificationDeclared}
           empty={rows.length === 0}
         />
-        <DrysuitExperienceRow
-          diver={diver}
-          shop={shop}
-          shopSlug={shopSlug}
-          personId={personId}
-          locale={locale}
-          t={t}
-        />
+        <DrysuitExperienceRow diver={diver} shop={shop} personId={personId} locale={locale} t={t} />
         <AddCertificationForm
           t={t}
-          shopSlug={shopSlug}
           personId={personId}
           groupStatus={groupStatus}
           canAssist={canAssist}

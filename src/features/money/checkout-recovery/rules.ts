@@ -7,7 +7,7 @@
  * does the sending/dedup (docs ADR 20260726-abandoned-checkout-recovery).
  */
 
-import { HOUR_MS } from "../../../lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /** How long a checkout sits unpaid before it's worth a recovery nudge. */
 export const RECOVERY_DELAY_HOURS = 2;

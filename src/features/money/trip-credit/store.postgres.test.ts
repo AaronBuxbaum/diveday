@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { mergeDiverRecords } from "@/db/diver-merge";
-import { createPerson } from "@/db/people";
-import { refundBookingOnShopCancellation } from "@/db/refunds";
+import { refundBookingOnShopCancellation } from "@/db/money/refunds";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
+import { createPerson } from "@/db/people/people";
 import { bookings, collectionEntries, tripCreditEntries, trips, userAccounts } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";

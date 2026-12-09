@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { getTripManifest, recordRollCall } from "@/db/manifests";
-import { listChecklistItems } from "@/db/pre-departure-check";
+import type { DiveDaySession } from "@/db/accounts/auth";
+import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
+import { listChecklistItems } from "@/db/boarding/pre-departure-check";
 import {
   bookings,
   people,
@@ -10,14 +11,16 @@ import {
   shops,
   trips,
 } from "@/db/schema";
-import { editTripSection, getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { editTripSection, getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import type { DiveDaySession } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
-import { signRollCallWitness, verifyRollCallWitness } from "@/lib/offline-roll-call-witness";
-import { ROLL_CALL_WITNESS_HEADERS } from "@/lib/roll-call-protocol";
+import {
+  signRollCallWitness,
+  verifyRollCallWitness,
+} from "@/lib/boarding/offline-roll-call-witness";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -29,16 +32,16 @@ vi.mock("@/db/client", async (original) => ({
   getDb: vi.fn(),
 }));
 vi.mock("next/headers", async () => (await import("@/test/next-headers")).nextHeadersStub());
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/lib/auth")) as unknown as {
+const { auth } = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const { POST } = await import("./route");
 function postRequest(body: unknown) {
   return new Request("http://localhost/api/offline-manifests/sync", {
     method: "POST",
-    headers: { ...ROLL_CALL_WITNESS_HEADERS, "content-type": "application/json" },
+    headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 }

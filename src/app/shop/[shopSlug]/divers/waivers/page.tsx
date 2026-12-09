@@ -11,8 +11,8 @@ import {
 } from "@/features/waivers/waivers-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { SignedRecordsSection } from "./_components/SignedRecordsSection";
 
 export const instant = true;
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **Who has signed: the signed records, read in Divers** (Aaron, 2026-11-13).
+ * **Who has signed: the signed records, read in Divers**.
  * Writing the release and the course forms is setup and lives in Settings
  * (`settings/waivers/page.tsx`); this page is only the evidence trail, found by
  * a diver's name, email or phone, or by the two views a reviewer goes looking

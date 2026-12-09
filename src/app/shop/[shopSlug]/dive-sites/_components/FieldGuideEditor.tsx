@@ -7,7 +7,7 @@ import { RepeatingItemCard, repeatingItemRemoveClass } from "@/components/editor
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
-import { MAX_SITE_CREATURES } from "@/lib/dive-site-field-guide";
+import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
 
 /**
  * One catalog species as the picker needs it, already in the reader's language.
@@ -55,11 +55,8 @@ export type FieldGuideEditorCopy = {
  * **A selection, not a text form.** The shop chooses species and orders them;
  * the name, the category, the sentence and the "how to actually see one" tip
  * are DiveDay's, written once in every language and resolved for whoever is
- * reading (ADR 20260813-marine-life-is-diveday-copy). Until 2026-08-13 each row
- * here was four editable text boxes pre-filled from the catalog, which made the
- * words the shop's — and meant a Spanish-speaking shop that saved DiveDay's
- * starting text, as most would, published an English field guide inside a
- * Spanish briefing with no way to have both.
+ * reading (ADR 20260813-marine-life-is-diveday-copy), so a Spanish-speaking shop
+ * never publishes an English field guide inside a Spanish briefing.
  *
  * So the card below is a **preview**, deliberately: it shows the staffer the
  * words a diver will read, in the staffer's own language, and there is nothing
@@ -143,8 +140,7 @@ export function FieldGuideEditor({
       <input type="hidden" name="creatures" value={JSON.stringify(chosen)} />
 
       {/* One `md` row: the box and Add. The box's type is 16px, and Add was
-          `sm`, a 14px word beside it at the same height (`dive-site-edit`,
-          2026-09-25), so Add takes `md` and the box stands at md's 48px.
+          `sm`, a 14px word beside it at the same height (`dive-site-edit`), so Add takes `md` and the box stands at md's 48px.
           The caption is `Field`'s own label, above the box: a hand-built
           label wrapping caption and box stood in the row as one tall block
           of text beside Add. */}

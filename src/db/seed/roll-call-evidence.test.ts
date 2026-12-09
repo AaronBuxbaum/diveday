@@ -1,14 +1,17 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
-import { canonicalRollCallEvidenceId, foldRollCallEvidence } from "@/lib/roll-call-causality";
+import { getTripManifest } from "@/db/boarding/manifests";
+import { scopedCausalEvidence } from "@/db/boarding/roll-call-causal-store";
+import type { DbExecutor } from "@/db/client";
+import { createPerson } from "@/db/people/people";
+import { bookings, rollCallEvents, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
+import {
+  canonicalRollCallEvidenceId,
+  foldRollCallEvidence,
+} from "@/lib/boarding/roll-call-causality";
+import { nowDate } from "@/lib/time/clock";
 import { countingShopContext } from "@/test/query-count";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
-import type { DbExecutor } from "../client";
-import { getTripManifest } from "../manifests";
-import { createPerson } from "../people";
-import { scopedCausalEvidence } from "../roll-call-causal-store";
-import { bookings, rollCallEvents, tripAssignments, tripScheduleDays, trips } from "../schema";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "./roll-call-evidence";
 
 async function fixture() {

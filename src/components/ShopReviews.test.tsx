@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonClass, tapTargetLineClass } from "@/components/ui/button";
 import { diverTranslator } from "@/i18n/messages";
-import type { PublicReview } from "../lib/public-review";
+import type { PublicReview } from "@/lib/after-the-dive/public-review";
 import { ReviewLedger, ShopReviews } from "./ShopReviews";
 
 /**

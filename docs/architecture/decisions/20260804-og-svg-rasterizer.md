@@ -11,7 +11,7 @@ request time now — renders the same way: satori emits SVG, and `@vercel/og`
 (bundled into `next/og`) rasterizes that SVG to PNG. It prefers **sharp** for
 that step and falls back to its bundled resvg WASM only when `import("sharp")`
 fails. Sharp resolves in this app, because the upload pipeline needs it
-(`src/lib/storage/process-image.ts`), so the sharp path is always the one taken.
+(`src/lib/platform/storage/process-image.ts`), so the sharp path is always the one taken.
 
 Next's image optimizer, the first time it runs in a process
 (`next/dist/server/image-optimizer.js`, `getSharp()`), does this:
@@ -107,8 +107,7 @@ Nothing about this decision changes. The PNGs are rendered by
 sharp pipeline, and that script calls `allowSvgRasterization()` first for the
 same reason a route would: it is the same libvips block, just moved to a
 developer's machine. What still rasterizes at request time is
-`src/app/link-card/route.tsx`, `src/app/pwa-icon-maskable/route.tsx`,
-`/s/[shopSlug]/year-card`, `/shop/[shopSlug]/reports/card` and the three
+`src/app/link-card/route.tsx`, `/s/[shopSlug]/year-card`, `/shop/[shopSlug]/reports/card` and the three
 `opengraph-image` routes, and each of them calls it.
 
 It did **not** get `next/og` out of every page entry, which is what issue #1361
@@ -124,15 +123,14 @@ attached the icons. See the next amendment for that half.
 subtree, and the root segment's subtree is the whole app, so that one file put
 satori, its bundled font, `resvg.wasm` and `yoga.wasm` into the traced closure
 of every route — `/sign-in`, a staff settings form, every page that renders no
-image. A route handler is its own closure and is attached to nothing, which is
-why `pwa-icon-maskable` was already one.
+image. A route handler is its own closure and is attached to nothing.
 
 `allowSvgRasterization()` is still the first call on the card's render path;
 this amendment moves *who imports the renderer*, not what the renderer needs.
 The card's artwork, its 1200x630 size and its `alt` text are unchanged.
 
 What the move costs is that Next no longer generates the URL, so the metadata
-has to name it: `sharedLinkCardImage` in `src/lib/site-metadata.ts` carries the
+has to name it: `sharedLinkCardImage` in `src/lib/public-site/site-metadata.ts` carries the
 path, the size and the `alt` the convention file used to export, the root layout
 names it as the app-wide floor, and `/` joins every other marketing page in
 spreading `sharedLinkCard`. Two consequences worth knowing. The hand-written
@@ -155,3 +153,10 @@ change to `src/app/_brand/mark.tsx` or `_brand/colors.ts` does not reach the
 favicon until somebody runs the script, and no guard compares the committed
 bytes against a fresh render. Re-run `pnpm brand:icons` and commit the PNGs in
 the same change as any edit to the mark.
+
+## Amendment — 2026-12-04: the maskable launcher icon is a committed PNG
+
+The maskable icon was the last request-time rasterizer of the mark. It is now
+`public/icon-maskable-512.png`, rendered by `pnpm brand:icons` beside the other
+icons, and its route is gone. The mark does not change between deploys, so a
+live renderer bought nothing but a function closure.

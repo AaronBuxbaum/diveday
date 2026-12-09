@@ -1,29 +1,29 @@
 import { z } from "zod";
+import type { DiveSpecialty } from "@/db/schema/index";
 import { MAX_PLANNING_NOTE_LENGTH } from "@/features/sites/dive-site-memory";
-import type { MarineLifeSlug } from "../../../db/marine-life-catalog";
-import type { DiveSpecialty } from "../../../db/schema/index";
-import { type DepthUnit, depthToMeters, MAX_ENTERED_DEPTH_METERS } from "../../../lib/depth-units";
+import {
+  type CertificationLevel,
+  certificationRank,
+  REQUIRABLE_CERTIFICATION_LEVELS,
+} from "@/lib/boarding/readiness";
+import { type DepthUnit, depthToMeters, MAX_ENTERED_DEPTH_METERS } from "@/lib/sites/depth-units";
 import {
   type DiveSiteDifficulty,
   parseDiveSiteDifficulty,
   parseSnorkelSuitable,
   type SiteLibraryGroupLabel,
-} from "../../../lib/dive-site-difficulty";
-import { parseFieldGuideSelection } from "../../../lib/dive-site-field-guide";
-import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "../../../lib/dive-site-landmarks";
+} from "@/lib/sites/dive-site-difficulty";
+import { parseFieldGuideSelection } from "@/lib/sites/dive-site-field-guide";
+import { type DiveSiteLandmark, parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";
 import {
   hasRoute,
   parseRoutePoints,
   parseRouteZoom,
   type RoutePoint,
-} from "../../../lib/dive-site-route";
-import { DOCK_DAY_LIMITS, type SiteFitTone } from "../../../lib/diver-planning";
-import {
-  type CertificationLevel,
-  certificationRank,
-  REQUIRABLE_CERTIFICATION_LEVELS,
-} from "../../../lib/readiness";
-import { isTideStationId, TIDE_PREFERENCES } from "../../../lib/tides";
+} from "@/lib/sites/dive-site-route";
+import { DOCK_DAY_LIMITS, type SiteFitTone } from "@/lib/sites/diver-planning";
+import type { MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
+import { isTideStationId, TIDE_PREFERENCES } from "@/lib/sites/tides";
 
 /**
  * How many photos one site's gallery may hold in total — uploaded ones now,
@@ -47,8 +47,7 @@ export const MAX_SITE_IMAGES = 6;
  * `nameTaken` is the one code raised by the database rather than by the parse:
  * `dive_sites_shop_name_unique` is a hard (shop_id, name) index, and until it
  * had a code the clash surfaced as an unhandled 23505 — a 500 error page with
- * the whole briefing gone (a real production save of "Christ of the Abyss" on
- * 2026-08-14). The index does not exclude archived sites, so the name may be
+ * the whole briefing gone. The index does not exclude archived sites, so the name may be
  * held by a row the staffer cannot see in their library; the message says so.
  */
 export type DiveSiteFormError =
@@ -106,12 +105,12 @@ export const diveSiteFormSchema = z.object({
    */
   tideStationId: z.string().trim().max(20).optional().default(""),
   /**
-   * The shop's answer to the distance prompt beside that id (issue #1731) — a
+   * The shop's answer to the distance prompt beside that id — a
    * checkbox, so an absent key is an unchecked box rather than a malformed
    * post, exactly as `fitTone` reads an absent value as "work it out".
    *
    * It is never trusted as far as the row: the writers in
-   * `src/db/dive-sites.ts` land it as true only when the id it arrives beside
+   * `src/db/sites/dive-sites.ts` land it as true only when the id it arrives beside
    * is the one the row already holds, because an acknowledgement is about one
    * pairing and this form can post a new id and a stale tick together.
    */
@@ -123,7 +122,7 @@ export const diveSiteFormSchema = z.object({
   marineLife: z.string().trim().max(400),
   marineLifeDescription: z.string().trim().max(1_200),
   difficulty: z.string().trim().max(120),
-  // "yes", "no" or "" from the select beside difficulty (issue #2214); absent
+  // "yes", "no" or "" from the select beside difficulty; absent
   // from an older form reads as "not said".
   snorkelSuitable: z.string().trim().max(3).optional().default(""),
   /** The shop's own words about depth; it never replaces the two numbers. */
@@ -177,14 +176,14 @@ export const diveSiteFormSchema = z.object({
   landmarks: z.string().max(8_000).optional(),
   creatures: z.string().max(8_000).optional(),
   // Recreational rungs only — a site may not demand a working rating of a
-  // paying diver (issue #630). Read off the domain layer's own list rather than
+  // paying diver. Read off the domain layer's own list rather than
   // respelled, so the picker and the parse cannot disagree.
   minimumCertificationLevel: z.preprocess(
     (value) => (value === "" ? null : value),
     z.enum(REQUIRABLE_CERTIFICATION_LEVELS).nullable(),
   ),
   // The route arrives as one JSON string from the editor's hidden input, and
-  // both it and the zoom are normalised by `src/lib/dive-site-route.ts` rather
+  // both it and the zoom are normalised by `src/lib/sites/dive-site-route.ts` rather
   // than described here: they are geometry with clamping and a cap, not a
   // shape Zod can express without repeating those rules in a second place.
   // Absent (an older form, a hand-rolled post) reads as "no route", which is
@@ -194,7 +193,7 @@ export const diveSiteFormSchema = z.object({
   routeLabel: z.string().trim().max(80).optional(),
   routeNote: z.string().trim().max(240).optional(),
   /**
-   * The shop's own note about running this site (issue #1204) — staff-only,
+   * The shop's own note about running this site — staff-only,
    * and the one string on this form no diver ever reads. Bounded loosely here
    * so the refusal can name its own rule (`planningNoteTooLong`) rather than
    * arriving as the form-wide "invalid".
@@ -269,7 +268,7 @@ export function parseDiveSiteForm(
   }
   // Its own code rather than the form-wide "invalid": the note is one box on a
   // ~4,000px form, and a banner that only said "check the form" would send a
-  // staffer hunting through ten sections for it (issue #1204).
+  // staffer hunting through ten sections for it.
   if ((parsed.data.planningNote ?? "").length > MAX_PLANNING_NOTE_LENGTH) {
     return { ok: false, error: "planningNoteTooLong" };
   }

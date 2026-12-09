@@ -1,16 +1,16 @@
 import { and, count, eq, gt, gte, isNull, lt, ne } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { requestCrewAssignment } from "../../db/crew-requests";
-import { DEV_STAFF_LOGINS } from "../../db/dev-credentials";
-import { bookings, people, personRoles, tripAssignments, trips } from "../../db/schema/index";
-import { seatNotCancelled } from "../../db/trips";
-import { seatDiver } from "../../features/bookings/seat-diver";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { courseRatioCapacity, INTRO_COURSE_RATIO } from "../../lib/course-ratios";
+import type { AppDb } from "@/db/client";
+import { requestCrewAssignment } from "@/db/crew-and-boats/crew-requests";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
+import { bookings, people, personRoles, tripAssignments, trips } from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips";
+import { seatDiver } from "@/features/bookings/seat-diver";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { courseRatioCapacity, INTRO_COURSE_RATIO } from "@/lib/training/course-ratios";
 
 /**
  * **An intro session past its ratio, with a divemaster asking to work it**
- * (issue #1676, the second half of #1339). The Discover Scuba session is
+ *. The Discover Scuba session is
  * crewed by one instructor and booked one past what one instructor may take
  * on an intro dive; the demo divemaster has asked for it.
  *

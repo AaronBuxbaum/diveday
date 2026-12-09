@@ -1,8 +1,7 @@
 import { createHash } from "node:crypto";
 
 /**
- * **What the recap's "thank someone" menu sends instead of a person id**
- * (issue #3912).
+ * **What the recap's "thank someone" menu sends instead of a person id**.
  *
  * The recap page is opened by anyone holding the diver's link, so it must not
  * hand out staff `people.id`s. Each crew option carries this value instead: a

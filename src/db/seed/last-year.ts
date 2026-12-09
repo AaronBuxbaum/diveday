@@ -1,5 +1,5 @@
 /**
- * **A thin 2025** (market sheet 2026-10-22, item 4): six sailings a year and
+ * **A thin 2025**: six sailings a year and
  * more back, so Reports has a last year to compare with and says "by this
  * date in 2025" on the month and the year. A shop's first season on DiveDay's
  * books, so thin on purpose. Sailed by `seedHistory`, which writes them like

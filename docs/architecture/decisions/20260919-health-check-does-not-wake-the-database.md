@@ -123,6 +123,6 @@ screen once the first shop takes real bookings, and named "a shop live on real b
 the trigger. **Aaron declined it** ([H-20261023-no-always-on-database](../../product/human-decisions/README.md)): "Neon
 auto-scaling should work well here". Scale-to-zero stays on at the pilot. What shipped instead is
 the cheap half: a connection that times out while the compute wakes is tried once more before an
-error shows, and a statement is never retried (`retryConnectOnce` in `src/lib/db-pool-config.ts`).
+error shows, and a statement is never retried (`retryConnectOnce` in `src/lib/platform/db-pool-config.ts`).
 Do not propose always-on compute again on the strength of a shop going live; propose it only with
 evidence that a desk saw a cold-start error the retry did not absorb.

@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { createNitroxCertification } from "../../../db/nitrox";
-import { bookings, cards, shops } from "../../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { nowDate } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { createNitroxCertification } from "@/db/gear/nitrox";
+import { bookings, cards, shops } from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { HANDOFF_TTL_MS } from "./rules";
 import {
   consumeBookingHandoff,
@@ -35,13 +35,16 @@ const APP_ORIGIN = "https://diveday.test";
 const NOW = nowDate();
 
 const sent = vi.fn();
-vi.mock("../../../db/notifications", () => ({
+vi.mock("@/db/messages/notifications", () => ({
+  // No staff session sends from here: the coordinated send reads no actor.
+  scopedSendActor: () => null,
+  withSendActor: <T>(_actor: unknown, run: () => T) => run(),
   sendAndRecordNotification: async (db: AppDb, notification: Record<string, unknown>) => {
     sent(notification);
     // The real one records a delivery row, which is what the cooldown reads.
     // Hoisted factory: imports live here, not at the top of the file.
-    const { notificationDeliveries } = await import("../../../db/schema/index");
-    const { nowDate: clock } = await import("../../../lib/clock");
+    const { notificationDeliveries } = await import("@/db/schema/index");
+    const { nowDate: clock } = await import("@/lib/time/clock");
     await db.insert(notificationDeliveries).values({
       shopId: notification.shopId as string,
       bookingId: notification.bookingId as string,
@@ -102,7 +105,7 @@ describe("booking handoff", () => {
   });
 
   it("reads nothing behind a held seat's handoff until staff confirm who it is", async () => {
-    // Issue #2082: the matched diver record may not be whoever holds the link.
+    // The matched diver record may not be whoever holds the link.
     const { db, shop, bookingId } = await fixture();
     const issued = await issueBookingHandoff(db, { shopId: shop.id, bookingId, now: NOW });
     if (!issued) throw new Error("expected a handoff");
@@ -182,7 +185,7 @@ describe("booking handoff", () => {
 });
 
 /**
- * **"As on your last trip"** (fifth-loop ideas, item 40). The last sailed
+ * **"As on your last trip"**. The last sailed
  * diver seat's paid gear comes across; its nitrox only while the diver's card
  * still authorizes a fill, because a ticked box must never stand in for one.
  */

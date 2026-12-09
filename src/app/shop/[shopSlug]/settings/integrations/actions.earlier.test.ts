@@ -8,7 +8,7 @@ import {
   shopIntegrations,
   shops,
 } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   demoteOwnerToManager,
@@ -23,7 +23,7 @@ import { insertTip } from "@/test/tips";
 const fileCtx = fileScopedShopContext();
 
 /**
- * "Send earlier checkouts" (issue #2606), run for real against a seeded
+ * "Send earlier checkouts", run for real against a seeded
  * database with the session and Next's `redirect` faked: the owner gate read
  * from live roles, the day read in the shop's zone, and the integration
  * resolved inside the shop before anything is queued.
@@ -39,10 +39,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { sendEarlierCheckoutsAction } = await import("./actions");
 
 const PATH = "/shop/blue-mantis/settings/integrations";

@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
-import type { DbExecutor } from "../../db/client";
-import { orders } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { orders } from "@/db/schema/index";
 
 export type RoomChargeTotal = {
   /** The hotel the rooms belong to; null where the shop named none. */
@@ -12,7 +12,7 @@ export type RoomChargeTotal = {
 };
 
 /**
- * **The month's room charges, per hotel** (fifth-loop ideas, item 57): what a
+ * **The month's room charges, per hotel**: what a
  * resort center bills the front desk for. Orders charged to a room and paid
  * inside `[from, to)`, less anything refunded since.
  */

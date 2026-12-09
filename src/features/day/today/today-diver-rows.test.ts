@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { urgencyFor } from "@/features/day/today-urgency";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { ReadinessBlocker } from "@/lib/readiness";
-import { urgencyFor } from "../today-urgency";
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import {
   blockedDiverActions,
   filterActionsForRoles,
@@ -13,8 +13,8 @@ import {
 } from "./today";
 
 /**
- * **Needs you names each diver once under each boat** (UX delight sheet
- * 2026-10-22, item 4, Aaron's call 4). Readiness is a safety surface, so these
+ * **Needs you names each diver once under each boat**. Readiness is a safety
+ * surface, so these
  * are adversarial: a diver with five gaps, two boats, a diver on two boats,
  * divers with no gap, and a fold that may hide nobody's danger row.
  */
@@ -218,7 +218,7 @@ describe("oneRowPerDiver", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.kind).toBe("certification");
     // The emergency contact before the rental size: contact gaps rank above
-    // prep (visual review 2026-10-24, A43).
+    // prep.
     expect(rows[0]?.detail).toBe(
       "Not certified for this trip; also waiver, nitrox certification, emergency contact, rental size",
     );
@@ -488,7 +488,7 @@ describe("a merged row keeps what the blocker says and does", () => {
   });
 
   // Auditor re-review N1: nitrox asked for with no verified card is a warning
-  // (#2549); folded under a neutral payment lead it went grey.
+  //; folded under a neutral payment lead it went grey.
   it("keeps the worst tone of the rows it folds together, and ranks and folds by it", () => {
     const nitrox = action({
       id: "nitrox_gate:t1:p-Cara",

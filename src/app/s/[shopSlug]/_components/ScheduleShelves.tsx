@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { publicCoursesPath } from "@/lib/public-routes";
+import { publicCoursesPath } from "@/lib/public-site/public-routes";
 import { CoursesShelf } from "./CoursesShelf";
 import { MonthSightingsSection } from "./MonthSightingsShelf";
 import { PublicStaffProfiles } from "./PublicStaffProfiles";

@@ -1,29 +1,21 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { courseCodesByBooking } from "@/db/course-codes";
-import {
-  type CarriedPreparation,
-  carriedPreparation,
-} from "@/features/boarding/carried-preparation";
-import { getHelpRequestForBooking, type HelpRequest } from "@/features/messages/help-requests";
-import { siteSightings } from "@/features/sites/trip-sightings";
-import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
-import { firstActiveIntroCourse, hasActiveRefresherCourse } from "@/features/training/courses";
-import type { CoursePersonalGear } from "@/lib/course-personal-gear";
-import { heldAtTheDoor } from "../../db/aboard-at-sea";
-import { seatCheckedIn } from "../../db/arrival-provenance";
-import type { AppDb } from "../../db/client";
-import { getPendingMoveAsk, type PendingMoveAsk } from "../../db/inbound-messages";
-import { peopleMinorDeclared } from "../../db/minor-declared";
-import { nitroxCardOnFilePersonIds, verifiedNitroxPersonIds } from "../../db/nitrox";
-import { getBookingPayment } from "../../db/payments";
-import { type BookingReadinessDetail, getBookingReadinessDetail } from "../../db/readiness";
+import { heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import { type BookingReadinessDetail, getBookingReadinessDetail } from "@/db/boarding/readiness";
+import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
+import type { AppDb } from "@/db/client";
+import { diveDayCountForSeat, welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
+import { nitroxCardOnFilePersonIds, verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import {
   type DiverRentalFit,
   fitConfirmationForDiver,
   getRentalFit,
   type RentalFitItem,
   toDiverRentalFit,
-} from "../../db/rental-fit";
+} from "@/db/gear/rental-fit";
+import { getPendingMoveAsk, type PendingMoveAsk } from "@/db/messages/inbound-messages";
+import { getBookingPayment } from "@/db/money/payments";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   bookings,
   cards,
@@ -32,69 +24,54 @@ import {
   shops,
   tripScheduleDays,
   trips,
-} from "../../db/schema/index";
-import { canAcceptPayments, getShopStripeAccount } from "../../db/stripe-accounts";
-import { getTripWithBookedOnce, listTripDives } from "../../db/trips";
-import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "../../db/waivers";
-import { diveDayCountForSeat, welcomeCueInputsByBooking } from "../../db/welcome-cues";
-import { asLevelCard } from "../../lib/card-ledger";
-import { nowDate } from "../../lib/clock";
+} from "@/db/schema/index";
+import { courseCodesByBooking } from "@/db/training/course-codes";
+import { getTripWithBookedOnce, listTripDives } from "@/db/trips/trips";
+import { getCurrentWaiverGeneration, listSignedWaiversByPerson } from "@/db/waivers/waivers";
+import {
+  type CarriedPreparation,
+  carriedPreparation,
+} from "@/features/boarding/carried-preparation";
+import { getHelpRequestForBooking, type HelpRequest } from "@/features/messages/help-requests";
+import { siteSightings } from "@/features/sites/trip-sightings";
+import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
+import { firstActiveIntroCourse, hasActiveRefresherCourse } from "@/features/training/courses";
+import { seatIsHeld } from "@/lib/boarding/no-show";
+import { noCertificationStands } from "@/lib/boarding/readiness";
+import { canSayRunningLate, runningLateShown } from "@/lib/boarding/running-late";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { asLevelCard } from "@/lib/certifications/card-ledger";
+import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
+import {
+  type OfferableWelcomeCue,
+  offerableWelcomeCue,
+  type WelcomeHello,
+} from "@/lib/day/welcome-cue";
+import type { RentableItemKind, RentalPricing } from "@/lib/gear/rentals";
+import { publicAppUrl } from "@/lib/messages/notifications/index";
+import { seatListPriceCents, withinCancellationWindow } from "@/lib/money/deposits";
+import type { DeskPayment } from "@/lib/money/desk-payment";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { type DiveDayMilestone, diveDayMilestone } from "@/lib/people/visit-milestones";
+import { publicCoursePath } from "@/lib/public-site/public-routes";
+import { type TicketSighting, ticketSighting } from "@/lib/sites/sightings";
+import { nowDate } from "@/lib/time/clock";
+import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
 import {
   type CourseLearningMaterial,
   type CourseScheduleDay,
   courseDaysForMeetings,
   readLearningMaterials,
-} from "../../lib/courses";
-import { seatListPriceCents, withinCancellationWindow } from "../../lib/deposits";
-import type { DeskPayment } from "../../lib/desk-payment";
-import type { DiveIntent } from "../../lib/dive-intent";
-import type { DiveRecencyBand } from "../../lib/dive-recency";
-import { seatIsHeld } from "../../lib/no-show";
-import { publicAppUrl } from "../../lib/notifications/index";
-import type { ParticipantType } from "../../lib/participant-types";
-import { isCapturedPaymentStatus } from "../../lib/payment-source";
-import { publicCoursePath } from "../../lib/public-routes";
-import { type ReEntryAsk, reEntryWindowOpen } from "../../lib/re-entry";
-import { noCertificationStands } from "../../lib/readiness";
-import type { RentableItemKind, RentalPricing } from "../../lib/rentals";
-import { canSayRunningLate, runningLateShown } from "../../lib/running-late";
-import { type TicketSighting, ticketSighting } from "../../lib/sightings";
-import { hasSailed } from "../../lib/trips";
-import { type DiveDayMilestone, diveDayMilestone } from "../../lib/visit-milestones";
-import { shopWaiverStanding } from "../../lib/waivers";
-import {
-  type OfferableWelcomeCue,
-  offerableWelcomeCue,
-  type WelcomeHello,
-} from "../../lib/welcome-cue";
+} from "@/lib/training/courses";
+import { type ReEntryAsk, reEntryWindowOpen } from "@/lib/training/re-entry";
+import type { DiveIntent } from "@/lib/trips/dive-intent";
+import { hasSailed } from "@/lib/trips/trips";
+import { shopWaiverStanding } from "@/lib/waivers/waivers";
 
 /**
- * **What `/ready` says in the first paint after a booking**, and nothing else
- * (UX review 2026-10-10, item 7).
+ * **What `/ready` says in the first paint after a booking**, and nothing else.
  *
- * The page after a booking POST used to hold the diver on a whole-page
- * skeleton until {@link getReadyPageData} had finished, and that loader reads
- * the departure's entire readiness roster before it returns. The masthead and
- * the "You've got a seat" card need none of it: whose shop, which departure,
- * when, when to be at the dock, and who to greet. That is one row, so the page
- * paints it from this read and streams the thread in under it.
- *
- * Keyed by a booking id the caller has already verified through the readiness
- * capability; it reads only that booking's own row, its departure and its
- * shop, and authorizes nothing. The two `Cancelled` flags are there so the page
- * can decline the fast path for a seat or departure that is already gone and
- * fall through to the full loader, which owns those terminal cards.
- *
- * The greeting follows {@link getReadyPageData}'s rule word for word: a booking
- * whose identity is held greets the name it was booked under, never the
- * matched record's (`src/features/boarding/ready.test.ts` holds the two to each other).
- *
- * **It reads no readiness, deliberately**, which is why the card it feeds
- * claims a seat and never boarding ("You've got a seat", not "You're on the
- * boat"; dive-domain review 2026-10-12). A diver held for medical review, short
- * a certification level, with a held identity or under a course's minimum age
- * still holds the seat, so the card is true of them; whether they board is the
- * thread's to say, directly under it.
+ * Why, at length: `docs/engineering/code-notes/features-boarding-ready.md`, "meetingDayRows".
  */
 const meetingDayRows = sql<{ startsAt: string; endsAt: string }[] | null>`(
         select json_agg(
@@ -123,7 +100,7 @@ export type BookedCard = {
   /** This seat is the diver's 10th, 25th, 50th or 100th boat with the shop (H-20261014-boat-count-milestones), or null. */
   milestone: DiveDayMilestone | null;
   /**
-   * What turns the card into a ticket (issue #4386): the day's first site photo
+   * What turns the card into a ticket: the day's first site photo
    * the shop uploaded, and one line from the crews' public sightings log for
    * the day's sites. Either is null when the shop has nothing to show.
    */
@@ -174,8 +151,8 @@ export async function getBookedCard(
   );
   const identityHeld = row.identityUnconfirmedAt !== null;
   // A held seat speaks for a record staff have not matched to whoever booked
-  // (#2082): it is told no count. Every other link is, the page right after
-  // booking included (#4059).
+  //: it is told no count. Every other link is, the page right after
+  // booking included.
   const [milestoneCount, ticket] = await Promise.all([
     identityHeld ? null : diveDayCountForSeat(db, shopId, bookingId),
     bookedTicket(db, shopId, row.tripId, row.sightingsEnabled),
@@ -272,7 +249,7 @@ export type ReadyPageData = {
     /** Minutes before departure the shop wants divers at the dock — the same figure the night-before email's arrival line uses. */
     dockCallMinutes: number;
     walletPassesEnabled: boolean;
-    /** How the desk takes money, said after a figure owed there (fifth-loop ideas, item 21). */
+    /** How the desk takes money, said after a figure owed there. */
     deskPayment: DeskPayment | null;
   };
   trip: {
@@ -288,8 +265,8 @@ export type ReadyPageData = {
     /**
      * Only what the gear step needs, never the whole catalog row: whether a
      * session of this course may run on enriched air (`nitroxAvailableOn`,
-     * src/lib/rentals.ts), and which rental kinds its fee includes, which
-     * the sizes form asks about with no price (issue #2796). Null on an ordinary
+     * src/lib/gear/rentals.ts), and which rental kinds its fee includes, which
+     * the sizes form asks about with no price. Null on an ordinary
      * charter, which the gate reads as "the shop's answer is the whole answer".
      */
     course: {
@@ -330,14 +307,14 @@ export type ReadyPageData = {
    * was matched to (`bookings.identity_unconfirmed_at`). Until they do, the
    * link may be in someone else's hands, so nothing read off that record —
    * emergency contact, rental fit, the kept-fit recall, nitrox cards — comes
-   * back, and the actions refuse to write onto it (#2082).
+   * back, and the actions refuse to write onto it.
    */
   identityHeld: boolean;
   /**
    * The name the page greets: the person's own, or while the seat is held the
    * name it was booked under ("" when none was typed, so the page greets
    * nobody by name). The matched person's name would tell the booker whose
-   * record their email reached (issue #2125).
+   * record their email reached.
    */
   greetingName: string;
   /**
@@ -388,7 +365,7 @@ export type ReadyPageData = {
   refresherCourseOffered: boolean;
   /**
    * Present when this seat's level gate is unmet because the diver said "I'm
-   * not certified yet" (`certification_not_yet`, third UX review item 23): the
+   * not certified yet" (`certification_not_yet`): the
    * try-it course (`is_intro_course`) the certification step points them at,
    * null when the shop publishes none. Null on every other seat.
    */
@@ -414,7 +391,7 @@ export type ReadyPageData = {
    */
   meetingDayCount: number;
   /**
-   * The departure's meeting days, each with its own window (#2558), on any
+   * The departure's meeting days, each with its own window, on any
    * departure; the masthead lists them when there are more than one.
    */
   meetingDays: { startsAt: Date; endsAt: Date }[];
@@ -428,16 +405,16 @@ export type ReadyPageData = {
   canPay: boolean;
   /** This shop currently takes payment at the desk instead of online. */
   paymentsAtShop: boolean;
-  /** The shop runs hotel pickups, so Day-of details asks about one (fourth UX review, item 8). */
+  /** The shop runs hotel pickups, so Day-of details asks about one. */
   offersHotelPickup: boolean;
-  /** Lunch is served aboard, so Day-of details asks for a lunch preference (ideas item 56). */
+  /** Lunch is served aboard, so Day-of details asks for a lunch preference. */
   lunchAboard: boolean;
   /** This diver's lunch preference; null when nothing. */
   dietaryNote: string | null;
   /**
    * This seat is priced, unpaid, and the page cannot take a card for it: the
    * money is owed at the shop, and `/ready` says how much, the party's unclaimed
-   * seats included (fourth UX review, item 5).
+   * seats included.
    */
   owesAtShop: boolean;
   /**
@@ -447,7 +424,7 @@ export type ReadyPageData = {
   participantType: ParticipantType;
   /**
    * The seat may owe course forms: it is on a course session, or staff marked
-   * it as a training dive for a course seat (issue #2275), whose forms are
+   * it as a training dive for a course seat, whose forms are
    * then signed on the enrollment.
    */
   asksCourseForms: boolean;
@@ -493,7 +470,7 @@ export type ReadyPageData = {
    */
   seatReleased: boolean;
   /**
-   * **"Add a seat"** (UX review 2026-10-11, item 13): this booking may lead a
+   * **"Add a seat"**: this booking may lead a
    * party seat added from the page. The same moment a seat may be released
    * (`canCancelBooking`), never on a held seat, and never on a party member's
    * own seat, so the page draws no control `addPartySeat` would only refuse
@@ -501,7 +478,7 @@ export type ReadyPageData = {
    */
   canAddSeat: boolean;
   /**
-   * **"Pay for this seat"** (issue #2474): this booking leads a party and the
+   * **"Pay for this seat"**: this booking leads a party and the
    * page could open a checkout for a seat it added. A fact about the lead and
    * the shop only (a live seat on a departure still ahead, a connected
    * account, a held identity that is not); which seats are owed is
@@ -533,20 +510,20 @@ export type ReadyPageData = {
    * The two are genuinely different facts and the page needs both. A blow-out
    * cancels the trip and deliberately leaves every booking `booked`, because
    * whether each seat is refunded stays a per-booking staff decision
-   * (src/db/blowouts.ts) — so `detail.cancelled` is false for every diver a
+   * (src/db/trips/blowouts/) — so `detail.cancelled` is false for every diver a
    * cancellation stranded, and a page reading only that told them to pack.
    */
   departureCancelled: boolean;
   /**
-   * **What there would be to tell the crew about this diver** (issue #1182,
-   * delight report D22) — a first trip with this shop, or a return after a long
+   * **What there would be to tell the crew about this diver** — a first trip with this shop, or a
+   * return after a long
    * gap — regardless of whether they have said yes. Null means there is nothing
    * to offer and the question is not asked at all.
    */
   welcomeOffer: OfferableWelcomeCue | null;
   /** Whether they have said yes. Their own answer, on their own link. */
   welcomeShared: boolean;
-  /** What they chose to add to the hello (#2425); null without a yes. */
+  /** What they chose to add to the hello; null without a yes. */
   welcomeHello: WelcomeHello | null;
   /**
    * What this course asks a student to work through before day 1 (ADR
@@ -626,12 +603,12 @@ async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
       noCertificationClearedAt: people.noCertificationClearedAt,
       tripStartsAt: trips.startsAt,
       tripCourseId: trips.courseId,
-      // The departure's meeting days in this same statement (#2558), in day
+      // The departure's meeting days in this same statement, in day
       // order, so the masthead's day list costs no read of its own.
       meetingDayRows,
       tripLunchAboard: trips.lunchAboard,
       // Any live card of any kind, verified or not: whether a course student
-      // has dives to log (`packsLogbook`, issue #2795). A nitrox or Deep card
+      // has dives to log (`packsLogbook`). A nitrox or Deep card
       // is a certified diver too. A suggestion, never a gate, so it reads every
       // kind. In this row rather than a query of its own, so the page stays
       // inside its round-trip budget.
@@ -677,7 +654,7 @@ async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     getTripWithBookedOnce(db, row.shopId, row.tripId),
     reEntryOffersOpen ? hasActiveRefresherCourse(db, row.shopId) : false,
     // Only for a diver whose "I'm not certified yet" stands: the one door the
-    // certification step opens for them (third UX review, item 23).
+    // certification step opens for them.
     noCertificationStands(row) ? firstActiveIntroCourse(db, row.shopId) : null,
     // Someone marked this student's materials done on another departure of the
     // same course; asked only when this seat carries no mark of its own.
@@ -697,7 +674,7 @@ async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     nitroxCardOnFilePersonIds(db, row.shopId),
     // The same reader the manifest uses, so "First dive with us" means the
     // same thing on the diver's own page as it does under their name at the
-    // rail (issue #1182).
+    // rail.
     welcomeCueInputsByBooking(db, row.shopId, row.tripId, now, { diveDayCounts: false }),
     // Recall, not inference: who kept this diver's fit after a previous trip.
     // Read here rather than folded into `getRentalFit`'s row, because the
@@ -723,8 +700,8 @@ async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
   ]);
   if (!trip) return null;
   // How many days a course session meets on, for its own day plan
-  // (`SessionDayPlan`, issue #2795); a charter says no plan day. Every
-  // departure's days, so a multi-day run lists its days and hours (#2558).
+  // (`SessionDayPlan`); a charter says no plan day. Every
+  // departure's days, so a multi-day run lists its days and hours.
   const meetingDays = (row.meetingDayRows ?? []).map((day) => ({
     startsAt: new Date(day.startsAt),
     endsAt: new Date(day.endsAt),
@@ -758,8 +735,8 @@ export async function getReadyPageData(
   bookingId: string,
   now: Date = nowDate(),
 ): Promise<ReadyPageData | null> {
-  // **Two chains side by side, not one after the other** (code review
-  // 2026-10-11, item 3). The readiness detail — the fail-closed engine's answer
+  // **Two chains side by side, not one after the other**. The readiness
+  // detail — the fail-closed engine's answer
   // for this seat — and everything else this page reads both start from the
   // booking id alone, so neither waits on the other: the page used to read the
   // detail, then the booking row, then the trip, then the refresher flag, then
@@ -793,7 +770,7 @@ export async function getReadyPageData(
   // `partly_refunded` settles too, or this page would invite a diver who has
   // already paid — and been handed part of it back — to pay the full price a
   // second time. The capability URL is shared by design, so anyone holding it
-  // could do it (issue #699 security review). `startBookingCheckout` refuses
+  // could do it. `startBookingCheckout` refuses
   // it server-side as well; this only decides whether the button is drawn.
   const settled = isCapturedPaymentStatus(payment?.status) || payment?.status === "waived";
 
@@ -998,8 +975,7 @@ export async function getReadyPageData(
 }
 
 /**
- * **What a blown-out day left standing**, for one diver at one shop
- * (issue #1197).
+ * **What a blown-out day left standing**, for one diver at one shop.
  *
  * Its own reader rather than a field on `getReadyPageData`, because only one
  * branch of `/ready` ever asks: the terminal card a stranded diver reaches when
@@ -1031,7 +1007,7 @@ export async function carriedPreparationForDiver(
       .then((rows) => rows.map(asLevelCard)),
     listSignedWaiversByPerson(db, input.shopId, [input.personId]),
     getCurrentWaiverGeneration(db, input.shopId),
-    // The guardian rule (src/lib/guardian.ts): a minor's solo signature is not
+    // The guardian rule (src/lib/people/guardian.ts): a minor's solo signature is not
     // a release that was kept, so it must not be told to a stranded family as one.
     db
       .select({ dateOfBirth: people.dateOfBirth, timezone: shops.timezone })
@@ -1041,7 +1017,7 @@ export async function carriedPreparationForDiver(
       .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
       .limit(1),
     // The booker's "Under 18" on a seat still ahead, or on the called-off day
-    // this card is about (issue #2553): a solo signature is then not kept.
+    // this card is about: a solo signature is then not kept.
     peopleMinorDeclared(db, {
       shopId: input.shopId,
       personIds: [input.personId],

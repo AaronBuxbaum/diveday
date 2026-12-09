@@ -194,7 +194,7 @@ describe("one meta line, and nothing stacked under it", () => {
 
   /**
    * **The lens leads the line, and its absence is silent** — ADR
-   * 20260904-reef-all-the-way-down, decision 2 (issue #1162).
+   * 20260904-reef-all-the-way-down, decision 2.
    */
   it("puts the shop's own word first, before the course and the site", () => {
     render(
@@ -348,7 +348,7 @@ describe("the requirement slot's silence", () => {
     );
     // Quiet is *measured* ink on the title, never a wrapper opacity — an
     // `opacity-60` over the row dims every token below its measured contrast
-    // (principles.md, tokens; 2026-08-28 diver-views review finding 1).
+    // (principles.md, tokens).
     expect(item.querySelector(".opacity-60")).toBeNull();
     expect(screen.getByRole("heading", { level: 3 }).className).toContain("text-muted");
   });

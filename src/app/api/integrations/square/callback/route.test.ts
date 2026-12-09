@@ -5,7 +5,7 @@ import {
   createIntegrationOAuthState,
   getShopIntegration,
 } from "@/features/shop-setup/integrations";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,

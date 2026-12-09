@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { REMINDER_ACTION_CODES } from "@/lib/readiness-summary";
+import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
 import { diverTranslator } from "./messages";
 import { reminderActionText } from "./reminder-labels";
 
 /**
  * The reminder mail speaks as the shop ("we"), so the to-do line inside it
- * may not switch to talking about "your shop" in the third person (#2448).
+ * may not switch to talking about "your shop" in the third person.
  */
 describe("reminderActionText", () => {
   const thirdPerson = {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { publicTripPath } from "@/lib/public-routes";
+import { publicTripPath } from "@/lib/public-site/public-routes";
 import { courseRowDates } from "./course-row-date";
 
 export function CourseDates({

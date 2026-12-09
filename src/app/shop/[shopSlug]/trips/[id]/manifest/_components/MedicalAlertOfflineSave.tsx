@@ -3,14 +3,14 @@
 import { useEffect, useState, useTransition } from "react";
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
-import { fill } from "@/i18n/fill";
 import {
   beginOfflineTenantVerificationRound,
   loadOfflineManifest,
   saveOfflineMedicalAlerts,
-} from "@/lib/offline-manifest-store";
-import type { OfflineMedicalAlertsResponse } from "@/lib/offline-manifests";
-import { ROLL_CALL_CAUSAL_HEADERS } from "@/lib/roll-call-protocol";
+} from "@/features/boarding/offline";
+import { fill } from "@/i18n/fill";
+import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 
 export type MedicalAlertOfflineSaveCopy = {
   heading: string;
@@ -38,7 +38,7 @@ function parsed(body: unknown): OfflineMedicalAlertsResponse | null {
 }
 
 /**
- * **"Save the medical alerts for offline"** (H-20261023-medical-alert-for-the amendment, issue #2960):
+ * **"Save the medical alerts for offline"** (H-20261023-medical-alert-for-the amendment):
  * the one way a diver's medical alert words reach this phone. Offered only to
  * a reader allowed them on this departure (the owner, a manager, or crew a
  * manager put on it), inside the manifest's "On this phone" group. The tap
@@ -82,7 +82,7 @@ export function MedicalAlertOfflineSave({
         const response = await fetch(`/api/offline-manifests/${tripId}/medical-alerts`, {
           method: "POST",
           credentials: "same-origin",
-          headers: ROLL_CALL_CAUSAL_HEADERS,
+          headers: ROLL_CALL_PROTOCOL_HEADERS,
         });
         const answer = response.ok ? parsed(await response.json()) : null;
         if (!answer) {

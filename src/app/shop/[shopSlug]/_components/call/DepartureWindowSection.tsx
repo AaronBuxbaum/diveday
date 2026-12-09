@@ -4,15 +4,15 @@ import { Pager, staffPagerWords } from "@/components/Pager";
 import { buttonClass } from "@/components/ui/button";
 import type { DeparturePickerWindow } from "@/features/trips/departure-picker-window";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
-import { shopPath } from "@/lib/staff-notices";
-import { callPanelHref } from "@/lib/took-a-call";
+import { callPanelHref } from "@/lib/messages/took-a-call";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 import { DepartureDayNav, DepartureDaySteps } from "./DepartureDayNav";
 import { DeparturePicker, type DeparturePickerDay } from "./DeparturePicker";
 
 /**
- * **The departures in the picker's window, and the ways to another window**
- * (UX audit 2026-10-07, item 19): the day control, the days themselves or the
+ * **The departures in the picker's window, and the ways to another window**:
+ * the day control, the days themselves or the
  * next open seat when the window holds none, and Earlier / Later days under
  * the list.
  *

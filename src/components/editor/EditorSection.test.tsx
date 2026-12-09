@@ -96,7 +96,7 @@ describe("EditorSection", () => {
 });
 
 /**
- * **A long editor folds on a phone** (UX review 2026-10-10, item 15): 7,440px
+ * **A long editor folds on a phone**: 7,440px
  * and 8,098px of form under a rail of pills four rows deep. Below `lg` each
  * section is a header naming it, with a line saying what is in it, and one
  * section stands open at a time, the first by default. What was typed in a
@@ -159,7 +159,7 @@ describe("an editor section on a phone", () => {
    * The preview line is read off the fields once the section's wiring runs,
    * which is after hydration: the server's markup carries an empty line. The
    * visual suite shot `course-edit` with blank previews on one run and filled
-   * ones on the next (#2509), so a filled line says so, and the capture waits
+   * ones on the next, so a filled line says so, and the capture waits
    * for every line to say it.
    */
   it("marks every preview line ready once it has been read, and none in the server's markup", () => {
@@ -260,7 +260,7 @@ describe("an editor section on a phone", () => {
   });
 
   /**
-   * **A folded header says it holds edits** (#2438). The sentence beside Save
+   * **A folded header says it holds edits**. The sentence beside Save
    * names the section, but a staffer scanning folded headers could not see
    * where their edits were. The tag is in the header button, so its name
    * carries it to a screen reader; saving clears it.

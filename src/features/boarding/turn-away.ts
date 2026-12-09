@@ -1,23 +1,22 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { nextOfflineGeneration } from "@/db/offline-generation";
-import { liveTrip, seatHeld, seatNotCancelled } from "@/db/trips";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
+import { onTheWaterByRollCall } from "@/db/boarding/manifests";
+import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { getBookingReadiness } from "@/db/boarding/readiness";
+import { lockSeatDeparture } from "@/db/bookings/seat-locks";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
+import { activityEvents, bookings, people, trips } from "@/db/schema/index";
+import { liveTrip, seatHeld, seatNotCancelled } from "@/db/trips/trips";
 import { activeStaffRecorderId } from "@/features/boarding/no-show";
-import { standingArrivalStatus } from "../../db/arrival-provenance";
-import { expirePendingCheckoutsForBooking } from "../../db/checkouts";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { publishManifestEvent } from "../../db/manifest-events";
-import { onTheWaterByRollCall } from "../../db/manifests";
-import { getBookingReadiness } from "../../db/readiness";
-import { activityEvents, bookings, people, trips } from "../../db/schema/index";
-import { lockSeatDeparture } from "../../db/seat-locks";
-
-import { nowDate } from "../../lib/clock";
-import { seatName } from "../../lib/held-seat";
-import { isCheckedIn } from "../../lib/presence";
-import { type TurnAwayGate, type TurnAwayReason, turnAwayGate } from "../../lib/turn-away";
+import { isCheckedIn } from "@/lib/boarding/presence";
+import { type TurnAwayGate, type TurnAwayReason, turnAwayGate } from "@/lib/boarding/turn-away";
+import { seatName } from "@/lib/bookings/held-seat";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * **"Turned away" at the desk** (safety sheet 2026-10-15, item 6; H-20261015-who-may-turn-someone): the
+ * **"Turned away" at the desk** (H-20261015-who-may-turn-someone): the
  * diver was seen, readiness would not board them, and the desk sent them home.
  *
  * The seat is released exactly as `markBookingNoShow` releases it
@@ -51,7 +50,7 @@ export type TurnAwayOutcome =
  * that reason. A reason the re-read no longer shows is refused, never
  * rewritten.
  *
- * **What that does not promise** (security review 2026-10-16, F2): the waiver,
+ * **What that does not promise**: the waiver,
  * card and payment writers take no lock on the booking, so a signature
  * committing between the readiness re-read and this commit can leave a reason
  * that was true when read and is stale a moment later ("waiver" on a seat
@@ -79,7 +78,7 @@ export async function turnBookingAway(
     const recorder = await activeStaffRecorderId(tx, input.shopId, input.recordedByPersonId);
     if (!recorder) return { ok: false, reason: "staff_not_found" };
 
-    // The departure, then the seat (`lockSeatDeparture`, #2324's order).
+    // The departure, then the seat (`lockSeatDeparture`).
     const tripId = await lockSeatDeparture(tx, input.shopId, input.bookingId);
     if (!tripId) return { ok: false, reason: "not_found" };
     const [seat] = await tx
@@ -114,7 +113,7 @@ export async function turnBookingAway(
     const readiness = await getBookingReadiness(tx as DbExecutor, input.shopId, seat.id);
     const gate = turnAwayGate({
       bookingStatus: seat.status,
-      // The arrival trail, read under the seat's lock (issue #2702).
+      // The arrival trail, read under the seat's lock.
       checkedIn: isCheckedIn(
         seat.status,
         await standingArrivalStatus(tx, input.shopId, seat.tripId, seat.id),

@@ -5,7 +5,7 @@ import { MedicalClearanceControl } from "@/components/MedicalClearanceControl";
 import type { MedicalClearanceCopy } from "@/components/medical-clearance-copy";
 
 /**
- * **The confirmation an earlier physician letter needs** (issue #2616): the
+ * **The confirmation an earlier physician letter needs**: the
  * form asks for it only when the diver holds an earlier referral a letter could
  * have been written for, and names that referral's date.
  */

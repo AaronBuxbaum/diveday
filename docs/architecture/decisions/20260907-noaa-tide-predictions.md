@@ -6,7 +6,7 @@
 ## Context
 
 Florida diving is planned around the tide, and the app knew nothing about it: the marine outlook
-(Open-Meteo, `src/lib/marine-forecast.ts`) says what the surface is doing and the site briefing
+(Open-Meteo, `src/lib/sites/marine-forecast.ts`) says what the surface is doing and the site briefing
 carries the shop's own `current_note`, but nothing said whether a departure reaches its site at
 the turn or in the middle of the ebb. N-01 of the 2026-09-07 improvement-ideas sheet asked for one
 sentence — "Next high water at 09:40; this departure reaches the site on the flood" — on the staff site
@@ -28,7 +28,7 @@ Largo sites read Carysfort Reef, 8723583).
 
 **The seam is `marine-forecast.ts`'s seam**, in `src/features/sites/tide-predictions.ts`: injectable fetcher,
 four-second bound, `DIVEDAY_DISABLE_EXTERNAL_HTTP` honoured, every failure answering `null`. The
-math is pure and separate (`src/lib/tides.ts`): slack is the half hour either side of a predicted
+math is pure and separate (`src/lib/sites/tides.ts`): slack is the half hour either side of a predicted
 turn, flood runs from a low to the next high, ebb the reverse, and the arrival instant is the
 dock-day rhythm's own `dockDayOffsets` — the same arithmetic the diver's "Dive 2 · 10:40 AM" beat
 uses, so the tide is read where the boat actually is. Predictions are cached per station and local
@@ -175,7 +175,7 @@ staffer on the next laptop deserves the same answer.
 
 The safety property is that **it cannot outlive the id it was given for.** An acknowledgement
 answers one pairing, and the editor posts a new id and a stale tick in the same submission, so every
-writer in `src/db/dive-sites.ts` lands the flag as true only where the incoming id matches the one
+writer in `src/db/sites/dive-sites.ts` lands the flag as true only where the incoming id matches the one
 the row still holds — inside the `UPDATE` rather than as a read-then-write, so a concurrent save
 cannot land in the gap. A shop that acknowledges Galveston and then mistypes seven other digits gets
 the prompt back. A tick with no station at all is dropped rather than stored, and "Copy and tailor"

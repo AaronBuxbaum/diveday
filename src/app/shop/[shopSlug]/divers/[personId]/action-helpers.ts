@@ -7,15 +7,15 @@
  * Not a `"use server"` module: nothing here is callable from the client.
  */
 import { notFound } from "next/navigation";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { z } from "zod";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { getMergedIntoPersonId } from "@/db/people";
-import { requireShopSurface } from "@/features/accounts/session";
+import { getMergedIntoPersonId } from "@/db/people/people";
 import { diverRecordIsClear } from "@/features/people/diver-record";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { isStaff } from "@/lib/authz";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { type ActionContext, arrive, land } from "@/features/platform/server-action";
+import { isStaff } from "@/lib/accounts/authz";
+import { noticeUrl } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * Where on the record a form's outcome should put the reader.
@@ -72,7 +72,7 @@ export function backTo(base: string, notice: string, form?: string, card?: strin
  * stranger's typing becomes `verified` — the state readiness,
  * `decideTripAdmission`, every course prerequisite, the depth advisory and the
  * nitrox fill gate all read — and `createCertification` mints that state
- * outright. A revoked account could do both (`security-reviewer`, 2026-08-15).
+ * outright. A revoked account could do both.
  * One helper rather than a copy per action, so the next card action added here
  * cannot quietly ship without it.
  */
@@ -91,7 +91,7 @@ export async function isLiveStaff(db: AppDb, shopId: string, personId: string): 
  * render it.
  */
 export async function requireDiverActionContext(
-  shopSlug: string,
+  ctx: ActionContext,
   rawPersonId: string,
   unauthorizedNotice: string,
   form?: string,
@@ -99,26 +99,22 @@ export async function requireDiverActionContext(
   const personId = uuidParam(rawPersonId);
   if (!personId) notFound();
 
-  // The slug is bound into the action by the form, so a replay can name any
-  // shop. The reads and writes below scope by the session's shop, but the
-  // paths revalidated and redirected to are built from the slug, so a slug
-  // that is not the session's shop is a 404 before either is built.
-  const { session: staff, db, shop } = await requireShopSurface(shopSlug);
-  const base = shopPath(shopSlug, "divers", personId);
-  if (!(await isLiveStaff(db, staff.user.shopId, staff.user.personId))) {
-    revalidateAndRedirect(base, backTo(base, unauthorizedNotice, form));
+  const { db, session: staff } = ctx;
+  const base = ctx.path("divers", personId);
+  if (!(await isLiveStaff(db, ctx.shopId, ctx.personId))) {
+    arrive(land(backTo(base, unauthorizedNotice, form)));
   }
   // A form opened on a record that has since been merged away posts here with
   // the old id. Every write below would land on a deleted pointer row the
   // staffer can no longer see, so it lands nowhere: the staffer is sent to the
   // kept record, told nothing was saved, and makes the change there.
-  const mergedInto = await getMergedIntoPersonId(db, staff.user.shopId, personId);
-  if (mergedInto) {
-    const kept = shopPath(shopSlug, "divers", mergedInto);
-    revalidateAndRedirect(kept, noticeUrl(kept, "merged-record-moved"));
-  }
-  return { base, db, personId, staff, shop };
+  const mergedInto = await getMergedIntoPersonId(db, ctx.shopId, personId);
+  if (mergedInto) arrive(land(ctx.path("divers", mergedInto), "merged-record-moved"));
+  return { base, db, personId, staff };
 }
+
+/** The record an action is bound to: its person id, narrowed to a uuid by `requireDiverActionContext`. */
+export const diverBound = z.string();
 
 /**
  * **The one card a staffer is holding, whichever table it belongs in.**

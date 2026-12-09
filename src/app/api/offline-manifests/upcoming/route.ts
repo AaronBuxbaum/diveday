@@ -2,11 +2,11 @@ import {
   authorizeOfflineManifestStaff,
   OFFLINE_MANIFEST_NO_STORE,
 } from "@/app/api/offline-manifests/staff-context";
-import { listTripIdsInOfflineManifestWindow } from "@/db/trips";
+import { listTripIdsInOfflineManifestWindow } from "@/db/trips/trips";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
-import { nowDate } from "@/lib/clock";
-import { withE2EApiTiming } from "@/lib/observability/query-timing";
-import { supportsCausalRollCall } from "@/lib/roll-call-protocol";
+import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
+import { withE2EApiTiming } from "@/lib/platform/observability/query-timing";
+import { nowDate } from "@/lib/time/clock";
 
 // See ADR 20260726-shopwide-offline-manifest-priming: 48 hours covers "today
 // and tomorrow" in any shop timezone without depending on a staffer having
@@ -19,8 +19,7 @@ const AUTO_SAVE_WINDOW_MS = 48 * 60 * 60 * 1000;
  * readiness blockers — and it must never sit in any cache but the encrypted
  * IndexedDB store it is fetched to fill. `private` keeps it out of a shared
  * proxy; `no-store` keeps it out of the browser's own disk cache and out of a
- * back/forward replay on the shared boat tablet this whole feature runs on
- * (review 20260802, action item 12).
+ * back/forward replay on the shared boat tablet this whole feature runs on.
  */
 /**
  * Every scheduled trip in the rolling window — including one already
@@ -43,7 +42,7 @@ const AUTO_SAVE_WINDOW_MS = 48 * 60 * 60 * 1000;
 async function getUpcomingManifests(request: Request) {
   const access = await authorizeOfflineManifestStaff();
   if (access.ok === false) return access.response;
-  if (!supportsCausalRollCall(request))
+  if (!speaksRollCallProtocol(request))
     return Response.json(
       { error: "offline_update_required" },
       { status: 426, headers: OFFLINE_MANIFEST_NO_STORE },

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { forgivingCopy } from "@/components/ui/forgiving-copy";
-import type { DateInterestRow } from "@/db/interest-dates";
+import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { RequestLedgerRow } from "./RequestLedgerRow";
 
@@ -208,7 +208,7 @@ describe("what one request says", () => {
     const email = screen.getByRole("link", { name: "tomas.ferreira@example.com" });
     expect(email.getAttribute("href")).toBe("mailto:tomas.ferreira@example.com");
     // Left exactly as the diver typed it: this column is their own text, not a
-    // normalised `people.phone` (#1712). A tap calls it (third UX review, item 13).
+    // normalised `people.phone`. A tap calls it.
     const number = screen.getByRole("link", { name: /\+1-305-555-0433/ });
     expect(number.getAttribute("href")).toBe("tel:+13055550433");
   });
@@ -245,7 +245,7 @@ describe("what one request says", () => {
 /**
  * **The name is the door, and only when there is somewhere to go.** An interest is
  * tied to a diver on file by exact email match at capture time and never
- * back-filled (`src/db/interest-dates.ts`), so most requests are strangers
+ * back-filled (`src/db/bookings/interest-dates.ts`), so most requests are strangers
  * with no record to open — and a row that looks tappable and is not is worse
  * than one that never claimed to be.
  */

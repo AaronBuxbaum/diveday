@@ -1,10 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
 import { people, personRoles, staffCredentials, tripAssignments, trips } from "@/db/schema";
-import { ratingCredentialsByPerson } from "@/db/staff-credentials";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { lapsedRungs, lastDayOfDeparture } from "@/lib/crew-roles";
+import { getSafetyMonth, getSafetyYear } from "@/features/safety/safety-report/store";
+import { lapsedRungs, lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -14,7 +15,6 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { getSafetyMonth, getSafetyYear } from "../../../../../features/safety/safety-report/store";
 
 const ctx = fileScopedShopContext({ history: true });
 
@@ -28,10 +28,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { deleteStaffCredentialAction, saveStaffCredentialAction } = await import("./actions");
 
 /**

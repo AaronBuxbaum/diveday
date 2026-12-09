@@ -2,7 +2,7 @@ import { and, count, eq, isNotNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { pricingVolumeStatements, setupRequests, shopSubscriptions, shops } from "@/db/schema";
 import { realShop } from "@/features/reports/founder-metrics";
-import { PRICING_PLANS, type PricingPlan } from "@/lib/billing/pricing-plans";
+import { PRICING_PLANS, type PricingPlan } from "@/lib/money/billing/pricing-plans";
 
 /** Billing performance by the plan each shop currently holds; real shops only. */
 export type PricingPlanRow = {

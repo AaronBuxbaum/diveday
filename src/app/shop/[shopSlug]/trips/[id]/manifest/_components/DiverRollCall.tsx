@@ -4,10 +4,10 @@ import { RollCallTouchCue } from "@/components/RollCallTouchCue";
 import { sectionCardClass } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
-import { crewDives, needsDecompressionCardReminder } from "@/lib/decompression-reminder";
-import { scopedId } from "@/lib/element-id";
-import { withholdHeldSeatParticulars } from "@/lib/held-seat";
-import { mixedTrainingDepthAdvisory } from "@/lib/training-mark";
+import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { crewDives, needsDecompressionCardReminder } from "@/lib/safety/decompression-reminder";
+import { mixedTrainingDepthAdvisory } from "@/lib/training/training-mark";
+import { scopedId } from "@/lib/trips/element-id";
 import { DiverRollCallRow } from "./DiverRollCallRow";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
 import { HoldPlace } from "./HoldPlace";
@@ -25,8 +25,8 @@ export function DiverRollCall({
   selectedBookingId?: string;
 }) {
   const { idPrefix, divers: rosterDivers, checkpoint, isDeparture, locale, t } = context;
-  // **A held seat shows the seat, not the matched person** (issue #1690,
-  // H-20260916-unconfirmed-identity-withhold-cost): everything below, on screen and on paper, reads the withheld row,
+  // **A held seat shows the seat, not the matched person** (H-20260916-unconfirmed-identity-withhold-cost):
+  // everything below, on screen and on paper, reads the withheld row,
   // so no capsule, fact block or shared advisory can reach past it.
   const roster = rosterDivers.map(withholdHeldSeatParticulars);
   const divers = selectedBookingId
@@ -97,7 +97,7 @@ export function DiverRollCall({
         )}
         t={t}
       />
-      {/* Only on a packet printed with the medical alerts (issue #2990). */}
+      {/* Only on a packet printed with the medical alerts. */}
       {context.paper &&
       context.printedMedicalAlerts &&
       context.printedMedicalAlerts.texts.size > 0 ? (
@@ -109,7 +109,7 @@ export function DiverRollCall({
           t={t}
         />
       ) : null}
-      {/* **A flex column, and no `divide-y`** (decision 4, issue #1054).
+      {/* **A flex column, and no `divide-y`**.
           A diver recorded not back aboard is pulled to the top *on screen* with
           `order-first`, because that row is where a crew member taps to record
           her back and it is otherwise three or four screens below the alarm.
@@ -129,7 +129,7 @@ export function DiverRollCall({
           printed pages. `order-first` is paint order only — it moves
           nothing in the DOM, tab or screen-reader order, which is why the
           count panel names the missing people in links rather than leaving
-          this to carry the alarm on its own (dive-domain review 20260828). */}
+          this to carry the alarm on its own. */}
       <ul
         className={sectionCardClass({
           padding: "none",
@@ -148,7 +148,7 @@ export function DiverRollCall({
           />
         ))}
       </ul>
-      {/* The words for a press the touch guard refused, crew rows included (issue #2328). */}
+      {/* The words for a press the touch guard refused, crew rows included. */}
       {context.paper ? null : <RollCallTouchCue message={t("manifest.touchRefused")} />}
     </section>
   );

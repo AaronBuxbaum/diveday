@@ -6,7 +6,7 @@
  */
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { demoEmail } from "../src/lib/simulator-email";
+import { demoEmail } from "../src/lib/messages/simulator-email";
 import { expect, test } from "./fixtures";
 import {
   offlineCopySaved,

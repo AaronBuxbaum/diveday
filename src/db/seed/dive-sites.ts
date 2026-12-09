@@ -1,11 +1,11 @@
-import type { DbExecutor } from "../client";
-import { isMarineLifeSlug, marineLifeImage } from "../marine-life-catalog";
-import { type DiveSpecialty, diveSiteCreatures, diveSites } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { type DiveSpecialty, diveSiteCreatures, diveSites } from "@/db/schema";
+import { isMarineLifeSlug, marineLifeImage } from "@/lib/sites/marine-life-catalog";
 import { publishedTemplateId } from "./dive-site-catalog";
 import { commonsImage } from "./images";
 
 // The first frame of a site is the 64px schedule thumbnail and the trip hero, so it is a bright,
-// sharp one (#4931).
+// sharp one.
 const MOLASSES_COVER = commonsImage(
   "Shoal of Yellow Snapper with Elkhorn Coral - Molasses Reef (2352449386).jpg",
 );
@@ -35,7 +35,7 @@ export async function seedDiveSites(db: DbExecutor, shopId: string) {
         // The slugs are written out rather than derived: these are the URLs the
         // e2e and visual suites navigate to, and a fixture whose address is
         // computed moves the day the grammar does
-        // (`src/lib/dive-site-slug.ts`).
+        // (`src/lib/sites/dive-site-slug.ts`).
         sourceTemplateId: molassesTemplateId,
         sourceTemplateVersion: molassesTemplateId ? 1 : null,
         name: "Molasses Reef",
@@ -444,7 +444,7 @@ export async function seedDiveSites(db: DbExecutor, shopId: string) {
    * hand-typed rows for Molasses alone, several of them saying the same thing
    * about the same fish at a different site. A slug is now the whole row, which
    * is exactly what a real shop's field guide is: a selection from
-   * `./marine-life-catalog.ts`, rendered in the reader's own language.
+   * `src/lib/sites/marine-life-catalog.ts`, rendered in the reader's own language.
    *
    * One seeded site (`Christ of the Abyss` keeps its own; `Pickles Reef` is the
    * deliberate blank) is left with no guide at all. A site the shop has nothing

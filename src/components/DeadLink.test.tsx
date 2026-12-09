@@ -12,7 +12,7 @@ const t = diverTranslator("en-US");
 const SHOP = { name: "Blue Mantis Divers", contactEmail: "hello@example.test", contactPhone: null };
 
 /**
- * **One dead-link page** (visual review 2026-10-24, B29): the same heading
+ * **One dead-link page**: the same heading
  * under DiveDay's wordmark on all nine token pages, then one next step.
  */
 describe("DeadLink", () => {

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { readActiveStaffRoles } from "@/db/authz";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   computerDiveProfiles,
@@ -10,10 +10,8 @@ import {
   personRoles,
   userAccounts,
 } from "@/db/schema";
-import { livePerson } from "@/db/trips";
-import { canExportShopData, isStaff } from "@/lib/authz";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { livePerson } from "@/db/trips/trips";
+import { canExportShopData, isStaff } from "@/lib/accounts/authz";
 import {
   type ComputerLogbookProvider,
   type ComputerParseOptions,
@@ -21,7 +19,9 @@ import {
   type ParsedComputerDive,
   parseComputerFile,
   validateComputerParseOptions,
-} from "@/lib/computer-import";
+} from "@/lib/after-the-dive/computer-import";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import { createDuplicateIndex } from "./duplicate-index";
 import { computerHistorySummaryCsv } from "./summary-csv";
 
@@ -338,7 +338,7 @@ async function readHistory(db: DbExecutor, scope: ComputerScope, personName: str
     personName,
     dives: rows.map(({ dive, samples }) => ({
       id: dive.id,
-      record: { ...dive.record, samples: samples ?? [] } as unknown as ParsedComputerDive,
+      record: { ...dive.record, samples: samples ?? [] },
       annotation: dive.annotation,
       deletedAt: dive.deletedAt,
     })),
@@ -403,7 +403,7 @@ export async function exportComputerDiveSummaryCsv(db: AppDb, scope: ComputerSco
     return computerHistorySummaryCsv(
       rows.map((row) => ({
         ...row,
-        record: row.record as unknown as Omit<ParsedComputerDive, "samples">,
+        record: row.record,
       })),
     );
   });
@@ -482,7 +482,7 @@ async function datedComputerDives(
     );
   const found: Array<{ sort: string; dive: RecapComputerDive }> = [];
   for (const { dive, samples } of rows) {
-    const record = dive.record as unknown as Omit<ParsedComputerDive, "samples">;
+    const record = dive.record;
     const date = record.startInstant
       ? calendarDateInTimezone(new Date(record.startInstant), input.timeZone)
       : (record.localDate ?? record.localStart?.slice(0, 10) ?? null);

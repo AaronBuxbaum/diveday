@@ -11,7 +11,7 @@ alerts, nitrox limits and advisories about a diver's experience.
 
 ## Does not own
 
-The manifest and roll call (`boarding`), the cert gate (`certifications`, `src/lib/readiness.ts`)
+The manifest and roll call (`boarding`), the cert gate (`certifications`, `src/lib/boarding/readiness/`)
 and medical holds (`waivers`).
 
 ## Invariants

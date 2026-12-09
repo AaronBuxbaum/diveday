@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { ShopQuestion } from "@/lib/waiver-questions";
+import type { ShopQuestion } from "@/lib/waivers/waiver-questions";
 import type { ReleaseFormState } from "../release-form-state";
 import type { PublishReleaseCopy } from "./PublishRelease";
 import { ReleaseForm } from "./ReleaseForm";

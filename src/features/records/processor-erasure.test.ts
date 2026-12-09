@@ -1,18 +1,13 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../db/client";
-import {
-  people,
-  processorErasureObligations,
-  shopStripeAccounts,
-  shops,
-} from "../../db/schema/index";
-import { upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { listUnfinished } from "../../db/unfinished";
-import { setLogSink } from "../../lib/log";
-import type { CustomerProvider, DeleteCustomerResult } from "../../lib/payments/customers";
-import { fileScopedShopContext } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { listUnfinished } from "@/db/platform/unfinished";
+import { people, processorErasureObligations, shopStripeAccounts, shops } from "@/db/schema/index";
+import type { CustomerProvider, DeleteCustomerResult } from "@/lib/money/payments/customers";
+import { setLogSink } from "@/lib/platform/log";
+import { fileScopedShopContext } from "@/test/db";
 import {
   attemptProcessorErasure,
   attemptProcessorErasures,
@@ -146,7 +141,7 @@ describe("recording processor erasure obligations", () => {
     expect(await listUnfinished(db, shop.id, "processor_erasure")).toHaveLength(1);
   });
 
-  // Security review of #1721, F2: an entry dropped for naming no account is an
+  // An entry dropped for naming no account is an
   // erasure that reports finished while Stripe still holds the object, so the
   // drop must not be silent. The target and the ids, never the handle.
   it("says so when it drops an entry that names no account", async () => {
@@ -447,7 +442,7 @@ describe("attempting the Stripe customer delete", () => {
     expect(await rowById(db, obligation.id)).toMatchObject({ status: "owed", attempts: 0 });
   });
 
-  // A tip's or a booking checkout's Checkout Session (issue #1621). Stripe can
+  // A tip's or a booking checkout's Checkout Session. Stripe can
   // expire a session but exposes no delete, and expiring rewrites neither
   // `customer_email` nor `customer_details` — so a call here could only be a
   // call that cannot do the job.

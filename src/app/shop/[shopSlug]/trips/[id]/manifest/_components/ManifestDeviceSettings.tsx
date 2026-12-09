@@ -1,15 +1,7 @@
 import { HapticsToggle } from "@/components/HapticsToggle";
-import { PushOptIn } from "@/components/PushOptIn";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { webPushPublicKey } from "@/lib/notifications/web-push";
-import {
-  isPushSubscribedAction,
-  isPushSubscribedAnywhereAction,
-  subscribePushAction,
-  unsubscribePushAction,
-} from "../actions";
+import { PhoneAlerts } from "../../../../_components/PhoneAlerts";
 import { MedicalAlertOfflineSave } from "./MedicalAlertOfflineSave";
-import { pushOptInCopy } from "./push-opt-in-copy";
 
 /**
  * **What this phone does**, inside the offline copy's disclosure: carry the
@@ -46,14 +38,7 @@ export function ManifestDeviceSettings({
         browser without notification support from leaving a blank inset
         behind while the device settings below keep their place. */}
       <div className="rounded-inset bg-surface-sunken/70 p-4 empty:hidden">
-        <PushOptIn
-          publicKey={webPushPublicKey()}
-          subscribeAction={subscribePushAction.bind(null, tripId)}
-          unsubscribeAction={unsubscribePushAction.bind(null, tripId)}
-          isSubscribedAction={isPushSubscribedAction.bind(null, tripId)}
-          isSubscribedAnyAction={isPushSubscribedAnywhereAction}
-          copy={pushOptInCopy(t)}
-        />
+        <PhoneAlerts t={t} />
       </div>
 
       {/* A *this device* preference, not a checkpoint destination. It

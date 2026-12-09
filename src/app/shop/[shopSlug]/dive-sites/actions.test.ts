@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { diveSites, globalDiveSites } from "@/db/schema";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -14,7 +14,7 @@ const ctx = fileScopedShopContext();
 
 /**
  * The library's "Add to my sites" on a catalog template. It was an inline
- * closure in `page.tsx` that no test could import (2026-10-11 review, item 34).
+ * closure in `page.tsx` that no test could import.
  */
 
 vi.mock("next/navigation", () => ({
@@ -27,10 +27,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { importDiveSiteTemplateAction } = await import("./actions");
 
 async function signedIn() {

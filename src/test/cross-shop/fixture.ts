@@ -1,10 +1,10 @@
 import { type SQL, sql } from "drizzle-orm";
+import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
-import { issueDiverSignIn, startDiverSession } from "@/db/diver-sign-in";
-import { startIncidentReport } from "@/db/incident-reports";
+import { startIncidentReport } from "@/db/safety/incident-reports";
 import { createDemoShop } from "@/db/seed";
-import { getShopBySlug } from "@/db/shops";
-import { nowDate } from "@/lib/clock";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { nowDate } from "@/lib/time/clock";
 import { LEAK_MARKER, type ShopAFingerprint } from "./oracle";
 import type { Perspective } from "./plan";
 
@@ -291,6 +291,7 @@ async function targetsIn(db: AppDb, shopId: string): Promise<Record<string, unkn
     interestId: await any("interests"),
     reportId: await any("incident_reports"),
     blowoutId: await any("trip_blowouts"),
+    blowoutDiverId: await any("trip_blowout_divers"),
     reservationId: await any("gear_reservations"),
     toTripId: tripIds[1],
     email: person?.email ?? undefined,
@@ -363,6 +364,13 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
     actor: "staff",
     // A crew notice's kind of news.
     change: "assigned",
+    currency: shop.currency ?? "usd",
+    // A diver's texted keyword, as the inbound webhook hands it over.
+    word: "CANCEL",
+    receivedAt: nowDate(),
+    providerMessageId: "SMswept",
+    // A shop-scoped link's kind: the dock board display is the one a shop holds.
+    purpose: "dock_board",
   };
   return Object.fromEntries(Object.entries(caller).filter(([, value]) => value !== undefined));
 }
@@ -476,6 +484,7 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "interestId",
   "reportId",
   "blowoutId",
+  "blowoutDiverId",
   "reservationId",
   "toTripId",
   "email",
@@ -517,4 +526,9 @@ export const FILLABLE_NAMES: ReadonlySet<string> = new Set([
   "label",
   "actor",
   "change",
+  "currency",
+  "word",
+  "receivedAt",
+  "providerMessageId",
+  "purpose",
 ]);

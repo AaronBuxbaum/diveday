@@ -1,7 +1,7 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import { clearNoCertificationAction } from "../card-actions";
 import type { DiverProfile, Shop } from "./shared";
 
@@ -13,7 +13,6 @@ import type { DiverProfile, Shop } from "./shared";
 export function NoCertificationRows({
   diver,
   shop,
-  shopSlug,
   personId,
   locale,
   t,
@@ -22,7 +21,6 @@ export function NoCertificationRows({
 }: {
   diver: DiverProfile;
   shop: Shop;
-  shopSlug: string;
   personId: string;
   locale: string;
   t: StaffTranslator;
@@ -65,7 +63,7 @@ export function NoCertificationRows({
               </p>
             ) : null}
           </div>
-          <form action={clearNoCertificationAction.bind(null, shopSlug, personId)}>
+          <form action={clearNoCertificationAction.bind(null, personId)}>
             <SubmitButton
               pendingLabel={t("divers.certifications.clearingNoCertification")}
               className={buttonClass({ variant: "secondary", size: "sm" })}

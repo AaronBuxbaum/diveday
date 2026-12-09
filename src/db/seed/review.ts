@@ -9,7 +9,7 @@ import { at } from "./clock";
  * `reviewedByPersonId` from their own session. The seed never did, so every
  * carded diver in the demo read back as "Certified — reviewer not recorded" on
  * the departure log — the page a shop reaches for when something has gone wrong
- * and the one place the question is actually asked (issue #625). The product
+ * and the one place the question is actually asked. The product
  * looked as though it did not capture the answer; it captured it everywhere
  * except the data anyone ever looks at.
  *
@@ -33,9 +33,9 @@ export function reviewedBy(personId: string): {
   // every seeded row *after* each call, which moved 60 visual baselines on the
   // first run of this change for reasons that had nothing to do with reviewers.
   //
-  // **Before every seeded sailing, not the moment the seed ran** (UX review
-  // 2026-10-13, item 40). Stamped at `nowDate()`, the dawn boat's departure
-  // log read "reviewed by Marcus Webb" hours after that boat sailed with the
+  // **Before every seeded sailing, not the moment the seed ran**. Stamped at
+  // `nowDate()`, the dawn boat's departure
+  // log would read "reviewed by Marcus Webb" hours after that boat sailed with the
   // card aboard, on the document a shop hands an insurer. The card was
   // checked when the diver first came in, which in this demo is before its
   // oldest sailing (`last-year.ts`, 436 days back).

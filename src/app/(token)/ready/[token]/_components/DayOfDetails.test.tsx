@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ReadyPageData } from "@/features/boarding/ready";
 import { diverTranslator } from "@/i18n/messages";
-import type { ReadyPageData } from "../../../../../features/boarding/ready";
 import { DayOfDetails } from "./DayOfDetails";
 
 vi.mock("../day-of-actions", () => ({ saveDayOfDetailsFromReady: async () => {} }));
@@ -41,7 +41,7 @@ function data(participantType: ReadyPageData["participantType"]): ReadyPageData 
 }
 
 describe("the day-of step asks a seat only what fits it (ADR 20261007-participant-types)", () => {
-  // Regression (dive-domain review, PR #2224): a rider's trip prep asked
+  // Regression: a rider's trip prep asked
   // "When did you last dive?" and what the dive was for.
   it("asks a diver when they last dived", () => {
     render(<DayOfDetails token="tok" data={data("diver")} saved={false} t={t} />);
@@ -60,7 +60,7 @@ describe("the day-of step asks a seat only what fits it (ADR 20261007-participan
 });
 
 /**
- * **No pickup a shop never offered** (fourth UX review, item 8): every diver at
+ * **No pickup a shop never offered**: every diver at
  * every shop was asked "Want a morning pickup?". Only a shop that says it runs
  * pickups has the question asked.
  */
@@ -85,7 +85,7 @@ describe("the pickup question follows the shop's own setting", () => {
 });
 
 /**
- * **One form, one Save** (third UX review, item 24): six questions used to be
+ * **One form, one Save**: six questions used to be
  * six forms, and only the last Save tapped kept its answer.
  */
 describe("the day-of step saves as one", () => {

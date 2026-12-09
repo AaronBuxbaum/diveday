@@ -1,9 +1,8 @@
-import { type LogContext, log } from "../../lib/log";
+import { type LogContext, log } from "@/lib/platform/log";
 
 /**
- * **Did a `"use cache"` entry get reused? One log line says** (code review
- * 2026-10-13b, item 19; docs/architecture/performance-budgets.md, "Runtime
- * caches").
+ * **Did a `"use cache"` entry get reused? One log line says**
+ * (docs/architecture/performance-budgets.md, "Runtime caches").
  *
  * Next's default cache handler is an in-memory LRU per server instance, and its
  * own docs say that on serverless "cache entries typically don't persist

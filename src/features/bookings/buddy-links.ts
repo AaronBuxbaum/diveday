@@ -8,7 +8,7 @@
  * reward — the roadmap's referral-*program* call stays parked, and this is only
  * the door, counted.
  *
- * **No server imports, deliberately** — the same rule `src/lib/referrals.ts`
+ * **No server imports, deliberately** — the same rule `src/lib/public-site/referrals.ts`
  * states and for the same reason: `src/proxy.ts` runs at the edge, where
  * `node:crypto` does not exist. So this module holds the three facts the edge,
  * the booking action and the recap page all need — the cookie, the parameter,
@@ -48,7 +48,7 @@ export function isBuddyReferralIdShape(candidate: string | null | undefined): bo
 
 /**
  * The cookie's value: **which shop's link**, then the id — exactly the encoding
- * `src/lib/referrals.ts` carries, and for exactly its reason. One cookie covers
+ * `src/lib/public-site/referrals.ts` carries, and for exactly its reason. One cookie covers
  * `/s/`, so a diver who opened shop A's buddy link and then books at shop B
  * would otherwise hand shop B a referral minted somewhere else. The check is
  * server-side, in the booking action; the cookie's path is the browser's

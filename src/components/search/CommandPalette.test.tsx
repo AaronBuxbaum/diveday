@@ -2,8 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { StaffDestinationLabels } from "@/lib/staff-destinations";
-import type { SearchResults } from "../../lib/search-results";
+import type { SearchResults } from "@/lib/platform/search-results";
+import type { StaffDestinationLabels } from "@/lib/platform/staff-destinations";
 import { CommandPalette, type CommandPaletteCopy } from "./CommandPalette";
 
 const routerPush = vi.fn();
@@ -31,6 +31,7 @@ const COPY: CommandPaletteCopy = {
   groupCourses: "Courses",
   groupOrders: "Orders",
   groupGear: "Gear",
+  groupWorkOrders: "Work orders",
   gearStatuses: { in_service: "In service", needs_service: "Needs service" },
   groupGoTo: "Go to",
   groupRecent: "Recent",
@@ -65,6 +66,7 @@ function results(answer: SearchResults["answer"]): SearchResults {
     courses: [],
     orders: [],
     gear: [],
+    workOrders: [],
   };
 }
 
@@ -212,7 +214,7 @@ describe("CommandPalette result detail", () => {
  * The field is the palette's one focus stop, flush with the dialog's
  * `overflow-hidden` on three sides: the outset global ring was cut to a bar
  * under it, and switching the ring off to hide the bar left the field with no
- * focus state at all (review, 2026-09-25). jsdom has no layout, so this pins
+ * focus state at all. jsdom has no layout, so this pins
  * which element carries what; the pixel probe measures the ring.
  */
 describe("CommandPalette search field focus", () => {
@@ -246,7 +248,7 @@ describe("CommandPalette keyboard contract", () => {
 
   it("flags its trigger hydrated once the ⌘K listener is attached", () => {
     // A ⌘K pressed before the listener exists is lost, and the e2e captures
-    // waited on nothing that said it was there (issue #2366).
+    // waited on nothing that said it was there.
     renderPalette();
     expect(screen.getByRole("button", { name: /Search/ })).toHaveAttribute("data-hydrated", "true");
   });
@@ -268,7 +270,7 @@ describe("CommandPalette settings shortcuts", () => {
       id: "deskHours",
       label: "Desk hours",
       group: "Notifications",
-      href: "/shop/blue-mantis/settings#desk-hours",
+      href: "/shop/blue-mantis/settings#deskHours",
     },
     // The same page as the `team` destination: offered once, as that.
     { id: "team", label: "Team", group: "Team", href: "/shop/blue-mantis/settings/team" },
@@ -313,7 +315,7 @@ describe("CommandPalette settings shortcuts", () => {
         id: "crewSchedule",
         label: "Crew schedule",
         group: "Rarely changed",
-        href: "/shop/blue-mantis/settings#crew-schedule",
+        href: "/shop/blue-mantis/settings#crewSchedule",
       },
     ]);
     await userEvent.click(screen.getByRole("button", { name: /Search/ }));
@@ -335,7 +337,7 @@ describe("CommandPalette settings shortcuts", () => {
 });
 
 /**
- * **⌘K opens on what you were just doing** (fifth loop, item 13): the records
+ * **⌘K opens on what you were just doing**: the records
  * this staffer last opened from it on this device, then today's boats, before
  * anything is typed. Browser storage only, per shop and per staffer.
  */

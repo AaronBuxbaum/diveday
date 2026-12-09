@@ -7,10 +7,10 @@ import { buttonClass } from "@/components/ui/button";
 import { SettingsRow } from "./_components/SettingsRows";
 
 /**
- * **The QR a shop prints for its counter** (issue #1236).
+ * **The QR a shop prints for its counter**.
  *
  * The one thing standing between the register page existing and a shop
- * actually using it. Twelve of the 32 products surveyed on 2026-09-01 sell
+ * actually using it. Most of DiveDay's peers sell
  * this; what they are selling is a piece of card on a desk, so what this has to
  * produce is something a shop can point a phone at and something it can print.
  *

@@ -10,9 +10,7 @@ afterEach(cleanup);
 /** H-20261007-guardian-email-erasure, issue #1673: one shut danger band per guardian address, typed back to erase. */
 describe("GuardianEmailErasure", () => {
   it("renders nothing when no release on this record carries a guardian's address", () => {
-    const { container } = render(
-      <GuardianEmailErasure emails={[]} shopSlug="blue-mantis" personId="p" locale="en-US" />,
-    );
+    const { container } = render(<GuardianEmailErasure emails={[]} personId="p" locale="en-US" />);
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -20,7 +18,6 @@ describe("GuardianEmailErasure", () => {
     const { container } = render(
       <GuardianEmailErasure
         emails={["jonas@example.com", "ana@example.com"]}
-        shopSlug="blue-mantis"
         personId="p"
         locale="en-US"
       />,
@@ -43,7 +40,6 @@ describe("GuardianEmailErasure", () => {
     const { container } = render(
       <GuardianEmailErasure
         emails={["jonas@example.com"]}
-        shopSlug="blue-mantis"
         personId="p"
         locale="en-US"
         status={{ form: "guardian-email", tone: "danger", text: "Typed wrong." }}

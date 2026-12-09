@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   claudeCallContent,
   claudeCallContentErasures,
@@ -9,31 +9,31 @@ import {
   personRoles,
   shops,
   waiverRecords,
-} from "../../db/schema/index";
-import { getTripRoster } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { refileWaiverRecords } from "../../db/waiver-refile";
+} from "@/db/schema/index";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { refileWaiverRecords } from "@/db/waivers/waiver-refile";
 import {
   completeWaiver,
   getSignedWaiverForDiver,
   issueWaiverRequest,
   recordWaiverDraft,
-} from "../../db/waivers";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
+} from "@/db/waivers/waivers";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import {
   verifyWaiverIntegrity,
   WAIVER_INTEGRITY_VERSION_ERASED,
   WAIVER_INTEGRITY_VERSION_GUARDIAN_REDACTED,
   WAIVER_INTEGRITY_VERSION_MOVED,
-} from "../../lib/waiver-integrity";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/lib/waivers/waiver-integrity";
+import { fileScopedShopContext } from "@/test/db";
 import {
   draftsOf,
   medicalReferralAnswers,
   recordMedicalEvaluationForShop,
-} from "../../test/substrate-fixtures/db/waivers-test-fixtures";
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { anonymizeDiver } from "./anonymize";
 import { eraseGuardianEmail, listGuardianEmails } from "./guardian-erasure";
 
@@ -42,7 +42,7 @@ import { eraseGuardianEmail, listGuardianEmails } from "./guardian-erasure";
 const ctx = fileScopedShopContext();
 
 /**
- * **A guardian's address, erased on its own** (H-20261007-guardian-email-erasure, issue #1673). The
+ * **A guardian's address, erased on its own** (H-20261007-guardian-email-erasure). The
  * guardian is a third party who co-signed a minor's release; they may ask for
  * their address to go without the child's record going with it, and the
  * release has to go on verifying — as redacted, never as tampered.

@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { listStaff } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { listStaff } from "@/db/trips/trips";
+import { recordTripStage } from "@/features/trips/trip-stages";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { bringEveryBoatHome } from "@/test/shop-facts/bring-every-boat-home";
-import { recordTripStage } from "../../trips/trip-stages";
 import { getDayCloseout } from "./closeout-reader";
 
 const ctx = fileScopedShopContext({ history: true });

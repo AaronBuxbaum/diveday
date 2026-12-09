@@ -1,21 +1,21 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { diveSitePhotoUrlsHeldByShop } from "../../../db/dive-site-photos";
+import type { AppDb } from "@/db/client";
+import { loadShopExportBundleInput } from "@/db/export";
+import { diveSites, people, shops } from "@/db/schema/index";
+import { diveSitePhotoUrlsHeldByShop } from "@/db/sites/dive-site-photos";
 import {
   listDiveSiteCreatures,
   listDiveSites,
   replaceDiveSiteCreatures,
-} from "../../../db/dive-sites";
-import { loadShopExportBundleInput } from "../../../db/export";
-import { diveSites, people, shops } from "../../../db/schema/index";
-import { nowDate } from "../../../lib/clock";
-import { MAX_SITE_CREATURES } from "../../../lib/dive-site-field-guide";
-import { DIVE_SITE_LANDMARK_KINDS, type DiveSiteLandmark } from "../../../lib/dive-site-landmarks";
-import { MAX_ROUTE_POINTS } from "../../../lib/dive-site-route";
-import { buildCsv } from "../../../lib/export";
-import { MAX_IMPORT_BYTES, MAX_IMPORT_CELL_LENGTH, MAX_IMPORT_ROWS } from "../../../lib/import";
-import { fileScopedShopContext, unseededTestDb } from "../../../test/db";
+} from "@/db/sites/dive-sites";
+import { buildCsv } from "@/lib/records/export";
+import { MAX_IMPORT_BYTES, MAX_IMPORT_CELL_LENGTH, MAX_IMPORT_ROWS } from "@/lib/records/import";
+import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
+import { DIVE_SITE_LANDMARK_KINDS, type DiveSiteLandmark } from "@/lib/sites/dive-site-landmarks";
+import { MAX_ROUTE_POINTS } from "@/lib/sites/dive-site-route";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import {
   DIVE_SITE_CREATURE_IMPORT_COLUMNS,
   DIVE_SITE_IMPORT_COLUMNS,
@@ -183,7 +183,7 @@ describe("the dive-site importer", () => {
   });
 
   /**
-   * **The tide acknowledgement is about one pairing** (issue #1731). A file can
+   * **The tide acknowledgement is about one pairing**. A file can
    * claim it; only the row that already holds that station id keeps it. On a
    * site being created there is no such row, so the claim is always dropped —
    * which is the rule `confirmedStationWrite` states, inherited here rather
@@ -242,7 +242,7 @@ describe("the dive-site importer", () => {
   });
 
   /**
-   * **The cell that reaches a public page** (security review, issue #1771).
+   * **The cell that reaches a public page**.
    *
    * `DiveSiteMap` reads `routePoints` straight off the row from the diver's
    * trip page, and `routeFocus` does `Math.min(...xs)` — so a route of a
@@ -422,7 +422,7 @@ describe("the dive-site importer", () => {
   });
 
   /**
-   * **Our media origin is not the same as this shop's photo** (issue #2078).
+   * **Our media origin is not the same as this shop's photo**.
    * Storage URLs are public and their keys carry no shop, so a file could name
    * another shop's stored photo in any of the three image columns; the editor's
    * next save that took it off would delete that shop's object. A stored URL is
@@ -672,7 +672,7 @@ describe("the dive-site importer", () => {
 });
 
 /**
- * **The field guide comes back with its sites** (issue #1841): the second
+ * **The field guide comes back with its sites**: the second
  * file of the same bundle, read in the same upload and joined on the ids the
  * sites pass just placed — never on the database.
  */

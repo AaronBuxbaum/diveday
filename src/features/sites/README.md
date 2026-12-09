@@ -12,7 +12,7 @@ The water: dive sites and their briefings, closures, tides, marine life and cons
 
 ## Does not own
 
-Site difficulty codes (`src/lib/dive-site-difficulty.ts`), the sites a trip plans to visit
+Site difficulty codes (`src/lib/sites/dive-site-difficulty.ts`), the sites a trip plans to visit
 (`src/features/trips/trip-planned-sites.ts`) and the content catalog (`src/content/`).
 
 ## Invariants

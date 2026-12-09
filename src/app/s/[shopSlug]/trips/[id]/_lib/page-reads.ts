@@ -1,27 +1,27 @@
 import { cache } from "react";
-import { liveBookingLink, verifyBookingCapability } from "@/db/booking-capabilities";
-import { getBookingForTrip } from "@/db/bookings";
-import { getLatestCheckoutForBooking } from "@/db/checkouts";
-import { type AppDb, getDb } from "@/db/client";
-import { listDiveSiteBriefingExtras } from "@/db/dive-sites";
-import { getDepartureInterestForTrip } from "@/db/interests";
-import { bookingConfirmationMailState } from "@/db/notifications";
+import type { auth } from "@/db/accounts/auth";
 import {
   getTripRequirements,
   getTripSiteRequirement,
   tripRequirementSummaries,
-} from "@/db/readiness";
-import { tripMayTakeACode } from "@/db/shop-promos";
-import { withTranslatedFields } from "@/db/shop-text-translations";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
-import { listTripChangeEvents } from "@/db/trip-change-events";
+} from "@/db/boarding/readiness";
+import { liveBookingLink, verifyBookingCapability } from "@/db/bookings/booking-capabilities";
+import { getBookingForTrip } from "@/db/bookings/bookings";
+import { getDepartureInterestForTrip } from "@/db/bookings/interests";
+import { type AppDb, getDb } from "@/db/client";
+import { bookingConfirmationMailState } from "@/db/messages/notification-deliveries";
+import { getLatestCheckoutForBooking } from "@/db/money/checkouts";
+import { tripMayTakeACode } from "@/db/money/shop-promos";
+import { withTranslatedFields } from "@/db/shop-setup/shop-text-translations";
+import { listDiveSiteBriefingExtras } from "@/db/sites/dive-sites";
+import { listTripChangeEvents } from "@/db/trips/trip-change-events";
 import {
   getTripWithBooked,
   listTripDives,
   listTripScheduleDays,
   pagedUpcomingTripsWithCounts,
   tripCrewSpokenLanguages,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { isLiveShopStaff } from "@/features/accounts/session";
 import { getShopReviewAggregate, listSiteReviews } from "@/features/after-the-dive/reviews";
 import { readKnownDiver } from "@/features/bookings/booking-handoff";
@@ -30,19 +30,16 @@ import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import { siteSightings } from "@/features/sites/trip-sightings";
 import { publicRunOf } from "@/features/trips/series-next";
 import { requestLocale } from "@/i18n/request";
-import type { auth } from "@/lib/auth";
-import { readinessLinkPath } from "@/lib/booking-capabilities";
-import { perDiverBookingPriceCents } from "@/lib/courses";
-import { publicAppUrl } from "@/lib/notifications";
-import { parsePassThroughFee } from "@/lib/pass-through-fee";
-import type { SiteCertRequirement } from "@/lib/readiness";
-import { hasSailed, seatsOnSale } from "@/lib/trips";
+import type { SiteCertRequirement } from "@/lib/boarding/readiness";
+import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
+import { hasSailed, seatsOnSale } from "@/lib/trips/trips";
+import { payAtBookingFor } from "./pay-at-booking";
 
 /** The trip the page hands its client booking form, projected (`booking-form-trip.ts`). */
 export { bookingFormTrip } from "./booking-form-trip";
 
 /**
- * **The departure, read once per render** (code review 2026-10-11, item 2):
+ * **The departure, read once per render**:
  * `generateMetadata` and the page body both need the row, and two calls to
  * `getTripWithBooked` were two statements for one fact. Keyed on the shop id and
  * the trip id, request-scoped like `shopBySlugCached`.
@@ -91,14 +88,14 @@ export async function readTripPage(
     now,
   }: TripPageRequest,
 ) {
-  // **Every read this page makes is one wave** (issue #2353). A read that
+  // **Every read this page makes is one wave**. A read that
   // needs another's answer chains off that one promise inside the wave — the
   // booking off its verified capability, the briefings off the day's dives,
   // the payment account and the other boats off the trip — rather than
   // waiting for the whole wave before it. A cancelled departure, which renders
   // its own notice below, pays for the wave like any other; it is the rare
   // visit, and every booking visit used to pay a dozen round trips for it.
-  // Seats on sale are capped at the boat's certificate (#2321).
+  // Seats on sale are capped at the boat's certificate.
   // The description in the shop's own Spanish for a reader in Spanish, when
   // the shop saved one for these words (`shop-translate`); the original else.
   const locale = await requestLocale(shop.defaultLocale);
@@ -124,7 +121,7 @@ export async function readTripPage(
         )
       : Promise.resolve(null);
   // The browser's own readiness link for that booking, **read, never minted**
-  // (issue #2711): the booking action issued it before landing here, and an
+  //: the booking action issued it before landing here, and an
   // anonymous GET writes nothing. Gone (revoked, expired) means no button.
   const readinessLinkRead = confirmedRead.then(async (booked) => {
     if (!booked) return null;
@@ -169,7 +166,7 @@ export async function readTripPage(
     // also serves the staffer who followed a shared /s/ link and wants the
     // management view. Never in embed mode: that destination isn't in the
     // framing allowlist, so an embedded staff preview would show a blocked
-    // frame instead of the compact booking widget. Live-checked (issue #966):
+    // frame instead of the compact booking widget. Live-checked:
     // the "manage this trip" link it discloses is separately live-gated on
     // click, but the banner itself used to trust the cached JWT alone.
     !isEmbed && session.then((reader) => isLiveShopStaff(db, shop.id, reader)),
@@ -179,7 +176,7 @@ export async function readTripPage(
     // read on this page. A departure always has at least one of these rows.
     listTripScheduleDays(db, shop.id, tripId),
     tripCrewSpokenLanguages(db, shop.id, tripId),
-    // Only the crew who said yes (issue #1181, D21). Empty for every shop that
+    // Only the crew who said yes. Empty for every shop that
     // has switched nothing on, which is every shop until somebody does. Marked
     // away as /ready marks them, so both diver doors say "to be confirmed".
     tripRead.then((found) => (found ? diverCrewWithAway(db, shop.id, found, shop.timezone) : [])),
@@ -205,7 +202,7 @@ export async function readTripPage(
         // Sightings switched off on Features: no "seen here" beat.
         shop.sightingsEnabled ? siteSightings(db, shop.id, siteIds) : new Map(),
         // What earlier divers said about these sites, under the plan
-        // (fifth-loop ideas, item 20). Off in the frame and for a shop that
+        //. Off in the frame and for a shop that
         // has reviews off, like the aggregate below.
         isEmbed || !shop.reviewsEnabled ? [] : listSiteReviews(db, shop.id, siteIds),
       ]);
@@ -216,43 +213,37 @@ export async function readTripPage(
     // it is combined below).
     getTripRequirements(db, shop.id, tripId),
     getTripSiteRequirement(db, shop.id, tripId),
-    // Pay-at-booking is offered only when the shop's own Stripe account can
-    // take a charge, the trip carries a price, and a canonical origin exists
-    // for the return links; otherwise the flow is book-now-pay-later as before.
+    // Pay-at-booking: the one rule `bookSpot` asks too (`payAtBookingFor`).
     tripRead.then(async (found) => {
-      if (!found) return { stripeAccount: null, payAtBooking: false, offerCodeField: false };
-      const passThrough = parsePassThroughFee(shop.passThroughFee);
-      const perDiver = perDiverBookingPriceCents(found, found.course);
-      const payable = perDiver === null ? null : perDiver + (passThrough?.amountCents ?? 0);
-      const account = payable ? await getShopStripeAccount(db, shop.id) : null;
-      const pays = Boolean(payable && canAcceptPayments(account) && publicAppUrl());
+      const { stripeAccount, payAtBooking } = await payAtBookingFor(db, { shop, trip: found });
       return {
-        stripeAccount: account,
-        payAtBooking: pays,
-        offerCodeField: pays
-          ? await tripMayTakeACode(db, { shopId: shop.id, tripId: found.id })
-          : false,
+        stripeAccount,
+        payAtBooking,
+        offerCodeField:
+          payAtBooking && found
+            ? await tripMayTakeACode(db, { shopId: shop.id, tripId: found.id })
+            : false,
       };
     }),
     // Only say mail is on its way when it actually went, and name the waiver
-    // only when the confirmation carried one (UX review 2026-10-11, item 7).
+    // only when the confirmation carried one.
     confirmedRead.then((booked) =>
       booked ? bookingConfirmationMailState(db, shop.id, booked.booking.id) : ("none" as const),
     ),
     // The checkout a `?pay=due` confirmation links to, chained off the
     // verified booking inside the wave rather than awaited in the JSX after
-    // it (code review 2026-10-13, item 29).
+    // it.
     confirmedRead.then(async (booked) =>
       payDue && booked
         ? ((await getLatestCheckoutForBooking(db, shop.id, booked.booking.id))?.checkoutUrl ?? null)
         : null,
     ),
     // One read of the shop's own board, feeding both lists of other boats
-    // below (issues #1166 and #1161), and only when one could show.
+    // below, and only when one could show.
     //
     // Each departure carries what it asks of anybody (its gate folded with
     // its sites'), and the read boat's own rides as `ceiling`, so neither list
-    // offers a boat that asks more than this one (fourth UX review, item 10).
+    // offers a boat that asks more than this one.
     Promise.all([tripRead, confirmedRead, waitlistRead]).then(
       async ([found, booked, waiting]): Promise<{
         departures: BoardDeparture[];
@@ -285,7 +276,7 @@ export async function readTripPage(
     // The shop's rating rides along as the organizer's `aggregateRating` in
     // the standalone page's structured data.
     isEmbed || !shop.reviewsEnabled ? null : getShopReviewAggregate(db, shop.id),
-    // A repeating departure's cadence and its next date (fourth review, item 35).
+    // A repeating departure's cadence and its next date.
     tripRead.then((found) =>
       found?.seriesId ? publicRunOf(db, { shopId: shop.id, tripId: found.id, now }) : null,
     ),

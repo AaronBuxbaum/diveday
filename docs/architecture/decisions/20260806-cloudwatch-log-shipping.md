@@ -9,7 +9,7 @@ DiveDay already knows two things about itself in production, and only two. Sentr
 **throws** ([20260727-sentry-error-monitoring-q7fk2p](20260727-sentry-error-monitoring-q7fk2p.md)),
 and an external uptime check answers whether the site is up
 ([incident-response-runbook.md](../../engineering/incident-response-runbook.md)). Everything else
-the app *decides* goes to `console.log` as a JSON line from `src/lib/log.ts` and evaporates.
+the app *decides* goes to `console.log` as a JSON line from `src/lib/platform/log.ts` and evaporates.
 
 That gap is not theoretical, and it is not about errors. These are all things the app handles
 deliberately, logs, and returns 200 for:
@@ -39,7 +39,7 @@ over that stream.** Five pieces, each answering the next question an operator as
 
 1. **A log group** (`/diveday/app`, one-month retention) declared by the stack, §13 of
    `infra/lib/infra-stack.ts`.
-2. **`src/lib/observability/`** — buffers each already-serialized line and `PutLogEvents` it, behind
+2. **`src/lib/platform/observability/`** — buffers each already-serialized line and `PutLogEvents` it, behind
    its own least-privilege IAM user.
 3. **Metric filters** over the shipped JSON, one per row of the registry in
    `infra/lib/observability.ts`.
@@ -80,7 +80,7 @@ deliberately no way to add a graph without also stating what a bad value is and 
 not error, it counts zero forever and the alarm above it reads healthy. `infra/lib/observability.test.ts`
 therefore reads the `$.event` codes out of `src/` and fails when a registry row names one the app no
 longer emits. That also promotes the event code from an implementation detail to a contract, which
-`src/lib/log.ts` now says out loud.
+`src/lib/platform/log.ts` now says out loud.
 
 **Log lines carry ids and codes, never PII** — unchanged from `LogContext`'s existing rule, and the
 reason one-month retention is an acceptable number rather than a liability. The shipper's IAM user
@@ -148,5 +148,5 @@ network round-trip on the Stripe webhook's critical path. Never.
 - **Sentry's role is unchanged and still necessary.** It has stack traces, release attribution, and
   cron monitors; this has counts, history, and query. Neither replaces the other, and the
   monitoring runbook's coverage table now says which answers what.
-- **`src/lib/log.ts` gained a side effect.** It is bounded, non-throwing, and off by default, but it
+- **`src/lib/platform/log.ts` gained a side effect.** It is bounded, non-throwing, and off by default, but it
   is no longer a pure `console.*` wrapper — worth knowing before the next change to that file.

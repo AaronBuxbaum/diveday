@@ -3,7 +3,7 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import { securityHeaderRules } from "@/features/platform/security-headers";
 import { applyDevOrigin } from "./scripts/dev-origin.mjs";
-import { managedImageRemotePatterns } from "./src/lib/storage/blob-host";
+import { managedImageRemotePatterns } from "./src/lib/platform/blob-host";
 
 const isE2EBuild = process.env.DIVEDAY_E2E === "1";
 /**
@@ -42,7 +42,7 @@ const nextConfig: NextConfig = {
   // keep it external too rather than have the bundler try to resolve them.
   // The two AWS SDK clients are here for a different reason: keeping them out
   // of the bundler's graph rather than out of the output. `@aws-sdk/client-sesv2`
-  // is reachable from the **root layout** (`publicAppUrl` -> `@/lib/notifications`,
+  // is reachable from the **root layout** (`publicAppUrl` -> `@/lib/messages/notifications`,
   // whose index statically imports `./ses`), so it was in the module closure of
   // all 127 route entries, and `client-sns` in 16. Between them that is 1,183
   // modules appearing in 446 of the 1,537 server chunks — 8.1x duplication,
@@ -201,8 +201,8 @@ const nextConfig: NextConfig = {
     // matches its route path, which is the check the old key's comment
     // ("no route under `/shop/` renders an image") was missing.
     //
-    // The seventeen routes that do trace it are the five image routes
-    // (`link-card`, `pwa-icon-maskable`, and the `opengraph-image` cards at
+    // The sixteen routes that do trace it are the four image routes
+    // (`link-card` and the `opengraph-image` cards at
     // `/recap/[token]`, `/s/[shopSlug]` and `/s/[shopSlug]/trips/[id]`) and
     // the twelve pages under `/recap/[token]` and `/s/[shopSlug]` those cards'
     // metadata modules attach to, each reaching only its own subtree.
@@ -257,7 +257,7 @@ const nextConfig: NextConfig = {
     // account, and made DiveDay's origin the apparent fetcher of it.
     //
     // `managedImageRemotePatterns` is the same list `isManagedStorageUrl`
-    // already keeps (src/lib/storage/blob-host.ts): the CloudFront domain from
+    // already keeps (src/lib/platform/blob-host.ts): the CloudFront domain from
     // `MEDIA_PUBLIC_URL_BASE`, plus the two virtual-hosted forms of
     // `MEDIA_BUCKET_NAME` for a deployment that overrides the base back to the
     // bucket. Same three shapes as before, named rather than wildcarded — so a
@@ -318,7 +318,7 @@ const nextConfig: NextConfig = {
     // (docs/architecture/decisions/20260718-card-image-storage.md and friends).
     // 16 MB covers the worst single Server Action body this app sends today: the
     // course editor's hero photo (5 MB) plus MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION
-    // (src/lib/storage/limits.ts) new gallery photos at 5 MB each, plus multipart
+    // (src/lib/platform/image-limits.ts) new gallery photos at 5 MB each, plus multipart
     // overhead (CR-011, docs/architecture/decisions/20260723-upload-transport-limit.md).
     serverActions: { bodySizeLimit: "16mb" },
   },

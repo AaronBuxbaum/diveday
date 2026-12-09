@@ -50,7 +50,7 @@ resolve them — it only decides what an *import* does, not what DiveDay's own w
   readiness on any of the diver's bookings, exactly like the existing sign-once carry-forward already
   works for any other completed record. A `requireTokenBookingId` helper documents and enforces the
   invariant that every *token-reached* record (issued links, paper attestation) still always has one.
-- `isCompletedWaiverCurrent` (`src/lib/waivers.ts`) exempts `signatureMethod === "imported"` from the
+- `isCompletedWaiverCurrent` (`src/lib/waivers/waivers.ts`) exempts `signatureMethod === "imported"` from the
   template-version match (it was never signed against any version of this shop's own template) but
   **not** from the one-year signature-age check — an imported record's true original acceptance date
   still ages it out exactly like any other, so a waiver accepted five years ago at the prior shop does
@@ -83,7 +83,7 @@ resolve them — it only decides what an *import* does, not what DiveDay's own w
   medical clearance too.
 - **Reconstruct structured medical answers from source columns** — not attempted: there is no
   reliable mapping from an arbitrary rival system's medical form onto DiveDay's own questionnaire
-  shape (`src/lib/medical.ts`), and a fabricated mapping would be worse than none.
+  shape (`src/lib/waivers/medical.ts`), and a fabricated mapping would be worse than none.
 - **PDF document support in this slice** — deferred: the existing image-storage pipeline
   decodes/re-encodes images specifically; PDF needs its own validation path, out of scope here and
   stated as a gap rather than silently dropped.

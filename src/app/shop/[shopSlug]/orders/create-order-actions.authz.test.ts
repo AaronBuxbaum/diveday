@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { orders, shops } from "@/db/schema";
-import { setShopTaxEnabled } from "@/db/shops.test-support";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
+import { setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -26,7 +26,7 @@ const ctx = fileScopedShopContext();
  * These run the real action against a real seeded shop and pin both halves: the
  * refusal notice, *and* that no order row appeared. There is a second gate
  * underneath — `createOrder` re-runs the same live-role check inside
- * `src/db/orders.ts`, so deleting the action's gate line turns the notice
+ * `src/db/money/orders/`, so deleting the action's gate line turns the notice
  * assertions below red while the database still refuses, which is what defense
  * in depth is supposed to look like.
  */
@@ -41,10 +41,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { createOrderAction } = await import("./create-order-actions");
 
 async function orderCount(db: AppDb, shopId: string) {
@@ -93,7 +93,7 @@ function invoiceFor(personId: string) {
 
 /** Any seeded diver at the shop — who is billed doesn't matter here. */
 async function seededCustomer(db: AppDb, shopId: string) {
-  const { searchOrderableCustomers } = await import("@/db/orders");
+  const { searchOrderableCustomers } = await import("@/db/money/orders");
   const {
     customers: [customer],
   } = await searchOrderableCustomers(db, shopId, "a");

@@ -15,7 +15,7 @@ export interface ProgressSegment {
  * jumped, the manifest's roll-call bar transitioned on Tailwind's default
  * curve, and the waiver's answered-count bar transitioned on
  * `--ease-out-soft`. Same idea — how far through something a person is — on
- * two surfaces a staffer moves between all morning (issue #834).
+ * two surfaces a staffer moves between all morning.
  *
  * **Every fill is a full-width element scaled with `scaleX`**, never a `width`.
  * That is principle 5's "transform/opacity only" applied: `width` is layout, so
@@ -97,11 +97,8 @@ export function ProgressBar({
 /**
  * **Readiness as one bar: ready, then blocked, then the rest of the track.**
  *
- * Today's departure card and the arrival desk drew the same reading two ways:
- * Today hand-rolled an 8px flex track with saturated spans sized by inline
- * widths, and the desk used `ProgressBar` at 5px with softened tints — and the
- * marketing drawing copied the first (#2100). One drawing now, at the height
- * and tint Aaron chose on 2026-10-06: 8px, `bg-success` and `bg-danger` at
+ * One drawing for every progress reading (Today's departure card, the arrival desk and the
+ * marketing drawing): 8px, `bg-success` and `bg-danger` at
  * full strength, because the bar is read at a glance on a phone at the dock.
  * The gap after the two bands is the bare track on both surfaces.
  *

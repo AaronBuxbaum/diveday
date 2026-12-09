@@ -3,11 +3,11 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 
-vi.mock("../../../../../features/trips/series-next", () => ({
+vi.mock("@/features/trips/series-next", () => ({
   nextPublicTripInSeries: vi.fn(async () => null),
 }));
 
-const { nextPublicTripInSeries } = await import("../../../../../features/trips/series-next");
+const { nextPublicTripInSeries } = await import("@/features/trips/series-next");
 const { cancelledNotice } = await import("./CancelledNotice");
 const { ForgetReadyCopy } = await import("./ForgetReadyCopy");
 
@@ -60,7 +60,7 @@ describe("cancelledNotice", () => {
   });
 
   /**
-   * **Never a dead end** (third UX review, item 16): the page carried the
+   * **Never a dead end**: the page carried the
    * heading and the money sentence and nothing to tap.
    */
   it("opens a door to the shop's schedule", async () => {

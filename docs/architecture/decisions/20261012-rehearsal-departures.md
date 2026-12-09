@@ -35,7 +35,7 @@ remembers it.
 
 ### Where it is honored
 
-`src/db/rehearsal-coverage.test.ts` is the list, and walks it: every `trips` read in an outward
+`src/db/money/rehearsal-coverage.test.ts` is the list, and walks it: every `trips` read in an outward
 module carries `notRehearsal()` or `diveday:allow-rehearsal: <why>`; each gate holds its line;
 every sender is classified with its reason; and a real rehearsal is read back through those doors.
 

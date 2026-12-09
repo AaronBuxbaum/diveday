@@ -1,8 +1,8 @@
 /**
- * **The Monday email's facts and its one send path** (market audit item 51).
+ * **The Monday email's facts and its one send path**.
  *
- * What goes in it is `src/lib/weekly-digest.ts`; the words are
- * `src/lib/notifications/weekly-digest-email.ts`. Every number here comes off
+ * What goes in it is `src/lib/reports/weekly-digest.ts`; the words are
+ * `src/lib/messages/notifications/weekly-digest-email.ts`. Every number here comes off
  * a reader another surface already trusts — Reports' month query for last
  * week, the shared readiness horizon for this week and its waivers, Today's
  * queue for what is overdue, the moderation count for reviews — so the email
@@ -11,8 +11,8 @@
  */
 import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
-import { queryAll } from "@/db/query-helpers";
+import { sendNotification } from "@/db/messages/notifications";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   activityEvents,
   bookings,
@@ -23,7 +23,7 @@ import {
   trips,
   weeklyDigestSends,
 } from "@/db/schema";
-import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
+import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import { readReviewsAwaitingModeration } from "@/features/after-the-dive/reviews";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
@@ -34,9 +34,8 @@ import { tripIdsNeverSentLastMinuteDeal, tripIdsSuitedToADeal } from "@/features
 import { mondayReadFor } from "@/features/reports/monday-read";
 import { getMonthlyReport } from "@/features/reports/reporting";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { errorClassToken } from "@/lib/error-token";
-import { log } from "@/lib/log";
+import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import type { TodayActionKind } from "@/lib/day/today-kinds";
 import {
   type Notification,
   type NotificationDelivery,
@@ -44,10 +43,10 @@ import {
   publicAppUrl,
   recipientLocale,
   type WeeklyDigestEmailSection,
-} from "@/lib/notifications";
-import { BLOCKER_CATEGORY } from "@/lib/readiness";
-import { shopPath } from "@/lib/staff-notices";
-import type { TodayActionKind } from "@/lib/today-kinds";
+} from "@/lib/messages/notifications";
+import { errorClassToken } from "@/lib/platform/error-token";
+import { log } from "@/lib/platform/log";
+import { shopPath } from "@/lib/platform/staff-notices";
 import {
   type DigestWeeks,
   digestWeeks,
@@ -66,7 +65,8 @@ import {
   weakestDeparture,
   weeklyDigestGrade,
   weeklyDigestSections,
-} from "@/lib/weekly-digest";
+} from "@/lib/reports/weekly-digest";
+import { nowDate } from "@/lib/time/clock";
 import {
   issueWeeklyDigestUnsubscribeToken,
   listWeeklyDigestRecipients,
@@ -123,8 +123,8 @@ async function countReviewsReceived(
 
 /**
  * Date requests still waiting on a boat: every one not marked done
- * (`handledAt`, the stamp every staff reader of requests filters on; fourth UX
- * review, item 24) that asks for a day from today on, plus the undated ones
+ * (`handledAt`, the stamp every staff reader of requests filters on) that asks for a day from today
+ * on, plus the undated ones
  * that came in since last Monday. A named day that has passed is no longer
  * waiting either, and an undated one is news for a week. A shop with date
  * requests switched off counts only its course inquiries.
@@ -160,7 +160,7 @@ async function countDateRequestsWaiting(
   return row?.n ?? 0;
 }
 
-/** Incident reports filed in the window: the safety line's third fact (item 24). */
+/** Incident reports filed in the window: the safety line's third fact. */
 async function countIncidentsFiled(
   db: DbExecutor,
   shopId: string,
@@ -182,7 +182,7 @@ async function countIncidentsFiled(
 }
 
 /**
- * **Last week's emergency reads of a medical alert** (issue #2990): every
+ * **Last week's emergency reads of a medical alert**: every
  * `medical_alert_emergency_read` line on this shop's trails in the window,
  * with the departure it was read for. All of them are counted, in total and
  * per reader (most first); the first {@link EMERGENCY_READS_LISTED} are
@@ -300,7 +300,7 @@ export async function readWeeklyDigestFacts(
 ): Promise<{ weeks: DigestWeeks; grades: WeeklyDigestFactGrades; preparedAt: string }> {
   const weeks = digestWeeks(now, shop.timezone);
 
-  // Last week and the same week a year before (fifth loop, item 29), read
+  // Last week and the same week a year before, read
   // the one way so the two figures cannot be on different bases. 364 days
   // keeps the weekdays aligned: Monday to Monday.
   const yearBefore = (date: Date) => new Date(date.getTime() - 364 * 86_400_000);
@@ -392,7 +392,7 @@ export async function readWeeklyDigestFacts(
   const dealCandidates = new Set(
     dealsOffered ? [...neverSentDeal].filter((id) => suitedToADeal.has(id)) : [],
   );
-  // Today's own rows, counted rather than detected twice (item 24).
+  // Today's own rows, counted rather than detected twice.
   const countKinds = (kinds: ReadonlySet<TodayActionKind>) =>
     reportsToday.actions.filter((action) => countsAsJob(action) && kinds.has(action.kind)).length;
 
@@ -446,7 +446,7 @@ export async function readWeeklyDigestFacts(
           uncrewed: countKinds(UNCREWED_KINDS),
           incidents,
         },
-        // The owner and managers read the diver's trail anyway (issue #2990).
+        // The owner and managers read the diver's trail anyway.
         emergencyReads,
       },
       staff: {
@@ -464,7 +464,7 @@ export async function readWeeklyDigestFacts(
 
 /**
  * The sections the `monday` assist may write about: all but the emergency
- * reads (issue #2990), which carry names and no count, and which the owner
+ * reads, which carry names and no count, and which the owner
  * reads line by line rather than as a sentence written about them.
  */
 function forTheRead(sections: WeeklyDigestEmailSection[]): WeeklyDigestEmailSection[] {

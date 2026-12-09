@@ -2,8 +2,8 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { LastKnownDive } from "@/features/people/last-dive";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { LastKnownDive } from "../../../../../../features/people/last-dive";
 import { LastDiveGroup, monthsSince, newerSaid } from "./LastDiveGroup";
 import type { DiverProfile } from "./shared";
 
@@ -42,7 +42,6 @@ function renderGroup(profile: DiverProfile, lastDive: LastKnownDive) {
     <LastDiveGroup
       diver={profile}
       known={lastDive}
-      shopSlug="blue-mantis"
       personId="p1"
       today="2026-10-23"
       timezoneDay={day}

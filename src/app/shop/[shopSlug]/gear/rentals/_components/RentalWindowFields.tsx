@@ -3,7 +3,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { DateField, Field, FieldGrid } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
-import { ADD_PARAM } from "@/lib/add-panel";
+import { ADD_PARAM } from "@/lib/platform/add-panel";
 import { RENT_OUT_PANEL } from "../rental-form";
 
 /** How long a typed date settles before the free units are read again. */

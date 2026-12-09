@@ -1,9 +1,9 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { boundLockWaits } from "@/db/lock-bounds";
+import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { walletPasses, walletPassRegistrations } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 import { applePassBytes } from "./apple";
 import { appleCredentials, configuredWalletPlatforms } from "./config";
 import { passTokenMatches } from "./rules";

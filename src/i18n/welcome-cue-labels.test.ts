@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WELCOME_HELLOS } from "@/lib/welcome-cue";
+import { WELCOME_HELLOS } from "@/lib/day/welcome-cue";
 import { catchUpSentences } from "./activity-labels";
 import { staffTranslator } from "./staff-messages";
 import {
@@ -54,7 +54,7 @@ describe("welcomeCueText", () => {
   });
 
   it("is its own line under the name: sentence case, no full stop, never a badge", () => {
-    // Fourth review, item 42: Today, the roster and the diver record said a
+    // Today, the roster and the diver record said a
     // first-timer three ways. One phrase, capitalized like every line under a
     // name, and still not Title Case or a sentence about a record.
     for (const text of [

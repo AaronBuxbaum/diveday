@@ -22,6 +22,8 @@ import {
 } from "@/features/reports/reports-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { toShopCurrency } from "@/lib/money/money";
+import { shopPath } from "@/lib/platform/staff-notices";
 import {
   addMonths,
   clampMonth,
@@ -31,12 +33,10 @@ import {
   monthKey,
   monthLabel,
   parseMonthKey,
-} from "@/lib/calendar";
-import { nowDate } from "@/lib/clock";
-import { formatMonthDay } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import { shopPath } from "@/lib/staff-notices";
-import { sameMomentYearBefore, shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+} from "@/lib/time/calendar";
+import { nowDate } from "@/lib/time/clock";
+import { formatMonthDay } from "@/lib/time/format";
+import { sameMomentYearBefore, shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
 import { DepartureLedger, departureLedgerRows } from "./_components/DepartureLedger";
 import { DepartureMoney } from "./_components/DepartureMoney";
@@ -105,13 +105,10 @@ export default async function ReportsPage({
   // Checked against the database, not the JWT, so a revoked manager loses
   // revenue access immediately (see canPersonViewShopReports).
   //
-  // A refusal lands on Today — the nearest parent surface *with a notice code
-  // it handles*, because a refusal that teleports you saying nothing is
-  // indistinguishable from a dead link (task 82). The nav already hides this
-  // destination from non-owners/managers (ADR
-  // 20260724-role-gated-surfaces-hide-not-explain); this landing is for
-  // everyone who arrived by bookmark, deep link, or a role that changed under
-  // them.
+  // A refusal lands on Today, the nearest parent surface with a notice code it handles, because
+  // a refusal that redirects saying nothing reads as a dead link. The nav already hides this
+  // destination from non-owners/managers (ADR 20260724-role-gated-surfaces-hide-not-explain);
+  // this landing is for a bookmark, a deep link, or a role that changed.
   const { session, db, shop } = await requireShopSurface(shopSlug, {
     allow: canPersonViewShopReports,
     refusal: { notice: "reports-not-authorized" },
@@ -172,19 +169,14 @@ export default async function ReportsPage({
   const next = addMonths(current, 1);
 
   const { from: monthStart, to: monthEnd } = shopMonthBounds(current, tz);
-  // The revenue card's "View orders" link (task 158): the report's month as the Orders filter.
+  // The revenue card's "View orders" link: the report's month as the Orders filter.
   const lastDayOfMonth = new Date(Date.UTC(current.year, current.month, 0)).getUTCDate();
   const revenueOrdersHref = `/shop/${shopSlug}/orders?from=${isoDate(current.year, current.month, 1)}&to=${isoDate(current.year, current.month, lastDayOfMonth)}&range=custom`;
 
-  // Which prior month, if any, backs each headline card's comparison (issue
-  // #700). Same month last year first — the only comparison that carries
-  // information for a business this seasonal — falling back to the previous
-  // month only when the shop could not possibly have data that far back, and
-  // never silently: `floorMonth` (computed above) is the same earliest-month
-  // floor the picker itself is clamped to, so this asks the identical
-  // question the page already answers for a different reason, rather than
-  // inferring "no data" from a fetched month that turns out all zeroes — a
-  // month a shop genuinely sat out is a real baseline, not a missing one.
+  // Which prior month backs each headline card's comparison. Same month last year first, the
+  // only comparison that informs a business this seasonal, falling back to the previous month
+  // only when the shop could not have data that far back: `floorMonth` is the picker's own
+  // floor, so a month a shop genuinely sat out is a real baseline, not a missing one.
   const yearAgoMonth = addMonths(current, -12);
   const previousMonth = addMonths(current, -1);
   const baselineMonth: MonthRef | null =
@@ -202,7 +194,7 @@ export default async function ReportsPage({
   // Totals see every trip in the month (a page-limited fill rate would quietly go wrong); the
   // table below gets its own bounded slice, and the baseline month the same shape of query.
   //
-  // **By this date last year** (fifth loop, item 25): while this month is under
+  // **By this date last year**: while this month is under
   // way, its year-ago baseline is read only to the same wall-clock moment, so
   // a half month is never set against a whole one.
   const underWay = monthStart < now && now < monthEnd;

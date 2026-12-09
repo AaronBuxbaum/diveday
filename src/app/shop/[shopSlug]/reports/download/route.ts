@@ -1,5 +1,5 @@
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   canPersonViewShopReports,
@@ -9,12 +9,12 @@ import {
 } from "@/features/reports/reporting";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { type MonthRef, parseMonthKey } from "@/lib/calendar";
-import { nowDate } from "@/lib/clock";
-import { exportDateStamp } from "@/lib/export";
-import { toShopCurrency } from "@/lib/money";
-import { currentShopSeason, shopSeasonOf } from "@/lib/season";
-import { utcToWallTime } from "@/lib/zoned";
+import { toShopCurrency } from "@/lib/money/money";
+import { exportDateStamp } from "@/lib/records/export";
+import { currentShopSeason, shopSeasonOf } from "@/lib/reports/season";
+import { type MonthRef, parseMonthKey } from "@/lib/time/calendar";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { monthReportFile } from "./month-report-file";
 import { yearReportCsv } from "./year-report-csv";
 
@@ -27,8 +27,8 @@ import { yearReportCsv } from "./year-report-csv";
  * disabled, not at their next sign-in.
  *
  * One tidy table (`monthReportCsv`): the headline numbers, the money by line
- * (the page's own query, issue #2305) and the trip breakdown, one fact per
- * row under one header, through buildCsv (src/lib/export.ts) rather than a
+ * (the page's own query) and the trip breakdown, one fact per
+ * row under one header, through buildCsv (src/lib/records/export.ts) rather than a
  * second serializer. `?month=` is read directly, not re-clamped to
  * the shop's own earliest month the way the page's picker is: a hand-edited
  * out-of-range month downloads an honest, empty report rather than a page
@@ -52,9 +52,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ shop
   const search = new URL(request.url).searchParams;
   const yearParam = search.get("year");
   if (yearParam !== null) {
-    // The year as twelve month rows (fourth UX review, item 25). Parsed, never
+    // The year as twelve month rows. Parsed, never
     // trusted: four digits, no later than this year. The year is the shop's
-    // season, as on the page (issue #2657).
+    // season, as on the page.
     const seasonStart = { month: shop.seasonStartMonth, day: shop.seasonStartDay };
     const year = /^\d{4}$/.test(yearParam) ? Number(yearParam) : null;
     if (year === null || year > currentShopSeason(now, shop.timezone, seasonStart).year) {

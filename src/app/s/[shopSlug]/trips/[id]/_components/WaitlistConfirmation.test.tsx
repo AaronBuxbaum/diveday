@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SCROLL_SETTLED_ATTRIBUTE } from "@/components/PreserveFormScroll";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { renderDiver } from "@/test/intl";
-import { WaitlistConfirmation } from "./BookingSections";
+import { WaitlistConfirmation } from "./WaitlistConfirmation";
 
 beforeEach(() => {
   vi.useFakeTimers();

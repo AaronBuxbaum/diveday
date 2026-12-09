@@ -19,13 +19,13 @@ import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { workOrderStatusLabel, workOrderStatusTone } from "@/i18n/work-order-labels";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
-import { isCustomerRegulatorServiceMonths, type WorkOrderOutcome } from "@/lib/work-orders";
+import { isCustomerRegulatorServiceMonths, type WorkOrderOutcome } from "@/lib/gear/work-orders";
+import { toShopCurrency } from "@/lib/money/money";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate } from "@/lib/time/format";
 import { draftBenchNoteAction } from "../../../content-assist-actions";
 import { BillAndPickupCard } from "../_components/BillAndPickupCard";
 import { pieceDueLine } from "../_components/piece-dates";
@@ -189,7 +189,7 @@ export default async function WorkOrderPage({
           formOpen={["empty-problem", "invalid-date", "unknown-technician"].includes(notice ?? "")}
           locale={locale}
           t={t}
-          draftNote={page.can.draftNote ? draftBenchNoteAction.bind(null, shopSlug) : undefined}
+          draftNote={page.can.draftNote ? draftBenchNoteAction : undefined}
         />
 
         {detail.pieces.length > 0 ? (

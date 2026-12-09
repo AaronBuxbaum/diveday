@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { ShopReviews } from "@/components/ShopReviews";
 import { PAGE_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { type AppDb, getDb } from "@/db/client";
-import { listRunningPublicSeries, type pagedUpcomingTripsWithCounts } from "@/db/trips";
+import { listRunningPublicSeries, type pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { listPublishedShopReviews } from "@/features/after-the-dive/reviews";
 import { connectionForRoute } from "@/features/platform/render-connection";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
@@ -14,16 +14,20 @@ import { listPublicStaffProfiles } from "@/features/public-site/public-staff-pro
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import type { DiverTranslator } from "@/i18n/messages";
 import { requestTranslator } from "@/i18n/request";
-import { monthKey, monthLabel, parseMonthKey } from "@/lib/calendar";
-import { nowDate } from "@/lib/clock";
-import { perDiverBookingPriceCents } from "@/lib/courses";
-import { formatTime } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import { publicAppUrl } from "@/lib/notifications";
-import { publicAvailabilityPath, publicCoursesPath, publicSchedulePath } from "@/lib/public-routes";
-import type { ReviewAggregate } from "@/lib/reviews";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
-import { absoluteUrl, scheduleJsonLd } from "@/lib/structured-data";
+import type { ReviewAggregate } from "@/lib/after-the-dive/reviews";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { toShopCurrency } from "@/lib/money/money";
+import {
+  publicAvailabilityPath,
+  publicCoursesPath,
+  publicSchedulePath,
+} from "@/lib/public-site/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
+import { absoluteUrl, scheduleJsonLd } from "@/lib/public-site/structured-data";
+import { monthKey, monthLabel, parseMonthKey } from "@/lib/time/calendar";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime } from "@/lib/time/format";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import { ClassroomRequest } from "./_components/ClassroomRequest";
 import { identityBand, monthRailSides } from "./_components/identity-band";
 import { MonthControls } from "./_components/MonthControls";
@@ -62,15 +66,7 @@ import { WeekLedger } from "./_components/WeekLedger";
 // Request reads stream inside the loading boundary (ADR 20260804-instant-navigation).
 export const instant = true;
 
-/**
- * **One gap between the storefront's sections** (pixel-craft class 4, K-176).
- * Each section spaced itself with its own `mt-*`, and the week opened 40px
- * under the band where the shelves, the boats, the reviews, the three asks
- * and the off-season ask opened 48px under theirs: "Schedule" stood 8px
- * closer to the panels above it than any other heading to its neighbour.
- * Spelled once, and the route's `loading.tsx` opens its week at the same
- * 48px.
- */
+/** One gap between the storefront's sections; `loading.tsx` opens its week at the same 48px. */
 const SECTION_GAP = "mt-12";
 
 /**
@@ -184,7 +180,7 @@ export default async function SchedulePage({
   const { monthHref, lensHref, viewHref } = scheduleViewLinks(view);
 
   // The widget shows a window, sliced below once the composed requirements are
-  // known so hiding happens first and both surfaces read one list (issue #805).
+  // known so hiding happens first and both surfaces read one list.
   const hasUpcoming = range.first !== null || upcoming.length > 0;
 
   const { quiet, quietLine } = scheduleOffSeason({
@@ -363,7 +359,7 @@ export default async function SchedulePage({
               with its chips and controls, stays directly before the list:
               `e2e/schedule-filters.spec.ts` and `e2e/trip-admission.spec.ts`
               address the departures as `form + ul`. None of it renders in the
-              frame (issue #805): `FilterChips` is a `<nav>` landmark and
+              frame: `FilterChips` is a `<nav>` landmark and
               the frame promises the host page none. The URL carries the
               filters and the list re-renders server-side (ADR
               20260812-javascript-is-required). */}
@@ -405,7 +401,7 @@ export default async function SchedulePage({
       {/* No pager in the frame either. "Show later departures" is the same
           nested navigation the fixed height caused — a second page loaded
           inside somebody else's site — and the widget already offers the way
-          out to the real schedule below (issue #805). Under the week's list
+          out to the real schedule below. Under the week's list
           the row takes `WEEK_LEDGER_FOLLOWER_CLASS`: the list hands its last
           row's 16px (20px) of hover room back below itself, and this row
           takes it into its margin, so it still sits 20px under that row's
@@ -433,7 +429,7 @@ export default async function SchedulePage({
       {/* Reviews are a full-page, diver-facing signal: the embed stays a compact booking widget
           (docs ADR 20260726-schedule-embed), and staff moderate from /shop/[shopSlug]/reviews
           rather than reading them here. The published-review list streams in behind the shell and
-          trip list instead of gating them (docs task 119 follow-up: streaming the schedule); the
+          trip list instead of gating them; the
           section also carries the page's structured-data script tag, since its `review` items
           come from the same fetch. The aggregate is already in hand — it belongs to the hero now,
           and is handed down here rather than read a second time. */}
@@ -562,7 +558,7 @@ async function ScheduleReviewsSection({
         : [],
     ),
     {
-      // The agent-facing availability document (issue #1427) — named only
+      // The agent-facing availability document — named only
       // while the shop is listed; an opted-out shop's document is a 404, and
       // a graph that pointed at one would be publishing a broken link.
       availabilityUrl: shop.searchListingOptOutAt

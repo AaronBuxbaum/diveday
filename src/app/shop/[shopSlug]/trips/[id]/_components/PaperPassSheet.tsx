@@ -6,19 +6,19 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { getPassBooking } from "@/features/boarding/print-pass";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { packsLogbook } from "@/lib/diver-planning";
-import { formatDateWithYear, formatTime } from "@/lib/format";
-import { meetingPointOfRows } from "@/lib/meeting-point";
-import { publicAppUrl, recipientLocale } from "@/lib/notifications";
+import { publicAppUrl, recipientLocale } from "@/lib/messages/notifications";
 import {
   PAPER_PASS_PAPER,
   PAPER_PASS_RECEIPT_PAPER,
   paperPassPath,
   passCodePayload,
   storefrontAddress,
-} from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/platform/print-sheets";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { packsLogbook } from "@/lib/sites/diver-planning";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateWithYear, formatTime } from "@/lib/time/format";
+import { meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { SheetCode } from "../../../print/_components/SheetCode";
 import { SheetDocument } from "../../../print/_components/SheetDocument";
 import { sheetAttribution } from "../../../print/_components/ShopSheet";
@@ -64,7 +64,7 @@ export async function PaperPassSheet({
   // A booking of another departure names nothing here, like one of another shop.
   if (!booking || booking.tripId !== tripId) notFound();
 
-  // **Two languages on one page** (fifth-loop ideas, item 49): the paper is
+  // **Two languages on one page**: the paper is
   // the diver's, so it speaks the language they read, or the shop's when they
   // never said; the screen around it (back, print) is the staffer's.
   const readerLocale = await requestLocale(shop.defaultLocale);
@@ -74,8 +74,8 @@ export async function PaperPassSheet({
   // The shop's own dock call, which is when a diver should *be there* — not
   // when a counter opens. The same figure the confirmation email states.
   const dockCallAt = new Date(booking.startsAt.getTime() - shop.dockCallMinutes * 60_000);
-  // Where to go, as the trip page and the confirmation say it (ux review
-  // 2026-10-11, item 27): the departure's meeting point, or the shop itself,
+  // Where to go, as the trip page and the confirmation say it: the departure's meeting point,
+  // or the shop itself,
   // with the landmark and the parking note a diver without a phone needs most.
   const where = meetingPointOfRows(shop, booking);
   // The shop's list, then the logbook when it suggests one (`packsLogbook`;

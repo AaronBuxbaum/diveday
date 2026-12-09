@@ -7,13 +7,13 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureRow, DisclosureRowMessage } from "@/components/ui/disclosure";
 import { controlClass, Field } from "@/components/ui/form";
-import { FIND_MY_BOOKING_FRAGMENT } from "@/lib/public-routes";
+import { FIND_MY_BOOKING_FRAGMENT } from "@/lib/public-site/public-routes";
 import { type FindMyBookingFormState, requestFindMyBookingAction } from "../actions";
 
 const INITIAL_STATE: FindMyBookingFormState = {};
 
 /**
- * "Can't find your link?" (issue #723) — the way back for a diver whose
+ * "Can't find your link?" — the way back for a diver whose
  * confirmation email went to spam, was mistyped, or was never read before
  * checking out of the hotel. One row of the schedule's group of asks
  * (`DisclosureRowList`), collapsed like its siblings: it exists for the diver

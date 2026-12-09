@@ -8,9 +8,9 @@ import { canPersonViewShopReports, getShopYear } from "@/features/reports/report
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { isoDate, monthLabel, parseMonthKey } from "@/lib/calendar";
-import { nowDate } from "@/lib/clock";
-import { currentShopSeason, shopSeasonOf } from "@/lib/season";
+import { currentShopSeason, shopSeasonOf } from "@/lib/reports/season";
+import { isoDate, monthLabel, parseMonthKey } from "@/lib/time/calendar";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Print the card** (ADR 20260908-one-hand, decision 6, lever T) — the shop's
@@ -33,7 +33,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ shop
   const now = nowDate();
   // `?year=` prints a past year the page's year switch opened (fifth loop,
   // item 25); four digits and no later than this year, or this year. The year
-  // is the shop's season, as on the page (issue #2657).
+  // is the shop's season, as on the page.
   const search = new URL(request.url).searchParams;
   const asked = search.get("year");
   const monthParam = search.get("month");

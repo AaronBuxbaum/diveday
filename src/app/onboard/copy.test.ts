@@ -20,7 +20,7 @@ const LOCALES = Object.entries(DIVER_MESSAGES);
 
 describe("the /onboard price note", () => {
   it.each(LOCALES)("states the fee only as parameters in %s", (_locale, messages) => {
-    // The price line (Aaron, 2026-11-24): free, no card, and a percent only of
+    // The price line: free, no card, and a percent only of
     // payments taken in DiveDay. Its figures come from the pricing
     // configuration (ADR 20261124-free-shops-no-trial), so the bundle holds
     // `{percent}` and `{base}`, never a figure; rendering it for several

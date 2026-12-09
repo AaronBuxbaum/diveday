@@ -1,7 +1,5 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { STAFF_ROLES } from "@/lib/authz";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import type { DbExecutor } from "../client";
+import type { DbExecutor } from "@/db/client";
 import {
   crewAvailabilityBlocks,
   people,
@@ -10,7 +8,9 @@ import {
   tripAssignments,
   tripScheduleDays,
   trips,
-} from "../schema";
+} from "@/db/schema";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { LEAD_INSTRUCTOR_NAME } from "./cast";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
 

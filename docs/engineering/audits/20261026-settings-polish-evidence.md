@@ -105,7 +105,7 @@ Verification and review results will be recorded after they are observed.
 
 The first dev captures requested the canonical `https://dive.day` iframe and reached a browser
 error page. This is not proof of a loaded preview. For local verification, use the supported
-`APP_HOST` process override from `src/lib/notifications/app-url.ts`; it accepts HTTP loopback only
+`APP_HOST` process override from `src/lib/messages/notifications/app-url.ts`; it accepts HTTP loopback only
 outside production. Root's bounded capture command is:
 
 ```bash

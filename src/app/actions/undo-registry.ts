@@ -7,10 +7,11 @@ import {
   restoreConservationRecord,
   restoreTeachingNote,
 } from "@/app/shop/[shopSlug]/trips/[id]/undo-inverses";
+import type { ActionContext } from "@/features/platform/server-action";
 import type { UndoKind, UndoOffer, UndoOfferOf } from "@/features/platform/undo";
 
 /**
- * **Every Undo's inverse, by kind** (issue #2764) — the registry the one
+ * **Every Undo's inverse, by kind** — the registry the one
  * generic `undoAction` dispatches through, shaped like `HELD_SEND_KINDS`. A
  * kind added to `UNDO_KINDS` without a row here is a compile error, and a row
  * is the only way a removal gets a way back: there is no inverse server action
@@ -21,7 +22,7 @@ import type { UndoKind, UndoOffer, UndoOfferOf } from "@/features/platform/undo"
  * the staffer, refusal or success.
  */
 const UNDO_INVERSES: {
-  readonly [K in UndoKind]: (shopSlug: string, offer: UndoOfferOf<K>) => Promise<never>;
+  readonly [K in UndoKind]: (ctx: ActionContext, offer: UndoOfferOf<K>) => Promise<never>;
 } = {
   "diver-card": restoreDiverCard,
   "diver-note": restoreDiverNote,
@@ -31,10 +32,10 @@ const UNDO_INVERSES: {
 };
 
 /** Runs the offer's inverse. */
-export function takeBack(shopSlug: string, offer: UndoOffer): Promise<never> {
+export function takeBack(ctx: ActionContext, offer: UndoOffer): Promise<never> {
   const inverse = UNDO_INVERSES[offer.undo] as (
-    shopSlug: string,
+    ctx: ActionContext,
     offer: UndoOffer,
   ) => Promise<never>;
-  return inverse(shopSlug, offer);
+  return inverse(ctx, offer);
 }

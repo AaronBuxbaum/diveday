@@ -15,15 +15,15 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import { ITEM_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
-import { telHref } from "@/lib/contact-links";
+import { telHref } from "@/lib/messages/contact-links";
 import {
   COURSE_INQUIRY_EXPERIENCE,
   COURSE_INQUIRY_EXPERIENCE_KEYS,
   type CourseInquiryExperience,
   type DateRequestCopy,
   type InquiryFormState,
-} from "@/lib/course-inquiry";
-import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
+} from "@/lib/training/course-inquiry";
+import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 
 /**
  * "Get in touch and we will set one" used to be the end of the road: a diver
@@ -49,7 +49,7 @@ import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
  *
  * **Four asks at rest, three more behind a word.** The asterisk marks the one
  * thing a request cannot be sent without; every other text box says
- * "(optional)" (Aaron, 2026-11-17), the folded ones too. The three answers a
+ * "(optional)", the folded ones too. The three answers a
  * diver almost never fills in — an alternative date, their diving experience,
  * anything else — sit behind a "More details" disclosure (principle 8,
  * "collapse the rare path"). Every one of them still submits
@@ -59,14 +59,11 @@ import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips";
  *
  * Submitting records the request server-side (a date interest, via
  * `submitRequest`) and best-effort notifies the shop's own inbox, so a diver on
- * a phone with no mail client configured no longer loses the interest entirely
- * (docs/product/archive/ux-personas-20260730-findings.md task 7).
+ * a phone with no mail client configured still sends it.
  *
- * That is the only way to send it. The `mailto:` composer and the copy-the-
- * message button that stood beside it have gone: both handed the diver a draft
- * to send themselves, which is a worse outcome than the row this writes. The
- * shop's own address and phone number stay under the button as live links for
- * anyone who would rather write it themselves.
+ * That is the only way to send it: a draft handed to the diver to send themselves is a worse
+ * outcome than the row this writes. The shop's own address and phone number stay under the
+ * button as live links for anyone who would rather write it themselves.
  *
  * `submitRequest` is bound to its shop (and course, when there is one) by the
  * page, so this component never carries the shop or course identity itself —
@@ -97,7 +94,7 @@ export function DateRequestForm({
    * still renders and the request still lands as a date interest for staff
    * to read on the Requests page — only this line stands down. Guarding the
    * whole form on it switched off the one public conversion available to a
-   * shop with nothing on the books (issue #710).
+   * shop with nothing on the books.
    */
   contactEmail: string | null;
   contactPhone: string | null;
@@ -116,13 +113,12 @@ export function DateRequestForm({
   /**
    * The section heading's rung, which is the host's: a lead on the course
    * page, whose sections all head themselves that way, and the brand face at
-   * `SECTION_TITLE_CLASS` on the storefront, where every other section head
-   * is. Both are 24px since #1966; the face is what differs. Ignored by the
+   * is. Both are 24px; the face is what differs. Ignored by the
    * collapsible row, whose `DisclosureRow` owns its heading.
    */
   headingClassName?: string;
   /**
-   * Offer "a boat just for our group" (loop 5, row 11): a shop that runs boats
+   * Offer "a boat just for our group": a shop that runs boats
    * and keeps private charters on. The server checks both again.
    */
   offerCharter?: boolean;
@@ -252,7 +248,7 @@ export function DateRequestForm({
               reader; what it was missing is the half a sighted reader gets,
               because the legend was set at exactly a `Field` label's size and
               weight and read as a fourth field name in a flat list of nine
-              (issue #1314). It leads at the section size now, so the answers
+              . It leads at the section size, so the answers
               below it are visibly *its* answers.
 
               The hint under it is gone rather than reworded: "Choose a

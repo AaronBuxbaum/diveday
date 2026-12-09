@@ -1,19 +1,19 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import {
   courses,
   personRoles as personRolesTable,
   tripAssignments,
   trips as tripsTable,
 } from "@/db/schema";
-import { createTrip, listStaff, setTripCrew } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { getStaffingView } from "../../crew-and-boats/staffing/store";
-import { shopClock } from "../shop-clock";
 import type { TodayAction } from "./today";
 import { pushCrewGapRows } from "./today-crew-gap-rows";
 import { getTodayWork } from "./today-reader";
@@ -58,7 +58,7 @@ describe("pushCrewGapRows", () => {
     expect(actions).toEqual([]);
   });
 
-  // Issue #4633: the sentence quotes the figure the session was measured at.
+  // The sentence quotes the figure the session was measured at.
   it("words an over-ratio pool intro session at 4 per instructor, a boat one at 2", () => {
     const intro = { agency: "PADI", minimumCertificationLevel: null, isIntroCourse: true };
     const crew = { instructorCount: 1, assistantCount: 0 };
@@ -96,7 +96,7 @@ const ctx = fileScopedShopContext();
  * it from shop-wide roles alone — so an instructor rostered as this trip's
  * deck hand cleared `instructor_missing` on his own. Two safety surfaces
  * disagreeing is worse than either being wrong alone, so this asserts the
- * agreement directly: one definition (`countInWaterCrew`, src/lib/crew-roles.ts).
+ * agreement directly: one definition (`countInWaterCrew`, src/lib/crew-and-boats/crew-roles.ts).
  */
 describe("Today and the staffing view count crew the same way (DOM-M3)", () => {
   async function courseSessionToday() {
@@ -187,7 +187,7 @@ describe("Today and the staffing view count crew the same way (DOM-M3)", () => {
 });
 
 /**
- * Issue #732. `divemasterRatioGap` (src/lib/divemaster-ratio.ts) "applies to
+ * `divemasterRatioGap` (src/lib/crew-and-boats/divemaster-ratio.ts) "applies to
  * every dive the shop runs, fun dives and course sessions alike", but before
  * this it reached Today nowhere — a fun dive with divers booked and nobody
  * rostered raised no row at all, while a missing rental size did. These
@@ -206,9 +206,9 @@ describe("uncrewed and below-target departures (issue #732)", () => {
    * The reef trip with both of its crew still aboard and neither in the water:
    * the captain on the lines and the divemaster driving (tripRole "crew" and
    * "captain", the DOM-M3 shape). Neither counts toward the in-water ratio
-   * (src/lib/crew-roles.ts), so the trip is uncrewed by the rule the ratio
+   * (src/lib/crew-and-boats/crew-roles.ts), so the trip is uncrewed by the rule the ratio
    * itself uses. The seed used to roster today's reef boat this way; it no
-   * longer does (UX audit 2026-10-07, item 4), so each case says it here.
+   * longer does, so each case says it here.
    */
   async function uncrewedReefTrip(
     db: ReturnType<typeof fileScopedShopContext>["db"],
@@ -379,7 +379,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
   /**
    * The crew-gap rows one departure raised, in the order Today ranked them.
    *
-   * Three ids, because #732's rule is about these three and nothing else: a
+   * Three ids, because the one-row rule is about these three and nothing else: a
    * departure legitimately carries `dive_prep`, waiver and payment rows beside
    * whichever of these fires.
    */
@@ -392,17 +392,17 @@ describe("uncrewed and below-target departures (issue #732)", () => {
    * **One row per departure, and which one wins when both rules hold.**
    *
    * A course session with divers aboard and nobody in the water satisfies
-   * `courseCrewGap` and `divemasterRatioGap` at once. Issue #732 established
-   * that it gets one row, never two — two rows naming one gap in two
+   * `courseCrewGap` and `divemasterRatioGap` at once. It gets one row, never
+   * two — two rows naming one gap in two
    * vocabularies is the wallpaper failure `KIND_SEVERITY`'s own comments
    * design against — and this fixture is the shape that produces it: an
    * instructor rostered, the session books out, and the instructor is then
    * reassigned to `crew`, which contributes nothing in the water
-   * (`inWaterCrewRole`, src/lib/crew-roles.ts).
+   * (`inWaterCrewRole`, src/lib/crew-and-boats/crew-roles.ts).
    *
-   * The row it gets is `uncrewed_departure`, not `instructor_missing`, as of
-   * issue #1338. #732's rule is about the *count*, and the count is unchanged;
-   * what moved is that `instructor_missing`'s sentence mentions no divemaster,
+   * The row it gets is `uncrewed_departure`, not `instructor_missing`. The
+   * one-row rule is about the *count*; the choice of row is because
+   * `instructor_missing`'s sentence mentions no divemaster,
    * so a manager reading it on an empty boat concludes one is already aboard
    * and only the instructor is outstanding. The bigger fact goes first, and
    * the Crew panel one tap away holds the detail.
@@ -462,7 +462,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
       staffTranslator("en-US"),
     );
 
-    // Exactly one *crew-gap* row for this departure — #732's rule, asserted
+    // Exactly one *crew-gap* row for this departure — the one-row rule, asserted
     // over all three ids rather than as the absence of the two the old
     // assertion happened to name. Other kinds (`dive_prep` and friends) fire
     // for the same departure and are not what that rule is about.
@@ -519,7 +519,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
     // `course_unstaffed`), then reassigned afterwards. `divemaster` rather
     // than `crew`, so the same person now counts as a certified assistant in
     // the water and the session is short an instructor without being empty
-    // (`inWaterCrewRole`, src/lib/crew-roles.ts).
+    // (`inWaterCrewRole`, src/lib/crew-and-boats/crew-roles.ts).
     await db.insert(tripAssignments).values({ tripId: trip.id, personId: instructor.person.id });
     const party = await createBookingParty(db, [
       {
@@ -555,7 +555,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
 
   /**
    * **A shop whose ordinary product is an unguided buddy-pair dive can say so,
-   * once, per departure** (issue #973).
+   * once, per departure**.
    *
    * The row above is warning-toned and sits near the top of Today. Without a
    * way to mark a departure self-guided, a shop that runs self-guided charters
@@ -598,7 +598,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
 
   /**
    * The boundary the mark must never cross. An agency training ratio is a
-   * safety cap that really does refuse a seat (`src/lib/course-ratios.ts`), and
+   * safety cap that really does refuse a seat (`src/lib/training/course-ratios.ts`), and
    * no shop may switch one off by ticking a box on the departure.
    */
   it("still flags a course session's missing instructor when the departure is self-guided", async () => {

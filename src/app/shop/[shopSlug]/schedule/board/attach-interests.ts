@@ -1,6 +1,9 @@
 import { z } from "zod";
+import {
+  attachDateInterestsToDeparture,
+  dateInterestsAskForCharter,
+} from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
-import { attachDateInterestsToDeparture, dateInterestsAskForCharter } from "@/db/interests";
 
 /**
  * The schedule builder's hand-off from Requests: the checked `interestId` boxes

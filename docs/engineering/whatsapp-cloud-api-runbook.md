@@ -13,7 +13,7 @@ links; this is the short nudge.
 
 With a shop's WhatsApp connected, it comes from the shop's own verified business number. Without it,
 the same message goes out as SMS through AWS SNS. Never both — see
-`src/lib/notifications/courtesy.ts`.
+`src/lib/messages/notifications/courtesy.ts`.
 
 ## Current status: not yet switchable on
 
@@ -63,7 +63,15 @@ should hear from, accept Meta's terms.
 
 Nothing is pasted and nothing is created in Meta's tools by hand. After the popup closes DiveDay
 registers the number, subscribes to its delivery events, and **submits the message template for
-approval on the shop's behalf**.
+approval on the shop's behalf**, in every language DiveDay writes (English and Spanish), so each
+diver reads it in their own. The body ends on a fixed line, because Meta refuses a body that ends
+on a variable:
+
+> Hi! An update from {{1}}: {{2}} Reply here with any questions.
+
+The wording is unverified until the first real submission (#2958). A refusal of the shop's own
+language fails Connect at `_template`; a refusal of another language only logs
+`notification.whatsapp_template_language_failed`, and those divers get the shop's language.
 
 Then send a test message. Saving a connection proves nothing about whether the token has the right
 scope or the template cleared review — the page shows *Not tested yet* until a real message lands.
@@ -80,7 +88,7 @@ place to look.
 | --- | --- | --- |
 | `190` | Access token expired or revoked | The shop reconnects; the business token from Embedded Signup normally does not expire, so this usually means access was revoked in Business Manager. |
 | `131026` | Recipient is not on WhatsApp | Nothing to fix — that diver gets SMS. Normal and expected. |
-| `132001` | Template name/language not found | Template review failed or the template was deleted. Reconnecting re-submits it. |
+| `132001` | Template name/language not found | Template review failed or the template was deleted. A send in a diver's language Meta does not have is retried once in the shop's; reconnecting re-submits both. |
 | `132000` | Parameter count mismatch | The template no longer has exactly two body variables. |
 | `130429` / `131048` | Rate or quality throttling | Meta is limiting the number; check its quality rating in WhatsApp Manager. |
 | `133016` | Number locked or restricted | Business verification or a quality problem; resolve in Business Manager. |

@@ -1,12 +1,16 @@
 import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
-import { notRehearsal, seatHeld } from "@/db/trips";
-import { shopClock } from "@/features/day/shop-clock";
-import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-links";
-import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
-import { bookingRecipient } from "../../db/booking-address";
-import { issueBookingCapabilities } from "../../db/booking-capabilities";
-import type { AppDb } from "../../db/client";
-import { withErasureCoordinatedBookingSend } from "../../db/erasure-coordinated-send";
+import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
+import { listTripsReadiness } from "@/db/boarding/readiness";
+import { bookingRecipient } from "@/db/bookings/booking-address";
+import { issueBookingCapabilities } from "@/db/bookings/booking-capabilities";
+import type { AppDb, DbExecutor } from "@/db/client";
+import {
+  notificationProviderForDb,
+  recordNotificationDelivery,
+  sendNotification,
+} from "@/db/messages/notifications";
+import { optedOutPhones, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import {
   correctFlySafeForBooking,
   deliveryCarriesFigure,
@@ -14,34 +18,22 @@ import {
   prepareFlySafeExposure,
   rememberFlySafeTold,
   retryOwedFlySafeCorrections,
-} from "../../db/fly-safe-correction";
-import { readReminderFlySafeHours } from "../../db/fly-safe-plan";
+} from "@/db/safety/fly-safe-correction";
+import { readReminderFlySafeHours } from "@/db/safety/fly-safe-plan";
+import type { TripRequirement } from "@/db/schema/index";
+import { bookings, courses, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
+import { notRehearsal, seatHeld } from "@/db/trips/trips";
+import { shopClock } from "@/features/day/shop-clock";
+import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-links";
+import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
+import type { ReadinessResult } from "@/lib/boarding/readiness";
+import { buildDiverChecklist, reminderReadiness } from "@/lib/boarding/readiness-summary";
+import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
+import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
 import {
-  notificationProviderForDb,
-  recordNotificationDelivery,
-  sendNotification,
-} from "../../db/notifications";
-import { listTripsReadiness } from "../../db/readiness";
-import type { TripRequirement } from "../../db/schema/index";
-import {
-  bookings,
-  courses,
-  notificationDeliveries,
-  people,
-  shops,
-  trips,
-} from "../../db/schema/index";
-import { optedOutPhones, stopListedSmsProvider } from "../../db/sms-opt-outs";
-
-import { whatsAppProvidersForShops } from "../../db/whatsapp-accounts";
-import { readinessLinkPath, seatAddressIsLeadTyped } from "../../lib/booking-capabilities";
-import { HOUR_MS, nowDate } from "../../lib/clock";
-import { readLearningMaterials } from "../../lib/courses";
-import { log } from "../../lib/log";
-import { meetingPointForMessage, meetingPointOfRows } from "../../lib/meeting-point";
-import { type CourtesyProvider, sendCourtesyMessage } from "../../lib/notifications/courtesy";
-import { inboundEmailDomain } from "../../lib/notifications/inbound-address";
-import {
+  type CourtesyProvider,
+  type CourtesyResult,
+  inboundEmailDomain,
   type Notification,
   type NotificationDelivery,
   type NotificationProvider,
@@ -50,23 +42,23 @@ import {
   recipientLocale,
   reminderForecast,
   reminderTexts,
-} from "../../lib/notifications/index";
-import {
   type SmsProvider,
+  sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "../../lib/notifications/sms";
-import { isDiver, type ParticipantType } from "../../lib/participant-types";
-import type { ReadinessResult } from "../../lib/readiness";
-import { buildDiverChecklist, reminderReadiness } from "../../lib/readiness-summary";
+} from "@/lib/messages/notifications";
 import {
   dueReminder,
   MAX_REMINDER_LEAD_HOURS,
   type ReminderKind,
   reminderEarnsItsSend,
   TRIP_REMINDER_CADENCES,
-} from "../../lib/reminders";
-import { temperatureUnitFor } from "../../lib/temperature-units";
+} from "@/lib/messages/reminders";
+import { log } from "@/lib/platform/log";
+import { temperatureUnitFor } from "@/lib/sites/temperature-units";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { readLearningMaterials } from "@/lib/training/courses";
+import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
 
 const REMINDER_KINDS: ReminderKind[] = TRIP_REMINDER_CADENCES.map((c) => c.kind);
 
@@ -79,21 +71,21 @@ export type ReminderRunSummary = {
   skipped: number;
   /**
    * Reminders that *were* due and were not sent, because the shop's civil hours
-   * say so (`src/lib/send-window.ts`). Counted apart from `skipped` because the
+   * say so (`src/lib/messages/send-window.ts`). Counted apart from `skipped` because the
    * two mean opposite things to whoever reads the log line: `skipped` is "there
    * was nothing to send", `held` is "there was, and it is waiting for morning".
    */
   held: number;
   /**
    * Reminders that were due on a seat staff have not yet matched to a diver
-   * (`identity_unconfirmed_at`, #2082). The address on the matched record may
+   * (`identity_unconfirmed_at`). The address on the matched record may
    * be somebody else's, so nothing goes until staff confirm who it is; no
    * delivery row is written, so the cadence re-arms when they do.
    */
   identityHeld: number;
   /**
    * Reminders that were due, were sendable, and were not sent because the diver
-   * had nothing left undone (`reminderEarnsItsSend`, issue #1177). A third
+   * had nothing left undone (`reminderEarnsItsSend`). A third
    * meaning again: `skipped` is "no cadence was due", `held` is "one was and it
    * is waiting for the shop's morning", and this is "one was, and no message
    * earned its send". Nothing is recorded for these — a falsified delivery row
@@ -127,6 +119,8 @@ type EmailReminderWork = {
 };
 
 type SmsReminderWork = {
+  /** The email went and was refused for good: the text stands in for it (notifications-03). */
+  standsInForEmail?: boolean;
   bookingId: string;
   personId: string;
   tripId: string;
@@ -157,9 +151,9 @@ export type SendDueRemindersOptions = {
 
 /**
  * The trip-prep link each sending reminder carries, by booking id, carried by
- * both the email's button and the text (ux review 2026-10-11, item 6). Minted
+ * both the email's button and the text. Minted
  * in one insert per shop for exactly the reminders that earn their send and
- * have a channel to carry it (code review 2026-10-13b, item 36): the send loop
+ * have a channel to carry it: the send loop
  * used to mint one capability per reminder, three statements each, between
  * its sends. Empty with no public origin configured.
  */
@@ -182,7 +176,7 @@ async function mintReminderLinks(
   if (!origin) return new ReminderLinks(links);
   // A phone-only diver on the STOP list, at a shop with no WhatsApp of its own,
   // is refused by the SMS wrapper: no link is minted for a text that cannot go
-  // (#2451). One read for the pass.
+  //. One read for the pass.
   const stopped = await optedOutPhones(
     db,
     seats.flatMap(({ row: { person } }) => {
@@ -200,7 +194,7 @@ async function mintReminderLinks(
     if (!person.email && !phone) continue;
     if (!person.email && phone && stopped.has(phone) && !whatsAppShopIds.has(shop.id)) continue;
     // A minor's seat whose address the party's lead typed is reminded with
-    // no link (issue #4003): that inbox cannot prove a guardian.
+    // no link: that inbox cannot prove a guardian.
     if (seatAddressIsLeadTyped(booking)) continue;
     byShop.set(shop.id, [
       ...(byShop.get(shop.id) ?? []),
@@ -306,7 +300,7 @@ async function nightBeforeFlySafe(
 /**
  * `reminderEarnsItsSend` for one seat, with the shop's week-out switch: off, it
  * silences only the plain hello, never a to-do or materials due (ADR
- * 20261005-optional-shop-features, review 2026-10-23 item 2).
+ * 20261005-optional-shop-features).
  */
 function seatEarnsItsSend(
   kind: ReminderKind,
@@ -323,7 +317,7 @@ function seatEarnsItsSend(
 /**
  * One reminder email's outcome, recorded; and when it went out (or was queued
  * to) carrying the fly-safe line, the figure the seat now holds, so marking the departure as
- * decompression diving later can correct it (#2927).
+ * decompression diving later can correct it.
  */
 async function settleReminderEmail(
   db: AppDb,
@@ -465,6 +459,15 @@ async function deliverReminderChannels(
     }
     const { delivery } = result;
     work.notification = result.notification;
+    // **A dead address does not silence the phone** (notifications-03). An
+    // email that bounced for good, or was refused outright, will not go on
+    // the next pass either, so the text becomes the tracked channel: its
+    // `sent` row is what stops the hourly pass. A throttle is not dead: the
+    // next pass retries the email itself.
+    if (delivery.status === "failed" && !delivery.retryable && work.phone) {
+      input.smsWork.push({ ...work, phone: work.phone, standsInForEmail: true });
+      continue;
+    }
     if (delivery.status === "sent" && work.phone) {
       const phone = work.phone;
       await withErasureCoordinatedBookingSend(
@@ -477,8 +480,8 @@ async function deliverReminderChannels(
           expectedEmail: work.email,
           expectedPhone: phone,
         },
-        async (tx) =>
-          sendCourtesyMessage(
+        async (tx) => {
+          const courtesy = await sendCourtesyMessage(
             {
               to: phone,
               body: work.smsBody,
@@ -491,14 +494,16 @@ async function deliverReminderChannels(
               whatsapp: input.whatsAppProviders.get(work.shopId) ?? null,
             },
             { signal: notificationProviderSignal() },
-          ),
+          );
+          await recordCourtesyText(tx, work, courtesy);
+        },
       );
     }
     input.links.settle(input.summary, work.bookingId, delivery);
   }
 
   for (const work of input.smsWork) {
-    const delivery = await withErasureCoordinatedBookingSend(
+    const sent = await withErasureCoordinatedBookingSend(
       db,
       {
         shopId: work.shopId,
@@ -523,11 +528,18 @@ async function deliverReminderChannels(
           },
           { signal: notificationProviderSignal() },
         );
-        return result.delivery;
+        return result;
       },
     );
-    if (!delivery) {
+    if (!sent) {
       input.summary.skipped += 1;
+      continue;
+    }
+    const { delivery, channel } = sent;
+    // A stand-in text that could not go adds nothing to the email's own
+    // refused row, which is what Today shows (notifications-03).
+    if (work.standsInForEmail && delivery.status === "not_configured") {
+      input.links.settle(input.summary, work.bookingId, delivery);
       continue;
     }
     await withErasureCoordinatedBookingSend(
@@ -545,6 +557,7 @@ async function deliverReminderChannels(
           shopId: work.shopId,
           bookingId: work.bookingId,
           kind: work.kind,
+          channel,
           delivery,
         }),
     );
@@ -553,10 +566,31 @@ async function deliverReminderChannels(
 }
 
 /**
+ * A courtesy text beside a sent email gets a delivery row of its own
+ * (notifications-14), so its SMS receipt has a message id to land on and the
+ * diver file shows both channels. `not_configured` is the platform with texts
+ * off, not news about this diver, and writes nothing.
+ */
+async function recordCourtesyText(
+  db: DbExecutor,
+  work: { shopId: string; bookingId: string; kind: ReminderKind },
+  courtesy: CourtesyResult,
+): Promise<void> {
+  if (courtesy.delivery.status === "not_configured") return;
+  await recordNotificationDelivery(db, {
+    shopId: work.shopId,
+    bookingId: work.bookingId,
+    kind: work.kind,
+    channel: courtesy.channel,
+    delivery: courtesy.delivery,
+  });
+}
+
+/**
  * Send every pre-trip reminder that has come due since the last run, across all
  * shops. Idempotent by construction: a booking's reminder is deduped by a
  * `notification_deliveries` row keyed on (booking, cadence kind), so re-running
- * only sends cadences not yet delivered (`src/lib/reminders.ts`). Email is the
+ * only sends cadences not yet delivered (`src/lib/messages/reminders.ts`). Email is the
  * tracked channel when the diver has one; a phone-only diver is tracked from
  * the courtesy-text result instead. When email is the tracked channel, a
  * textable phone also gets a courtesy text on success — the reminder's dedup row
@@ -564,9 +598,9 @@ async function deliverReminderChannels(
  *
  * That courtesy text goes out over the shop's own WhatsApp when it has connected
  * one, and over platform SMS otherwise — one message either way, never both
- * (`src/lib/notifications/courtesy.ts`).
+ * (`src/lib/messages/notifications/courtesy.ts`).
  *
- * **Due is not the same as worth sending** (issue #1177). Every due cadence is
+ * **Due is not the same as worth sending**. Every due cadence is
  * put to `reminderEarnsItsSend` against the diver's own checklist: the 24-hour
  * dock reminder always passes, and the 7-day nudge is held back when the diver
  * has nothing left to do, counted as `settled`. That suppression writes no
@@ -668,17 +702,18 @@ export async function sendDueReminders(
       startsAt: row.trip.startsAt,
       now,
       sentKinds: sentByBooking.get(row.booking.id) ?? new Set(),
+      bookedAt: row.booking.createdAt,
     });
     if (!cadence) {
       summary.skipped += 1;
       continue;
     }
-    // **A held seat waits for staff** (#2082). Until someone confirms the
+    // **A held seat waits for staff**. Until someone confirms the
     // booker is the diver record the seat was matched to, the address on that
     // record may be somebody else's, and a reminder would hand them this
     // seat's link. The cadence re-arms the moment the hold clears, because no
     // delivery row is written for it. Staff are told on the roster's held-seat
-    // row and Today's identity row ("Reminders wait…", issue #2124), so the
+    // row and Today's identity row ("Reminders wait…"), so the
     // desk can confirm ahead of the day.
     if (row.booking.identityUnconfirmedAt) {
       summary.identityHeld += 1;
@@ -686,7 +721,7 @@ export async function sendDueReminders(
     }
     // **Due is not the same as sendable.** A fixed 14:00 UTC batch reached
     // Singapore at 22:00, Sydney at midnight and Fiji at 03:00 — every day, to
-    // every diver sailing tomorrow (issue #697). Held, not dropped: this pass
+    // every diver sailing tomorrow. Held, not dropped: this pass
     // runs hourly and a cadence bucket is hours wide (the 24-hour reminder is
     // due from T-24h right up to departure, and any 24-hour span contains a
     // whole daytime window), so skipping the quiet passes cannot close it.
@@ -722,7 +757,7 @@ export async function sendDueReminders(
   // A course's learning materials ride the week-out nudge to its students
   // until marked done. A course student's diver is the one it is for: a
   // snorkeler or a rider on the session is a passenger, sent neither the
-  // course's words nor its materials (issue #2226). The "done" read is one
+  // course's words nor its materials. The "done" read is one
   // query per departure, not per student.
   const materialsByBooking = new Map<string, ReturnType<typeof readLearningMaterials>>();
   const materialSeats = new Map<
@@ -778,7 +813,7 @@ export async function sendDueReminders(
     cadence,
   } of dueRows) {
     // The diver's own checklist, from their readiness page's engine, built
-    // first: the rhythm rule (issue #1177) decides on it whether this sends.
+    // first: the rhythm rule decides on it whether this sends.
     const evidence = readinessByBooking.get(booking.id);
     const checklist = evidence ? checklistFor(evidence, booking.participantType) : null;
     // A course student's learning materials ride the week-out nudge until a
@@ -822,7 +857,7 @@ export async function sendDueReminders(
     const locale = recipientLocale(person.locale, shop.defaultLocale);
     const readinessUrl = links.urlFor(booking.id);
     const phone = smsRecipient(person.phone);
-    // Where to go, on both leads and both channels (ux review 2026-10-11, item 4).
+    // Where to go, on both leads and both channels.
     const meetingPoint = meetingPointForMessage(meetingPointOfRows(shop, trip));
 
     // Name the diver's own outstanding items from that same checklist, so the
@@ -846,8 +881,8 @@ export async function sendDueReminders(
             surfaceConditions: trip.surfaceConditions,
           },
           // Written in the shop's own units, so the brief agrees with the trip
-          // page the diver opens from it (src/lib/temperature-units.ts,
-          // src/lib/depth-units.ts). Storage stays Celsius and metres.
+          // page the diver opens from it (src/lib/sites/temperature-units.ts,
+          // src/lib/sites/depth-units.ts). Storage stays Celsius and metres.
           { temperature: temperatureUnitFor(shop), depth: shop.depthUnit },
         )
       : null;

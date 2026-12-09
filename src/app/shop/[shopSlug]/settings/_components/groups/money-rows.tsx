@@ -3,9 +3,9 @@ import { buttonClass } from "@/components/ui/button";
 import { FactLine } from "@/components/ui/FactLine";
 import { forgivingCopy } from "@/components/ui/forgiving-copy";
 import { controlClass, Field, FieldGrid, PriceField } from "@/components/ui/form";
-import { formatMoneyScanned } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import { parsePassThroughFee } from "@/lib/pass-through-fee";
+import { toShopCurrency } from "@/lib/money/money";
+import { parsePassThroughFee } from "@/lib/money/pass-through-fee";
+import { formatMoneyScanned } from "@/lib/time/format";
 import { saveBuddyCreditAction, savePassThroughFeeAction } from "../../money-actions";
 import { SettingsRow } from "../SettingsRows";
 import { SectionNotice, type SettingsView } from "./kit";
@@ -15,7 +15,7 @@ import { SectionNotice, type SettingsView } from "./kit";
  * pays for something it passes on (a park fee, a harbour due). It sat in a
  * "Rarely changed" group; it is money, so it lives with the other money
  * settings. A function rather than a component, so the row is part of its
- * group's own element tree. The `#pass-through` fragment and `?saved=` id are
+ * group's own element tree. The `#passThrough` fragment and `?saved=` id are
  * unchanged. Payment-settings work: the group draws it only for a reader who
  * may manage payments.
  */
@@ -83,7 +83,7 @@ export function passThroughRow(view: SettingsView) {
 
 /**
  * **Buddy credit**, a Money row: the trip credit a diver earns once a friend
- * who booked on their Bring a buddy link has dived (issue #4260). Zero, the
+ * who booked on their Bring a buddy link has dived. Zero, the
  * default, gives none. The Features page's Bring a buddy row links here.
  */
 export function buddyCreditRow(view: SettingsView) {

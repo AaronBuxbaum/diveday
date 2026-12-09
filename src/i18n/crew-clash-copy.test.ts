@@ -4,13 +4,12 @@ import { STAFF_MESSAGES } from "./staff-messages";
 
 /**
  * **Every sentence about a crew clash states the fact — scheduled on both —
- * and never an impossibility** (H-20260916-may-one-hull-carry, issue #1780).
+ * and never an impossibility** (H-20260916-may-one-hull-carry).
  *
- * This guard used to require the opposite. Issue #1345 found the Move panel's
- * line stating a coincidence ("is already on {departure} at that time") in the
- * louder colour, and the fix was to say "cannot be on both"; issues #1695 and
- * #1779 carried that sentence to the Crew panel, the staffing week, the
- * roster's refusal and the boat manifest, and this file followed each one.
+ * A line stating a coincidence ("is already on {departure} at that time") in
+ * the louder colour misleads; the sentence is "cannot be on both", on the
+ * Move panel, the Crew panel, the staffing week, the roster's refusal and the
+ * boat manifest.
  *
  * H-20260916-may-one-hull-carry then ruled on what a clash *is*. "Cannot be on both" is false of an
  * arrangement a shop can deliberately build — one captain across a course
@@ -56,7 +55,7 @@ describe("crew-clash copy, on every surface that says it", () => {
       // itself is also what the offline viewer and the printed sheet show, so
       // it carries the hours and never reads like an ordinary two-boat day.
       ["the boat manifest", messages.manifest.crewClashDetail, ["{departures}"]],
-      // Today's queue, before the boat sails and after (issues #1776, #1814).
+      // Today's queue, before the boat sails and after.
       ["Today, before it sails", messages.today.detail.crewClash, ["{names}", "{departure}"]],
       ["Today, once it sails", messages.today.detail.crewClashSailed, ["{names}", "{departure}"]],
     ];
@@ -70,8 +69,8 @@ describe("crew-clash copy, on every surface that says it", () => {
     }
 
     it(`keeps the hours on the boat manifest's row in ${locale}, which stands alone offline and on paper`, () => {
-      // UX audit 2026-10-07, item 3 cut the row's instruction and said it
-      // once over the live crew list. `OfflineManifestView` renders this same
+      // The row's instruction is said once over the live crew list.
+      // `OfflineManifestView` renders this same
       // key with no such header (dive-domain review of that change), so the
       // row must still say it is the same hours, not merely another boat.
       expect(messages.manifest.crewClashDetail, locale).toMatch(HOURS[locale]);

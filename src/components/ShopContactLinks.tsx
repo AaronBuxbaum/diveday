@@ -19,7 +19,7 @@
  * the separator still sits on the words' line inside the taller boxes.
  */
 import { tapTargetLinkClass } from "@/components/ui/button";
-import { mailtoHref, telHref } from "@/lib/contact-links";
+import { mailtoHref, telHref } from "@/lib/messages/contact-links";
 
 export function ShopContactLinks({
   phone,
@@ -35,8 +35,8 @@ export function ShopContactLinks({
   return (
     // `overflow-x-clip`: the dot sits in the gap before the email, so when the
     // email wraps under the phone its dot falls outside the row's start edge
-    // and is clipped; no line starts or ends on a "·" (phone polish,
-    // 2026-11-20). The clip is horizontal only, so a caller's `-my-3` still
+    // and is clipped; no line starts or ends on a "·". The clip is horizontal only, so a
+    // caller's `-my-3` still
     // lets the 44px targets overhang the line.
     <span className={`inline-flex flex-wrap items-baseline gap-x-2 overflow-x-clip ${className}`}>
       {phone ? (

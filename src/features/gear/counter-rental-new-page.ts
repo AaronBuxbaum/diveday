@@ -1,3 +1,7 @@
+import { canPersonManageOrders } from "@/db/accounts/authz";
+import type { AppDb } from "@/db/client";
+import { countGearItems, listAvailableGearUnits } from "@/db/gear/gear";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   counterRentalCards,
   counterRentalHasNitroxFillCard,
@@ -6,16 +10,12 @@ import {
   counterRentalWaiverStandings,
 } from "@/features/gear/gear-counter-rentals";
 import { listDiverSummaries } from "@/features/people/divers";
-import { canPersonManageOrders } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { countGearItems, listAvailableGearUnits } from "../../db/gear";
-import { canAcceptPayments, getShopStripeAccount } from "../../db/stripe-accounts";
-import type { CalendarDate } from "../../lib/calendar-date";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * The counter rental page's question in one call. Who: the chosen person (or
- * the divers matching the search), their cards and waiver standing (said while
- * they are still at the counter, issue #2346; informing only, never a gate).
+ * the divers matching the search), their cards and waiver standing (said while they are still at
+ * the counter, informing only, never a gate).
  * Rent, once a person is chosen: the units free over the window (none when
  * the window is refused), and whether this person may invoice (manages orders,
  * and the shop takes payments). The notice's unit label is this shop's own,

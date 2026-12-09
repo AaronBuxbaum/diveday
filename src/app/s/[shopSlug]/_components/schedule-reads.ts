@@ -1,21 +1,21 @@
+import { tripRequirementSummaries } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { tripRequirementSummaries } from "@/db/readiness";
 import {
   countShopTrips,
   pagedUpcomingTripsWithCounts,
   tripDiveSiteSummaries,
   upcomingScheduleRange,
   upcomingSessionsByCourse,
-} from "@/db/trips";
+} from "@/db/trips/trips";
 import { getShopReviewAggregate } from "@/features/after-the-dive/reviews";
 import { listBoats } from "@/features/crew-and-boats/boats";
 import { siteSightings } from "@/features/sites/trip-sightings";
 import { listShelfCourses } from "@/features/training/courses";
 import { listTripLenses } from "@/features/trips/trip-lenses";
-import { EMPTY_REVIEW_AGGREGATE } from "@/lib/reviews";
-import { resolveLens } from "@/lib/trip-lenses";
-import { seatsOnSale } from "@/lib/trips";
-import { shopDayBounds } from "@/lib/zoned";
+import { EMPTY_REVIEW_AGGREGATE } from "@/lib/after-the-dive/reviews";
+import { shopDayBounds } from "@/lib/time/zoned";
+import { resolveLens } from "@/lib/trips/trip-lenses";
+import { seatsOnSale } from "@/lib/trips/trips";
 
 /**
  * **Has this shop ever run a departure** — which is not what `hasUpcoming` asks.
@@ -44,14 +44,14 @@ export function listedDepartureSummaries(db: AppDb, shopId: string, tripIds: str
     tripDiveSiteSummaries(db, shopId, tripIds),
     // What each departure asks of anybody — the trip's own gate folded with every site it visits.
     // A property of the *trip*, so it is safe on an anonymous page: it says nothing about any
-    // reader, and the map holds only the departures that demand something (issue #695).
+    // reader, and the map holds only the departures that demand something.
     tripRequirementSummaries(db, shopId, tripIds),
   ]);
 }
 
 /**
- * **The schedule page's one batch of reads**, its dependents chained inside it
- * (code review 2026-10-10, item 24). The frame (`isEmbed`) reads no lenses,
+ * **The schedule page's one batch of reads**, its dependents chained inside it.
+ * The frame (`isEmbed`) reads no lenses,
  * courses, fleet or review aggregate: it renders none of them.
  */
 export async function readSchedulePage(
@@ -85,7 +85,7 @@ export async function readSchedulePage(
   },
 ) {
   /**
-   * **The shop's trip tags** — ADR 20260904-reef-all-the-way-down, decision 2 (issue #1162).
+   * **The shop's trip tags** — ADR 20260904-reef-all-the-way-down, decision 2.
    *
    * Read inside the batch below, and the list query waits on it only when the URL names a lens: the
    * narrowing happens in SQL inside `upcomingTripScope`, so the keyset pages stay honest, and it
@@ -102,8 +102,7 @@ export async function readSchedulePage(
     : Promise.resolve(null);
 
   // The published-review *list* still streams in separately (below, via <ScheduleReviewsSection>) —
-  // it is the slower, independent read the shell and trip list never needed to wait behind (docs
-  // task 119 follow-up: streaming the schedule).
+  // it is the slower, independent read the shell and trip list never needed to wait behind.
   //
   // The **aggregate** joined this batch when the shopfront landed: it is one row, and it is now
   // part of the identity band at the very top of the page (ADR
@@ -114,7 +113,7 @@ export async function readSchedulePage(
   // Both, and the courses shelf, stand down inside the frame: `embed/calendar` renders neither the hero
   // nor the shelves.
   //
-  // **One batch, its dependents chained inside it** (code review 2026-10-10, item 24).
+  // **One batch, its dependents chained inside it**.
   const upcomingRead = activeLensRead.then((activeLens) =>
     pagedUpcomingTripsWithCounts(db, shop.id, {
       cursor: cursor.after,

@@ -3,8 +3,9 @@ import { DIVE_AREAS } from "@/content/dive-areas";
 import { DIVE_SITE_TEMPLATES } from "@/content/dive-site-templates";
 import type { Shop } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { catalogAreasForShop } from "@/lib/curated-defaults";
-import { FIRST_RUN_STEP_COUNT } from "@/lib/onboarding";
+import { getMigrationGuide } from "@/lib/public-site/migration-guides";
+import { catalogAreasForShop } from "@/lib/shop-setup/curated-defaults";
+import { FIRST_RUN_STEP_COUNT } from "@/lib/shop-setup/onboarding";
 
 /**
  * Every sentence the first-run checklist shows, in this reader's language.
@@ -14,8 +15,16 @@ import { FIRST_RUN_STEP_COUNT } from "@/lib/onboarding";
 export function firstRunChecklistCopy(
   t: StaffTranslator,
   shop: Shop,
-  counts: { diveSiteCount: number; doneCount: number },
+  counts: {
+    diveSiteCount: number;
+    doneCount: number;
+    /** The private departure sign-up made, named in its step. */
+    privateTripTitle?: string | null;
+    /** The switching guide the set-up request named, for the import step's words. */
+    switchingFrom?: string | null;
+  },
 ): FirstRunChecklistCopy {
+  const leaving = counts.switchingFrom ? getMigrationGuide(counts.switchingFrom)?.competitor : null;
   const localAreas = new Set(catalogAreasForShop(shop, DIVE_AREAS).map((area) => area.code));
   const localTemplateCount = DIVE_SITE_TEMPLATES.filter((template) =>
     localAreas.has(template.area),
@@ -67,6 +76,23 @@ export function firstRunChecklistCopy(
     tripTitle: t("shopHome.firstRun.tripTitle"),
     tripBody: t("shopHome.firstRun.tripBody"),
     tripAction: t("shopHome.firstRun.tripAction"),
+    tripDone: t("shopHome.firstRun.tripDone"),
+    tripPrivateTitle: t("shopHome.firstRun.tripPrivateTitle", {
+      title: counts.privateTripTitle ?? "",
+    }),
+    tripPrivateBody: t("shopHome.firstRun.tripPrivateBody"),
+    tripPrivateAction: t("shopHome.firstRun.tripPrivateAction"),
+    diversTitle: t("shopHome.firstRun.diversTitle"),
+    diversBody: leaving
+      ? t("shopHome.firstRun.diversBodyFrom", { system: leaving })
+      : t("shopHome.firstRun.diversBody"),
+    diversAction: t("shopHome.firstRun.diversAction"),
+    diversDone: t("shopHome.firstRun.diversDone"),
+    teamTitle: t("shopHome.firstRun.teamTitle"),
+    teamBody: t("shopHome.firstRun.teamBody"),
+    teamAction: t("shopHome.firstRun.teamAction"),
+    teamDone: t("shopHome.firstRun.teamDone"),
+    hide: t("shopHome.firstRun.hide"),
     scheduleTitle: t("shopHome.firstRun.scheduleTitle"),
     scheduleBody: t("shopHome.firstRun.scheduleBody"),
     scheduleCopy: t("shopHome.firstRun.scheduleCopy"),

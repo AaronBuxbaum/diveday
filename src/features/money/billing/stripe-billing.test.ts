@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { FLAT_MONTHLY_CENTS } from "../../../lib/billing/pricing-plans";
+import { FLAT_MONTHLY_CENTS } from "@/lib/money/billing/pricing-plans";
 import {
   billingConfigFromEnvironment,
   billingKeyIsLive,

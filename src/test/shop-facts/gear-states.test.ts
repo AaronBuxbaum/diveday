@@ -1,10 +1,10 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { gearItems, gearReservations } from "../../db/schema/index";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
-import { gearRegisterGroup } from "../../lib/gear";
-import { seededShopContext } from "../db";
+import { gearItems, gearReservations } from "@/db/schema/index";
+import { gearRegisterGroup } from "@/lib/gear/gear";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { seededShopContext } from "@/test/db";
 import { applyFacts } from "./index";
 
 describe("the uncollected overdue gear fixture", () => {

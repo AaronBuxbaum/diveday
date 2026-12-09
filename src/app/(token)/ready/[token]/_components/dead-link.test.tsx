@@ -19,26 +19,26 @@ const db = vi.hoisted(() => ({
 }));
 const card = vi.hoisted(() => ({ props: vi.fn() }));
 
-vi.mock("@/db/booking-capabilities", () => ({
+vi.mock("@/db/bookings/booking-capabilities", () => ({
   resolveExpiredGroupHoldOrganizer: db.resolveExpiredGroupHoldOrganizer,
   resolveRevokedBookingCapability: db.resolveRevokedBookingCapability,
   staleBookingCapabilityForToken: db.staleBookingCapabilityForToken,
   verifyStrandedBookingCapability: db.verifyStrandedBookingCapability,
 }));
-vi.mock("../../../../../features/bookings/move-offer", () => ({
+vi.mock("@/features/bookings/move-offer", () => ({
   strandedMoveAsk: db.strandedMoveAsk,
 }));
 vi.mock("../booking-actions", () => ({ askToMoveFromCancelledAction: vi.fn() }));
-vi.mock("../../../../../features/boarding/ready", () => ({
+vi.mock("@/features/boarding/ready", () => ({
   getReadyPageData: db.getReadyPageData,
 }));
-vi.mock("@/db/payments", () => ({ getBookingPayment: db.getBookingPayment }));
-vi.mock("@/db/shops", () => ({ getShopById: db.getShopById }));
-vi.mock("../../../../../features/bookings/seat-claims/store", () => ({
+vi.mock("@/db/money/payments", () => ({ getBookingPayment: db.getBookingPayment }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopById: db.getShopById }));
+vi.mock("@/features/bookings/seat-claims/store", () => ({
   issuePartySeatClaims: db.issuePartySeatClaims,
   partySeatsKeptAfterLeadCancel: db.partySeatsKeptAfterLeadCancel,
 }));
-vi.mock("../../../../../features/trips/series-next", () => ({
+vi.mock("@/features/trips/series-next", () => ({
   nextPublicTripInSeries: async () => null,
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: async () => "en-US" }));

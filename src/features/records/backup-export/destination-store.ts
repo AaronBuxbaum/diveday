@@ -2,8 +2,13 @@ import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import type { ShopBackupDestination } from "@/db/schema";
 import { shopBackupDestinations } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import { openSecret, resolveSecretKey, type SecretKey, sealSecret } from "@/lib/secret-box";
+import {
+  openSecret,
+  resolveSecretKey,
+  type SecretKey,
+  sealSecret,
+} from "@/lib/platform/secret-box";
+import { nowDate } from "@/lib/time/clock";
 import type { S3Credentials } from "./s3-client";
 
 /**
@@ -12,7 +17,7 @@ import type { S3Credentials } from "./s3-client";
  *
  * Its whole job is to keep the shop's S3 secret access key sealed everywhere
  * except the instant a bundle is uploaded — the same posture as
- * `src/db/whatsapp-accounts.ts`, and for the same reason: the secret *is* the
+ * `src/db/messages/whatsapp-accounts.ts`, and for the same reason: the secret *is* the
  * capability to the shop's storage, so nothing here ever returns it to a
  * caller outside this feature, and the module's `index.ts` deliberately does
  * not export the opener.
@@ -72,7 +77,7 @@ const PRIVATE_HOST_PATTERNS = [
  * HTTPS only, no embedded credentials or query, and never a loopback,
  * link-local, or private-range host. Hostname-pattern checks, not DNS
  * resolution: what a name resolves to is checked on every upload, at
- * connection time, by `putS3Object`'s public-only transport (issue #3267).
+ * connection time, by `putS3Object`'s public-only transport.
  */
 export function backupEndpointRefusal(endpoint: string): BackupEndpointRefusal | null {
   let url: URL;

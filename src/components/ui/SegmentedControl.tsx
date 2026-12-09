@@ -39,7 +39,7 @@ export type SegmentedControlItem = {
 };
 
 const sizes = {
-  /** Default 44px target; width floor also protects short labels such as SDI and SSI (issue #811). */
+  /** Default 44px target; width floor also protects short labels such as SDI and SSI. */
   md: "min-h-11 min-w-11 px-2.5 text-sm",
   /** Boat surfaces: 56px targets on both axes, 16px labels, for wet hands and glare. */
   boat: "min-h-14 min-w-14 px-5 text-base",
@@ -151,13 +151,13 @@ export function SegmentedControl({
       const navBox = nav.getBoundingClientRect();
       const box = current.getBoundingClientRect();
       // Snap both option edges to the viewport device-pixel grid, then convert
-      // to the track's padding-edge origin. Keep issue 1578 and #2525: snapping
-      // in track coordinates or snapping size alone causes visible edge drift.
+      // to the track's padding-edge origin. Snapping in track coordinates, or snapping size
+      // alone, causes visible edge drift.
       const trackStyle = getComputedStyle(nav);
       const borderLeft = Number.parseFloat(trackStyle.borderLeftWidth) || 0;
       const borderTop = Number.parseFloat(trackStyle.borderTopWidth) || 0;
       //
-      // Snap each edge in viewport coordinates (issue #2525), then express
+      // Snap each edge in viewport coordinates, then express
       // the resulting box relative to the track's padding edge.
       const dpr = window.devicePixelRatio || 1;
       const snap = (value: number) => Math.round(value * dpr) / dpr;
@@ -199,7 +199,7 @@ export function SegmentedControl({
     setPillReady(true);
     // Once the page's fonts have loaded the labels have their final widths,
     // whatever they measured at the first paint; the pill measures again then
-    // (issue #2525). Without motion: nothing was chosen.
+    //. Without motion: nothing was chosen.
     let live = true;
     document.fonts?.ready.then(() => {
       if (live) place(false);
@@ -237,7 +237,7 @@ export function SegmentedControl({
     // A wrap or a font swap moves the options; the pill follows without
     // motion. Each option is observed as well as the track, because an option
     // can change width while the track keeps its size, and then only the
-    // option's own observer fires (issue #2525).
+    // option's own observer fires.
     const observer = new ResizeObserver(() => place(false));
     observer.observe(nav);
     for (const option of nav.querySelectorAll<HTMLElement>("[data-key]")) observer.observe(option);
@@ -281,13 +281,13 @@ export function SegmentedControl({
   // a caller's display utility still decides it; only the column count is
   // inline.
   //
-  // **Every option is the same width** (Aaron, 2026-10-03: a tab one label
-  // longer than its neighbours made the row's targets jump). One line is a
+  // **Every option is the same width**: a tab one label longer than its neighbours made the
+  // row's targets jump. One line is a
   // grid of `1fr` columns: in a `w-fit` track that sizes every column to the
   // widest option, and in a `fill` track it splits the room evenly.
   //
   // Keep every track on its own compositor layer so the border paints
-  // consistently across layouts (#2634).
+  // consistently across layouts.
   const track = `relative will-change-transform ${
     columns !== null
       ? segmentedGridTrackClass

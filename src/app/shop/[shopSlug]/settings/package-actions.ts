@@ -2,15 +2,15 @@
 
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { createDivePackage, deleteDivePackage } from "@/db/dive-packages";
-import { maxLineItemUnitAmountCents } from "@/db/orders";
-import { shopHasFeatureOn } from "@/db/shops";
-import { getShopCurrency } from "@/db/stripe-accounts";
+import { createDivePackage, deleteDivePackage } from "@/db/money/dive-packages";
+import { maxLineItemUnitAmountCents } from "@/db/money/orders";
+import { getShopCurrency } from "@/db/money/stripe-accounts";
+import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { formValue, text, trimmedText } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
-import { validateDivePackage } from "@/lib/dive-packages";
-import { majorToMinor, toShopCurrency } from "@/lib/money";
-import { uuidParam } from "@/lib/uuid";
+import { validateDivePackage } from "@/lib/money/dive-packages";
+import { majorToMinor, toShopCurrency } from "@/lib/money/money";
+import { uuidParam } from "@/lib/platform/uuid";
 import { SETTINGS_AND_PAYMENT_GATES } from "./action-gates";
 
 const packageForm = z.object({
@@ -38,7 +38,7 @@ async function packagesOff(db: AppDb, shopId: string): Promise<boolean> {
  * package is what the shop charges, and `canManagePaymentSettings`'s own
  * docstring names pricing as what it gates.
  *
- * Packages are a section of Promos (visual review 2026-10-24, A26): every
+ * Packages are a section of Promos: every
  * answer lands on that section.
  */
 export const createDivePackageAction = defineAction({
@@ -80,7 +80,6 @@ export const deleteDivePackageAction = defineAction({
     // `uuidParam`, like `deleteBoatAction`: a malformed id reaches
     // `eq(divePackages.id, $1)` against a uuid column, Postgres raises 22P02,
     // and the owner gets an unhandled 500 where a refusal belongs
-    // (`security-reviewer`, issue #706).
     const packageId = uuidParam(form.packageId);
     if (!packageId) return land(section, "package-invalid");
     // Deliberately the same notice whether or not a row matched: a cross-tenant

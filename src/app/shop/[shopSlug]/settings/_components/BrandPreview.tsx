@@ -11,14 +11,13 @@ import {
   deriveBrandTheme,
   deriveDarkBrandTheme,
   isBrandDisplayFontCode,
-} from "@/lib/brand";
+} from "@/lib/shop-setup/brand";
 
 /**
  * **What the shop's brand reads as, before it opens the storefront.**
  *
- * Until 2026-09-02 a shop learned what its colour and face looked like by
- * saving and opening its public page — the one surface in Settings where the
- * fact being edited was invisible on the form. This strip is that fact: the
+ * Without it a shop learns what its colour and face look like only by saving
+ * and opening its public page. This strip is that fact: the
  * shop's name in the chosen face, on the derived fill, with the ink the rule
  * chose for it, once by day and once at night. It is rendered from the same
  * pure derivation the storefront runs (`deriveBrandTheme`,
@@ -45,7 +44,7 @@ export function BrandPreview({
   shopName: string;
   brandColor: string | null;
   brandDisplayFont: string | null;
-  /** The saved welcome note (#4387) and its signer, drawn under the name; blank draws none. */
+  /** The saved welcome note and its signer, drawn under the name; blank draws none. */
   welcomeText?: string | null;
   welcomeSigner?: string | null;
   label: string;

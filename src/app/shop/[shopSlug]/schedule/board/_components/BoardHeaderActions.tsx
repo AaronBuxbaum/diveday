@@ -3,13 +3,13 @@ import { MoreMenu } from "@/components/MoreMenu";
 import { buttonClass } from "@/components/ui/button";
 import { menuRowClass } from "@/components/ui/menu";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { publicSchedulePath } from "@/lib/public-routes";
-import { callPanelHref } from "@/lib/took-a-call";
+import { callPanelHref } from "@/lib/messages/took-a-call";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
  * **One primary, the board's own act; its peers at one weight**
- * (visual review A17). "Add a departure" leads for a role that can
- * make one (issue #1831's gate); a role that cannot sees "Add a
+ * "Add a departure" leads for a role that can
+ * make one; a role that cannot sees "Add a
  * booking" lead instead. The rest are equal secondary buttons
  * from `md`, and one "More" menu below it, so a phone shows the
  * primary alone beside it. A link to `?add=1`, not a button: the

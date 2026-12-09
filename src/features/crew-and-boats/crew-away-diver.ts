@@ -1,13 +1,13 @@
-import { type PublicCrewMember, tripPublicCrew } from "@/db/trips";
+import type { AppDb } from "@/db/client";
+import { type PublicCrewMember, tripPublicCrew } from "@/db/trips/trips";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
-import type { AppDb } from "../../db/client";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 
 /**
- * **The crew a diver is told about, each marked when they are away** (fourth
- * UX review, item 12, the diver's half): `tripPublicCrew`, with `away` true for
+ * **The crew a diver is told about, each marked when they are away** (the diver's half):
+ * `tripPublicCrew`, with `away` true for
  * a member `crewAwayByTrip` names on this departure, the one place the rule
- * lives (issue #2676). Only the mark leaves this function, never the note or
+ * lives. Only the mark leaves this function, never the note or
  * the dates: why a person is away is their own business. Informs, never gates.
  */
 export async function diverCrewWithAway(
@@ -28,7 +28,7 @@ export async function diverCrewWithAway(
     }),
   ]);
   if (crew.length === 0) return [];
-  // A crew member a staffer said is working it anyway is not marked (#2678).
+  // A crew member a staffer said is working it anyway is not marked.
   const away = new Set(
     (awayByTrip.get(trip.id) ?? [])
       .filter((entry) => !entry.acknowledged)

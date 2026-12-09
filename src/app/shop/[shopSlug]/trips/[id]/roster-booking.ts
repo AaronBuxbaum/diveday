@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import { cancelBooking, getShopBookingTripId } from "@/db/bookings";
+import { cancelBooking, getShopBookingTripId } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * **A roster row's booking belongs to the roster it was posted from.**
@@ -64,8 +64,7 @@ export async function removeSeat(
   actorPersonId: string,
 ) {
   // The trail's "who took this diver off the manifest?" line is written in
-  // the removal's own transaction, named by record (security review
-  // 2026-10-16, F1).
+  // the removal's own transaction, named by record.
   const cancelled = await cancelBooking(db, shopId, bookingId, { trail: { actorPersonId } });
   if (!cancelled.ok && cancelled.reason === "aboard_at_sea") {
     const notice =

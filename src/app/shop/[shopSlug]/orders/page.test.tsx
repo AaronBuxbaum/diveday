@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Badge } from "@/components/ui/badge";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { LedgerGroup } from "@/components/ui/ledger";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import {
   bookingCheckoutBookings,
@@ -19,19 +20,18 @@ import {
   stripeRefundFailures,
   trips,
 } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
-import { setTripStatus } from "@/db/trips";
-import type { DiveDaySession } from "@/lib/auth";
-import type { Role } from "@/lib/authz";
-import { calendarDateToUtcMidnight } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate } from "@/lib/format";
-import { capturedPaymentStatuses } from "@/lib/payment-source";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { setTripStatus } from "@/db/trips/trips";
+import { listShopStaff } from "@/features/accounts/staff-accounts";
+import type { Role } from "@/lib/accounts/authz";
+import { capturedPaymentStatuses } from "@/lib/money/payment-source";
+import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate } from "@/lib/time/format";
 import { fileScopedShopContext } from "@/test/db";
 import { ariaLabelsIn, findElements, hiddenInputNamesIn, ordersHrefs } from "@/test/jsx-inspect";
 import { nextHeadersStub } from "@/test/next-headers";
 import { demoteOwnerToManager } from "@/test/staff-session";
-import { listShopStaff } from "../../../../features/accounts/staff-accounts";
 import { type OrderLedgerDay, OrdersLedger } from "./_components/OrdersLedger";
 import { OrdersToolbar } from "./_components/OrdersToolbar";
 import { PayoutLines } from "./_components/PayoutLines";
@@ -46,11 +46,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
@@ -142,7 +142,7 @@ function toolbarProps(element: unknown) {
 /**
  * An intent that started long enough ago to count as never having resolved.
  * Anchored to `nowDate()`, not the wall clock: the unit-test harness freezes
- * `DIVEDAY_CLOCK`, and the stuck-payment read (`src/db/unfinished.ts`) measures staleness against
+ * `DIVEDAY_CLOCK`, and the stuck-payment read (`src/db/platform/unfinished.ts`) measures staleness against
  * that frozen instant — a real `Date.now()` here is a full fortnight in its
  * future and reads as an operation that started moments ago.
  */
@@ -254,7 +254,7 @@ describe("what Stripe paid into the bank (ADR 20261012-payouts-reach-diveday)", 
 });
 
 /**
- * A diver paid on a checkout DiveDay had already closed (issue #2335): the
+ * A diver paid on a checkout DiveDay had already closed: the
  * captured money waits here, with who paid and how much, and a refund.
  */
 async function paidAfterCheckoutClosed(db: AppDb, session: DiveDaySession) {
@@ -320,7 +320,7 @@ describe("the paid-after-close queue", () => {
   });
 });
 
-/** A refund Stripe accepted and later reported failed (issue #2291). */
+/** A refund Stripe accepted and later reported failed. */
 async function aRefundFailed(db: AppDb, session: DiveDaySession) {
   const [order] = await db
     .insert(orders)
@@ -384,7 +384,7 @@ describe("the failed-refunds queue", () => {
  * Both back-office notices with a row on a departure: an unconfirmed Stripe
  * checkout for a trip, and money owed on a trip the shop called off with its
  * paid seats still paid. The seeded shop's paid seats are real money once
- * their departure is cancelled, which is all the owed-refund read (`src/db/unfinished.ts`)
+ * their departure is cancelled, which is all the owed-refund read (`src/db/platform/unfinished.ts`)
  * asks.
  */
 async function troubleOnADeparture(db: AppDb, session: DiveDaySession) {

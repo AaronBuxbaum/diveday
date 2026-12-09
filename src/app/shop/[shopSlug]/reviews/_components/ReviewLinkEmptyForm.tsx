@@ -5,7 +5,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { saveReviewUrlAction } from "../../settings/messages-actions";
 
 /**
- * **The review link, in place** (fifth-loop ideas, item 59). A review arrives
+ * **The review link, in place**. A review arrives
  * when a diver opens the recap after a trip sails, and no setting turns that
  * on. What *is* the shop's to set is where a diver goes next, so the empty
  * ledger offers that one field rather than a paragraph explaining the product.

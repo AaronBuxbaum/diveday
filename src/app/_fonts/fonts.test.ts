@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The font module's one trap, read off its source (issue #2516):
+ * The font module's one trap, read off its source:
  * `next/font/local` writes a call's CSS variable from the *constant's* name,
  * whatever family the call declares. A subset call that declares a family no
  * variable names, or a variable naming a family nothing declares, paints every

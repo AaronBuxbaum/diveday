@@ -6,7 +6,7 @@ import { isIP } from "node:net";
  * Which network addresses an outbound request on behalf of a shop may reach:
  * public unicast only. Shared by every server-side fetch of a URL that staff
  * typed (a pasted image URL, a backup endpoint), because each one is
- * server-side request forgery surface (CR-020, issue #3267).
+ * server-side request forgery surface.
  *
  * Checking a name once and then letting the HTTP client resolve it again is a
  * check-then-connect race: a DNS server that answers public first and private

@@ -1,15 +1,14 @@
 import { and, eq, isNull, lt, max, ne } from "drizzle-orm";
-import { livePerson } from "@/db/trips";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { numberedDiveDay } from "../../db/dive-days";
-import { queryAll } from "../../db/query-helpers";
-import { bookings, people, priorVisits, shops, trips } from "../../db/schema/index";
-import { type CalendarDate, calendarDateInTimezone } from "../../lib/calendar-date";
-import { priorVisitStanding } from "../../lib/prior-visits";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/platform/query-helpers";
+import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
+import { numberedDiveDay } from "@/db/trips/dive-days";
+import { livePerson } from "@/db/trips/trips";
+import { priorVisitStanding } from "@/lib/people/prior-visits";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 
 /**
- * **When this diver last dived, as far as the shop knows** (Aaron,
- * 2026-10-23; ADR 20261023-last-known-dive).
+ * **When this diver last dived, as far as the shop knows** (ADR 20261023-last-known-dive).
  *
  * Three sources, and the record shows the latest of them:
  *
@@ -133,11 +132,11 @@ const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The earliest day the box takes, enforced here too: the browser's `min` is a
- * hint, and Postgres refuses year 0 with a 500 (security review, 2026-10-23).
+ * hint, and Postgres refuses year 0 with a 500.
  */
 export const EARLIEST_LAST_DIVE: CalendarDate = "1950-01-01";
 
-/** A real calendar day, not "2026-02-30" — which Postgres would refuse with a 500. */
+/** A real calendar day, not "1999-02-30" — which Postgres would refuse with a 500. */
 function isRealCalendarDate(value: string): boolean {
   if (!CALENDAR_DATE.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00Z`);

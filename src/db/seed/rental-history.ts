@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, notInArray } from "drizzle-orm";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import type { DbExecutor } from "../client";
-import { bookings, gearItems, gearReservations, rollCallEvents, trips } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { bookings, gearItems, gearReservations, rollCallEvents, trips } from "@/db/schema";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
 
 /** Rental gear that actually left the wall and came home on recent boat days. */

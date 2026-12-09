@@ -4,31 +4,31 @@ import {
   spendCapability,
   verifyCapability,
   withdrawUnspentCapabilities,
-} from "../../../db/capabilities";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { sendNotification } from "../../../db/notifications";
-import { ownerLogins, roleLogins } from "../../../db/owner-logins";
-import { activityEvents, people, shops } from "../../../db/schema/index";
-import { createBearerToken, hashBearerToken } from "../../../lib/bearer-tokens";
-import { nowDate } from "../../../lib/clock";
-import { log } from "../../../lib/log";
+} from "@/db/accounts/capabilities";
+import { ownerLogins, roleLogins } from "@/db/accounts/owner-logins";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { sendNotification } from "@/db/messages/notifications";
+import { activityEvents, people, shops } from "@/db/schema/index";
+import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "../../../lib/notifications/index";
-import { shopPath } from "../../../lib/staff-notices";
+} from "@/lib/messages/notifications/index";
+import { log } from "@/lib/platform/log";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 import { BOOKKEEPER_CONFIRMATION_TTL_MS, bookkeeperMonthOnSet } from "./rules";
 
 /**
- * **The bookkeeper's address and the month-end claim** (fifth loop, item 35;
- * ADR 20261016-bookkeeper-month-end-email). The address lives on the shop with
+ * **The bookkeeper's address and the month-end claim** (ADR 20261016-bookkeeper-month-end-email).
+ * The address lives on the shop with
  * who set it and when; the bookkeeper may open the
- * confirm link it receives (`bookkeeper_confirmed_at`, a badge, not a gate:
- * files go from the save, #4061); `bookkeeper_sent_month` is the claim the
+ * confirm link it receives (`bookkeeper_confirmed_at`, a badge, not a gate: files go from the
+ * save); `bookkeeper_sent_month` is the claim the
  * daily pass moves forward before it sends, minting the stop link that
  * month's email carries (second-pass N1), a `bookkeeper_stop` capability
- * bound to the address (issue #3721).
+ * bound to the address.
  */
 
 export type BookkeeperSetting = {
@@ -38,7 +38,7 @@ export type BookkeeperSetting = {
   /** The setter's name as the people row holds it today; null when gone. */
   setByName: string | null;
   confirmedAt: Date | null;
-  /** The last month-end files to this address bounced (issue #2798); null otherwise. */
+  /** The last month-end files to this address bounced; null otherwise. */
   bouncedAt: Date | null;
 };
 
@@ -138,7 +138,7 @@ export async function setBookkeeper(
       await tx
         .update(shops)
         // Saving the address again is the owner saying it is right, which is
-        // what the bounce notice asks of them (issue #2798).
+        // what the bounce notice asks of them.
         .set({
           bookkeeperEmailSetAt: input.now,
           bookkeeperEmailSetByPersonId: input.personId,
@@ -252,7 +252,7 @@ export async function isBookkeeperToken(
 /**
  * Consumes the link: stamps the address confirmed only while the link is
  * live, so a link whose address was changed (which cleared its hash),
- * replaced, used or expired confirms nothing. Confirming is a badge (#4061):
+ * replaced, used or expired confirms nothing. Confirming is a badge:
  * it touches no claim, and the owners hear the inbox said yes.
  */
 export async function consumeBookkeeperConfirmation(
@@ -387,7 +387,7 @@ export async function releaseBookkeeperMonth(
  * Whether the claim is still this one: the same month, address and
  * confirmation {@link releaseBookkeeperMonth} requires. The month-end pass
  * asks just before the send, so an address cleared or changed after the claim
- * is never mailed the month's files (issue #3952). It does not lock the shop
+ * is never mailed the month's files. It does not lock the shop
  * row: the claim's own guard stays as narrow as it was.
  */
 export async function bookkeeperClaimStands(
@@ -410,8 +410,8 @@ export async function bookkeeperClaimStands(
 }
 
 /**
- * **Takes back the stop link a claim minted when nothing was sent** (issue
- * #3947): a send that threw, or one the provider did not accept, leaves an
+ * **Takes back the stop link a claim minted when nothing was sent**: a send that threw, or one the
+ * provider did not accept, leaves an
  * unspent link for an email that may not exist, and the retry mints another.
  * Only this claim's own link goes; an earlier month's email may still be in
  * the bookkeeper's inbox, and its link keeps working.
@@ -450,8 +450,8 @@ export async function keepOnlyNewestBookkeeperStop(
 export type BookkeeperDeliveryOutcome = "bounced" | "delivered";
 
 /**
- * **A month-end send's outcome, on the shop** (issue #2798, security review
- * N2). The webhook matches the send by the shop its tag names and the address
+ * **A month-end send's outcome, on the shop**. The webhook matches the send by the shop its tag
+ * names and the address
  * SES reports, compared with the address on file, so an outcome for an address
  * since changed or removed changes nothing; no attachment and no address is
  * kept or logged.
@@ -628,7 +628,7 @@ export async function bookkeeperNoticeRecipients(
 /**
  * One email to each of `bookkeeperNoticeRecipients` (security review B1 and
  * F1, second pass): when the address is set, changed, vouched for, confirmed
- * or removed, on every month-end send, and when one bounces (issue #2798), so
+ * or removed, on every month-end send, and when one bounces, so
  * an address nobody meant to keep shows up in an owner's inbox rather than at
  * the bottom of a Reports month.
  * Never throws: the act it reports already happened. A demo shop sends

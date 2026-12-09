@@ -3,22 +3,22 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { forgetThisDevice } from "@/components/forget-device";
 import type { LanguageChoice } from "@/components/LanguageChoices";
 import { StaffDestinationIcon } from "@/components/StaffDestinationIcon";
 import { GroupLabel } from "@/components/ui/group-label";
 import { LayerScrim } from "@/components/ui/layer";
 import { useDialogBehaviour } from "@/components/ui/useDialogBehaviour";
-import type { GearItemStatus } from "@/lib/gear";
-import { motionMs } from "@/lib/motion";
+import type { GearItemStatus } from "@/lib/gear/gear";
+import { motionMs } from "@/lib/platform/motion";
+import type { SearchResults } from "@/lib/platform/search-results";
 import {
   type StaffDestinationGates,
   type StaffDestinationLabels,
   type StaffDestinationTitles,
   staffDestinationHref,
   staffPaletteDestinations,
-} from "@/lib/staff-destinations";
-import type { SearchResults } from "../../lib/search-results";
-import { forgetThisDevice } from "../forget-device";
+} from "@/lib/platform/staff-destinations";
 import { PaletteGlyph } from "./PaletteGlyph";
 import { hintKeyClass, PaletteLegend } from "./PaletteLegend";
 import { PaletteSearchField } from "./PaletteSearchField";
@@ -35,6 +35,7 @@ import {
   type PaletteTodayBoat,
   startGroups,
   tripItem,
+  workOrderItem,
 } from "./palette-start-rows";
 
 /**
@@ -67,7 +68,7 @@ export type PaletteItem = {
   /**
    * The row's left rail. Always decorative — every row's accessible name is
    * its `aria-label` — and always present, because a rail that appears on some
-   * rows and not others is worse than no rail (issue #773).
+   * rows and not others is worse than no rail.
    */
   icon?: React.ReactNode;
 };
@@ -113,6 +114,7 @@ export type CommandPaletteCopy = {
   groupCourses: string;
   groupOrders: string;
   groupGear: string;
+  groupWorkOrders: string;
   /** Every gear status, worded — the palette has the translator, `src/db` does not. */
   gearStatuses: Record<GearItemStatus, string>;
   groupGoTo: string;
@@ -132,7 +134,7 @@ export type CommandPaletteCopy = {
   hintClose: string;
   close: string;
   /**
-   * The same destination labels the nav renders (src/lib/staff-destinations.ts).
+   * The same destination labels the nav renders (src/lib/platform/staff-destinations.ts).
    * One record, so "Go to Board" here and "Board" in the header can never
    * become two different words for the same page.
    */
@@ -142,7 +144,7 @@ export type CommandPaletteCopy = {
    * from its label. Searched but never shown: a staffer who thinks of Reports
    * as "How's your month" and types that got nothing back, because the rows
    * are built from the nav's vocabulary and the page is written in the
-   * product's (issue #824). The label stays the row's word — two names on one
+   * product's. The label stays the row's word — two names on one
    * row is a list you have to read twice.
    */
   destinationTitles: StaffDestinationTitles;
@@ -297,17 +299,14 @@ function paletteGroups({
       })),
     });
   }
-  // **The tag is the point.** `gear_items.label` carries a schema comment
-  // saying it is "how a wet hand finds the row", and it was the one
-  // identifier the palette could not find (issue #719). The status rides
-  // along because finding "BCD #14" and learning it is out for service in the
-  // same glance is the whole value.
+  // A unit by the tag on it, with its status: "BCD 14" and "out for service" in one glance.
   if (results.gear.length > 0) {
-    out.push({
-      id: "gear",
-      heading: copy.groupGear,
-      items: results.gear.map((unit) => gearItem(unit, root, copy.gearStatuses)),
-    });
+    const items = results.gear.map((unit) => gearItem(unit, root, copy.gearStatuses));
+    out.push({ id: "gear", heading: copy.groupGear, items });
+  }
+  if (results.workOrders.length > 0) {
+    const items = results.workOrders.map((ticket) => workOrderItem(ticket, root));
+    out.push({ id: "work-orders", heading: copy.groupWorkOrders, items });
   }
   if (results.orders.length > 0) {
     out.push({
@@ -416,11 +415,9 @@ function gotoItems({
       icon: <PaletteGlyph name="boarding" />,
     });
   }
-  // Not shop-scoped (the offline snapshot lives per-device, not per-shop
-  // route) so this doesn't need a `boatBoardingHref`-style prop — it's
-  // always the same URL and always findable, per task 77 (persona 10, Sal):
-  // the entry point used to be only a button below the live manifest
-  // header, easy to miss on a device that's about to lose signal.
+  // Not shop-scoped (the offline snapshot lives per-device, not per-shop route), so it needs no
+  // `boatBoardingHref`-style prop: always the same URL and always findable, on a device that is
+  // about to lose signal.
   if (q === "" || "offline".includes(q) || "roll call".includes(q) || "manifest".includes(q)) {
     goto.push({
       key: "goto:offline-roll-call",
@@ -526,7 +523,7 @@ export function CommandPalette({
    * row's label or its group's name.
    */
   settingsShortcuts?: readonly SettingsShortcut[];
-  /** Today's departures, offered before anything is typed (fifth loop, item 13). */
+  /** Today's departures, offered before anything is typed. */
   todayBoats?: readonly PaletteTodayBoat[];
   /** The signed-in staffer: "Recent" is kept per shop and per staffer on this device. */
   readerId?: string;
@@ -710,7 +707,7 @@ export function CommandPalette({
                 />
                 {/* `pb-2` inside the scroll box, not on the panel: the last
                     row now ends on its own padding rather than being sliced
-                    through its text by the scroll edge (issue #773). */}
+                    through its text by the scroll edge. */}
                 <div
                   id={listId}
                   role="listbox"

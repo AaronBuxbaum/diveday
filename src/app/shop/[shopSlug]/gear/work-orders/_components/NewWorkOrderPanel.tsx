@@ -23,11 +23,11 @@ import type { ShopSurface } from "@/features/accounts/session";
 import { getWorkOrderNewPage } from "@/features/gear/work-order-new-page";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { ADD_ONE, ADD_PARAM, addPanelHref } from "@/lib/add-panel";
-import { GEAR_KIND_ORDER } from "@/lib/gear";
-import { noticeFromParam } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
-import { WORK_ORDER_TEXT_LIMITS } from "@/lib/work-orders";
+import { GEAR_KIND_ORDER } from "@/lib/gear/gear";
+import { WORK_ORDER_TEXT_LIMITS } from "@/lib/gear/work-orders";
+import { ADD_ONE, ADD_PARAM, addPanelHref } from "@/lib/platform/add-panel";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import { NEW_ORDER_NOTICES, type NewOrderNoticeField } from "../_lib/new-order-notices";
 import { addCustomerGearItemAction, createWorkOrderAction } from "../actions";
 import { pieceDueLine } from "./piece-dates";
@@ -81,7 +81,7 @@ export async function NewWorkOrderPanel({
 
   const notice = noticeFromParam(search.notice, NEW_ORDER_NOTICES);
   const noticeKey = notice?.messageKey;
-  // A refusal says itself beside the box it is about (fifth loop, item 14);
+  // A refusal says itself beside the box it is about;
   // the foot keeps the ones no single box owns.
   const fieldError = (field: NewOrderNoticeField) =>
     notice?.field === field && noticeKey ? t(noticeKey) : undefined;

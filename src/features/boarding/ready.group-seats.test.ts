@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { addPartySeat, cancelBooking, createBooking } from "../../db/bookings";
-import { setBookingPayment } from "../../db/payments";
-import { bookings } from "../../db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import { addPartySeat, cancelBooking, createBooking } from "@/db/bookings/bookings";
+import { setBookingPayment } from "@/db/money/payments";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { bookings } from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { getReadyPageData } from "./ready";
 
 // The same seeded, per-test rollback isolation as the readiness loader suite.
@@ -31,7 +31,7 @@ async function unpaidBooking() {
 }
 
 describe("getReadyPageData", () => {
-  /** UX review 2026-10-11, item 13: the page draws "Add a seat" only where it can work. */
+  /** The page draws "Add a seat" only where it can work. */
   it("offers a seat to add on a booking that may lead one, never on a party member's seat", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
     expect((await getReadyPageData(db, bookingId))?.canAddSeat).toBe(true);

@@ -1,19 +1,19 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import { people, shops } from "@/db/schema";
-import type { DiveDaySession } from "@/lib/auth";
+import { readFormDraft, recordFormDraft } from "@/features/platform/form-drafts";
 import { fileScopedShopContext } from "@/test/db";
 import { staffSession } from "@/test/staff-session";
-import { readFormDraft, recordFormDraft } from "../../features/platform/form-drafts";
 
-vi.mock("../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { bindFormDraft } = await import("./form-draft-props");
 const ctx = fileScopedShopContext();
 let currentSession: DiveDaySession;

@@ -1,9 +1,9 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
-import { thrownErrorToken } from "../../../lib/error-token";
-import { log } from "../../../lib/log";
-import { GRAPH_API_ORIGIN, GRAPH_API_VERSION } from "../../../lib/notifications/index";
-import { safeJson } from "../../../lib/safe-json";
+import { GRAPH_API_ORIGIN, GRAPH_API_VERSION } from "@/lib/messages/notifications/index";
+import { thrownErrorToken } from "@/lib/platform/error-token";
+import { log } from "@/lib/platform/log";
+import { safeJson } from "@/lib/platform/safe-json";
 
 /**
  * Meta **Embedded Signup**: the onboarding half of the WhatsApp channel (docs
@@ -99,6 +99,12 @@ export type CompleteSignupInput = {
   /** The body text and reviewer examples for the template being provisioned. */
   templateCopy: CourtesyTemplateCopy;
   /**
+   * The same template in the other languages DiveDay writes, so a diver reads
+   * the wrapper in their own language. A refusal here is logged and Connect
+   * still completes: sends in that language fall back to `templateLanguage`.
+   */
+  otherLanguages?: { language: string; copy: CourtesyTemplateCopy }[];
+  /**
    * The six-digit PIN to register this number with, or **null to skip
    * registration entirely** because this number is already registered.
    *
@@ -124,7 +130,7 @@ type GraphFailure = {
   subcode?: number;
 };
 
-/** Meta's error envelope, without its free-text `message` (issue #2334). */
+/** Meta's error envelope, without its free-text `message`. */
 const graphErrorSchema = z.object({
   error: z.object({
     code: z.number().optional(),
@@ -152,7 +158,7 @@ type GraphCall = { ok: true; body: unknown } | ({ ok: false } & GraphFailure);
  * How long one Graph call may take, body included.
  *
  * Steps 2–4 run while the caller holds a database transaction and an advisory
- * lock on the number (`claimWhatsAppNumber`, issue #1769), so a Graph call that
+ * lock on the number (`claimWhatsAppNumber`), so a Graph call that
  * never answers is a pooled connection that never comes back. Ten seconds is
  * many times Meta's ordinary latency and short enough that three calls fit
  * inside the transaction's own idle bound.
@@ -177,7 +183,7 @@ async function graphRequest(
       ok: false,
       errorCode:
         error instanceof Error && error.name === "TimeoutError" ? "timeout" : "network_error",
-      // The cause's code or the class, never the thrown message (issue #2334).
+      // The cause's code or the class, never the thrown message.
       detail: thrownErrorToken(error),
     };
   }
@@ -251,7 +257,7 @@ export type SignupExchangeResult =
 /**
  * **Step 1 on its own: Meta's one-time code for the shop's business token.**
  *
- * Split from the rest (issues #1766 and #1769) because it is the one step that
+ * Split from the rest because it is the one step that
  * changes nothing at Meta: no number is registered and no PIN is minted. So the
  * caller runs it *before* it takes a lock or opens a transaction. A valid code
  * alone does not tie the caller to the WABA it posted (the id is a separate
@@ -278,8 +284,7 @@ export async function exchangeSignupCode(
 const wabaResponseSchema = z.object({ id: z.string().min(1) });
 
 /**
- * **Step 1b: does the exchanged token actually reach the posted WABA?**
- * (issue #1766, security re-review).
+ * **Step 1b: does the exchanged token actually reach the posted WABA?**.
  *
  * The WABA id arrives as its own form field beside the code, so a staffer
  * holding a valid code for *their* account could otherwise post any other
@@ -312,7 +317,7 @@ const wabaNumbersSchema = z.object({
 });
 
 /**
- * **Step 1c: is the posted number one of that WABA's?** (issue #1767, H-20260916-may-dive-chain-share).
+ * **Step 1c: is the posted number one of that WABA's?** (H-20260916-may-dive-chain-share).
  *
  * The phone number id is the tenant key now, and it arrives as its own form
  * field beside the WABA, so the same oracle {@link confirmWabaAccess} closes
@@ -420,6 +425,26 @@ export async function finishEmbeddedSignup(
   // 12388023 and 23880231, and this decision is whether to swallow a failure.
   const templateAlreadyExisted = !template.ok && template.subcode === 2_388_023;
   if (!template.ok && !templateAlreadyExisted) return failed("template", template);
+  for (const other of input.otherLanguages ?? []) {
+    const translated = await graphRequest(
+      fetchImpl,
+      graphUrl(`${encodeURIComponent(input.wabaId)}/message_templates`),
+      {
+        method: "POST",
+        headers: authorized,
+        body: JSON.stringify(
+          courtesyTemplateDefinition(input.templateName, other.language, other.copy),
+        ),
+      },
+    );
+    if (!translated.ok && translated.subcode !== 2_388_023) {
+      log("notification.whatsapp_template_language_failed", "warn", {
+        language: other.language,
+        httpStatus: translated.httpStatus,
+        errorCode: translated.errorCode,
+      });
+    }
+  }
 
   return { status: "completed", accessToken, templateAlreadyExisted };
 }

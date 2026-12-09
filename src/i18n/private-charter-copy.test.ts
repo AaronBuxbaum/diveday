@@ -3,18 +3,18 @@ import { DIVER_LOCALES } from "./settings";
 import { STAFF_MESSAGES } from "./staff-messages";
 
 /**
- * **What "Private charter" actually buys a shop** (issue #1465).
+ * **What "Private charter" actually buys a shop**.
  *
  * The box writes one column, `trips.is_private`, and every public *listing*
- * honours it — `src/features/trips/trip-stages.ts`, `src/db/dive-sites.ts` and
+ * honours it — `src/features/trips/trip-stages.ts`, `src/db/sites/dive-sites.ts` and
  * `src/features/bookings/booking-handoff/store.ts` all filter `eq(trips.isPrivate, false)`. The
- * departure's own page does not: `getTripWithBooked` (src/db/trips-record.ts)
+ * departure's own page does not: `getTripWithBooked` (src/db/trips/trips-record.ts)
  * keys on id, shop and `liveTrip()` and nothing else, so
  * `/s/{shop}/trips/{id}` renders the site, the times, the crew and the price
  * to anyone holding the URL, signed in or not. Unlisted, not private.
  *
- * That is the intended behaviour — the owner's call, 2026-09-11 — so the fix
- * is the sentence, not the query. Until then `isPrivateHint` read "Only divers
+ * That is the intended behaviour — the owner's call — so the fix
+ * is the sentence, not the query. `isPrivateHint` must not read "Only divers
  * with the link can book it.", which is true about booking and silent about
  * reading, and a shop that promises a chartering diver their day is unlisted
  * has been let down by the half a sentence it was never told.

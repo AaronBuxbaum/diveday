@@ -15,7 +15,7 @@ import {
   type ShopQuestionKind,
   type ShopQuestionsRefusal,
   shopQuestionProblem,
-} from "@/lib/waiver-questions";
+} from "@/lib/waivers/waiver-questions";
 
 /**
  * Every word the editor renders, composed on the server: a staff Client

@@ -1,5 +1,5 @@
-import { nowDate } from "../../../lib/clock";
-import type { UsageSample } from "../../../lib/cost-guardrails";
+import type { UsageSample } from "@/lib/platform/cost-guardrails";
+import { nowDate } from "@/lib/time/clock";
 import { type AnthropicSpendReader, readAnthropicSpend } from "./anthropic";
 import { fetchNeonUsage, type NeonProjectUsage } from "./neon";
 import type { ProbeOptions } from "./probe";

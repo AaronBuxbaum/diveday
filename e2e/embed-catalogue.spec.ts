@@ -1,5 +1,5 @@
 import { DEMO_SHOP_BRAND_COLOR } from "@/db/seed/identifiers";
-import { deriveBrandTheme } from "@/lib/brand";
+import { deriveBrandTheme } from "@/lib/shop-setup/brand";
 import { cancelEmbeddedDeparture } from "./embed-departure-helpers";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 
@@ -127,7 +127,7 @@ test.describe("the widget views", () => {
     // **The status is 200 and that is not the bug it looks like.** Under
     // partial prerendering the static shell has already gone out by the time
     // the page body runs `notFound()`, so a `notFound()` inside a page can only
-    // change the body (`src/lib/embed-routes.ts` says the same of the widget
+    // change the body (`src/lib/public-site/embed-routes.ts` says the same of the widget
     // path, which is why *that* case is answered by the proxy instead). A path
     // is enumerable and a crawler will try one; a `?show=` value is not, so
     // this stays where the departure widget already stands rather than growing

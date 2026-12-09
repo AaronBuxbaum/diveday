@@ -3,12 +3,10 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
-import type { DiveParticipation } from "@/lib/dive-participation";
+import type { DiveParticipation } from "@/lib/after-the-dive/dive-participation";
 
-export type DiveParticipationAction = (
-  bookingId: string,
-  participation: DiveParticipation,
-) => Promise<{ ok: boolean }>;
+/** Posts the seat (`bookingId`) and its note (`participation`). */
+export type DiveParticipationAction = (formData: FormData) => Promise<{ ok: boolean }>;
 
 export type DiveParticipationCopy = {
   /** "Dive 2", the group's name. */
@@ -19,7 +17,7 @@ export type DiveParticipationCopy = {
 };
 
 /**
- * **Dived or sat out, for the dive this count follows** (issue #4307): two
+ * **Dived or sat out, for the dive this count follows**: two
  * toggles on the person sheet. Neither pressed is unknown, which is where
  * every seat starts; tapping the pressed one takes it back to unknown. One
  * tap, and it writes nothing to the roll call or the head count.
@@ -42,7 +40,10 @@ export function DiveParticipationControl({
     const next: DiveParticipation = shown === pressed ? "unknown" : pressed;
     startTransition(async () => {
       setShown(next);
-      const result = await action(bookingId, next).catch(() => ({ ok: false }));
+      const form = new FormData();
+      form.set("bookingId", bookingId);
+      form.set("participation", next);
+      const result = await action(form).catch(() => ({ ok: false }));
       if (!result.ok) setFailures((count) => count + 1);
     });
   };

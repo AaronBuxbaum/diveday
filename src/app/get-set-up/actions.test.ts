@@ -2,12 +2,12 @@ import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setupRequests } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import { ONBOARDING_EMAIL } from "@/lib/platform-mail";
-import { SETUP_REQUESTS_PER_HOUR } from "@/lib/setup-requests";
+import { recordSetupRequest } from "@/features/reports/funnel";
+import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";
+import { SETUP_REQUESTS_PER_HOUR } from "@/lib/shop-setup/setup-requests";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
-import { recordSetupRequest } from "../../features/reports/funnel";
 
 const ctx = fileScopedShopContext();
 
@@ -34,7 +34,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
 vi.mock("@/features/money/pricing-offer", () => ({
   requestPricingOffer: vi.fn(async () => ({
     plan: "flat_monthly",
@@ -42,20 +42,20 @@ vi.mock("@/features/money/pricing-offer", () => ({
     basisPoints: 0,
   })),
 }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn() };
 });
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
-vi.mock("@/lib/notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/notifications")>();
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn(async () => {}) }));
+vi.mock("@/lib/messages/notifications", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/messages/notifications")>();
   return { ...actual, notify: vi.fn() };
 });
 
 const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/rate-limit");
-const { trackEvent } = await import("@/lib/analytics");
-const { notify } = await import("@/lib/notifications");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
+const { trackEvent } = await import("@/lib/platform/analytics");
+const { notify } = await import("@/lib/messages/notifications");
 const { submitSetupRequestAction } = await import("./actions");
 
 let db: AppDb;
@@ -187,7 +187,7 @@ describe("submitSetupRequestAction", () => {
   });
 
   /**
-   * "Which one?" (2026-10-22): the system a reader names is stored, named in
+   * "Which one?": the system a reader names is stored, named in
    * the onboarding mail, and carried to the thank-you page, which links its
    * guide. After any other answer a value in the field is dropped everywhere.
    */
@@ -218,7 +218,7 @@ describe("submitSetupRequestAction", () => {
    * request's answers. The reader of the thank-you page is never handed it.
    */
   it("mails onboarding a setup link that opens the form for this request, once", async () => {
-    const { openSetupLink, spendSetupLink } = await import("../../features/shop-setup/setup-links");
+    const { openSetupLink, spendSetupLink } = await import("@/features/shop-setup/setup-links");
     expect(await submit(setUpForm())).toEqual({ redirect: "/get-set-up/sent?uses=booking_system" });
     const sent = vi
       .mocked(notify)
@@ -303,8 +303,9 @@ describe("submitSetupRequestAction", () => {
   });
 
   it("captures the final requester SES command without submitted text or the founder capability", async () => {
-    const actual =
-      await vi.importActual<typeof import("@/lib/notifications")>("@/lib/notifications");
+    const actual = await vi.importActual<typeof import("@/lib/messages/notifications")>(
+      "@/lib/messages/notifications",
+    );
     const send = vi.fn().mockResolvedValue({ MessageId: "receipt-safe" });
     const provider = actual.sesNotificationProvider(
       {

@@ -1,14 +1,14 @@
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
+import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
+import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import type {
   IncidentCrewEntry,
   IncidentExecutedDive,
   IncidentRosterEntry,
   IncidentTimelineEntry,
   IncidentTurnedAwayEntry,
-} from "@/lib/incident-export";
-import type { ReadinessBlocker } from "@/lib/readiness";
-import type { RollCallCheckpoint } from "@/lib/roll-call";
-import type { CountedAboardBlocked } from "@/lib/roll-call-readiness";
-import type { TurnAwayReason } from "@/lib/turn-away";
+} from "@/lib/safety/incident-export";
 
 /**
  * **How it went** (glossary): the owner's short account of one departure,
@@ -105,7 +105,7 @@ export type HowItWentInput = {
   span: { from: Date; to: Date };
 };
 
-/** A release a staffer recorded watching signed on paper (`src/lib/signatures.ts`). */
+/** A release a staffer recorded watching signed on paper (`src/lib/waivers/signatures.ts`). */
 const isPaper = (method: string | null) => method?.startsWith("in_person_attested") ?? false;
 
 const ms = (at: string | Date) => new Date(at).getTime();

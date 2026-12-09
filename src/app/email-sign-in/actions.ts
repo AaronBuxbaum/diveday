@@ -4,13 +4,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
+import { getAuth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
 import { sendMagicSignInMail } from "@/features/accounts/email-sign-in";
-import { getAuth } from "@/lib/auth";
-import { publicAppUrl } from "@/lib/notifications";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { shopPath } from "@/lib/staff-notices";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 export async function requestMagicSignIn(formData: FormData) {
   const parsed = z.string().trim().email().max(150).safeParse(formData.get("email"));

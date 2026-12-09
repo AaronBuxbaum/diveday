@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { recordCheckoutCollection, recordOrderCollection } from "@/db/collection-ledger";
+import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
 import {
   bookingCheckouts,
   collectionEntries,
@@ -14,9 +14,9 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { DEFAULT_PRICING_CONFIG } from "@/lib/billing/pricing-plans";
+import { latestPricingStatement } from "@/features/money/pricing-volume";
+import { DEFAULT_PRICING_CONFIG } from "@/lib/money/billing/pricing-plans";
 import { unseededTestDb } from "@/test/db";
-import { latestPricingStatement } from "../../../../features/money/pricing-volume";
 import { closePercentMonths, lastClosedMonth } from "./close-pass";
 
 /**
@@ -551,6 +551,39 @@ describe("closePercentMonths", () => {
     expect(
       (await db.select().from(pricingVolumeStatements)).map((row) => row.month).sort(),
     ).toEqual(["2031-05-01", "2031-06-01"]);
+  });
+
+  it("re-reads a held checkout from Stripe and closes the month once Stripe's figures agree", async () => {
+    const db = await unseededTestDb();
+    const shopId = await percentShop(db);
+    const checkout = await unconfirmedMay(db, shopId, true);
+    await db
+      .update(bookingCheckouts)
+      .set({ collectionNeedsReview: true })
+      .where(eq(bookingCheckouts.id, checkout.id));
+    const retrieveCheckoutSession = vi.fn(async () => ({
+      status: "ok" as const,
+      session: {
+        stripeSessionId: checkout.stripeSessionId,
+        stripeStatus: "complete",
+        paymentStatus: "paid",
+        checkoutUrl: null,
+        amountTotalCents: 50_000,
+        taxAmountCents: null,
+        stripeCustomerId: null,
+        expiresAt: null,
+      },
+    }));
+    const provider = fakeProvider();
+    const summary = await closePercentMonths(db, {
+      now: NOW,
+      config: ON,
+      provider,
+      percent: PERCENT,
+      checkout: { retrieveCheckoutSession },
+    });
+    expect(retrieveCheckoutSession).toHaveBeenCalledWith("acct_close", checkout.stripeSessionId);
+    expect(summary).toMatchObject({ closed: 2, reported: 2, failed: 0 });
   });
 
   it("holds the earliest incomplete receipt even when it has no collection lot yet", async () => {

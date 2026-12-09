@@ -1,14 +1,11 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageOrders } from "@/db/authz";
-import { getDb } from "@/db/client";
-import { createOrder, type NewOrderLineItem, recordCounterOrder } from "@/db/orders";
+import { canPersonManageOrders } from "@/db/accounts/authz";
+import { createOrder, type NewOrderLineItem, recordCounterOrder } from "@/db/money/orders";
+import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { certificationAgency, certificationLevel } from "@/db/schema";
-import { getShopById } from "@/db/shops";
-import { canAcceptPayments, getShopStripeAccount } from "@/db/stripe-accounts";
-import { requireStaffSession } from "@/features/accounts/session";
+import { getShopById } from "@/db/shop-setup/shops";
 import {
   checkOutCounterRental,
   correctCounterTankFill,
@@ -23,27 +20,27 @@ import {
 import { customerAddressFromForm } from "@/features/money/payments";
 import { createDiver } from "@/features/people/divers";
 import { allValues, formValue, readForm, text } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { arrive, defineAction, land, reasonNotice } from "@/features/platform/server-action";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { isPlausibleCardNumber } from "@/lib/card-number";
-import { nowDate } from "@/lib/clock";
+import { isPlausibleCardNumber } from "@/lib/certifications/card-number";
 import {
   counterRentalCoreKinds,
   counterRentalDays,
   isOneCoreSet,
   parseTankFill,
-} from "@/lib/counter-rentals";
-import { GEAR_RETURN_OUTCOMES } from "@/lib/gear";
-import { majorToMinor } from "@/lib/money";
+} from "@/lib/gear/counter-rentals";
+import { GEAR_RETURN_OUTCOMES } from "@/lib/gear/gear";
+import { majorToMinor } from "@/lib/money/money";
 import {
   blankableDiverEmailSchema,
   blankableDiverNameSchema,
   diverPhoneSchema,
-} from "@/lib/person-fields";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+} from "@/lib/people/person-fields";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   CONFIRM_FIELD_PREFIX,
   counterRentalFormPath,
@@ -56,8 +53,8 @@ import {
 } from "./rental-form";
 
 /**
- * The counter-rental writes (ADR 20260815-minimal-gear-register, amended
- * 2026-10-08). Gear is any-staff work (H-20260724-initial-gear-policy-sizing), so renting a unit out is open to
+ * The counter-rental writes (ADR 20260815-minimal-gear-register). Gear is any-staff work
+ * (H-20260724-initial-gear-policy-sizing), so renting a unit out is open to
  * every staff member; sending the invoice beside it is billing, which stays
  * owner/manager work behind the same gates as the new-order form (H-20260724-staff-role-reach,
  * a connected Stripe account) — re-checked here, not trusted
@@ -99,184 +96,188 @@ const cardSeenLanding = z.object({ personId: text(), from: text(), until: text()
  * to, the prices), so the one partial outcome left is Stripe itself failing,
  * which leaves the rental standing and says so.
  */
-export async function createCounterRentalAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const db = await getDb();
-  const slug = session.user.shopSlug;
-  const fields = readForm(counterRentalForm, formData);
-  const parsed = rentalSchema.safeParse({
-    personId: fields.personId,
-    from: fields.from,
-    until: fields.until,
-    units: fields[UNIT_FIELD].map(String),
-  });
-  const blankForm = counterRentalFormPath(slug);
-  if (!parsed.success) redirect(noticeUrl(blankForm, "invalid"));
-  const { personId, from, until, units } = parsed.data;
-  const form = counterRentalFormPath(slug, { personId, from, until });
+export const createCounterRentalAction = defineAction({
+  gate: "staff",
+  run: async (ctx) => {
+    const formData = ctx.form;
+    const { session } = ctx;
+    const db = ctx.db;
+    const slug = session.user.shopSlug;
+    const fields = readForm(counterRentalForm, formData);
+    const parsed = rentalSchema.safeParse({
+      personId: fields.personId,
+      from: fields.from,
+      until: fields.until,
+      units: fields[UNIT_FIELD].map(String),
+    });
+    const blankForm = counterRentalFormPath(slug);
+    if (!parsed.success) return land(blankForm, "invalid");
+    const { personId, from, until, units } = parsed.data;
+    const form = counterRentalFormPath(slug, { personId, from, until });
 
-  const shop = await getShopById(db, session.user.shopId);
-  if (!shop) redirect(noticeUrl(blankForm, "invalid"));
-  const todayLocal = calendarDateInTimezone(nowDate(), shop.timezone);
+    const shop = await getShopById(db, session.user.shopId);
+    if (!shop) return land(blankForm, "invalid");
+    const todayLocal = calendarDateInTimezone(nowDate(), shop.timezone);
 
-  const payment = RENTAL_PAYMENTS.find((value) => value === (fields[PAYMENT_FIELD] ?? null));
-  if (!payment) redirect(noticeUrl(form, "needs-payment"));
-  const wantsInvoice = payment === "invoice";
-  if (wantsInvoice) {
-    if (!(await canPersonManageOrders(db, shop.id, session.user.personId))) {
-      redirect(noticeUrl(form, "not-authorized"));
+    const payment = RENTAL_PAYMENTS.find((value) => value === (fields[PAYMENT_FIELD] ?? null));
+    if (!payment) return land(form, "needs-payment");
+    const wantsInvoice = payment === "invoice";
+    if (wantsInvoice) {
+      if (!(await canPersonManageOrders(db, shop.id, session.user.personId))) {
+        return land(form, "not-authorized");
+      }
+      if (!canAcceptPayments(await getShopStripeAccount(db, shop.id))) {
+        return land(form, "payment-not-connected");
+      }
+      const person = await counterRentalPerson(db, shop.id, personId);
+      if (person && !person.email) return land(form, "needs-email");
     }
-    if (!canAcceptPayments(await getShopStripeAccount(db, shop.id))) {
-      redirect(noticeUrl(form, "payment-not-connected"));
+    // The prices are read for every payment that charges: an invoice bills them,
+    // and cash or a card machine records them as paid. "No charge" reads none.
+    const lineCents = new Map<string, number>();
+    let setCents: number | null = null;
+    if (payment !== "none") {
+      for (const unitId of units) {
+        const raw = String(fields[`${PRICE_FIELD_PREFIX}${unitId}`] ?? "").trim();
+        if (!raw) continue;
+        const price = priceSchema.safeParse(raw);
+        if (!price.success) return land(form, "invalid");
+        lineCents.set(unitId, majorToMinor(price.data, shop.currency));
+      }
+      const rawSet = String(fields[SET_PRICE_FIELD] ?? "").trim();
+      if (rawSet) {
+        const price = priceSchema.safeParse(rawSet);
+        if (!price.success) return land(form, "invalid");
+        setCents = majorToMinor(price.data, shop.currency);
+      }
     }
-    const person = await counterRentalPerson(db, shop.id, personId);
-    if (person && !person.email) redirect(noticeUrl(form, "needs-email"));
-  }
-  // The prices are read for every payment that charges: an invoice bills them,
-  // and cash or a card machine records them as paid. "No charge" reads none.
-  const lineCents = new Map<string, number>();
-  let setCents: number | null = null;
-  if (payment !== "none") {
+
+    // A tank's gas, as the staffer chose it. Unreadable is refused, never
+    // guessed; the writer decides whether it may go out.
+    const tankFills: Record<string, number> = {};
     for (const unitId of units) {
-      const raw = String(fields[`${PRICE_FIELD_PREFIX}${unitId}`] ?? "").trim();
-      if (!raw) continue;
-      const price = priceSchema.safeParse(raw);
-      if (!price.success) redirect(noticeUrl(form, "invalid"));
-      lineCents.set(unitId, majorToMinor(price.data, shop.currency));
+      const fill = parseTankFill(String(fields[`${FILL_FIELD_PREFIX}${unitId}`] ?? ""));
+      if (fill === "invalid") return land(form, "fill-invalid");
+      if (fill !== null) tankFills[unitId] = fill;
     }
-    const rawSet = String(fields[SET_PRICE_FIELD] ?? "").trim();
-    if (rawSet) {
-      const price = priceSchema.safeParse(rawSet);
-      if (!price.success) redirect(noticeUrl(form, "invalid"));
-      setCents = majorToMinor(price.data, shop.currency);
+
+    const outcome = await createCounterRental(db, {
+      shopId: shop.id,
+      personId,
+      gearItemIds: units,
+      reservedFrom: from,
+      reservedUntil: until,
+      todayLocal,
+      // A flagged soft-goods unit the staffer ticked "lend anyway" on. Life
+      // support is refused whatever is posted here.
+      confirmedFlaggedIds: units.filter(
+        (unitId) => fields[`${CONFIRM_FIELD_PREFIX}${unitId}`] === "on",
+      ),
+      tankFills,
+      fillRecordedByPersonId: session.user.personId,
+    });
+    if (!outcome.ok) {
+      // The unit travels by id, never by name: the page looks its label up in
+      // this shop, so a URL cannot put words of its own on the screen.
+      return land(form, reasonNotice(outcome.reason), {
+        extra: "unitId" in outcome ? { unit: outcome.unitId } : undefined,
+      });
     }
-  }
 
-  // A tank's gas, as the staffer chose it. Unreadable is refused, never
-  // guessed; the writer decides whether it may go out (#2257).
-  const tankFills: Record<string, number> = {};
-  for (const unitId of units) {
-    const fill = parseTankFill(String(fields[`${FILL_FIELD_PREFIX}${unitId}`] ?? ""));
-    if (fill === "invalid") redirect(noticeUrl(form, "fill-invalid"));
-    if (fill !== null) tankFills[unitId] = fill;
-  }
+    const ticket = shopPath(slug, "gear", "rentals", outcome.ticketId);
+    const gear = shopPath(slug, "gear");
+    const billed = [...lineCents.values(), setCents ?? 0].some((cents) => cents > 0);
+    if (payment === "none" || !billed) return land(ticket, "rented", { also: [gear] });
 
-  const outcome = await createCounterRental(db, {
-    shopId: shop.id,
-    personId,
-    gearItemIds: units,
-    reservedFrom: from,
-    reservedUntil: until,
-    todayLocal,
-    // A flagged soft-goods unit the staffer ticked "lend anyway" on. Life
-    // support is refused whatever is posted here.
-    confirmedFlaggedIds: units.filter(
-      (unitId) => fields[`${CONFIRM_FIELD_PREFIX}${unitId}`] === "on",
-    ),
-    tankFills,
-    fillRecordedByPersonId: session.user.personId,
-  });
-  if (!outcome.ok) {
-    // The unit travels by id, never by name: the page looks its label up in
-    // this shop, so a URL cannot put words of its own on the screen.
-    redirect(
-      noticeUrl(form, outcome.reason, "unitId" in outcome ? { unit: outcome.unitId } : undefined),
-    );
-  }
-
-  const ticket = shopPath(slug, "gear", "rentals", outcome.ticketId);
-  const gear = shopPath(slug, "gear");
-  const billed = [...lineCents.values(), setCents ?? 0].some((cents) => cents > 0);
-  if (payment === "none" || !billed) revalidateAndRedirect(gear, noticeUrl(ticket, "rented"));
-
-  // The invoice's words come from the staffer's bundle, as on the new-order
-  // form, and are frozen onto the invoice by `createOrder`. One line per unit
-  // with a price above zero: a unit lent free is not a line on a bill.
-  //
-  // **The set line**, when the form offered one and the rental really is one
-  // core set (re-checked here against what was written, not trusted from the
-  // form): one line at the set price, and the set's units carry no line of
-  // their own. Anything picked beside the set is priced as itself.
-  const rental = await getCounterRentalTicket(db, shop.id, outcome.ticketId);
-  const t = staffTranslator(await requestLocale(shop.defaultLocale));
-  const days = counterRentalDays(from, until);
-  const rented = rental?.units ?? [];
-  const coreKinds = counterRentalCoreKinds(shop.rentalItems);
-  const asSet =
-    setCents !== null &&
-    isOneCoreSet(
-      coreKinds,
-      rented.map((unit) => unit.kind),
-    );
-  const setLine: NewOrderLineItem[] =
-    asSet && setCents !== null && setCents > 0
-      ? [
+    // The invoice's words come from the staffer's bundle, as on the new-order
+    // form, and are frozen onto the invoice by `createOrder`. One line per unit
+    // with a price above zero: a unit lent free is not a line on a bill.
+    //
+    // **The set line**, when the form offered one and the rental really is one
+    // core set (re-checked here against what was written, not trusted from the
+    // form): one line at the set price, and the set's units carry no line of
+    // their own. Anything picked beside the set is priced as itself.
+    const rental = await getCounterRentalTicket(db, shop.id, outcome.ticketId);
+    const t = staffTranslator(await requestLocale(shop.defaultLocale));
+    const days = counterRentalDays(from, until);
+    const rented = rental?.units ?? [];
+    const coreKinds = counterRentalCoreKinds(shop.rentalItems);
+    const asSet =
+      setCents !== null &&
+      isOneCoreSet(
+        coreKinds,
+        rented.map((unit) => unit.kind),
+      );
+    const setLine: NewOrderLineItem[] =
+      asSet && setCents !== null && setCents > 0
+        ? [
+            {
+              kind: "rental",
+              description: t("counterRentals.setLine", { days }),
+              quantity: 1,
+              unitAmountCents: setCents,
+            },
+          ]
+        : [];
+    const lineItems: NewOrderLineItem[] = [
+      ...setLine,
+      ...rented.flatMap((unit): NewOrderLineItem[] => {
+        if (asSet && coreKinds.includes(unit.kind)) return [];
+        const cents = lineCents.get(unit.gearItemId) ?? 0;
+        if (cents <= 0) return [];
+        return [
           {
             kind: "rental",
-            description: t("counterRentals.setLine", { days }),
+            description: t("counterRentals.invoiceLine", { label: unit.label, days }),
             quantity: 1,
-            unitAmountCents: setCents,
+            unitAmountCents: cents,
           },
-        ]
-      : [];
-  const lineItems: NewOrderLineItem[] = [
-    ...setLine,
-    ...rented.flatMap((unit): NewOrderLineItem[] => {
-      if (asSet && coreKinds.includes(unit.kind)) return [];
-      const cents = lineCents.get(unit.gearItemId) ?? 0;
-      if (cents <= 0) return [];
-      return [
-        {
-          kind: "rental",
-          description: t("counterRentals.invoiceLine", { label: unit.label, days }),
-          quantity: 1,
-          unitAmountCents: cents,
-        },
-      ];
-    }),
-  ];
-  if (lineItems.length === 0) revalidateAndRedirect(gear, noticeUrl(ticket, "rented"));
+        ];
+      }),
+    ];
+    if (lineItems.length === 0) return land(ticket, "rented", { also: [gear] });
 
-  // **Cash or the shop's own card machine**: the money already changed hands
-  // at the counter, so the order is written paid, with no Stripe call and no
-  // owner/manager gate (taking cash is day work, like the rental itself).
-  if (payment === "cash" || payment === "card_machine") {
-    const recorded = await recordCounterOrder(db, {
+    // **Cash or the shop's own card machine**: the money already changed hands
+    // at the counter, so the order is written paid, with no Stripe call and no
+    // owner/manager gate (taking cash is day work, like the rental itself).
+    if (payment === "cash" || payment === "card_machine") {
+      const recorded = await recordCounterOrder(db, {
+        shopId: shop.id,
+        personId,
+        createdByPersonId: session.user.personId,
+        collection: payment,
+        lineItems,
+      });
+      if (!recorded.ok) return land(ticket, "rented-not-recorded", { also: [gear] });
+      await linkCounterRentalOrder(db, {
+        shopId: shop.id,
+        reservationIds: outcome.reservationIds,
+        orderId: recorded.order.id,
+      });
+      dispatchIntegrationsAfterResponse();
+      return land(ticket, "rented-paid", { also: [gear] });
+    }
+
+    const order = await createOrder(db, {
       shopId: shop.id,
       personId,
       createdByPersonId: session.user.personId,
-      collection: payment,
+      customerAddress: shop.taxEnabled ? customerAddressFromForm(formData) : undefined,
       lineItems,
     });
-    if (!recorded.ok) revalidateAndRedirect(gear, noticeUrl(ticket, "rented-not-recorded"));
+    if (!order.ok) return land(ticket, "rented-not-invoiced", { also: [gear] });
+
     await linkCounterRentalOrder(db, {
       shopId: shop.id,
       reservationIds: outcome.reservationIds,
-      orderId: recorded.order.id,
+      orderId: order.order.id,
     });
+    // `createOrder` queued an `order.created` event for the shop's integrations;
+    // drain it after the response, as the new-order form does.
     dispatchIntegrationsAfterResponse();
-    revalidateAndRedirect(gear, noticeUrl(ticket, "rented-paid"));
-  }
-
-  const order = await createOrder(db, {
-    shopId: shop.id,
-    personId,
-    createdByPersonId: session.user.personId,
-    customerAddress: shop.taxEnabled ? customerAddressFromForm(formData) : undefined,
-    lineItems,
-  });
-  if (!order.ok) revalidateAndRedirect(gear, noticeUrl(ticket, "rented-not-invoiced"));
-
-  await linkCounterRentalOrder(db, {
-    shopId: shop.id,
-    reservationIds: outcome.reservationIds,
-    orderId: order.order.id,
-  });
-  // `createOrder` queued an `order.created` event for the shop's integrations;
-  // drain it after the response, as the new-order form does.
-  dispatchIntegrationsAfterResponse();
-  revalidateAndRedirect(gear, noticeUrl(ticket, "rented-invoiced"));
-}
+    return land(ticket, "rented-invoiced", { also: [gear] });
+  },
+});
 
 const personSchema = z
   .object({
@@ -292,20 +293,23 @@ const personSchema = z
  * everywhere" — and refuses an email somebody already has, which sends the
  * staffer back to the search rather than splitting one person in two.
  */
-export async function addCounterRentalPersonAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const db = await getDb();
-  const slug = session.user.shopSlug;
-  const blankForm = counterRentalFormPath(slug);
-  const parsed = personSchema.safeParse(readForm(rentalPersonForm, formData));
-  if (!parsed.success) redirect(noticeUrl(blankForm, "invalid"));
-  const person = await createDiver(db, { shopId: session.user.shopId, ...parsed.data });
-  if (!person) redirect(noticeUrl(blankForm, "duplicate"));
-  revalidateAndRedirect(
-    shopPath(slug, "divers"),
-    counterRentalFormPath(slug, { personId: person.id }),
-  );
-}
+export const addCounterRentalPersonAction = defineAction({
+  gate: "staff",
+  run: async (ctx) => {
+    const formData = ctx.form;
+    const { session } = ctx;
+    const db = ctx.db;
+    const slug = session.user.shopSlug;
+    const blankForm = counterRentalFormPath(slug);
+    const parsed = personSchema.safeParse(readForm(rentalPersonForm, formData));
+    if (!parsed.success) return land(blankForm, "invalid");
+    const person = await createDiver(db, { shopId: session.user.shopId, ...parsed.data });
+    if (!person) return land(blankForm, "duplicate");
+    return land(counterRentalFormPath(slug, { personId: person.id }), undefined, {
+      also: [shopPath(slug, "divers")],
+    });
+  },
+});
 
 const cardSeenSchema = z.object({
   personId: z.uuid(),
@@ -329,40 +333,44 @@ const cardSeenSchema = z.object({
  * certifies it in one act, recorded as theirs (`recordCounterRentalCardSighting`).
  * The way past the card rule for life support, and the only one.
  */
-export async function recordCounterRentalCardAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const slug = session.user.shopSlug;
-  const parsed = cardSeenSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    const landing = readForm(cardSeenLanding, formData);
-    const personId = landing.personId;
-    const back = z.uuid().safeParse(personId).success
-      ? counterRentalFormPath(slug, { personId, from: landing.from, until: landing.until })
-      : counterRentalFormPath(slug);
-    redirect(noticeUrl(back, "card-invalid"));
-  }
-  const { personId, from, until, card, agency, identifier } = parsed.data;
-  const form = counterRentalFormPath(slug, { personId, from, until });
-  const outcome = await recordCounterRentalCardSighting(await getDb(), {
-    shopId: session.user.shopId,
-    personId,
-    seenByPersonId: session.user.personId,
-    agency,
-    identifier,
-    sighting: card,
-  });
-  revalidateAndRedirect(
-    shopPath(slug, "divers", personId),
-    noticeUrl(
+export const recordCounterRentalCardAction = defineAction({
+  gate: "staff",
+  run: async (ctx) => {
+    const formData = ctx.form;
+    const { session } = ctx;
+    const slug = session.user.shopSlug;
+    const parsed = cardSeenSchema.safeParse(Object.fromEntries(formData));
+    if (!parsed.success) {
+      const landing = readForm(cardSeenLanding, formData);
+      const personId = landing.personId;
+      const back = z.uuid().safeParse(personId).success
+        ? counterRentalFormPath(slug, { personId, from: landing.from, until: landing.until })
+        : counterRentalFormPath(slug);
+      return land(back, "card-invalid");
+    }
+    const { personId, from, until, card, agency, identifier } = parsed.data;
+    const form = counterRentalFormPath(slug, { personId, from, until });
+    const outcome = await recordCounterRentalCardSighting(ctx.db, {
+      shopId: session.user.shopId,
+      personId,
+      seenByPersonId: session.user.personId,
+      agency,
+      identifier,
+      sighting: card,
+    });
+    return land(
       form,
-      outcome.ok
-        ? "card-recorded"
-        : outcome.reason === "duplicate_card"
-          ? "card-duplicate"
-          : "card-not-recorded",
-    ),
-  );
-}
+      reasonNotice(
+        outcome.ok
+          ? "card-recorded"
+          : outcome.reason === "duplicate_card"
+            ? "card-duplicate"
+            : "card-not-recorded",
+      ),
+      { also: [shopPath(slug, "divers", personId)] },
+    );
+  },
+});
 
 const ticketSchema = z.object({ ticketId: z.uuid() });
 const returnSchema = ticketSchema.extend({
@@ -377,81 +385,91 @@ const returnSchema = ticketSchema.extend({
 
 function ticketLanding(slug: string, parsed: { success: boolean; data?: { ticketId: string } }) {
   if (!parsed.success || !parsed.data) {
-    const gear = shopPath(slug, "gear");
-    revalidateAndRedirect(gear, noticeUrl(gear, "invalid"));
+    arrive(land(shopPath(slug, "gear"), "invalid"));
   }
   return shopPath(slug, "gear", "rentals", parsed.data.ticketId);
 }
 
 /** Hand the whole rental across — every unit still on the wall. */
-export async function checkOutCounterRentalAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const parsed = ticketSchema.safeParse(Object.fromEntries(formData));
-  const ticket = ticketLanding(session.user.shopSlug, parsed);
-  const outcome = await checkOutCounterRental(await getDb(), {
-    shopId: session.user.shopId,
-    ticketId: parsed.data?.ticketId ?? "",
-  });
-  revalidateAndRedirect(
-    shopPath(session.user.shopSlug, "gear"),
-    noticeUrl(ticket, outcome.ok ? "handed-over" : outcome.reason),
-  );
-}
+export const checkOutCounterRentalAction = defineAction({
+  gate: "staff",
+  run: async (ctx) => {
+    const formData = ctx.form;
+    const { session } = ctx;
+    const parsed = ticketSchema.safeParse(Object.fromEntries(formData));
+    const ticket = ticketLanding(session.user.shopSlug, parsed);
+    const outcome = await checkOutCounterRental(ctx.db, {
+      shopId: session.user.shopId,
+      ticketId: parsed.data?.ticketId ?? "",
+    });
+    return land(ticket, reasonNotice(outcome.ok ? "handed-over" : outcome.reason), {
+      also: [shopPath(session.user.shopSlug, "gear")],
+    });
+  },
+});
 
 /** Bring the whole rental home, the outcome asked once. */
-export async function returnCounterRentalAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const parsed = returnSchema.safeParse(Object.fromEntries(formData));
-  const ticket = ticketLanding(session.user.shopSlug, parsed);
-  if (!parsed.data) return;
-  // The units ticked "Pull for service" under a concern (issue #2345), read as
-  // the departure's return reads them: a repeated field, unit ids only. The
-  // writer reaches only units this return closes, so a forged id pulls nothing.
-  const pullGearItemIds = formData
-    .getAll("pull")
-    .filter((value): value is string => typeof value === "string")
-    .filter((value) => z.uuid().safeParse(value).success);
-  const outcome = await returnCounterRental(await getDb(), {
-    shopId: session.user.shopId,
-    ticketId: parsed.data.ticketId,
-    outcome: parsed.data.outcome,
-    note: parsed.data.note,
-    dives: parsed.data.dives,
-    pullGearItemIds,
-  });
-  // A unit flagged at the return is not "back on the wall": it waits for the
-  // bench, and the notice says so. "Pulled" only when a unit really moved.
-  const returned =
-    outcome.ok && outcome.pulled > 0
-      ? "returned-pulled"
-      : parsed.data.outcome === "service_concern"
-        ? "returned-flagged"
-        : "returned";
-  revalidateAndRedirect(
-    shopPath(session.user.shopSlug, "gear"),
-    noticeUrl(ticket, outcome.ok ? returned : outcome.reason, {
-      count: outcome.ok && outcome.pulled > 0 ? outcome.pulled : undefined,
-    }),
-  );
-}
+export const returnCounterRentalAction = defineAction({
+  gate: "staff",
+  run: async (ctx) => {
+    const formData = ctx.form;
+    const { session } = ctx;
+    const parsed = returnSchema.safeParse(Object.fromEntries(formData));
+    const ticket = ticketLanding(session.user.shopSlug, parsed);
+    if (!parsed.data) return land(ctx.path("gear"), "invalid");
+    // The units ticked "Pull for service" under a concern, read as
+    // the departure's return reads them: a repeated field, unit ids only. The
+    // writer reaches only units this return closes, so a forged id pulls nothing.
+    const pullGearItemIds = formData
+      .getAll("pull")
+      .filter((value): value is string => typeof value === "string")
+      .filter((value) => z.uuid().safeParse(value).success);
+    const outcome = await returnCounterRental(ctx.db, {
+      shopId: session.user.shopId,
+      ticketId: parsed.data.ticketId,
+      outcome: parsed.data.outcome,
+      note: parsed.data.note,
+      dives: parsed.data.dives,
+      pullGearItemIds,
+    });
+    // A unit flagged at the return is not "back on the wall": it waits for the
+    // bench, and the notice says so. "Pulled" only when a unit really moved.
+    const returned =
+      outcome.ok && outcome.pulled > 0
+        ? "returned-pulled"
+        : parsed.data.outcome === "service_concern"
+          ? "returned-flagged"
+          : "returned";
+    return land(ticket, reasonNotice(outcome.ok ? returned : outcome.reason), {
+      extra: {
+        count: outcome.ok && outcome.pulled > 0 ? outcome.pulled : undefined,
+      },
+      also: [shopPath(session.user.shopSlug, "gear")],
+    });
+  },
+});
 
 /** Let go of what the person never came back for. */
-export async function releaseCounterRentalAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const parsed = ticketSchema.safeParse(Object.fromEntries(formData));
-  const ticket = ticketLanding(session.user.shopSlug, parsed);
-  const db = await getDb();
-  const outcome = await releaseCounterRental(db, {
-    shopId: session.user.shopId,
-    ticketId: parsed.data?.ticketId ?? "",
-    releasedByPersonId: session.user.personId,
-  });
-  const gear = shopPath(session.user.shopSlug, "gear");
-  if (!outcome.ok) revalidateAndRedirect(gear, noticeUrl(ticket, outcome.reason));
-  // Every unit released leaves no ticket to land on; the register says it.
-  const left = await getCounterRentalTicket(db, session.user.shopId, parsed.data?.ticketId ?? "");
-  revalidateAndRedirect(gear, noticeUrl(left ? ticket : gear, "released"));
-}
+export const releaseCounterRentalAction = defineAction({
+  gate: "staff",
+  run: async (ctx) => {
+    const formData = ctx.form;
+    const { session } = ctx;
+    const parsed = ticketSchema.safeParse(Object.fromEntries(formData));
+    const ticket = ticketLanding(session.user.shopSlug, parsed);
+    const db = ctx.db;
+    const outcome = await releaseCounterRental(db, {
+      shopId: session.user.shopId,
+      ticketId: parsed.data?.ticketId ?? "",
+      releasedByPersonId: session.user.personId,
+    });
+    const gear = shopPath(session.user.shopSlug, "gear");
+    if (!outcome.ok) return land(ticket, reasonNotice(outcome.reason), { also: [gear] });
+    // Every unit released leaves no ticket to land on; the register says it.
+    const left = await getCounterRentalTicket(db, session.user.shopId, parsed.data?.ticketId ?? "");
+    return land(left ? ticket : gear, "released", { also: [gear] });
+  },
+});
 
 const fillCorrectionSchema = ticketSchema.extend({
   reservationId: z.uuid(),
@@ -463,20 +481,26 @@ const fillCorrectionSchema = ticketSchema.extend({
  * security review X5): the same rules as renting it, recorded as this
  * staffer's. Refusals land on the ticket in the writer's own words.
  */
-export async function correctCounterTankFillAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const parsed = fillCorrectionSchema.safeParse(Object.fromEntries(formData));
-  const ticket = ticketLanding(session.user.shopSlug, parsed);
-  const gear = shopPath(session.user.shopSlug, "gear");
-  const fill = parseTankFill(parsed.data?.fill ?? "");
-  if (fill === null || fill === "invalid") {
-    revalidateAndRedirect(gear, noticeUrl(ticket, "fill-invalid"));
-  }
-  const outcome = await correctCounterTankFill(await getDb(), {
-    shopId: session.user.shopId,
-    reservationId: parsed.data?.reservationId ?? "",
-    o2Percent: fill,
-    byPersonId: session.user.personId,
-  });
-  revalidateAndRedirect(gear, noticeUrl(ticket, outcome.ok ? "fill-corrected" : outcome.reason));
-}
+export const correctCounterTankFillAction = defineAction({
+  gate: "staff",
+  run: async (ctx) => {
+    const formData = ctx.form;
+    const { session } = ctx;
+    const parsed = fillCorrectionSchema.safeParse(Object.fromEntries(formData));
+    const ticket = ticketLanding(session.user.shopSlug, parsed);
+    const gear = shopPath(session.user.shopSlug, "gear");
+    const fill = parseTankFill(parsed.data?.fill ?? "");
+    if (fill === null || fill === "invalid") {
+      return land(ticket, "fill-invalid", { also: [gear] });
+    }
+    const outcome = await correctCounterTankFill(ctx.db, {
+      shopId: session.user.shopId,
+      reservationId: parsed.data?.reservationId ?? "",
+      o2Percent: fill,
+      byPersonId: session.user.personId,
+    });
+    return land(ticket, reasonNotice(outcome.ok ? "fill-corrected" : outcome.reason), {
+      also: [gear],
+    });
+  },
+});

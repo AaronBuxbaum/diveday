@@ -2,12 +2,12 @@ import Link from "next/link";
 import { getDb } from "@/db/client";
 import { readQuietDaySuggestions } from "@/features/day/today";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate, formatTime } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 
 /**
- * **A quiet day's suggestions** (issue #4257): at most two boats of the week
+ * **A quiet day's suggestions**: at most two boats of the week
  * past the queue's horizon that already have a blocked diver, each linking to
  * its guests. Renders nothing when there is nothing real to suggest, so the
  * quiet day stays the pinned pair and its one act.

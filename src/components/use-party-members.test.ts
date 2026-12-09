@@ -3,11 +3,11 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   forgetReturningDiver,
-  loadReturningDiver,
   RETURNING_DIVER_MEMORY_MS,
   saveReturningDiver,
   snapshotReturningDiverClearGenerations,
-} from "@/lib/returning-diver";
+} from "@/lib/bookings/returning-diver";
+import { loadReturningDiver } from "@/lib/bookings/returning-diver.test-support";
 import { usePartyMembers } from "./use-party-members";
 
 const SERVER_NOW = new Date("2026-10-28T12:00:00.000Z");

@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { departureBoatSafetySnapshot } from "../../db/boat-safety";
-import { getTripManifest } from "../../db/manifests";
-import { trips } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../db";
+import { getTripManifest } from "@/db/boarding/manifests";
+import { departureBoatSafetySnapshot } from "@/db/safety/boat-safety";
+import { trips } from "@/db/schema/index";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { seedOperationalTrust } from "./operational-trust";
 
 const ctx = fileScopedShopContext();

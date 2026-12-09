@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { REEF_DRAWINGS, SITE_MARKS, siteMarkGroundFor } from "@/lib/site-mark";
+import { REEF_DRAWINGS, SITE_MARKS, siteMarkGroundFor } from "@/lib/after-the-dive/site-mark";
 import { SITE_MARK_GROUNDS, SITE_MARK_MIN_PX, SITE_MARK_SIZES, SiteMark } from "./SiteMark";
 
 afterEach(cleanup);

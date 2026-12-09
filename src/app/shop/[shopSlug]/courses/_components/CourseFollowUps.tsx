@@ -1,13 +1,13 @@
 import { EmptyState } from "@/components/EmptyState";
 import type { AppDb } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   listCardsToProcess,
   listCardsToValidate,
 } from "@/features/certifications/agency-processing";
 import { getCourseLadder } from "@/features/training/course-ladder";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { inviteToCourseSessionAction, markCardProcessedFromCoursesAction } from "../actions";
 import { CardsToProcess } from "./CardsToProcess";
 import { CardsToValidate } from "./CardsToValidate";
@@ -54,7 +54,7 @@ export async function CourseFollowUps({
       />
       <CardsToProcess
         cards={cards}
-        markProcessed={markCardProcessedFromCoursesAction.bind(null, shop.slug)}
+        markProcessed={markCardProcessedFromCoursesAction}
         now={now}
         locale={locale}
         timeZone={shop.timezone}
@@ -62,7 +62,7 @@ export async function CourseFollowUps({
       />
       <CourseLadder
         steps={ladder}
-        invite={inviteToCourseSessionAction.bind(null, shop.slug)}
+        invite={inviteToCourseSessionAction}
         locale={locale}
         timeZone={shop.timezone}
         t={t}

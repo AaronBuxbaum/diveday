@@ -31,17 +31,17 @@ const filled = ({ dock = "", security = "" }) =>
 describe("which reviewer a diff needs", () => {
   it("asks dive-domain-expert for manifests, roll call, readiness, certs, medical and erasure", () => {
     for (const file of [
-      "src/lib/manifests.ts",
+      "src/lib/boarding/manifests.ts",
       "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/DiverRollCall.tsx",
-      "src/lib/readiness.ts",
-      "src/lib/trip-admission.ts",
+      "src/lib/boarding/readiness.ts",
+      "src/lib/bookings/trip-admission.ts",
       "src/db/schema/certifications.ts",
       "src/components/MedicalClearanceControl.tsx",
       "src/features/bookings/seat-diver.ts",
-      "src/db/bookings.ts",
-      "src/db/waivers.ts",
-      "src/lib/waivers.ts",
-      "src/db/waivers-medical.ts",
+      "src/db/bookings/bookings/create.ts",
+      "src/db/waivers/waivers.ts",
+      "src/lib/waivers/waivers.ts",
+      "src/db/waivers/waivers-medical.ts",
     ]) {
       expect(reviewsNeeded([file]).map((r) => r.agent)).toContain("dive-domain-expert");
     }
@@ -69,7 +69,7 @@ describe("which reviewer a diff needs", () => {
     "src/app/shop/[shopSlug]/settings/waivers/actions.ts",
     "src/app/waivers/[token]/doctor/actions.ts",
     "src/features/waivers/party-waiver-queue.ts",
-    "src/lib/paper-waiver-form.ts",
+    "src/lib/waivers/paper-waiver-form.ts",
   ])("asks dive-domain-expert for the waiver path %s", (file) => {
     expect(reviewsNeeded([file]).map((r) => r.agent)).toContain("dive-domain-expert");
   });
@@ -85,9 +85,9 @@ describe("which reviewer a diff needs", () => {
   });
 
   it.each([
-    "src/db/waivers.test.ts",
-    "src/db/waivers-expiry-before-write.test.ts",
-    "src/lib/paper-waiver-form.test.ts",
+    "src/db/waivers/waivers.test.ts",
+    "src/db/waivers/waivers-expiry-before-write.test.ts",
+    "src/lib/waivers/paper-waiver-form.test.ts",
     "src/test/substrate-fixtures/db/waivers-test-fixtures.ts",
     "src/test/waiver-history.ts",
     "src/app/waivers/[token]/doctor/actions.test.ts",
@@ -109,18 +109,18 @@ describe("which reviewer a diff needs", () => {
 
   // Reviews 1 (2026-11-01): modules that decide what a diver signed or may board matched nothing.
   it.each([
-    "src/lib/check-in.ts",
+    "src/lib/boarding/check-in.ts",
     "src/features/boarding/check-in/store.ts",
-    "src/db/aboard-at-sea.ts",
-    "src/lib/booking-gates.ts",
+    "src/db/boarding/aboard-at-sea.ts",
+    "src/lib/bookings/booking-gates.ts",
     "src/app/ready/[token]/cert-actions.ts",
-    "src/lib/guardian.ts",
+    "src/lib/people/guardian.ts",
     "src/features/training/course-certified.ts",
-    "src/db/pre-departure-check.ts",
+    "src/db/boarding/pre-departure-check.ts",
     "src/app/shop/[shopSlug]/trips/[id]/_lib/staff-gates.ts",
-    "src/lib/signatures.ts",
-    "src/lib/depth-ceiling.ts",
-    "src/lib/requirement.ts",
+    "src/lib/waivers/signatures.ts",
+    "src/lib/certifications/depth-ceiling.ts",
+    "src/lib/waivers/requirement.ts",
     "src/app/ready/[token]/paperwork-actions.ts",
     "src/features/certifications/cert-scan.ts",
     "src/i18n/waiver-labels.ts",
@@ -135,31 +135,34 @@ describe("which reviewer a diff needs", () => {
     git("init", "-q", "-b", "main");
     git("config", "user.email", "t@example.com");
     git("config", "user.name", "t");
-    mkdirSync(path.join(dir, "src/lib"), { recursive: true });
-    writeFileSync(path.join(dir, "src/lib/manifests.ts"), "export const a = 1;\n".repeat(20));
+    mkdirSync(path.join(dir, "src/lib/boarding"), { recursive: true });
+    writeFileSync(
+      path.join(dir, "src/lib/boarding/manifests.ts"),
+      "export const a = 1;\n".repeat(20),
+    );
     git("add", ".");
     git("commit", "-q", "-m", "base");
     git("checkout", "-q", "-b", "topic");
-    git("mv", "src/lib/manifests.ts", "src/lib/boat-list.ts");
+    git("mv", "src/lib/boarding/manifests.ts", "src/lib/boat-list.ts");
     git("commit", "-q", "-am", "rename");
     const listed = git(...changedFilesArgs("main")).split("\n");
-    expect(listed).toContain("src/lib/manifests.ts");
+    expect(listed).toContain("src/lib/boarding/manifests.ts");
     expect(listed).toContain("src/lib/boat-list.ts");
   });
 
   it("asks security-reviewer for auth, token routes, personal-data schema and export/import", () => {
     for (const file of [
       "src/proxy.ts",
-      "src/lib/authz.ts",
+      "src/lib/accounts/authz.ts",
       "src/app/(token)/waivers/[token]/actions.ts",
       "src/app/calendar/[token]/route.ts",
       "src/db/export/index.ts",
       "src/db/export/shared-files.ts",
       "src/db/schema/accounts.ts",
       "src/features/records/backup-export/index.ts",
-      "src/db/waivers.ts",
-      "src/db/waivers-requests.ts",
-      "src/lib/payments/checkout.ts",
+      "src/db/waivers/waivers.ts",
+      "src/db/waivers/waivers-requests.ts",
+      "src/lib/money/payments/checkout.ts",
       "src/app/api/webhooks/stripe/route.ts",
       "src/app/api/webhooks/sms/route.ts",
     ]) {
@@ -251,8 +254,8 @@ describe("reading the body", () => {
 });
 
 describe("the whole check", () => {
-  const manifest = ["src/lib/manifests.ts"];
-  const both = ["src/lib/manifests.ts", "src/lib/authz.ts"];
+  const manifest = ["src/lib/boarding/manifests.ts"];
+  const both = ["src/lib/boarding/manifests.ts", "src/lib/accounts/authz.ts"];
 
   it("passes a diff that needs no reviewer whatever the body says", () => {
     expect(bodyProblems({ body: "", files: ["src/app/page.tsx"] })).toEqual([]);
@@ -260,7 +263,7 @@ describe("the whole check", () => {
 
   it("fails an empty body or the untouched template on a safety path, naming the path", () => {
     const [problem] = bodyProblems({ body: "", files: manifest });
-    expect(problem).toContain("src/lib/manifests.ts");
+    expect(problem).toContain("src/lib/boarding/manifests.ts");
     expect(problem).toContain("dive-domain-expert");
     expect(bodyProblems({ body: TEMPLATE, files: both })).toHaveLength(2);
   });
@@ -296,7 +299,7 @@ describe("the whole check", () => {
   it("passes a correct pair whatever the case or order", () => {
     const body =
       "## Reviews launched\n\n- dive-domain-expert (ATTACKER) — launched; found a stale count, fixed\n- dive-domain-expert (Dock Operator) — launched; nothing found\n";
-    expect(bodyProblems({ body, files: ["src/lib/paper-waiver-form.ts"] })).toEqual([]);
+    expect(bodyProblems({ body, files: ["src/lib/waivers/paper-waiver-form.ts"] })).toEqual([]);
   });
 
   it("takes a reasoned 'not needed' for a UI-only waiver change", () => {
@@ -329,7 +332,7 @@ describe("the whole check", () => {
 
   it("leaves a non-safety reviewer at one answered line", () => {
     const body = "## Reviews launched\n\n- `security-reviewer`: launched, found nothing\n";
-    expect(bodyProblems({ body, files: ["src/lib/authz.ts"] })).toEqual([]);
+    expect(bodyProblems({ body, files: ["src/lib/accounts/authz.ts"] })).toEqual([]);
   });
 
   it("does not read a reviewer named outside the Reviews section", () => {

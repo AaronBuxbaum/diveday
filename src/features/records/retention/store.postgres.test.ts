@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
-import { setIncidentLegalHold } from "../../../db/incident-reports";
-import { isLockWaitRefusal } from "../../../db/lock-bounds";
+import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
+import { setIncidentLegalHold } from "@/db/safety/incident-reports";
 import {
   incidentReportAddenda,
   incidentReportPeople,
@@ -13,13 +13,8 @@ import {
   stripeWebhookEvents,
   trips,
   userAccounts,
-} from "../../../db/schema/index";
-import {
-  describePostgres,
-  holdRowLock,
-  postgresTestDb,
-  waitForLockWaiters,
-} from "../../../test/postgres";
+} from "@/db/schema/index";
+import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import type { RetainedTable } from "./rules";
 import {
   initializeRetentionPruneState,

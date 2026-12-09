@@ -52,8 +52,8 @@ function renderPicker(assign: Assign, defaultValue = "") {
  * **The pick is the act, and the refusal is why this is a component.**
  *
  * The row used to be a `<form>` with a separate "Assign" button — 21 of them on
- * a seeded departure, 42 taps at a counter on the morning of a departure
- * (issue #802). Committing on change is the easy half. The hard half is that a
+ * a seeded departure, 42 taps at a counter on the morning of a departure.
+ * Committing on change is the easy half. The hard half is that a
  * reservation's double-booking guard is a Postgres exclusion constraint, so
  * availability cannot be pre-checked as truth: the answer only exists *after*
  * the write, and a select that has already moved has to move back.
@@ -152,8 +152,8 @@ describe("RentalUnitPicker", () => {
 });
 
 /**
- * **Life support with a lapsed clock asks, in so many words** (dive-domain
- * review of issue #2215). A hand-picked BCD, regulator or computer that needs
+ * **Life support with a lapsed clock asks, in so many words**. A hand-picked BCD, regulator or
+ * computer that needs
  * care is not assigned on the pick alone: the row says why and offers
  * "Assign anyway", and only that tap reserves it.
  */

@@ -13,7 +13,7 @@ The other was a per-departure **coverage table**: every scheduled trip in the wi
 "Covered" or "N gaps", with a bulleted list of what was missing. It was a second rendering of a
 fact Today already owns, and the code said so out loud in both directions:
 
-- `courseCrewGap` (`src/lib/course-ratios.ts`) was called in **two** readers —
+- `courseCrewGap` (`src/lib/training/course-ratios.ts`) was called in **two** readers —
   `src/features/crew-and-boats/staffing/store.ts` and `src/features/day/today/today-reader.ts` — and the comment at each call site referred the
   reader to the other one, on the theory that naming the twin keeps it honest.
 - The twins had **different vocabularies** for the one verdict. Today files it as
@@ -46,7 +46,7 @@ that hands over to Today.**
   departures and zero gaps each get their own quiet sentence; the link appears only when there is
   something to fix.
 - The count is composed from **the reader Today's own detection runs on** —
-  `courseCrewCountsByTrip` (`src/db/course-crew-counts.ts`, exported for exactly this) fed into
+  `courseCrewCountsByTrip` (`src/db/training/course-crew-counts.ts`, exported for exactly this) fed into
   `courseCrewGap`. `src/features/crew-and-boats/staffing/store.ts` no longer counts in-water crew itself. The one addition is
   the zero-crew case, read straight off the assignment rows: a departure with nobody rostered is a
   fact, not a rule, and a fun-dive charter has no course ratio to be outside of.

@@ -11,7 +11,7 @@ import {
   type ShownTheme,
 } from "@/features/ai/review-assists";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Claude's read of the review queue** (ADR 20261018-claude-assists): chips

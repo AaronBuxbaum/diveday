@@ -9,7 +9,7 @@ import {
   personRoles,
   userAccounts,
 } from "@/db/schema";
-import { nowDate, nowMs } from "@/lib/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { anonymizeDiver } from "./anonymize";
 

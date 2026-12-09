@@ -1,3 +1,5 @@
+import { canPersonManageShopSettings, canPersonReplyToReviews } from "@/db/accounts/authz";
+import type { AppDb } from "@/db/client";
 import { listOpenRecapPulses, type OpenRecapPulse } from "@/features/after-the-dive/recap";
 import {
   countStaffReviewGroups,
@@ -6,8 +8,6 @@ import {
   MAX_BULK_PUBLISH,
   type StaffReviewNarrow,
 } from "@/features/after-the-dive/reviews";
-import { canPersonManageShopSettings, canPersonReplyToReviews } from "../../db/authz";
-import type { AppDb } from "../../db/client";
 
 export { REVIEW_MODERATION_REASONS, staffReviewNarrow } from "@/features/after-the-dive/reviews";
 

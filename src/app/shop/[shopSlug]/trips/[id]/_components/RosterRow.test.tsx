@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { PAPER_WAIVER_IDLE } from "@/lib/paper-waiver-form";
+import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
 import { rosterPaymentStatusCopy, waiverControls } from "./roster-model";
 import type {
@@ -178,8 +178,8 @@ describe("RosterRow", () => {
   });
 
   /**
-   * **A finished departure's row is a record** (UX review 2026-10-10, item
-   * 10): the blocked diver who did not sail is listed, not chased. No
+   * **A finished departure's row is a record**: the blocked diver who did not sail is listed, not
+   * chased. No
    * "Blocked" capsule and no reason line asking for a fix.
    */
   it("in the record, names the diver and asks for nothing", () => {
@@ -342,7 +342,7 @@ describe("RosterRow learning materials", () => {
 
 /**
  * **Mark the party paid** is drawn on a lead's seat only while two or more
- * seats of the party still owe money and none was paid online (issue #2605).
+ * seats of the party still owe money and none was paid online.
  */
 describe("RosterRow party payment", () => {
   const friend = {
@@ -509,7 +509,7 @@ describe("blockers and information", () => {
     expect(screen.queryByRole("link", { name: t("trips.partyWaiverQueue.counter") })).toBeNull();
     cleanup();
     // Referred at the counter: the way back to the queue, where the desk
-    // prints the physician form, stays (issue 3984 review).
+    // prints the physician form, stays.
     const referred = unsent();
     const existing = referred.rows.readinessByBooking.get("b-1");
     if (!existing) throw new Error("missing readiness fixture");

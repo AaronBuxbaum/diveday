@@ -4,7 +4,7 @@ import { getReadyPageData } from "@/features/boarding/ready";
 import { issueGroupSeatClaim, issuePartySeatClaims } from "@/features/bookings/seat-claims";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { theBoatIsHome } from "@/lib/thread-steps";
+import { theBoatIsHome } from "@/lib/boarding/thread-steps";
 import { ReadyDateActions } from "./ReadyDateActions";
 
 /** Shared authorized reads stay request-local and issue the party invitations once. */

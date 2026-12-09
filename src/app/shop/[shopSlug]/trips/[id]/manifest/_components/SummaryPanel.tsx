@@ -1,13 +1,13 @@
-import { DeckPersonChip } from "@/components/offline-manifest/DeckFlow";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
+import { DeckPersonChip } from "@/features/boarding/manifest-deck";
 import { rollCallCheckpointText } from "@/i18n/manifest-labels";
 import { staffPassengerSplit } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { scopedId } from "@/lib/element-id";
-import type { RollCallCheckpoint, TripManifest } from "@/lib/manifests";
-import { hasNonDivers } from "@/lib/participant-types";
+import type { RollCallCheckpoint, TripManifest } from "@/lib/boarding/manifests";
+import { hasNonDivers } from "@/lib/bookings/participant-types";
+import { scopedId } from "@/lib/trips/element-id";
 import { HeadCount } from "./HeadCount";
 import { PanelHeight } from "./PanelHeight";
 
@@ -60,7 +60,7 @@ export function SummaryPanel({
   /**
    * "Not boarded" is the dock's word for *never left*; after a dive the same
    * number means "not back aboard" (DOM-H3, `isNotBackAboard` in
-   * src/lib/manifests.ts). The page resolves which checkpoint this is — the
+   * src/lib/boarding/manifests.ts). The page resolves which checkpoint this is — the
    * count row and the blocked sentence both follow it, so no surface can put a
    * dock word beside a diver who is unaccounted for in the water.
    */
@@ -70,7 +70,7 @@ export function SummaryPanel({
   summary: TripManifest["summary"];
   /**
    * A count of split *teams*, not of rows wearing an alert (`splitBuddyTeamIds`,
-   * src/lib/manifests.ts) — the page derives it, this only says it.
+   * src/lib/boarding/manifests.ts) — the page derives it, this only says it.
    */
   separatedTeams: number;
   /**
@@ -87,19 +87,19 @@ export function SummaryPanel({
    * affordance. These chips are the mechanism that actually reaches everyone:
    * they are in the pinned half that cannot scroll away, they are keyboard
    * and AT reachable, and they cover crew, which no reordering of the diver
-   * list can. Ordering is the nicety on top (dive-domain review 20260828).
+   * list can. Ordering is the nicety on top.
    */
   notBackAboardDivers: ReadonlyArray<{ bookingId: string; fullName: string }>;
   notBackAboardCrew: ReadonlyArray<{ id: string; fullName: string }>;
   /**
    * The blocked divers the head count speaks of (`blockedAtDock` in
-   * src/lib/manifests.ts): still to decide about, and marked aboard anyway.
+   * src/lib/boarding/manifests.ts): still to decide about, and marked aboard anyway.
    * Read at the departure checkpoint only.
    */
   blockedAtDock?: { undecided: number; aboard: number };
   /**
    * Passengers counted aboard past the boat's certificate
-   * (`passengersAboveCertificateAboard`, src/lib/boat-safety.ts), or null. The
+   * (`passengersAboveCertificateAboard`, src/lib/safety/boat-safety.ts), or null. The
    * head count wears it; the seats line below stands down while it does,
    * because the certificate is the lower of the two numbers and the graver.
    */
@@ -163,20 +163,13 @@ export function SummaryPanel({
   // is never suppressed by a diver gap. Both danger lines may show at once.
   const crewNotBackAboard = completeness.crewReason === "crew_not_back_aboard";
   const diversNotBackAboard = completeness.reason === "divers_not_back_aboard";
-  // The muted half: what is still open when nothing here is an emergency. It
-  // goes quiet whenever a danger line above already names the same gap — and
-  // for `divers_awaiting`, whose count the pinned row above now states as
-  // "Awaiting N" the moment it is nonzero, so a sentence here restated the
-  // one number a captain is already watching (principle 9). The diver gap
-  // itself can never be suppressed by a crew emergency: the pinned count row
-  // carries it, which is what DD1 asks — the crew states below keep their
-  // sentences because crew have no entry on that row.
-  // `no_divers` keeps the closing sentence it has always had — an empty roster
-  // is its own problem and not one this line was ever written to explain.
-  // Uncalled crew are named by count even while divers are still open: the
-  // diver gap outranks them in `reason`, so without `crewReason` a divemaster
-  // nobody has called would go unmentioned until the last diver is counted
-  // (dive-domain review 20261005).
+  // The muted half: what is still open when nothing here is an emergency. It goes quiet
+  // whenever a danger line above already names the same gap, and for `divers_awaiting`, whose
+  // count the pinned row already states. The diver gap itself can never be suppressed by a crew
+  // emergency: the pinned count row carries it. `no_divers` keeps its closing sentence. Uncalled
+  // crew are named by count even while divers are still open: the diver gap outranks them in
+  // `reason`, so without `crewReason` a divemaster nobody has called would go unmentioned until
+  // the last diver is counted.
   const crewAwaitingText =
     completeness.crewReason === "crew_awaiting"
       ? t("manifest.crewAwaiting", { count: crewCounts.crewAwaiting })
@@ -193,11 +186,8 @@ export function SummaryPanel({
             : completeness.reason === "crew_awaiting"
               ? t("manifest.crewAwaiting", { count: crewCounts.crewAwaiting })
               : completeness.reason === "no_divers"
-                ? // An empty roster keeps the checkpoint open (the completeness
-                  // rule refuses it), and the sentence here must not read as an
-                  // all-clear over a manifest that counts nobody — the same
-                  // never-an-all-clear rule the glossary sets for shops that
-                  // skip roll call (dive-domain review 20260810).
+                ? // An empty roster keeps the checkpoint open, and the sentence must not
+                  // read as an all-clear over a manifest that counts nobody.
                   t("manifest.noDiversLine")
                 : t("manifest.allAccountedFor");
   // The count row waits for the first diver result to land.
@@ -271,7 +261,7 @@ export function SummaryPanel({
               **The water counts divers aboard over who went out.** Not
               "recorded": a diver marked not back aboard has a result too, and
               a glass that filled on results stood at the brim with a diver in
-              the water (dive-domain review 20260902). After a dive the glass
+              the water. After a dive the glass
               is everyone who left the dock — `totalDivers − ashore` — so a
               diver who never boarded does not hold the figure short all day.
               At the dock the same expression leaves out whoever the crew has
@@ -279,8 +269,8 @@ export function SummaryPanel({
               every `not_boarded` result, and the glass is everyone still
               expected aboard. One expression serves both.
 
-              **And a seat the desk released is not a body to expect** (#1209,
-              dive-domain review 20260911). A diver marked not here has had
+              **And a seat the desk released is not a body to expect** (dive-domain review
+              * 20260911). A diver marked not here has had
               their seat put back on sale, quite possibly to somebody already
               standing at the rail, so counting them in the denominator asks
               the crew for a head that the shop has told is not coming. They
@@ -387,7 +377,7 @@ export function SummaryPanel({
         {/* **More passengers aboard than this trip allows.** Nothing on the
             boarding path refuses — a crew member tapping Boarded on a diver
             the desk wrote off as not here takes that seat back rather than
-            being told no (`reclaimReleasedSeat`, src/db/manifests.ts) — so
+            being told no (`reclaimReleasedSeat`, src/db/boarding/manifests/) — so
             this line is the whole of how the consequence reaches anybody. It
             is pinned with the other danger lines for the same reason they are:
             a captain scrolling the roster must not be able to push it off the

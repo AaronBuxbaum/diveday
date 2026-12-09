@@ -2,6 +2,10 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, recapPulses, tripAssignments, tripReviews } from "@/db/schema";
+import { crewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
+import { submitRecapPulse } from "@/features/after-the-dive/recap/recap-pulses.store";
+import { liveReviewReply } from "@/features/after-the-dive/review-replies.test-support";
+import { setReviewPublished, submitTripReview } from "@/features/after-the-dive/reviews/store";
 import { fileScopedShopContext } from "@/test/db";
 import {
   demoteOwnerToManager,
@@ -11,18 +15,11 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { crewThanksChoice } from "../../../../features/after-the-dive/crew-thanks-choice";
-import { submitRecapPulse } from "../../../../features/after-the-dive/recap/recap-pulses.store";
-import { liveReviewReply } from "../../../../features/after-the-dive/review-replies";
-import {
-  setReviewPublished,
-  submitTripReview,
-} from "../../../../features/after-the-dive/reviews/store";
 
 const ctx = fileScopedShopContext();
 
 /**
- * **Reading a private pulse is owner/manager work** (issue #1410).
+ * **Reading a private pulse is owner/manager work**.
  *
  * The moderation queue on `reviews/page.tsx` is public words and stays open to
  * every staff role. The "Asked us to fix" panel above it is not: it is the
@@ -33,7 +30,7 @@ const ctx = fileScopedShopContext();
  * The gate is `canReadPrivateRecapPulse`, the pulse's own predicate, rather
  * than the reports gate the panel first borrowed: the recap form promises the
  * diver a reader set in as many words, so widening revenue access must not
- * widen this (`src/lib/authz.test.ts` holds the sentence to the role set).
+ * widen this (`src/lib/accounts/authz.test.ts` holds the sentence to the role set).
  *
  * The page hides the panel from everybody else, and hiding is not a gate — a
  * hand-made form post reaches the action all the same (ADR-0006). Nothing
@@ -54,10 +51,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { markPulseAddressedAction, reviewReplyAction, reviewRowAction } = await import("./actions");
 
 /** The pulse row as the shop's panel would find it: open, or answered. */

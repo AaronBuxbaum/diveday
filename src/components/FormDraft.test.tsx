@@ -98,8 +98,7 @@ describe("FormDraft", () => {
    * mutation), and the refreshed page hands this component the draft it just
    * saved as a brand-new object. Re-applying it put the snapshot back over
    * whatever was typed or picked after the save went out: the board's add
-   * panel saved departures without the boat the desk had chosen (issues
-   * #2197, #2223).
+   * panel saved departures without the boat the desk had chosen.
    */
   it("applies the draft once: a refreshed page handing it back never writes over later edits", async () => {
     const user = userEvent.setup();
@@ -189,7 +188,7 @@ describe("FormDraft", () => {
 
   it("a remount in the same document shows the newest input over an older cached draft", async () => {
     // An add panel's Back reuses the page the router cached before anything
-    // was typed, so the draft it hands in is stale (#2737).
+    // was typed, so the draft it hands in is stale.
     const first = renderForm(null);
     fireEvent.input(screen.getByLabelText("Name"), { target: { value: "Ada" } });
     first.unmount();

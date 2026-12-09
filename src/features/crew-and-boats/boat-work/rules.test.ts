@@ -41,7 +41,7 @@ describe("boatWorkItems", () => {
 
   it("reads ungated nitrox as a warning on every boat, near or far, and nothing else", () => {
     // A diver who planned for nitrox and breathes air has shorter
-    // no-decompression limits than planned (issue #2549), matching Today's
+    // no-decompression limits than planned, matching Today's
     // nitrox_gate chip.
     for (const startsAt of [tonight, nextWeek]) {
       const items = boatWorkItems(
@@ -54,7 +54,7 @@ describe("boatWorkItems", () => {
     }
   });
 
-  // Fourth review, item 36: "4 people missing rental sizes" was one diver with
+  // "4 people missing rental sizes" was one diver with
   // a blank size and three nobody had asked about kit, two different jobs.
   it("keeps the two halves of the sizes job apart, and says either alone", () => {
     expect(boatWorkItems({ ...none, kitUnasked: 2 }, { startsAt: tonight, now })).toEqual([

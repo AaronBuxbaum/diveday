@@ -1,15 +1,15 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookings, trips } from "@/db/schema";
-import { getShopBySlug, setShopCurrency } from "@/db/shops";
-import { setShopTaxEnabled } from "@/db/shops.test-support";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
-import type { DiveDaySession } from "@/lib/auth";
+import { getShopBySlug, setShopCurrency } from "@/db/shop-setup/shops";
+import { setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
+import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements, inputNamesIn } from "@/test/jsx-inspect";
 import { nextHeadersStub } from "@/test/next-headers";
-import { listShopStaff } from "../../../../../features/accounts/staff-accounts";
 
 const ctx = fileScopedShopContext();
 
@@ -20,11 +20,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
@@ -33,7 +33,7 @@ const { InvoiceForm } = await import("./InvoiceForm");
 const { invoiceTargetKey } = await import("../_lib/order-form");
 const { NewOrderPanel } = await import("./NewOrderPanel");
 const { InvoiceAddressFields } = await import("./InvoiceAddressFields");
-const { requireShopSurface } = await import("../../../../../features/accounts/session");
+const { requireShopSurface } = await import("@/features/accounts/session");
 const { staffTranslator } = await import("@/i18n/staff-messages");
 
 const SHOP_SLUG = "blue-mantis";

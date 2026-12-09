@@ -10,11 +10,14 @@ import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/fo
 import { LedgerRow } from "@/components/ui/ledger";
 import { ListItemActions } from "@/components/ui/list-item-actions";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { canPersonManageSafetyChecklist, listChecklistItems } from "@/db/pre-departure-check";
+import {
+  canPersonManageSafetyChecklist,
+  listChecklistItems,
+} from "@/db/boarding/pre-departure-check";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import type { NoticeMessages } from "@/lib/staff-notices";
+import type { NoticeMessages } from "@/lib/platform/staff-notices";
 import { registerPaneClass } from "../_components/register-pane";
 import {
   addChecklistItemAction,
@@ -61,7 +64,7 @@ export default async function SafetyChecklistPage({
 }) {
   const { shopSlug } = await params;
   const { notice } = await searchParams;
-  // The checklist's own gate (issue #2659): owner and manager, as Settings was.
+  // The checklist's own gate: owner and manager, as Settings was.
   const { db, shop } = await requireShopSurface(shopSlug, {
     allow: canPersonManageSafetyChecklist,
     refusal: { notice: "settings-not-authorized" },
@@ -107,10 +110,7 @@ export default async function SafetyChecklistPage({
                   stacked
                   trailing={
                     <ListItemActions>
-                      <form
-                        action={moveChecklistItemAction.bind(null, shopSlug)}
-                        className="flex items-center gap-2"
-                      >
+                      <form action={moveChecklistItemAction} className="flex items-center gap-2">
                         <input type="hidden" name="itemId" value={item.id} />
                         <button
                           type="submit"
@@ -141,7 +141,7 @@ export default async function SafetyChecklistPage({
                           <DiveDayIcon name="arrow-down" className="size-4" />
                         </button>
                       </form>
-                      <form action={deleteChecklistItemAction.bind(null, shopSlug)}>
+                      <form action={deleteChecklistItemAction}>
                         <input type="hidden" name="itemId" value={item.id} />
                         {/* Ghost weight, not the bordered `danger`: five bordered
                         red buttons down a five-row list shout at a shop
@@ -175,7 +175,7 @@ export default async function SafetyChecklistPage({
               notice === "checklist-item-invalid" || notice === "checklist-item-duplicate-label"
             }
           >
-            <FieldGrid as="form" action={addChecklistItemAction.bind(null, shopSlug)} columns={1}>
+            <FieldGrid as="form" action={addChecklistItemAction} columns={1}>
               <Field label={t("settings.safetyChecklist.addLabel")}>
                 <input
                   type="text"

@@ -1,10 +1,10 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { STAFF_ROLES } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
+import { listStaffCredentials } from "@/db/accounts/staff-credentials";
+import { people, personRoles } from "@/db/schema";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
-import { people, personRoles } from "../schema";
-import { listStaffCredentials } from "../staff-credentials";
 import { seedSafeCrew } from "./safe-crew";
 
 describe("the demo crew’s safety credentials", () => {

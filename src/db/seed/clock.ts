@@ -1,18 +1,18 @@
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { DAY_MS, nowDate, nowMs } from "@/lib/clock";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { DAY_MS, nowDate, nowMs } from "@/lib/time/clock";
 import {
   addCalendarDays,
   shopDayBounds,
   toDateInputValue,
   utcToWallTime,
   wallTimeToUtc,
-} from "@/lib/zoned";
+} from "@/lib/time/zoned";
 
 /**
  * The seed's clock.
  *
  * Every date the demo data lands on is computed here, from `nowMs()`/`nowDate()`
- * (`src/lib/clock.ts`) and never from a direct wall-clock read. That is what
+ * (`src/lib/time/clock.ts`) and never from a direct wall-clock read. That is what
  * lets the e2e fleet freeze one instant and get a pixel-identical demo shop on
  * every run: the
  * boat that sails "today", the cert that lapsed last month, and the row order on
@@ -129,9 +129,9 @@ const DEMO_NEXT_MORNING_SAILING = { hour: 11, minute: 30 } as const;
  * Five hours out, rounded to a half-hour slot, and never before the dawn boat
  * is back (`DEMO_DAY_FIRST_SAILING_HOUR`): the same captain and divemaster
  * crew both, and a demo seeded in the small hours put them on two boats at
- * once (UX audit 2026-10-07, item 4).
+ * once.
  *
- * **Never after the day boats** (market sheet 2026-10-22, item 1). Seeded in
+ * **Never after the day boats**. Seeded in
  * the shop's evening, this used to clamp to the last slot before midnight, so
  * the public page led with "Next boat with space · 11:30 PM today" over an
  * "11:30 PM – 3:00 AM" night dive. A shop's next boat after dark is tomorrow
@@ -161,8 +161,8 @@ export function demoTodayDepartureStart(
 }
 
 /**
- * The latest local wall time a day boat leaves, in minutes after midnight
- * (issue #2440). Past it, the readiness departure sails tomorrow morning
+ * The latest local wall time a day boat leaves, in minutes after midnight.
+ * Past it, the readiness departure sails tomorrow morning
  * instead (`demoTodayDepartureStart`).
  */
 const DEMO_DAY_LAST_SAILING_MINUTE = 20 * 60;
@@ -181,7 +181,7 @@ export const DEMO_TODAY_DEPARTURE_MS = 3.5 * 60 * 60 * 1000;
  * own local day: an hour before today's departure sails until an hour after it
  * is back, and never past the shop's midnight. It used to be a flat twelve
  * hours from an hour before sailing, so an evening boat put every shift at
- * "5:30 PM – 5:30 AM" (UX review 2026-10-10, item 4).
+ * "5:30 PM – 5:30 AM".
  */
 export function demoTodayShift(
   now = nowDate(),
@@ -209,7 +209,7 @@ export function demoTodayShift(
  * Everyone else works the same shift around the readiness departure when it
  * sails today, and the desk's own day when it sails tomorrow: a demo seeded in
  * the evening put the owner and both instructors, who crew nothing, on a
- * "10:30 PM – 12:00 AM" shift beside the crew (UX review 2026-10-13, item 40).
+ * "10:30 PM – 12:00 AM" shift beside the crew.
  *
  * The boat at sea's crew (`atSea`) also work from an hour before she sailed
  * to an hour after she is due back (`demoAtSeaDeparture`).
@@ -296,7 +296,7 @@ const DEMO_SHOP_LONGITUDE = -80.44;
  * `instant`, from NOAA's general solar position formulas (good to a couple
  * of minutes). The boat at sea is a day boat or the dusk boat by this, not by
  * a fixed clock: Key Largo's sunset moves from about 5:40 PM in December to
- * about 8:15 PM in June (dive-domain review of the demo reseed, item 2).
+ * about 8:15 PM in June (dive-domain review of the demo reseed).
  */
 export function demoSunset(instant: Date, timeZone: string = DEMO_SHOP_TIMEZONE): Date {
   const day = utcToWallTime(instant, timeZone);
@@ -349,8 +349,8 @@ export type DemoFinishedDuskDeparture = Omit<DemoAtSeaDeparture, "afterDark"> & 
 };
 
 /**
- * **The boat at sea, halfway through her roll call** (market sheet
- * 2026-10-22, item 1). Whatever hour the demo is opened or reset, one boat is
+ * **The boat at sea, halfway through her roll call**. Whatever hour the
+ * demo is opened or reset, one boat is
  * underway with dive 1 counted and dive 2's count open. Every moment is
  * relative to `now`, the instant the demo is seeded, so nothing is written
  * ahead of the clock:

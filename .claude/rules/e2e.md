@@ -9,13 +9,13 @@ paths:
 
 The **e2e-and-visual** and **visual-triage** skills are the procedures; the **debug** skill covers a
 red run. Each rule names what enforces it; the reasoning and the incidents are in
-[docs/agents/repo-checks.md](../../docs/agents/repo-checks.md#the-e2e-rules).
+[docs/agents/repo-checks/rules-e2e.md](../../docs/agents/repo-checks/rules-e2e.md).
 
 - **Focused runs only, locally**: `pnpm e2e <spec> --reporter=line`, or `pnpm e2e:run <spec>` after
   `pnpm e2e:build`; `scripts/guard-bash.mjs` refuses the bare form.
 - **A test that writes shop-wide settings takes `privateShop`** (`e2e/fixtures.ts`), never a
   `finally` that puts the setting back; `/api/test/reset` restores the schedule, not the
-  configuration (`RESET_KEEPS` in `src/db/delete-path-coverage.test.ts`; ADR
+  configuration (`RESET_KEEPS` in `src/db/people/delete-path-coverage.test.ts`; ADR
   20260815-per-test-private-shops).
 - **No timing guesses**: `waitForTimeout`, `networkidle`, spec-level `retries:` and retry loops fail
   `pnpm check:e2e-hygiene` unless the line says `diveday:allow-e2e-hygiene <rule>: <why>`. The suite

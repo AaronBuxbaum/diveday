@@ -7,7 +7,7 @@ import { DiverRollCall } from "./DiverRollCall";
 import { boardedAt, diver, diverContext, notBackAt, t } from "./diver-roll-call-test-fixtures";
 
 /**
- * **The Boat tab on paper is one sheet** (issue #2745). The live manifest
+ * **The Boat tab on paper is one sheet**. The live manifest
  * prints the packet's manifest paper (`ManifestPaper`) for the checkpoint on
  * screen, drawn print-only under the screen, and nothing of the screen.
  * Adversarial on what a safety sheet must never do: lose a diver who did not

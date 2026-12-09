@@ -77,13 +77,13 @@ describe("roster confirmation proof", () => {
 
   it("refuses to sign or verify when the server secret is unavailable", async () => {
     vi.resetModules();
-    vi.doMock("@/lib/auth-secret", () => ({ authSecret: undefined }));
+    vi.doMock("@/lib/accounts/auth-secret", () => ({ authSecret: undefined }));
     try {
       const withoutSecret = await import("./roster-confirmation");
       expect(withoutSecret.signRosterConfirmation(binding)).toBeNull();
       expect(withoutSecret.verifyRosterConfirmation(binding, "valid-shaped-proof")).toBe(false);
     } finally {
-      vi.doUnmock("@/lib/auth-secret");
+      vi.doUnmock("@/lib/accounts/auth-secret");
       vi.resetModules();
     }
   });

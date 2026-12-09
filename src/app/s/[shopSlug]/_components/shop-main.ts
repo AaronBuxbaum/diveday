@@ -1,5 +1,5 @@
 /**
- * **The shop's one page width** (visual review 2026-10-24, B36): the header
+ * **The shop's one page width**: the header
  * and the footer the shell draws (`PublicShopShell`, `PublicShopChrome`) stand
  * at `max-w-6xl`, and so does every page's `<main>` between them. The course
  * index stood at `max-w-3xl` and a course at `max-w-4xl`, so the page's left

@@ -5,21 +5,21 @@ import { INSET_NOTE_CLASS } from "@/components/ui/card";
 import { controlClass, Field, FieldGrid, FormStatus, textareaClassFor } from "@/components/ui/form";
 import { compassText } from "@/i18n/compass-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
+import type { FormNotice } from "@/lib/platform/staff-notices";
 import {
   type DepthUnit,
   depthInUnit,
   maxEnteredVisibility,
   waveHeightInUnit,
-} from "@/lib/depth-units";
-import { formatDateTimeTz, formatTime } from "@/lib/format";
-import { type AutomatedMarineForecast, hasCrewPrediction } from "@/lib/marine-forecast";
-import type { FormNotice } from "@/lib/staff-notices";
+} from "@/lib/sites/depth-units";
+import { type AutomatedMarineForecast, hasCrewPrediction } from "@/lib/sites/marine-forecast";
 import {
   maxEnteredTemperature,
   minEnteredTemperature,
   type TemperatureUnit,
   temperatureInUnit,
-} from "@/lib/temperature-units";
+} from "@/lib/sites/temperature-units";
+import { formatDateTimeTz, formatTime } from "@/lib/time/format";
 import type { Trip } from "./types";
 
 export function ConditionsSection({
@@ -81,7 +81,7 @@ export function ConditionsSection({
     /* The About row above is the heading and the disclosure control, and its
        value is the crew's own read — including the hold, which used to be
        restated here in warning ink one line below the row that already said it
-       (`TripAboutSection`, design review 2026-09-17). What is left is what the
+       (`TripAboutSection`). What is left is what the
        row's one line cannot hold: when it was published,
        the model's own outlook and the tide. */
     <div className="pt-1">
@@ -212,8 +212,8 @@ export function ConditionsSection({
  * **The model's read and the tide** beside the crew's conditions form. Both
  * come from providers outside DiveDay (Open-Meteo, NOAA) with a four-second
  * bound each, so the trip page renders this inside its own `<Suspense>` and
- * the form, the roster and everything else paint without waiting on them
- * (code review 2026-10-10, item 1). Informs; gates nothing.
+ * the form, the roster and everything else paint without waiting on them.
+ * Informs; gates nothing.
  */
 export function ConditionsOutlook({
   locale,
@@ -235,8 +235,7 @@ export function ConditionsOutlook({
    * a departure whose sites name no NOAA station, which is most of them.
    *
    * `station` is whose water it is, already worded — absent when the station
-   * lookup answered nothing, which leaves the sentence exactly as it was
-   * (issue #1732).
+   * lookup answered nothing, which leaves the sentence exactly as it was.
    */
   tideLines?: { site: string; text: string; station?: string | null }[];
 }) {
@@ -348,7 +347,7 @@ export function ConditionsOutlook({
               {/* Whose water, after the sentence rather than before it: the
                   turn is what a crew acts on and the station is what lets a
                   captain who knows the water agree with it. Absent when the
-                  lookup answered nothing (issue #1732). */}
+                  lookup answered nothing. */}
               {line.station ? <span className="block text-xs">{line.station}</span> : null}
             </li>
           ))}
@@ -368,7 +367,7 @@ type ConditionsOutlookSlotProps = Omit<
 
 /**
  * {@link ConditionsOutlook} behind its own `<Suspense>`: the page hands it the provider calls
- * still in flight, and nothing else on the page waits for them (code review 2026-10-10, item 1).
+ * still in flight, and nothing else on the page waits for them.
  */
 export function ConditionsOutlookSlot(props: ConditionsOutlookSlotProps) {
   return (

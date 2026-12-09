@@ -1,20 +1,20 @@
 import { and, asc, eq, gt, inArray, isNotNull } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
-import type { AppDb, DbExecutor } from "../client";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { bookings, courseFormVersions, people, trips } from "@/db/schema";
 import {
   listCourseForms,
   recordPaperCourseForm,
   requiredCourseFormsForTrips,
-} from "../course-forms";
-import { bookings, courseFormVersions, people, trips } from "../schema";
-import { liveTrip } from "../trips-live";
-import { seatNotCancelled } from "../trips-queries";
+} from "@/db/training/course-forms";
+import { liveTrip } from "@/db/trips/trips-live";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { nowDate } from "@/lib/time/clock";
 import { withinDeskHours } from "./clock";
 import { signedAtFor } from "./waiver-evidence";
 
 /**
- * **The demo's course forms carry the shop's own words** (fourth review,
- * item 53). A course template names the forms its agency expects by title
+ * **The demo's course forms carry the shop's own words**. A course template
+ * names the forms its agency expects by title
  * only (DiveDay ships no agency wording, H-20261007-request-supported-c-card), so every seeded form started
  * empty and the demo, presented as a running shop, opened Waivers on three
  * "Needs your text" badges and Courses on "17 courses need their agency form

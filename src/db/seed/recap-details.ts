@@ -1,8 +1,5 @@
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { SAMPLE_PROFILE } from "@/lib/dive-profile-sample";
-import type { DbExecutor } from "../client";
+import type { DbExecutor } from "@/db/client";
 import {
   computerDiveProfiles,
   computerDives,
@@ -13,8 +10,11 @@ import {
   tripAssignments,
   tripRecapPhotos,
   trips,
-} from "../schema";
-import { liveTrip, notRehearsal } from "../trips-live";
+} from "@/db/schema";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /** Add a little of the crew's closeout to returned demo departures. */
 export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: string) {

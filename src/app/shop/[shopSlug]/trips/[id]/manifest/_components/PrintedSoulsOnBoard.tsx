@@ -1,8 +1,8 @@
 import { staffSoulsOnBoardLine } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { physicalPeople } from "@/lib/manifest-person-counts";
-import type { TripManifest } from "@/lib/manifests";
-import { isTurnedAwayOffBoat } from "@/lib/manifests";
+import { physicalPeople } from "@/lib/boarding/manifest-person-counts";
+import type { TripManifest } from "@/lib/boarding/manifests";
+import { isTurnedAwayOffBoat } from "@/lib/boarding/manifests";
 
 /**
  * The souls-on-board line the printed manifest opens with — divers carried,
@@ -19,7 +19,7 @@ export function PrintedSoulsOnBoard({
   /**
    * At the dock. After a dive the overlap is never offered as a reason: a crew
    * member then is back aboard or not, never "confirm who sails" (the same
-   * rule as `CrewRollCall`'s, #2745 adversarial review).
+   * rule as `CrewRollCall`'s).
    */
   isDeparture?: boolean;
   /**
@@ -31,7 +31,7 @@ export function PrintedSoulsOnBoard({
   t: StaffTranslator;
 }) {
   // How many of the named crew another departure claims at the same hours
-  // (issue #1779) — the head figure's own qualification, printed beside it.
+  // — the head figure's own qualification, printed beside it.
   const crewToConfirm = isDeparture
     ? manifest.crew.filter((member) => !member.rollCall && (member.clashes ?? []).length > 0).length
     : 0;
@@ -52,8 +52,8 @@ export function PrintedSoulsOnBoard({
           ),
         )}
         {/* Keep the overlap qualification beside the radio-read count; a
-          crew member claimed by another boat makes that count unsettled
-          (issue #1779). This is a static roster fact, not a live boarded
+          crew member claimed by another boat makes that count unsettled.
+          This is a static roster fact, not a live boarded
           count. */}
         {crewToConfirm > 0 ? (
           <span className="font-normal">

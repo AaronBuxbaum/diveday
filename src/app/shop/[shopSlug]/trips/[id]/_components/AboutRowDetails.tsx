@@ -25,7 +25,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
  *
  * `label` is the row's own label, the word its summary already shows, named
  * on the group so a screen reader entering the open editor hears whose it is
- * and a spec finds the row by its name rather than its id (issue #1868).
+ * and a spec finds the row by its name rather than its id.
  *
  * **A link to the row, or to anything inside it, opens it** (`?view=edit#crew`
  * from a fix list, `#dives` from Roll call): the fragment's target is looked

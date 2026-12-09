@@ -2,16 +2,14 @@ import { expect, signedInAsOwner, test } from "./fixtures";
 
 signedInAsOwner();
 
-test("certifications brings follow-up work forward and keeps courses one tab away", async ({
-  page,
-}) => {
-  await page.goto("/shop/blue-mantis/certifications");
-  await expect(page.getByRole("heading", { level: 1, name: "Certifications" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Next steps" })).toBeVisible();
-  await page.getByRole("link", { name: "Courses", exact: true }).click();
-  await page.waitForURL(/\/courses$/);
+test("Courses leads with the catalog and keeps follow-up one tab away", async ({ page }) => {
+  await page.goto("/shop/blue-mantis/courses");
+  await expect(page.getByRole("heading", { level: 1, name: "Courses" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "PADI", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Next steps" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Follow-up", exact: true }).click();
+  await expect(page).toHaveURL("/shop/blue-mantis/courses/follow-up");
+  await expect(page.getByRole("heading", { level: 1, name: "Courses" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Next steps" })).toBeVisible();
 });
 
 test("Safety and Reports figures remain readable beside the tablet sidebar", async ({ page }) => {

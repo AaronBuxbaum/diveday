@@ -1,5 +1,5 @@
-import { formatDateTimeTz, formatMoneyCents } from "@/lib/format";
-import type { TripCreditKind, TripCreditReason } from "@/lib/trip-credit";
+import type { TripCreditKind, TripCreditReason } from "@/lib/money/trip-credit";
+import { formatDateTimeTz, formatMoneyCents } from "@/lib/time/format";
 
 type Entry = {
   id: string;

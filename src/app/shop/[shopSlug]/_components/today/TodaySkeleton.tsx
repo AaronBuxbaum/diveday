@@ -14,7 +14,6 @@ export function TodaySkeleton() {
             // without the spine shifting under the reader. It had drifted on
             // both counts: 40px in the middle where the mark needs 112, and
             // 96px in the time column that a 12-hour time no longer fits
-            // (issue #1112).
             className="grid grid-cols-1 gap-y-2 sm:grid-cols-[112px_112px_1fr] sm:gap-y-0"
           >
             <div className="sm:flex sm:justify-end">

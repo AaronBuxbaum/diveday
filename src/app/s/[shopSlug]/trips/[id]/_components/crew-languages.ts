@@ -1,5 +1,5 @@
 import { languageEndonymList } from "@/i18n/language-labels";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
  * The languages the departure's crew speak, each in its own name, joined the

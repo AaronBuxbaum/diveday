@@ -14,7 +14,7 @@ import type { GapWords, StaffingWeekWords } from "./staffing-week-types";
 import { windowOnThisDay } from "./window-on-this-day";
 
 /**
- * **The crew week on paper** (issue #2745): the rota a shop pins to its
+ * **The crew week on paper**: the rota a shop pins to its
  * noticeboard, read from the same week the Crew screen draws
  * (`readStaffingWeek`) and rendered as facts only. No Assign, no Remove, no
  * Approve: nothing on it is a control, because nothing interactive is
@@ -22,7 +22,7 @@ import { windowOnThisDay } from "./window-on-this-day";
  *
  * What a shift, a crewed departure and a gap say is the screen's own words.
  * Two things the screen shows are left off on purpose: why somebody is away
- * (#2673: the reason is theirs, and a noticeboard is read by everybody), and
+ * (the reason is theirs, and a noticeboard is read by everybody), and
  * the advisories addressed to whoever is reading the screen ("your being
  * aboard would not close this"), which on a shared sheet address nobody.
  *

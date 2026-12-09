@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { shops, trips } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import { utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -30,11 +30,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { addDepartureAction } = await import("./actions");
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -58,11 +58,9 @@ async function signedInOwner() {
     .returning();
   vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    db,
-    shop,
-  } as never);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
+  );
   return { db, shop };
 }
 
@@ -87,9 +85,9 @@ function rehearsalForm(timeZone: string, extra: Record<string, string> = {}) {
 describe("shop defaults on new departures", () => {
   it("copies defaults when the terms panel was not opened", async () => {
     const { db, shop } = await signedInOwner();
-    expect(
-      await redirectedTo(() => addDepartureAction(shop.slug, rehearsalForm(shop.timezone))),
-    ).toContain("builder=added");
+    expect(await redirectedTo(() => addDepartureAction(rehearsalForm(shop.timezone)))).toContain(
+      "builder=added",
+    );
     const [trip] = await db
       .select()
       .from(trips)
@@ -116,9 +114,7 @@ describe("shop defaults on new departures", () => {
       cancellationWindowHours: "",
       minimumBookings: "3",
     });
-    expect(await redirectedTo(() => addDepartureAction(shop.slug, form))).toContain(
-      "builder=added",
-    );
+    expect(await redirectedTo(() => addDepartureAction(form))).toContain("builder=added");
     const [trip] = await db
       .select()
       .from(trips)

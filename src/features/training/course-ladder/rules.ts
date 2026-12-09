@@ -1,13 +1,13 @@
-import { checkMinimumAge } from "../../../lib/age";
-import type { CalendarDate } from "../../../lib/calendar-date";
-import type { CertificationLevel } from "../../../lib/certification-levels";
-import { DAY_MS } from "../../../lib/clock";
-import { canonicalAgency } from "../../../lib/courses";
-import { certificationRank } from "../../../lib/readiness";
+import { certificationRank } from "@/lib/boarding/readiness";
+import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import { checkMinimumAge } from "@/lib/people/age";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { DAY_MS } from "@/lib/time/clock";
+import { canonicalAgency } from "@/lib/training/courses";
 
 /**
  * **The course ladder: who finished here and never took the next step**
- * (fifth-loop ideas, item 45; H-20261014-one-to-one-invite for its one-to-one invites).
+ * (H-20261014-one-to-one-invite for its one-to-one invites).
  *
  * The next step is read off the shop's own catalog, the way the progression
  * order is (`src/features/training/courses/store.ts`): a taster (Discover Scuba) leads into the

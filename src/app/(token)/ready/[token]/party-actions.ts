@@ -1,16 +1,11 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { openMinorSeatWaiver } from "@/features/bookings/seat-claims";
 import { parseForm, single } from "@/features/platform/form-parse";
-import {
-  base,
-  bounceTarget,
-  contextFor,
-  partySeatWaiverPath,
-  refuseWhileHeld,
-} from "./action-helpers";
+import { defineTokenAction, go } from "@/features/platform/token-action";
+import { base, partySeatWaiverPath } from "./action-helpers";
+import { readyWriteDoor } from "./ready-doors";
 
 const seatSchema = z.string().uuid();
 
@@ -24,23 +19,24 @@ const seatSchema = z.string().uuid();
  * which of *their* seats: `openMinorSeatWaiver` re-reads that the seat is in
  * this lead's party, in this shop, unclaimed, declared a minor, not held and
  * still owing a release, and refuses anything else with one answer. The
- * release is signed on the lead's own link (issue #2743), at
+ * release is signed on the lead's own link, at
  * `partySeatWaiverPath`: no waiver link is minted, and nothing carries the
  * lead's token anywhere but the lead's own URL.
  */
 const minorSeatForm = z.object({ bookingId: single(seatSchema) });
 
-export async function signMinorWaiverAction(token: string, formData: FormData) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  refuseWhileHeld(token, ctx.data);
-  const seat = parseForm(minorSeatForm, formData);
-  if (!seat.ok) redirect(`${base(token)}?error=minor-waiver#party-seats`);
-  const opened = await openMinorSeatWaiver(ctx.db, {
-    shopId: ctx.data.shop.id,
-    leadBookingId: ctx.bookingId,
-    seatBookingId: seat.data.bookingId,
-  });
-  if (!opened.ok) redirect(`${base(token)}?error=minor-waiver#party-seats`);
-  redirect(partySeatWaiverPath(token, seat.data.bookingId));
-}
+export const signMinorWaiverAction = defineTokenAction({
+  door: readyWriteDoor,
+  run: async (ctx, _input, { form: formData }) => {
+    const { token } = ctx;
+    const seat = parseForm(minorSeatForm, formData);
+    if (!seat.ok) return go(`${base(token)}?error=minor-waiver#party-seats`);
+    const opened = await openMinorSeatWaiver(ctx.db, {
+      shopId: ctx.data.shop.id,
+      leadBookingId: ctx.bookingId,
+      seatBookingId: seat.data.bookingId,
+    });
+    if (!opened.ok) return go(`${base(token)}?error=minor-waiver#party-seats`);
+    return go(partySeatWaiverPath(token, seat.data.bookingId));
+  },
+});

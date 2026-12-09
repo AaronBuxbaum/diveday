@@ -16,11 +16,11 @@ the one write path rather than on each surface.
 
 Crew changes reach the database through three functions, and every surface calls one of them:
 
-- `setTripCrew` (src/db/trips-crew.ts): a whole-crew replacement, used by the schedule builder for a
+- `setTripCrew` (src/db/trips/trips-crew.ts): a whole-crew replacement, used by the schedule builder for a
   new departure, a repeating series and the pattern's second boat.
 - `changeTripCrewOutcome` / `changeTripCrew`: one person on or off, used by the departure's Crew panel,
   Today and an approved request.
-- `decideCrewAssignmentRequest` (src/db/crew-requests.ts): an owner's answer to an ask.
+- `decideCrewAssignmentRequest` (src/db/crew-and-boats/crew-requests.ts): an owner's answer to an ask.
 
 ## Decision
 
@@ -45,7 +45,7 @@ Crew changes reach the database through three functions, and every surface calls
 - **The actor is never told.** `recordCrewNotices` drops a row whose person is its actor. Every staff
   surface passes its session's person as `actorPersonId`; a caller that passes none (a seed) tells
   everyone affected.
-- **The coalescing rule** is `src/lib/crew-notices.ts`, and it is the whole of it:
+- **The coalescing rule** is `src/lib/crew-and-boats/crew-notices.ts`, and it is the whole of it:
   1. A person's notices wait until their crew has been still for two minutes
      (`CREW_NOTICE_SETTLE_MS`).
   2. The hourly pass (the `crew-notices` scan of `/api/cron/shop-tick`, `0 * * * *`, since issue
@@ -82,7 +82,7 @@ Crew changes reach the database through three functions, and every surface calls
   later by an unassign would already be in the inbox. The 24-hour line takes that cost only where
   waiting is worse.
 - **A five-minute cron.** It would cut the worst-case delay from about an hour to about seven minutes,
-  but it wakes the database twelve times an hour for a few rows (`src/lib/cron-schedule.test.ts`
+  but it wakes the database twelve times an hour for a few rows (`src/lib/time/cron-schedule.test.ts`
   holds the hourly passes to `:00` for that reason). That trade is the product owner's call, and the
   route and rule do not change if it is made.
 - **Web push.** `push_subscriptions` are per-departure manifest opt-ins: a device subscribed to one

@@ -6,7 +6,7 @@ import { readKeptTyped } from "@/components/KeepTypedOnRefusal";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, legendClass } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
-import { PARTY_FORM, PARTY_MAX, partyMemberField } from "@/lib/seat-party-form";
+import { PARTY_FORM, PARTY_MAX, partyMemberField } from "@/lib/bookings/seat-party-form";
 import { type ExtrasCopy, PersonExtras } from "./PersonExtras";
 
 export type PartyCopy = {
@@ -29,7 +29,7 @@ export type PartyCopy = {
 };
 
 /**
- * **The rest of a walk-in family, on the same form** (fifth loop, item 9).
+ * **The rest of a walk-in family, on the same form**.
  * The form's own fields are the first person; each "Add another person" row
  * is one more, with their own optional email and phone (so their ready link
  * reaches them, not only the first person), what they are coming as and the

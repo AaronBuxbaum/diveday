@@ -1,44 +1,31 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FlashParams } from "@/components/FlashParams";
-import { RecapWaitingCard } from "@/components/RecapWaitingCard";
 import { buttonClass } from "@/components/ui/button";
 import { ShopNotice } from "@/components/ui/outcome";
 import { noticeRole } from "@/components/ui/tone";
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { type AppDb, getDb } from "@/db/client";
-import { getCourseFormsForBooking } from "@/db/course-forms";
-import { packageDivesForBooking } from "@/db/dive-packages";
-import { readPlannedFlySafe } from "@/db/fly-safe-plan";
-import { getShopBySlug } from "@/db/shops";
-import { listTripChangeEvents } from "@/db/trip-change-events";
-import { getTripWithBookedOnce, listTripDives } from "@/db/trips";
 import { getBookedCard } from "@/features/boarding/ready";
-import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
 import { connectionForRoute } from "@/features/platform/render-connection";
-import { latestTripStage } from "@/features/trips/trip-stages";
-import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
 import { requestLocale } from "@/i18n/request";
 import { threadNextKey } from "@/i18n/thread-labels";
-import { formatMoneyCents } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import { seatRentalItems } from "@/lib/participant-types";
-import { nitroxAvailableOn } from "@/lib/rentals";
-import { noticeFromParam } from "@/lib/staff-notices";
 import {
   buildThreadSteps,
   isDiveDay,
   partyIsAllSet,
   type ThreadStep,
   theBoatIsHome,
-} from "@/lib/thread-steps";
-import { HeldAfterDiveCard, NoShowCard, releasedSeat } from "./_components/AfterDiveDoors";
-import { AfterState } from "./_components/AfterState";
+} from "@/lib/boarding/thread-steps";
+import { seatRentalItems } from "@/lib/bookings/participant-types";
+import { nitroxAvailableOn } from "@/lib/gear/rentals";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { formatMoneyCents } from "@/lib/time/format";
+import { releasedSeat } from "./_components/AfterDiveDoors";
+import { afterTheDive } from "./_components/AfterTheDive";
 import { AtShopMoney } from "./_components/AtShopMoney";
-import { readAfterTheDive } from "./_components/after-dive-reads";
-import { readyAfterStateProps } from "./_components/after-state-actions";
 import { BoatStageLine } from "./_components/BoatStageLine";
 import { cancelledNoticeForReady } from "./_components/CancelledNotice";
 import { CertificationEntries } from "./_components/CertificationEntries";
@@ -51,7 +38,6 @@ import { OwnPhotoAndDays } from "./_components/OwnPhoto";
 import { OwnTripCredit } from "./_components/OwnTripCredit";
 import { PayStepBody } from "./_components/PayStepBody";
 import { packageDiveBreakdown, payStepIsPayable, payStepLines } from "./_components/pay-step-lines";
-import { resolvePaymentReceipt } from "./_components/payment-receipt";
 import * as ReadyCards from "./_components/ReadyBookedShell";
 import { ReadyFitForm } from "./_components/ReadyFitForm";
 import { ReadyThreadPage } from "./_components/ReadyMasthead";
@@ -67,6 +53,7 @@ import { SignStepActions } from "./_components/SignStepActions";
 import { ThreadSections } from "./_components/ThreadSections";
 import { ThreadSpine, ThreadStatus, threadSpineSteps } from "./_components/ThreadSpine";
 import { readyBoatStageLine, readyStepLine, readyThreadFacts } from "./_components/thread-facts";
+import { readReadyThread } from "./_components/thread-reads";
 import { confirmCarriedFactsFromReady, saveTanksFromReady } from "./gear-actions";
 import { saveEmergencyContactFromReady } from "./paperwork-actions";
 import { terminalCardIn } from "./terminal-card";
@@ -123,10 +110,22 @@ export default async function ReadyTokenPage({
     return readyDeadLink({ db, token, cancelled, sent, error, anonT });
   }
   const { bookingId, shopId: capabilityShopId, delivered } = capability;
+  // Once the boat is home the afterglow is decided first, and the thread's
+  // loader below runs only for a diver whose day is not over.
+  if (theBoatIsHome({ endsAt: capability.tripEndsAt })) {
+    const afterglow = await afterTheDive({
+      db,
+      token,
+      bookingId,
+      shopId: capabilityShopId,
+      delivered,
+    });
+    if (afterglow) return afterglow;
+  }
 
   /**
-   * **The booked card in the first paint** (UX review 2026-10-10, items 7 and
-   * 34). Straight after a booking POST the diver used to land on this route's
+   * **The booked card in the first paint**. Straight after a booking POST the diver used to land on
+   * this route's
    * whole-page skeleton until the full loader had read the departure's entire
    * readiness roster, at the one moment they were waiting to be told it
    * worked. The card needs one row: `getBookedCard` reads it, the card paints,
@@ -217,67 +216,11 @@ async function DiverReadinessPage({
   /**
    * The shop's own published identity, in the shape the terminal notices below
    * hand to `ExpiredLinkCard`. A live token has already resolved the shop, and
-   * a diver holding a phone on a day that went wrong needs somebody to ask
-   * (issue #801).
+   * a diver holding a phone on a day that went wrong needs somebody to ask.
    */
   const { contactEmail, contactPhone } = shop;
   const shopContact = { name: detail.shop.name, contactEmail, contactPhone };
 
-  /**
-   * **After the dive, the same link** (ADR 20260827-the-divers-thread,
-   * decision 4). Once this diver's day is over, everything below this point —
-   * the spine, the packing list, the self-cancel door — is about a day that
-   * has already happened. The page becomes the afterglow instead: the
-   * keepsake, one review ask, and quiet doors. `/recap/[token]` renders
-   * exactly this, from its own token.
-   *
-   * **Whose day, not just what time it is.** The switch used to be the clock
-   * alone, and the clock cannot tell whether this diver was on the boat — so
-   * the crew's own departure roll call decides it wherever a shop kept one,
-   * and the four-hour recap floor decides it where none exists
-   * (`readAfterTheDive`, beside this page). The read only happens once the
-   * boat is scheduled home, so an ordinary night-before page load never pays
-   * for it.
-   *
-   * The three recap actions are bound to a **recap** token minted here, never
-   * to this page's readiness token: the two capabilities are domain-separated
-   * on purpose (`src/lib/recap-links.ts`), and widening the recap actions to
-   * accept a readiness token would hand a review form the power to cancel a
-   * booking. The cost is that acting on one of them lands the diver on the
-   * `/recap` URL, which renders this same surface.
-   */
-  const afterDive = await readAfterTheDive(db, {
-    shopId: shop.id,
-    tripId: detail.trip.id,
-    endsAt: detail.trip.endsAt,
-    bookingId,
-    identityHeld: data.identityHeld,
-  });
-  if (afterDive.afterTheDive) {
-    if (data.identityHeld) return alone(<HeldAfterDiveCard shop={shopContact} t={t} />);
-    const recapState = await afterDive.recap();
-    if (recapState.kind === "waiting") return alone(<RecapWaitingCard shop={shopContact} t={t} />);
-    const recap = recapState.kind === "recap" ? recapState.data : null;
-    if (!recap) return alone(<NoShowCard shop={shopContact} t={t} turnedAway={data.turnedAway} />);
-    const after = await readyAfterStateProps({
-      db,
-      data: recap,
-      bookingId,
-      locale,
-      t,
-      token,
-      delivered,
-    });
-    return alone(
-      <DiverIntlProvider
-        locale={locale}
-        timeZone={detail.shop.timezone}
-        namespaces={["recap", "common", "booking", "reviews", "trip"]}
-      >
-        <AfterState context={{ ...after, yourDays }} />
-      </DiverIntlProvider>,
-    );
-  }
   if (data.seatReleased) return releasedSeat(db, shop.id, bookingId, locale, shopContact, t);
 
   const notice = noticeFromParam(
@@ -305,70 +248,28 @@ async function DiverReadinessPage({
    * same verified `bookingId`, the same shop scope.
    */
   const threadBody = (async () => {
-    // The trip itself, as the public trip page reads it.
-    //
-    // This page used to carry a five-line header and a thumbnail strip of site
-    // names, so a diver who arrived here from the confirmation email — the link
-    // the shop actually sends the night before — could not see which site each
-    // tank was on, or what to put in the bag, without going and finding the
-    // public trip page (2026-08-06 review). Its own sections stay what they were:
-    // this adds the two the page had no answer for at all, and drops the site
-    // *peek*, which the briefings below say properly.
-    //
     // Read here in the page, not in a layout: `instant = true` holds because
     // every one of these sits inside this segment's own `loading.tsx` boundary
     // (ADR 20260804-instant-navigation).
-    // One round trip, not two: the trip reads are scoped by `shop.id`, which the
-    // verified capability already resolved, so none of them has to wait on the
-    // shop row `PackingSection` needs for its units and rental catalogue.
-    const threadTripReads = Promise.all([
-      getShopBySlug(db, shop.slug),
-      getTripWithBookedOnce(db, shop.id, data.trip.id),
-      listTripDives(db, shop.id, data.trip.id),
-      listTripChangeEvents(db, shop.id, data.trip.id, data.bookingCreatedAt),
-      // The crew who agreed to be named (issue #1181, D21), the same filter as
-      // the public page, each marked away on this departure's days (item 12).
-      diverCrewWithAway(db, shop.id, detail.trip, detail.shop.timezone),
-      // Where the crew last said this boat was (ADR
-      // 20260904-reef-all-the-way-down, Budget rule 4). Read whatever its age;
-      // `liveStageOf` below decides whether it still speaks, so a stage nobody
-      // cleared cannot follow a diver into next week.
-      latestTripStage(db, shop.id, data.trip.id),
-    ]);
-    // The organizer's claim panel, when this booking leads a party (docs ADR
-    // 20260804-seat-claim-links): the readiness link is the durable one from
-    // the confirmation email, so "who still hasn't claimed?" has an answer the
-    // night before, not only in the minutes after booking. Authorized by the
-    // verified `readiness` capability above; the query only ever walks seats
-    // led by this booking, so a member's own /ready renders no panel. One wave with
-    // the rest: each needs only the verified booking, shop and person (review 2026-10-11).
-    const [partySeatClaims, tripReads, paymentReceipt, courseForms, packageDives, flySafePlan] =
-      await Promise.all([
-        partyClaimsPromise,
-        threadTripReads,
-        // What this booking has been charged (ADR 20260827-the-divers-thread).
-        // The emails line went with that panel; `EmbedBookedNotice` still carries it,
-        // where it is the only thing the reader gets.
-        resolvePaymentReceipt(
-          db,
-          shop.id,
-          bookingId,
-          // The two ways a diver arrives here straight off Stripe's hosted page:
-          // paying at booking (`bookSpot`'s success_url) and paying later
-          // (`payFromReady`'s). Both are the moment the webhook may still be in
-          // flight; every other arrival is not.
-          justBooked || pay === "paid",
-          data.trip.seatPriceCents,
-          toShopCurrency(shop.currency),
-          delivered && !data.identityHeld,
-        ),
-        // Asked whatever `COURSE_FORMS_BLOCK_BOARDING` says: warn-only raises no blocker (#2266).
-        data.asksCourseForms ? getCourseFormsForBooking(db, shop.id, bookingId) : null,
-        packageDivesForBooking(db, { shopId: shop.id, personId: data.person.id, bookingId }),
-        // When to fly home, as a plan, before the boat sails (fifth-loop ideas, item 18).
-        readPlannedFlySafe(db, data),
-      ]);
-    const [fullShop, fullTrip, tripDives, changeEvents, publicCrew, boatStage] = tripReads;
+    const {
+      partySeatClaims,
+      fullShop,
+      fullTrip,
+      tripDives,
+      changeEvents,
+      publicCrew,
+      boatStage,
+      paymentReceipt,
+      courseForms,
+      packageDives,
+      flySafePlan,
+    } = await readReadyThread(db, {
+      data,
+      bookingId,
+      partyClaimsPromise,
+      paymentMayBeInFlight: justBooked || pay === "paid",
+      delivered,
+    });
     const courseFormsOwed = (courseForms?.outstanding.length ?? 0) > 0;
 
     const stageLine = readyBoatStageLine(boatStage, data, locale, t);
@@ -446,9 +347,8 @@ async function DiverReadinessPage({
     const fitRecall = fitRecallFrom(data);
 
     const stepBody = (step: ThreadStep): React.ReactNode => {
-      // Every step's one action is the primary button (visual review
-      // 2026-10-24, B26): only one step is open at rest, so the page still
-      // shows one, and a step opened by hand reads as the act it is.
+      // Every step's one action is the primary button: only one step is open at rest, so the
+      // page still shows one, and a step opened by hand reads as the act it is.
       const actionButton = buttonClass({ variant: "primary" });
       switch (step.id) {
         case "sign":

@@ -1,18 +1,25 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { z } from "zod";
 import { getDb } from "@/db/client";
-import { emailFreshWaiverLink, type WaiverLinkRescue } from "@/db/waiver-issue";
+import { emailFreshWaiverLink, type WaiverLinkRescue } from "@/db/waivers/waiver-issue";
 import {
   claimCounterLink,
   refuseLinkSignedElsewhere,
   staleWaiverRecordForToken,
   type WaiverKey,
   waiverLinkDoor,
-} from "@/db/waivers";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+} from "@/db/waivers/waivers";
+import {
+  type DoorOpening,
+  defineTokenAction,
+  defineTokenAnswer,
+  go,
+  type TokenDoor,
+  throttledLinkDoor,
+} from "@/features/platform/token-action";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
 import { counterDevice, keepCounterDevice } from "./counter-device";
 import {
   autosaveWaiverDraftThrough,
@@ -39,70 +46,76 @@ const RESCUE_PARAM: Record<WaiverLinkRescue, string> = {
   failed: "failed",
 };
 
-export async function emailFreshWaiverLinkAction(token: string) {
-  const ip = await clientIp();
+export const emailFreshWaiverLinkAction = defineTokenAction({
   // Two nets, because they bound different abuses: the shared per-IP waiver
   // bucket (the same one the sign/save actions on this page spend from) stops
   // one client hammering many tokens, and the narrow bucket below stops many
   // clients hammering one diver's inbox.
-  if (
-    !(await checkRateLimit(rateLimitKey("waiver-token", ip), RATE_LIMITS.capabilityAction)).allowed
-  ) {
-    redirect(`/waivers/${token}?sent=rate`);
-  }
+  door: throttledLinkDoor(
+    "waiver-token",
+    RATE_LIMITS.capabilityAction,
+    (token) => `/waivers/${token}?sent=rate`,
+  ),
+  run: async (token) => {
+    const db = await getDb();
+    // The narrow bucket belongs to the **inbox**, so it is keyed by the booking
+    // the stale link resolves to — not by the URL. A booking accumulates a new
+    // dead token every time a link is reissued, and keying by token handed each
+    // of those N leaked URLs its own full 5/hr budget: one holder with a handful
+    // of old links could still spray the same mailbox N×5 times an hour. Keyed by
+    // booking, every link that was ever issued for it spends from one budget.
+    // A token that resolves to nothing has no inbox to protect and no booking to
+    // key on, so it falls back to itself and is otherwise stopped by the per-IP
+    // net above and by the `unavailable` outcome. `rateLimitKey` hashes whichever
+    // it is, so neither a raw bearer token nor a booking id is ever held as a
+    // literal key.
+    const stale = await staleWaiverRecordForToken(db, token);
+    const inboxKey = stale
+      ? rateLimitKey("waiver-link-resend", "person", stale.personId)
+      : rateLimitKey("waiver-link-resend", "token", token);
+    if (!(await checkRateLimit(inboxKey, RATE_LIMITS.waiverLinkResendByBooking)).allowed) {
+      return go(`/waivers/${token}?sent=rate`);
+    }
 
-  const db = await getDb();
-  // The narrow bucket belongs to the **inbox**, so it is keyed by the booking
-  // the stale link resolves to — not by the URL. A booking accumulates a new
-  // dead token every time a link is reissued, and keying by token handed each
-  // of those N leaked URLs its own full 5/hr budget: one holder with a handful
-  // of old links could still spray the same mailbox N×5 times an hour. Keyed by
-  // booking, every link that was ever issued for it spends from one budget.
-  // A token that resolves to nothing has no inbox to protect and no booking to
-  // key on, so it falls back to itself and is otherwise stopped by the per-IP
-  // net above and by the `unavailable` outcome. `rateLimitKey` hashes whichever
-  // it is, so neither a raw bearer token nor a booking id is ever held as a
-  // literal key.
-  const stale = await staleWaiverRecordForToken(db, token);
-  const inboxKey = stale
-    ? rateLimitKey("waiver-link-resend", "person", stale.personId)
-    : rateLimitKey("waiver-link-resend", "token", token);
-  if (!(await checkRateLimit(inboxKey, RATE_LIMITS.waiverLinkResendByBooking)).allowed) {
-    redirect(`/waivers/${token}?sent=rate`);
-  }
-
-  const outcome = await emailFreshWaiverLink(db, token);
-  redirect(`/waivers/${token}?sent=${RESCUE_PARAM[outcome]}`);
-}
+    const outcome = await emailFreshWaiverLink(db, token);
+    return go(`/waivers/${token}?sent=${RESCUE_PARAM[outcome]}`);
+  },
+});
 
 /**
  * The waiver link's own door: the per-IP waiver bucket, then what the token
  * opens (`waiverLinkDoor`): a counter tablet's link, or a release with no seat.
- * A seat's own waiver link signs nothing (issue #2743).
+ * A seat's own waiver link signs nothing. Only a string is a link: anything
+ * else the browser posts lands home.
  */
-async function tokenDoor(token: unknown, act: "save" | "sign" = "save"): Promise<SigningDoor> {
-  // The bound argument is whatever the browser posts: only a string is a link.
-  if (typeof token !== "string") redirect("/");
-  const path = `/waivers/${token}`;
-  const opened = await budgetedDoor(token);
-  if (opened === "rate") redirect(`${path}?error=rate`);
-  if (!opened) {
-    // A Sign through a live link whose release another door signed first
-    // (issue #4044): nothing is saved, the desk's trail says answers came in,
-    // and the page says they were not saved.
-    if (act === "sign" && (await refuseLinkSignedElsewhere(await getDb(), token)))
-      redirect(`${path}?error=signed`);
-    // A dead link signs nothing: the page itself then says so.
-    redirect(`${path}?error=unavailable`);
-  }
-  return { key: opened.key, path };
+function tokenDoor(act: "save" | "sign"): TokenDoor<z.ZodString, SigningDoor> {
+  return {
+    bound: z.string(),
+    unnamed: () => go("/"),
+    open: async (token): Promise<DoorOpening<SigningDoor>> => {
+      const path = `/waivers/${token}`;
+      const opened = await budgetedDoor(token);
+      if (opened === "rate") return { ok: false, landing: go(`${path}?error=rate`) };
+      if (!opened) {
+        // A Sign through a live link whose release another door signed first:
+        // nothing is saved, the desk's trail says answers came in, and the
+        // page says they were not saved.
+        if (act === "sign" && (await refuseLinkSignedElsewhere(await getDb(), token))) {
+          return { ok: false, landing: go(`${path}?error=signed`) };
+        }
+        // A dead link signs nothing: the page itself then says so.
+        return { ok: false, landing: go(`${path}?error=unavailable`) };
+      }
+      return { ok: true, opened: { key: opened.key, path } };
+    },
+  };
 }
 
 /**
- * The door a token opens on this device, behind its throttle (issue #3985).
+ * The door a token opens on this device, behind its throttle.
  * Every request first passes a coarse per-IP guard, before any read. A live
  * counter code then spends that code's own budget, so every phone on the
- * shop's Wi-Fi does not share one (issue #4064: any phone opens it). Anything
+ * shop's Wi-Fi does not share one (any phone opens it). Anything
  * else (a release link, a dead code) spends the per-IP bucket. The first
  * phone to act through a counter code claims it, so only that phone is shown
  * the medical answers it saved.
@@ -134,31 +147,42 @@ async function budgetedDoor(
 }
 
 /**
- * **Save the draft without leaving the page** (issue #3985): what the form
+ * **Save the draft without leaving the page**: what the form
  * calls as the diver finishes each step. Only a code: `closed` tells the
  * page to reload onto whatever the link now says.
  */
-export async function autosaveWaiverDraftAction(
-  token: string,
-  formData: FormData,
-): Promise<"saved" | "skipped" | "closed" | "rate"> {
-  if (typeof token !== "string") return "closed";
-  const opened = await budgetedDoor(token, "autosave");
-  if (opened === "rate") return "rate";
-  // Only a counter code saves on each step, as only its form offers it.
-  if (opened?.key.kind !== "counter") return "closed";
-  return autosaveWaiverDraftThrough(opened.key, formData);
-}
+export const autosaveWaiverDraftAction = defineTokenAnswer({
+  door: {
+    bound: z.string(),
+    // Anything but a string names no link: the page reloads onto what it says.
+    unnamed: () => go("/"),
+    open: async (token): Promise<DoorOpening<{ key: WaiverKey } | "rate" | null>> => ({
+      ok: true,
+      opened: await budgetedDoor(token, "autosave"),
+    }),
+  },
+  closed: () => "closed" as const,
+  run: async (opened, _input, { form }): Promise<"saved" | "skipped" | "closed" | "rate"> => {
+    if (opened === "rate") return "rate";
+    // Only a counter code saves on each step, as only its form offers it.
+    if (opened?.key.kind !== "counter") return "closed";
+    return autosaveWaiverDraftThrough(opened.key, form);
+  },
+});
 
-export async function saveWaiverDraftAction(token: string, formData: FormData) {
-  await saveWaiverDraftThrough(await tokenDoor(token), formData);
-}
+export const saveWaiverDraftAction = defineTokenAction({
+  door: tokenDoor("save"),
+  run: async (door, _input, { form }) => saveWaiverDraftThrough(door, form),
+});
 
-export async function completeWaiverAction(token: string, formData: FormData) {
-  await completeWaiverThrough(await tokenDoor(token, "sign"), formData);
-  // Always the receipt, which carries the physician instructions when
-  // referred: a waiver link is authority to sign that waiver, not to open trip
-  // prep. A parent signing a child's seat signs on their own link instead
-  // (`completeMinorWaiver`, issue #2743), so there is nowhere else to return.
-  revalidateAndRedirect(`/waivers/${token}`, `/waivers/${token}`);
-}
+export const completeWaiverAction = defineTokenAction({
+  door: tokenDoor("sign"),
+  run: async (door, _input, { form }) => {
+    await completeWaiverThrough(door, form);
+    // Always the receipt, which carries the physician instructions when
+    // referred: a waiver link is authority to sign that waiver, not to open trip
+    // prep. A parent signing a child's seat signs on their own link instead
+    // (`completeMinorWaiver`), so there is nowhere else to return.
+    return go(door.path, { revalidate: [door.path] });
+  },
+});

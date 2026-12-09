@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import { listTripBuddyTeamEvents, listTripBuddyTeams } from "../../../db/buddy-teams";
-import { tripAssignments } from "../../../db/schema";
-import { getTripRoster, listStaff } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import type { fileScopedShopContext } from "../../db";
+import { listTripBuddyTeamEvents, listTripBuddyTeams } from "@/db/boarding/buddy-teams";
+import { tripAssignments } from "@/db/schema";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import type { fileScopedShopContext } from "@/test/db";
 
 /**
  * The Benwood reef trip: three booked divers and — unlike today's Molasses

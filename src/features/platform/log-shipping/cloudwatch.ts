@@ -1,5 +1,5 @@
-import { calendarDateInTimezone } from "../../../lib/calendar-date";
-import { nowMs } from "../../../lib/clock";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowMs } from "@/lib/time/clock";
 import { batchRecords, type LogRecord, MAX_BATCH_RECORDS } from "./cloudwatch-batch";
 import { type CloudWatchLogsConfig, readCloudWatchLogsConfig } from "./cloudwatch-config";
 

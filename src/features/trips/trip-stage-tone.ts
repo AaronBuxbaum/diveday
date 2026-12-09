@@ -1,4 +1,4 @@
-import type { TripStage } from "../../lib/trip-stages";
+import type { TripStage } from "@/lib/trips/trip-stages";
 
 /**
  * The tone a stage chip wears, wherever one is drawn (Today's departure card,

@@ -14,8 +14,8 @@ function filledTanks(units: readonly CounterRentalUnit[]): CounterRentalUnit[] {
 /**
  * **What the ticket says about its tanks' gas** (domain reviews A3/F6, security
  * review X5), on the slip: each tank's gas, whether EANx went in without a
- * current O2-clean record (issue #3005; printed on purpose: the paper ticket is
- * what goes with the tank to whoever fills it next), who recorded it, then the
+ * current O2-clean record (printed on purpose: the paper ticket is what goes with the tank to
+ * whoever fills it next), who recorded it, then the
  * line that it was recorded at the counter and not analyzed. Nothing when the
  * rental holds no tank. The correction is the screen's (`TankGasCorrections`).
  */

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { DiverProfile } from "../people/diver-profile";
+import type { DiverProfile } from "@/features/people/diver-profile";
 import { canRaiseInvoiceFor } from "./invoice-door";
 
 /**
@@ -12,7 +12,7 @@ import { canRaiseInvoiceFor } from "./invoice-door";
  * **Collect** row carries an act, because with no order raised that act's only
  * destination *is* that link. Before this predicate the story gated on three
  * facts and the ledger gated on none, so the ledger offered a fix whose target
- * the story had already removed (issue #1926, the loose end of #1920).
+ * the story had already removed.
  */
 const diver = (person: Partial<DiverProfile["person"]> = {}) =>
   ({ person: { id: "person-1", fullName: "Grace Mensah", ...person } }) as DiverProfile;
@@ -25,8 +25,8 @@ describe("whether a reader could raise an invoice at all", () => {
   });
 
   it("says no to a reader the shop has not trusted with orders", () => {
-    // The live `src/db/authz.ts` answer, which `orders?add=1` has always
-    // enforced and the link learned to ask in #1920.
+    // The live `src/db/accounts/authz.ts` answer, which `orders?add=1` has always
+    // enforced and the link asks too.
     expect(canRaiseInvoiceFor(diver(), { canManageOrders: false, paymentsConnected: true })).toBe(
       false,
     );

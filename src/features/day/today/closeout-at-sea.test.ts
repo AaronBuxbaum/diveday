@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { closeoutDepartureDetailText } from "@/i18n/closeout-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
-import type { TripStage, TripStageReading } from "@/lib/trip-stages";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
+import type { TripStage, TripStageReading } from "@/lib/trips/trip-stages";
 import {
   assembleDayCloseout,
   assembleEveningClose,
@@ -40,8 +40,8 @@ function stage(word: TripStage, recordedAt: Date): TripStageReading {
 }
 
 /**
- * **A boat at sea mid-count reads still out, not unreconciled** (visual
- * triage of PR #2918, item 1b). `listRollCallGaps` raises a count started
+ * **A boat at sea mid-count reads still out, not unreconciled**. `listRollCallGaps`
+ * raises a count started
  * and left open while the boat is out, so Needs-you says "Boat is out,
  * dive 2 count still open"; the station card read the same gap as
  * "Unreconciled · The count was never closed" at 9:30 on a boat due back at
@@ -247,7 +247,7 @@ describe("an open count on a boat still out", () => {
   });
 
   /**
-   * **A count nobody is taking any more reads loud** (issue #2925). Crew mark
+   * **A count nobody is taking any more reads loud**. Crew mark
    * half the boat after a dive and stop; without a clock on the marks the
    * station read "count open" until she was due back, hours later.
    */

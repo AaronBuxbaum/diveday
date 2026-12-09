@@ -205,7 +205,7 @@ describe("ScheduleBuilder week board", () => {
     // the blank its meaning; one empty row in a run of rows is just a gap, so
     // the week says it in words.
     // Five of them now: the three days already behind fold into one row
-    // ("Mon–Wed · No trips", UX review 2026-10-10, item 24).
+    // ("Mon–Wed · No trips").
     expect(within(grid()).getAllByText("No trips")).toHaveLength(5);
     // What an empty day still ahead does carry is its own way to fill it —
     // and a day already behind carries none, because a departure is put on
@@ -282,7 +282,7 @@ describe("ScheduleBuilder week board", () => {
     );
 
     expect(within(grid()).getByText("Sailed")).toBeTruthy();
-    // Every one of the three is refused by src/db/trips-schedule.ts for a
+    // Every one of the three is refused by src/db/trips/trips-schedule.ts for a
     // departure that has already sailed, so none of them is offered.
     expect(
       within(grid()).queryByRole("button", { name: /^Move, copy, or remove Benwood/ }),
@@ -490,7 +490,7 @@ describe("ScheduleBuilder week board", () => {
     );
     await user.click(screen.getByRole("button", { name: /^Copy Open Water Diver/ }));
     expect(screen.getByLabelText("Copy to")).toHaveValue("2026-09-04");
-    // The crew comes along unless unticked (fifth-loop ideas, item 53).
+    // The crew comes along unless unticked.
     expect(screen.getByRole("checkbox", { name: "Same crew" })).toBeChecked();
 
     await user.click(
@@ -503,7 +503,7 @@ describe("ScheduleBuilder week board", () => {
   });
 
   it("offers a course already finished no move, copy or remove", () => {
-    // Same refusal as a boat already home: src/db/trips-schedule.ts declines
+    // Same refusal as a boat already home: src/db/trips/trips-schedule.ts declines
     // all three, so the bar is offered none of them.
     board(week({ spans: [weekSpan({ tripId: "course-1", status: "sailed" })] }));
 
@@ -615,7 +615,7 @@ describe("ScheduleBuilder week board", () => {
   });
 
   it("lets the open roll call outrank the price flag rather than stacking two marks", () => {
-    // One slot, one grammar (issue 758) — the same call the stream made. In a
+    // One slot, one grammar — the same call the stream made. In a
     // 150px column two stacked marks are two alarms competing.
     board(
       weekWithThursday([
@@ -690,14 +690,14 @@ describe("ScheduleBuilder week board", () => {
   });
 
   /**
-   * **The crew answer, which the week did not have** (#1923).
+   * **The crew answer, which the week did not have**.
    *
    * A stream row printed who was crewing a departure and a week row printed
    * nothing, so deleting the stream would have taken the question a manager
    * opens the board on a Thursday to answer — *which boat has no divemaster* —
    * off the board entirely, with nothing going red for it.
    *
-   * The rule is `src/lib/usual-crew.ts` and is tested there. What these pin is
+   * The rule is `src/lib/crew-and-boats/usual-crew.ts` and is tested there. What these pin is
    * that the grid asks it, and asks it of the week it is drawing.
    */
   describe("the week says who is crewing, and only where it differs", () => {

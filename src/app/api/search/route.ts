@@ -1,19 +1,19 @@
-import { loadActiveStaffRoles } from "@/db/authz";
+import { auth } from "@/db/accounts/auth";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import {
   paletteAnswerFacts,
   paletteAnswerView,
   paletteQueryNames,
-} from "@/features/ai/palette-answer";
+} from "@/features/day/palette-answer";
 import { EMPTY_RESULTS, resolveRecentRecords, searchShop } from "@/features/platform/search";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { auth } from "@/lib/auth";
-import { isStaff } from "@/lib/authz";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { parseRecentParam } from "@/lib/recent-refs";
+import { isStaff } from "@/lib/accounts/authz";
+import { parseRecentParam } from "@/lib/platform/recent-refs";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
   }
 
   // The gate that decides: live roles, re-read on every keystroke's request.
-  // The session sets no `expiresIn` (src/lib/auth.ts), so Better Auth's
+  // The session sets no `expiresIn` (src/db/accounts/auth.ts), so Better Auth's
   // seven-day default applies, renewed while it is in use — a staffer removed
   // from this shop this morning can still carry `captain` in their session for
   // days, and `/api/**` is outside the edge gate (src/proxy.ts), so this

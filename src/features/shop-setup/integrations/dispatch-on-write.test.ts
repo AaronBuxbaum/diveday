@@ -11,12 +11,12 @@ vi.mock("./dispatcher", () => ({
   dispatchDueIntegrationDeliveries: vi.fn(),
   INTEGRATION_DELIVERY_SETTLEMENT_RESERVE_MS: 1_000,
 }));
-vi.mock("@/lib/log", () => ({ log: vi.fn() }));
+vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
 const { after } = await import("next/server");
 const { getDb } = await import("@/db/client");
 const { dispatchDueIntegrationDeliveries } = await import("./dispatcher");
-const { log } = await import("@/lib/log");
+const { log } = await import("@/lib/platform/log");
 const {
   dispatchIntegrationsAfterResponse,
   WRITE_PATH_DISPATCH_LIMIT,
@@ -66,7 +66,7 @@ describe("dispatchIntegrationsAfterResponse", () => {
    * Both arguments carry weight, and the second is the one that was wrong
    * first: with the dispatcher's default `oldest-first`, a shop already
    * holding `WRITE_PATH_DISPATCH_LIMIT` waiting deliveries drained those and
-   * left the order just written for the cron (`sourcery-ai` on #1905). The
+   * left the order just written for the cron. The
    * ordering is exercised for real against the database in
    * `dispatcher.test.ts`; here it is pinned as the request the write path
    * makes.

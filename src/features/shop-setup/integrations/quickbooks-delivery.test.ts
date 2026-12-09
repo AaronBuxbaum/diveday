@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { enqueueIntegrationEvent } from "@/db/integration-events";
+import { enqueueIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { IntegrationDeliveryDeadlineError } from "./delivery-deadline";
 import { deliverQuickBooksEvent } from "./quickbooks";
@@ -97,8 +97,8 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
   });
 
   /**
-   * `partly_refunded -> partly_refunded` is a supported transition (issue
-   * #699), so an order can be refunded in slices, and `refundOrder` emits one
+   * `partly_refunded -> partly_refunded` is a supported transition, so an order can be refunded in
+   * slices, and `refundOrder` emits one
    * event per slice carrying that slice's delta. The delivery guard used to be
    * keyed on the order, so the second slice matched the first slice's sync
    * record and was closed as "delivered" with no API call and no error --
@@ -205,6 +205,32 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
     expect(calls).toBe(1);
   });
 
+  it("refuses a payload of the wrong shape before calling QuickBooks", async () => {
+    const { db, shop } = ctx;
+    const integration = await connectedIntegration(db, shop.id);
+    let calls = 0;
+    const fetchImpl = (async () => {
+      calls += 1;
+      return { ok: true, status: 200, json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    const event = await enqueueIntegrationEvent(db, {
+      shopId: shop.id,
+      eventType: "order.paid",
+      entityType: "order",
+      entityId: "order-shapeless",
+      idempotencyKey: "order:order-shapeless:paid",
+      payload: { ...orderPayload(0, 0), orderId: "order-shapeless", lineItems: "two tanks" },
+    });
+    if (!event) throw new Error("event fixture failed");
+
+    expect(await deliverQuickBooksEvent(db, integration, event, CONFIG, fetchImpl)).toEqual({
+      status: "failed",
+      code: "quickbooks_payload_invalid",
+      retryable: false,
+    });
+    expect(calls).toBe(0);
+  });
+
   it("stops before the next QuickBooks request when a response body ignores the deadline", async () => {
     const { db, shop } = ctx;
     const integration = await connectedIntegration(db, shop.id);
@@ -277,7 +303,7 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
 });
 
 /**
- * A voided order takes its sale back off the books (issue #2309). QuickBooks
+ * A voided order takes its sale back off the books. QuickBooks
  * voids a sales receipt in place: read its SyncToken, then post
  * `operation=void`.
  */

@@ -4,9 +4,9 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { FieldActions } from "@/components/ui/form";
 import { InsetGroup } from "@/components/ui/ledger";
-import type { listDiverRecordNotes } from "@/db/operations";
+import type { listDiverRecordNotes } from "@/db/platform/operations";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { addDiverNoteAction, deleteDiverNoteAction } from "../note-actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
@@ -84,10 +84,7 @@ export function DiverNotesSection({
               ) : null}
             </div>
             {note.bookingId === null ? (
-              <form
-                action={deleteDiverNoteAction.bind(null, shopSlug, personId)}
-                className="shrink-0"
-              >
+              <form action={deleteDiverNoteAction.bind(null, personId)} className="shrink-0">
                 <input type="hidden" name="noteId" value={note.id} />
                 <SubmitButton
                   pendingLabel={t("words.busy.deleting")}
@@ -104,7 +101,7 @@ export function DiverNotesSection({
               the one thing worth knowing before you write one. */}
           <p className="mb-3 text-sm text-muted">{t("divers.notes.description")}</p>
           <PrivateNoteForm
-            action={addDiverNoteAction.bind(null, shopSlug, personId)}
+            action={addDiverNoteAction.bind(null, personId)}
             resetKey={notes.length}
             copy={{
               label: t("divers.notes.addLabel"),

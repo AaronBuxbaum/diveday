@@ -1,5 +1,9 @@
-import { type CalendarDate, calendarDateWeekday, shiftCalendarDate } from "../../lib/calendar-date";
-import { shopSeasonLabel } from "../../lib/season";
+import { shopSeasonLabel } from "@/lib/reports/season";
+import {
+  type CalendarDate,
+  calendarDateWeekday,
+  shiftCalendarDate,
+} from "@/lib/time/calendar-date";
 
 /**
  * **The shop's year, read from the days it already has** (ADR
@@ -13,12 +17,12 @@ import { shopSeasonLabel } from "../../lib/season";
  * is never called the quietest). The reading itself is
  * `getShopYear` in `src/features/reports/reporting/store.ts`; the words are the surface's.
  *
- * **A window of days, not a calendar year** (issues #2657 and #2664). The year
- * is the shop's season (`ShopSeason`, `src/lib/season.ts`), January 1 for a
+ * **A window of days, not a calendar year**. The year
+ * is the shop's season (`ShopSeason`, `src/lib/reports/season.ts`), January 1 for a
  * shop that never moved it; the Money page's month reads the same summary
  * over its own 28 to 31 days.
  *
- * **A diver is a person** (issue #2663): every "divers" here counts distinct
+ * **A diver is a person**: every "divers" here counts distinct
  * people, as the home's season count does (`seasonScale`), so a regular who
  * dives every Saturday is one diver of the year and one of the month.
  *

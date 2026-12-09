@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { EyebrowWayUp } from "@/components/EyebrowWayUp";
 import { SkeletonLineBars, type SkeletonLines } from "@/components/ShopPageHeader";
-import { formatShortDate, formatTimeRangeTz } from "@/lib/format";
+import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
 
 /**
  * The boat's name: its size and its line box, below `sm` and from it. One
@@ -53,7 +53,7 @@ export function TripPageHeader({
   /** The manifest retains a way out when boat mode hides global navigation. */
   backLabel?: string;
   locale: string;
-  /** The shop's own zone — never the host's. See `src/lib/format.ts`. */
+  /** The shop's own zone — never the host's. See `src/lib/time/format.ts`. */
   timeZone: string;
   /**
    * How full the boat is, or that the trip is cancelled. Optional because the

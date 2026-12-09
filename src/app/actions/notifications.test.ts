@@ -2,20 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("../../features/accounts/session", () => ({
+vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(async () => ({
     session: { user: { shopId: "shop-1", roles: ["owner"] } },
   })),
 }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/db/notifications", () => ({
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/db/messages/notifications", () => ({ retryBookingConfirmation: vi.fn() }));
+vi.mock("@/db/messages/notification-deliveries", () => ({
   listNotificationDeliveryIssues: vi.fn(),
-  retryBookingConfirmation: vi.fn(),
 }));
 
-const { listNotificationDeliveryIssues, retryBookingConfirmation } = await import(
-  "@/db/notifications"
-);
+const { retryBookingConfirmation } = await import("@/db/messages/notifications");
+const { listNotificationDeliveryIssues } = await import("@/db/messages/notification-deliveries");
 const { resendConfirmationAction } = await import("./notifications");
 
 function issue(bookingId: string, kind = "booking_confirmation") {
@@ -34,7 +33,7 @@ const idle = { status: "idle" } as const;
  * **A batched resend sends only what the Today queue says failed.** The row
  * posts booking ids, and a post is something anybody signed in can forge: the
  * action re-derives the set from the failed deliveries, so an id the queue
- * never offered sends nothing (security-reviewer, 2026-10-05).
+ * never offered sends nothing.
  */
 describe("resendConfirmationAction", () => {
   beforeEach(() => {

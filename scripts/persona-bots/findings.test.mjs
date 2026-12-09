@@ -10,7 +10,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { describe, expect, it } from "vitest";
-import { CAPABILITY_ROUTE_PREFIXES } from "../../src/lib/capability-urls";
+import { CAPABILITY_ROUTE_PREFIXES } from "../../src/lib/platform/capability-urls";
 import { findIssueProblems } from "../check-follow-ups.mjs";
 import { collectRoutes } from "../check-route-coverage.mjs";
 import {
@@ -556,7 +556,7 @@ describe("the persona registry", () => {
    * anything to redact — and that absence is invisible to somebody adding a
    * stop in six months. This is the warning they get instead: add a surface
    * that mints a live capability and this fails, and the fix is a redaction
-   * layer (`redactCapabilityUrl`, src/lib/capability-urls.ts) before the
+   * layer (`redactCapabilityUrl`, src/lib/platform/capability-urls.ts) before the
    * screenshot and the issue body, not an exemption here.
    */
   it("never walks a live capability URL, which is why nothing downstream redacts", () => {
@@ -570,7 +570,7 @@ describe("the persona registry", () => {
           "The URL is the credential there, so a screenshot of that surface or an issue body " +
           "quoting the path hands whoever reads it a working link. Either walk a token that was " +
           "never valid and add it to DEAD_CAPABILITY_TOKENS, or redact through " +
-          "src/lib/capability-urls.ts before anything is published.",
+          "src/lib/platform/capability-urls.ts before anything is published.",
       ).toContain(segment);
     }
   });

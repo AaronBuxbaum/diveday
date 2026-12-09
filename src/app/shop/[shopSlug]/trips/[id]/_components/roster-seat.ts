@@ -2,15 +2,19 @@ import type { PaymentMarkFacts } from "@/features/money/payment-marks";
 import { depthWarningOrNull } from "@/i18n/depth-labels";
 import { identityReasonText } from "@/i18n/identity-check-labels";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
-import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/age";
-import { checkDrysuitCard } from "@/lib/drysuit-card";
-import { depthAdvisoryIn } from "@/lib/findings";
-import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/format";
-import { guardianSignatureOf, guardianSignatureRequired } from "@/lib/guardian";
-import { heldSeatBlockers } from "@/lib/identity-match";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { flaggedMedicalPrompts } from "@/lib/medical";
-import { paymentSourceLine } from "@/lib/payment-source";
+import { depthAdvisoryIn } from "@/lib/boarding/findings";
+import {
+  isCapturedPaymentStatus,
+  type PaymentStatusValue,
+  paymentSourceLine,
+} from "@/lib/money/payment-source";
+import { ageOnDate, birthdayCallout, isMinorOnDate } from "@/lib/people/age";
+import { guardianSignatureOf, guardianSignatureRequired } from "@/lib/people/guardian";
+import { heldSeatBlockers } from "@/lib/people/identity-match";
+import { checkDrysuitCard } from "@/lib/safety/drysuit-card";
+import { formatDateTimeTz, formatMoneyCents, formatShortDate } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import { flaggedMedicalPrompts } from "@/lib/waivers/medical";
 import type { RosterRowContext } from "./RosterRow";
 import { rosterSeatWaiver, seatMoveForRow } from "./roster-model";
 import type { RosterEntry } from "./types";
@@ -243,7 +247,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     paymentMarkRetry,
   );
   // Party payment is offered on the lead while two or more seats owe and
-  // none was paid online; the server refuses those payments too (#2605).
+  // none was paid online; the server refuses those payments too.
   const partySeats = rows.roster.filter(
     (entry) => entry.booking.id === booking.id || entry.booking.partyLeadBookingId === booking.id,
   );
@@ -268,8 +272,8 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
       : null;
   const paymentSource = paymentSourceText(paymentSourceCode, markFacts, locale, t);
   const currentWaiver = waiverByBooking.get(booking.id)?.waiver ?? null;
-  // **The seat's waiver word is the diver record's** (`seatWaiverStanding`,
-  // issue #3775): a release the diver outlived reads lapsed, a minor's solo
+  // **The seat's waiver word is the diver record's** (`seatWaiverStanding`): a release the diver
+  // outlived reads lapsed, a minor's solo
   // signature reads guardian-missing, and a retired refusal still governs the
   // seat (its reason line stays) while the control speaks for the fresh release
   // the seat now carries: sent, expired, lapsed against changed terms, or not
@@ -290,17 +294,16 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
       ? WAIVER_CONTROLS.none
       : WAIVER_CONTROLS[seatWaiver.control];
   const nitrox = nitroxByBooking.get(booking.id);
-  // Either signal holds the seat, so a readiness read that failed closed
-  // (and so raised no identity blocker) still withholds (security review
-  // 2026-10-06).
+  // Either signal holds the seat, so a readiness read that failed closed (and so raised no
+  // identity blocker) still withholds.
   const identityUnconfirmed =
     Boolean(booking.identityUnconfirmedAt) ||
     Boolean(readiness?.blockers.some((blocker) => blocker.code === "identity_unconfirmed"));
   /**
-   * **The flag gates disclosure as well as boarding** (security review
-   * 2026-09-11). This seat attached itself to an existing person on a guess
-   * — a name tapped off the counter's trigram prompt (H-20260724-one-person-per-email,
-   * issue #1556) — and everything the roster knows
+   * **The flag gates disclosure as well as boarding**. This seat attached itself to an existing
+   * person on a guess
+   * — a name tapped off the counter's trigram prompt (H-20260724-one-person-per-email) — and
+   * everything the roster knows
    * about that person is then a fact about *somebody*, not provably about
    * whoever is standing at the counter. Until a staffer confirms it, one
    * mis-tap would otherwise print a real diver's flagged medical answers,
@@ -330,21 +333,21 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   // every diver who has never been asked (H-20260730-minimum-age-gate-data).
   const dateOfBirth = person.dateOfBirth;
   // With no date, the age the booker typed beside "Under 18" stands in, so the
-  // crew reads "Minor · age 12" before the dock (issue #4897).
+  // crew reads "Minor · age 12" before the dock.
   const age = !showsPersonDetail
     ? null
     : dateOfBirth
       ? ageOnDate(dateOfBirth, tripDate)
       : (booking.declaredAge ?? null);
   // The booker's "Under 18" on this seat stands in for a date the shop does
-  // not hold, for the badge and the co-signature alike (decision 2026-10-13).
+  // not hold, for the badge and the co-signature alike.
   const minorDeclared = Boolean(booking.minorDeclaredAt);
   const minor =
     showsPersonDetail && (dateOfBirth ? isMinorOnDate(dateOfBirth, tripDate) : minorDeclared);
   const requiresGuardian = guardianSignatureRequired(dateOfBirth, signedToday, minorDeclared);
   const birthday = showsPersonDetail ? birthdayCallout(dateOfBirth, tripDate) : null;
   const hasEmergencyContact = Boolean(person.emergencyContactName && person.emergencyContactPhone);
-  // An advisory, never a gate (`src/lib/findings.ts`): an instructor may plan around a deep site.
+  // An advisory, never a gate (`src/lib/boarding/findings.ts`): an instructor may plan around a deep site.
   // Withheld on a held seat, as everything measured against the matched person is.
   const depth = showsPersonDetail ? depthAdvisoryIn(seatRow?.advisories) : undefined;
   const notes = notesByBooking.get(booking.id) ?? [];
@@ -372,18 +375,13 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
         person.drysuitExperienceSeenAt ?? null,
       )
     : ({ status: "ok" } as const);
-  // The namesake refusal (issue #1573) holds its row open for the same
-  // reason a saved contact does: the way through is a control inside the
-  // row, and a staffer sent back to a collapsed list has been told what
-  // happened and not where to act on it.
+  // The namesake refusal holds its row open: the way through is a control inside the row.
   const namesakeRefused = namesakeRefusedBookingId === booking.id;
   const arrivalControl = arrival?.controls.get(booking.id);
-  // A finished departure has no desk; its record carries the rebooking line
-  // (fifth-loop ideas, item 4).
-  // The day before, a cleared seat's paper pass (issue #4683).
+  // A finished departure's rebooking line, or the day before a cleared seat's paper pass.
   const arrivalBelow =
     arrival?.below.get(booking.id) ?? recordBelow?.get(booking.id) ?? readyBelow?.get(booking.id);
-  // The charter seats sold only on this course seat (issue #2058), said in
+  // The charter seats sold only on this course seat, said in
   // its Remove confirm and its move: those seats stay booked, and still need
   // the card to board.
   const carried = dependentCharters?.get(booking.id) ?? [];
@@ -456,6 +454,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     // Marked aboard a boat that has left: Remove says so and changes nothing (H-20261015-aboard-diver-removal-at).
     removeRefusedAboard: aboardAtSea?.get(booking.id) ?? null,
     carriedChartersNote,
+    removeConfirm: removeConfirmFor(context, person.fullName, seatRow, markFacts),
     materialsDone,
     courseProgress,
     elearningCode: elearningCodes
@@ -534,4 +533,60 @@ function paymentSourceText(
                 : paymentSourceCode === "waived"
                   ? t("trips.roster.paymentSourceWaived")
                   : null;
+}
+
+/**
+ * Remove's confirm, in money: the card refund it sends, the counter money it leaves on Orders, or
+ * that nothing comes back past the window. A seat with nothing captured asks only the question.
+ */
+export function removeConfirmText(
+  t: RosterRowContext["t"],
+  seat: {
+    name: string;
+    paymentStatus: PaymentStatusValue | null | undefined;
+    byCard: boolean;
+    facts: PaymentMarkFacts | null;
+    hasWindow: boolean;
+    insideWindow: boolean;
+    locale: string;
+  },
+): string {
+  const { name } = seat;
+  if (!isCapturedPaymentStatus(seat.paymentStatus)) {
+    return t("trips.roster.removeConfirm.unpaid", { name });
+  }
+  if (seat.hasWindow && !seat.insideWindow)
+    return t("trips.roster.removeConfirm.forfeit", { name });
+  const facts = seat.facts;
+  const heldCents = seat.byCard
+    ? (facts?.onlineHeldCents ?? null)
+    : (facts?.mark?.amountCents ?? facts?.manualHeldCents ?? null);
+  const currency = facts?.paymentCurrency ?? facts?.shopCurrency ?? "usd";
+  const amount =
+    heldCents && heldCents > 0
+      ? formatMoneyCents(heldCents, currency, seat.locale)
+      : t("trips.roster.removeConfirm.whatTheyPaid");
+  if (!seat.hasWindow) return t("trips.roster.removeConfirm.noWindow", { name, amount });
+  return seat.byCard
+    ? t("trips.roster.removeConfirm.refundCard", { name, amount })
+    : t("trips.roster.removeConfirm.refundCounter", { name, amount });
+}
+
+function removeConfirmFor(
+  context: RosterRowContext,
+  name: string,
+  seatRow:
+    | { paymentStatus?: PaymentStatusValue | null; paymentProvider?: string | null }
+    | undefined,
+  facts: PaymentMarkFacts | null,
+): string {
+  return removeConfirmText(context.t, {
+    name,
+    paymentStatus: seatRow?.paymentStatus,
+    byCard: seatRow?.paymentProvider === "stripe",
+    facts,
+    hasWindow: context.trip.cancellationDeadline !== null,
+    insideWindow: context.refundEligible,
+    locale: context.trip.locale,
+  });
 }

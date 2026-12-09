@@ -3,7 +3,7 @@ import {
   PAPER_PASS_RECEIPT_PAPER,
   PRINT_SHEET_BOX_MM,
   type PrintSheetPaper,
-} from "@/lib/print-sheets";
+} from "@/lib/platform/print-sheets";
 
 /**
  * **One sheet of the shop's paper** — ADR 20260908-one-hand, decision 6,
@@ -36,7 +36,7 @@ export function PaperSheet({
   children,
 }: {
   paper: PrintSheetPaper;
-  /** The sheet's own language when it is not the page's: the paper pass prints in the diver's (item 49). */
+  /** The sheet's own language when it is not the page's: the paper pass prints in the diver's. */
   lang?: string;
   /** What sits in the ruled band across the head of the sheet. */
   band: ReactNode;
@@ -83,7 +83,7 @@ function sheetClass(paper: PrintSheetPaper, long: boolean): string {
 /**
  * The shop's mark in the band: its initials, outlined in ink.
  *
- * Initials rather than a logo, for the reason `src/lib/brand.ts` states about
+ * Initials rather than a logo, for the reason `src/lib/shop-setup/brand.ts` states about
  * badges — DiveDay never draws a mark it has no right to show, and a shop that
  * has uploaded nothing still gets a sheet that looks like itself.
  */

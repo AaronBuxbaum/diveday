@@ -1,4 +1,5 @@
 import { GeoPlacesClient, SuggestCommand } from "@aws-sdk/client-geo-places";
+import { log } from "@/lib/platform/log";
 import {
   ADDRESS_SUGGESTION_LIMIT,
   type AddressLookupConfig,
@@ -11,8 +12,7 @@ import {
   type PlaceSuggestion,
   toShopAddressFields,
   WORLD_BOUNDING_BOX,
-} from "../../lib/address-lookup";
-import { log } from "../../lib/log";
+} from "@/lib/shop-setup/address-lookup";
 
 /**
  * Address suggestions from Amazon Location Service (ADR
@@ -92,8 +92,8 @@ export function awsAddressLookupProvider(
             // request carrying no geographic anchor, answering
             // `ValidationException` with a field list of exactly
             // `BiasPosition, Filter.BoundingBox, Filter.Circle` — all three of
-            // which the API reference marks "Required: No" (2026-08-11, in
-            // production, twice in one evening). They are also mutually
+            // which the API reference marks "Required: No", yet production
+            // refuses a request without one. They are also mutually
             // exclusive, so this is a choice and never both.
             //
             // A known position is the better anchor by far: it only *ranks*,
@@ -112,7 +112,7 @@ export function awsAddressLookupProvider(
             // `0`, meaning "don't offer me query refinements", and its
             // documented range is 1..10 — so every keystroke came back
             // `ValidationException` / HTTP 400 and the box found nothing at
-            // all (2026-08-11, in production). A mocked client cannot catch
+            // all (in production). A mocked client cannot catch
             // that: it accepts any request object, so the test asserting `0`
             // passed while proving only that the adapter sends what the
             // adapter sends.

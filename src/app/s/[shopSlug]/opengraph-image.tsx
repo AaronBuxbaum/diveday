@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { CARD_STYLE, OG_CACHE, OG_COLORS, OG_WORDMARK, ogCredit, ogFooter } from "@/app/_og/card";
 import { getDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
 
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor
@@ -49,11 +49,9 @@ export default async function ScheduleOpenGraphImage({
   const shop = await getShopBySlug(db, shopSlug);
   if (!shop) return genericCard();
 
-  // **The shop's card, not ours.** The wordmark used to lead at 40px and the
-  // tagline used to close; both are DiveDay talking on a link a shop posts to
-  // its own audience (issue #810, docs/design/brand.md's "let the shop and the
-  // user's work stay in the foreground"). The name leads now and the credit
-  // sits at the foot.
+  // **The shop's card, not ours**: DiveDay's wordmark and tagline would be DiveDay talking on a
+  // link a shop posts to its own audience (docs/design/brand.md's "let the shop and the user's
+  // work stay in the foreground"). The name leads and the credit sits at the foot.
   return new ImageResponse(
     <div style={CARD_STYLE}>
       {shop.logoUrl?.startsWith("https://") ? (

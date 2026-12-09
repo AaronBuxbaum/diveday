@@ -2,7 +2,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { depthInUnit, maxEnteredDepth } from "@/lib/depth-units";
+import { depthInUnit, maxEnteredDepth } from "@/lib/sites/depth-units";
 import { SiteDiveFields } from "./SiteDiveFields";
 import { STORED } from "./site-fields-test-fixtures";
 
@@ -54,7 +54,7 @@ describe("SiteDiveFields", () => {
     expect(select.value).toBe("advanced");
   });
 
-  /** The range is two numbers in the shop's unit, never prose that can name the other one (#2426). */
+  /** The range is two numbers in the shop's unit, never prose that can name the other one. */
   it("enters the shallow end beside the maximum, both in the shop's own unit", () => {
     render(
       <SiteDiveFields

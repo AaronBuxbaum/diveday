@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { createTrip } from "../../db/trips";
-import { HOUR_MS } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
-import { gearShopContext } from "../../test/substrate-fixtures/db/gear-test-fixtures";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { createTrip } from "@/db/trips/trips";
+import { HOUR_MS } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { gearShopContext } from "@/test/substrate-fixtures/db/gear-test-fixtures";
 import { REBOOK_WINDOW_MS, type SailedRollCall, sailedRebooking } from "./sailed-rebooking";
 
 // One seeded database for the file and a rolled-back transaction per test.
@@ -44,7 +44,7 @@ async function seat(db: AppDb, shopId: string, tripId: string, fullName: string)
   return booking;
 }
 
-/** Fifth-loop ideas, item 4: the sailed list becomes the rebooking list. */
+/** The sailed list becomes the rebooking list. */
 describe("sailedRebooking (in-memory PGlite)", () => {
   it("names a later seat when the diver holds one, and an open day when not", async () => {
     const { db, shop } = await gearShopContext(ctx);

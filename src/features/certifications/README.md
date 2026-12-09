@@ -11,13 +11,13 @@ verification.
 
 ## Does not own
 
-The cert gate itself (`src/lib/readiness.ts`, `src/lib/requirement.ts`), course certification
+The cert gate itself (`src/lib/boarding/readiness/`, `src/lib/waivers/requirement.ts`), course certification
 (`src/features/training/course-certified.ts`) and the cards table (`src/db/schema/`).
 
 ## Invariants
 
 - Requirements and evidence are separate, and missing configuration fails closed; only verified,
-  unexpired evidence at or above the required level clears a diver; every readiness blocker is
+  verified evidence at or above the required level clears a diver; every readiness blocker is
   typed.
 - A card's Undo returns a verified card to every readiness read, inside its window only.
 - Safety-critical: changes here get failure-path tests and a `dive-domain-expert` review.

@@ -1,21 +1,16 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { STAFF_ROLES } from "@/lib/authz";
-import { reservedTestRecipientDelivery } from "@/lib/notifications/provider";
-import { DEMO_MAIL_DOMAIN } from "@/lib/simulator-email";
-import { fileScopedShopContext, unseededTestDb } from "@/test/db";
-import { fakePromotions } from "@/test/fakes";
-import { insertTip, tipsOf } from "@/test/tips";
-import { waiverTemplateHistory } from "@/test/waiver-history";
-import { inviteStaffMember } from "../../features/accounts/staff-accounts";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { createBooking } from "@/db/bookings/bookings";
+import { askForDeparture } from "@/db/bookings/interests";
+import { shopSenderFor } from "@/db/messages/notifications";
 import {
-  issueShoreAlertConfirmation,
-  issueShoreAlertStopToken,
-} from "../../features/safety/shore-alert-tokens";
-import { issueBookingCapability } from "../booking-capabilities";
-import { createBooking } from "../bookings";
-import { askForDeparture } from "../interests";
-import { shopSenderFor } from "../notifications";
+  createShopPromoCode,
+  getShopPromoByCode,
+  listShopPromoCodes,
+  setShopPromoEnabled,
+} from "@/db/money/shop-promos";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   accountSessions,
   activityEvents,
@@ -35,17 +30,22 @@ import {
   todayReadMarkEvents,
   todayReadMarks,
   userAccounts,
-} from "../schema";
+} from "@/db/schema";
+import { listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { getCurrentWaiverTemplate, recordWaiverTemplate } from "@/db/waivers/waivers";
+import { inviteStaffMember } from "@/features/accounts/staff-accounts";
 import {
-  createShopPromoCode,
-  getShopPromoByCode,
-  listShopPromoCodes,
-  setShopPromoEnabled,
-} from "../shop-promos";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../stripe-accounts";
-import { listStaff } from "../trips";
-import { upcomingTripsWithCounts } from "../trips-queries.test-support";
-import { getCurrentWaiverTemplate, recordWaiverTemplate } from "../waivers";
+  issueShoreAlertConfirmation,
+  issueShoreAlertStopToken,
+} from "@/features/safety/shore-alert-tokens";
+import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { reservedTestRecipientDelivery } from "@/lib/messages/notifications/provider";
+import { DEMO_MAIL_DOMAIN } from "@/lib/messages/simulator-email";
+import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { fakePromotions } from "@/test/fakes";
+import { insertTip, tipsOf } from "@/test/tips";
+import { waiverTemplateHistory } from "@/test/waiver-history";
 import { resetDemoSchedule, seedIfEmpty } from ".";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -735,7 +735,7 @@ describe("seeded addresses", () => {
       .filter((email): email is string => Boolean(email));
 
     for (const email of [...divers.map((person) => person.email as string), ...shopDesks]) {
-      // What staff read (UX audit 2026-10-07, item 4); never deliverable.
+      // What staff read; never deliverable.
       expect(email.endsWith(`@${DEMO_MAIL_DOMAIN}`), email).toBe(true);
       expect(reservedTestRecipientDelivery(email), email).not.toBeNull();
     }

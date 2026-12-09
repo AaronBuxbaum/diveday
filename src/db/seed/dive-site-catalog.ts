@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { DIVE_SITE_TEMPLATES, type DiveSiteTemplate } from "@/content/dive-site-templates";
-import type { DbExecutor } from "../client";
-import { globalDiveSites, globalDiveSiteVersions } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { globalDiveSites, globalDiveSiteVersions } from "@/db/schema";
 
 /**
  * Publish DiveDay's dive-site catalog — the templates every shop's "Browse

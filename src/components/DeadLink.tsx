@@ -4,7 +4,7 @@ import type { Shop } from "@/db/schema";
 import type { DiverTranslator } from "@/i18n/messages";
 
 /**
- * **The one dead-link page** (visual review 2026-10-24, B29).
+ * **The one dead-link page**.
  *
  * Nine bearer-token pages (`/ready`, `/waivers`, `/recap`, `/claim`,
  * `/invite`, `/unsubscribe`, `/verify`, `/reset-password`,

@@ -36,6 +36,7 @@ import {
   diverCopy,
   FLOW_TIMEOUT_MS,
   installVisualBuildGuard,
+  liveRosterConfirmation,
   registerExpectedVisualCapture,
   SAILED_TRIP,
   SURFACE_TIMEOUT_MS,
@@ -261,8 +262,7 @@ for (const scheme of ["light", "dark"] as const) {
         await capture(page, "today-arrival-lookup-running-late", scheme);
       });
 
-      // The captain's half of the same statement (#2319): a quiet line under
-      // the name on the dock roll call, for a diver nobody has called yet.
+      // The captain's half: a quiet line under the name on the dock roll call.
       test(`a running-late diver on the manifest renders true to the design (${scheme})`, async ({
         page,
         request,
@@ -270,12 +270,11 @@ for (const scheme of ["light", "dark"] as const) {
         const seeded = await seedFacts(request, ["troublePanels", "runningLate"]);
         const { runningLate } = seeded as { runningLate?: { tripId: string } };
         if (!runningLate) throw new Error("the fact found no seat to say it on");
+        const confirmed = liveRosterConfirmation(page);
         await page.goto(`/shop/blue-mantis/trips/${runningLate.tripId}/manifest`);
         await manifestRow(page, "Priya Sharma");
-        await page
-          .getByText(/^Running late, said /)
-          .first()
-          .waitFor();
+        await expect(page.getByText(/^Running late, said /).first()).toBeVisible();
+        await confirmed;
         await capture(page, "manifest-running-late", scheme);
       });
 
@@ -721,7 +720,7 @@ for (const scheme of ["light", "dark"] as const) {
        * clock cannot move).
        *
        * **Two frames, because the tap is two different claims**
-       * (`noShowClaim`, src/lib/no-show.ts). Ten minutes out it is about a
+       * (`noShowClaim`, src/lib/boarding/no-show.ts). Ten minutes out it is about a
        * seat the shop can still sell, and the door is three quiet words.
        * Ninety minutes out the boat is gone, the seat is worth nothing, and the
        * same tap records that the boat left without them — the one nobody

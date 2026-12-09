@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { e2eNow, findTripOnBoard, openNewGuestForm, openTripTab, rosterRow } from "./helpers";
 
@@ -14,21 +15,13 @@ const SHOP = "blue-mantis";
  * the app's side of the answer, and the PADI Pros' Site is not ours to
  * hit from a test. So this stands in for it at the one seam the app sees: the
  * marker on `<html>` and the `postMessage` request and reply
- * (`src/lib/cert-check-extension.ts`). The reply is the text PADI's page might
+ * (`src/lib/certifications/cert-check-extension.ts`). The reply is the text PADI's page might
  * show for the student it was asked about; the verdict, the materials tick
  * and the Undo are the real ones.
  */
 async function installFakeExtension(page: Page) {
+  await installExtensionStandIn(page);
   await page.addInitScript(() => {
-    const announce = () => {
-      document.documentElement.setAttribute("data-diveday-cert-check", "1.5.0");
-      window.dispatchEvent(new Event("diveday-cert-check-ready"));
-    };
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", announce);
-    } else {
-      announce();
-    }
     window.addEventListener("message", (event) => {
       const data = event.data;
       if (data?.source !== "diveday-page" || data.type !== "elearning-check") return;

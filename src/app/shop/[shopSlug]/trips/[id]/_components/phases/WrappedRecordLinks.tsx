@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { diveLogHash } from "../TripDiveRecord";
 import { QUIET_ACTION } from "../trip-ink";
 

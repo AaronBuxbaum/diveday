@@ -17,10 +17,10 @@ import {
 } from "@/components/MarketingScreenFallbacks";
 import { CaptainPhoneFrame, MarketingMockup } from "@/components/MarketingSections";
 import type { DiverLocale } from "@/i18n/settings";
-import type { FeatureScreen as FeatureScreenCode } from "@/lib/feature-pages";
+import type { FeatureScreen as FeatureScreenCode } from "@/lib/public-site/feature-pages";
 
 /**
- * The drawing for each code a feature page names (`src/lib/feature-pages.ts`).
+ * The drawing for each code a feature page names (`src/lib/public-site/feature-pages.ts`).
  * A `Record` rather than a switch, so a screen added to the registry without a
  * drawing here is a type error instead of a blank panel.
  *

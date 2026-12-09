@@ -1,13 +1,13 @@
 import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
-import { getShopBySlug } from "@/db/shops";
+import { sendNotification } from "@/db/messages/notifications";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { recordPreviewActivity } from "@/features/demo/demo-preview";
 import { recordDemoEntry } from "@/features/reports/funnel";
-import { trackEvent } from "@/lib/analytics";
-import type { DemoRoleId } from "@/lib/demo-roles";
-import type { FunnelSource } from "@/lib/funnel";
-import { log } from "@/lib/log";
-import { alertRecipient } from "@/lib/platform-mail";
+import type { DemoRoleId } from "@/lib/demo/demo-roles";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
+import { alertRecipient } from "@/lib/platform/platform-mail";
+import type { FunnelSource } from "@/lib/reports/funnel";
 
 /**
  * What DiveDay records when somebody tries the live demo: the typed funnel

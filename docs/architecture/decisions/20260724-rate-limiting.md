@@ -12,7 +12,7 @@ per-source abuse control. PR #139 explicitly deferred per-token/IP recap limits 
 
 ## Decision
 
-- **A new first-party seam (`src/lib/rate-limit.ts`), not a vendor.** No distributed rate-limiting
+- **A new first-party seam (`src/lib/platform/rate-limit.ts`), not a vendor.** No distributed rate-limiting
   service (Upstash, Vercel KV/Firewall) is configured for this app today, and adding one is a new
   runtime dependency this ticket has no mandate to introduce. An in-process token bucket closes the
   actual gap the review named — no coordinated abuse control at all — without that new dependency.
@@ -41,7 +41,7 @@ per-source abuse control. PR #139 explicitly deferred per-token/IP recap limits 
   if you're using a proxy on top of Vercel"* — so it stays trustworthy even under a future
   customer-added proxy in front of Vercel, which `x-forwarded-for` alone would not. This is a
   narrow, deliberate exception to "never derive a canonical value from a request header" (the rule
-  that governs `publicAppUrl()` in `src/lib/notifications`): the IP is only ever a rate-limit bucket
+  that governs `publicAppUrl()` in `src/lib/messages/notifications`): the IP is only ever a rate-limit bucket
   key, never used for an authorization decision or a redirect target, so even a successful spoof at
   worst lets an attacker share someone else's bucket — it can never grant access to anything.
 - **Keys are hashed (SHA-256), never raw.** A bearer token, an email address, or an IP is never held
@@ -56,7 +56,7 @@ per-source abuse control. PR #139 explicitly deferred per-token/IP recap limits 
   (`src/app/(token)/waivers/[token]/page.tsx`) don't share a helper function, so they're checked
   individually with the same policy.
 - **Sign-in is enforced in the Credentials provider's `authorize()` callback
-  (`src/lib/auth.ts`), not the sign-in page.** NextAuth invokes `authorize()` for every credentials
+  (`src/db/accounts/auth.ts`), not the sign-in page.** NextAuth invokes `authorize()` for every credentials
   attempt regardless of entry path — the page's server action, or a direct POST to
   `/api/auth/callback/credentials` — so it is the one chokepoint that can't be bypassed. (An earlier
   draft of this change also checked in the page action; it was removed because both checks used the
@@ -72,7 +72,7 @@ per-source abuse control. PR #139 explicitly deferred per-token/IP recap limits 
   as few as one worker (`E2E_WORKER_COUNT`), replaying dozens of sign-ins/bookings from every spec
   file through one shared server and one shared `127.0.0.1` "IP." Real throttling there would fail
   unrelated tests for having no bug, only shared state — so `playwright.config.ts` sets this env var
-  the same way it sets `DIVEDAY_CLOCK`, and `src/lib/rate-limit.ts` refuses to honor it whenever a
+  the same way it sets `DIVEDAY_CLOCK`, and `src/lib/platform/rate-limit.ts` refuses to honor it whenever a
   real `DATABASE_URL` is configured, so it can never reach production. *Amended 2026-09-02:*
   `pnpm dev` sets it as well, defaulting rather than forcing (`${DIVEDAY_RATE_LIMIT_DISABLED-1}`),
   because `scripts/screenshot.mjs` signs in through the real form against that server and the
@@ -86,7 +86,7 @@ per-source abuse control. PR #139 explicitly deferred per-token/IP recap limits 
   seam already closes the "no abuse control at all" gap the review flagged. The interface is shaped
   so this is a follow-up, not a rewrite.
 - **Fixed-window counters.** Rejected for the thundering-herd/UX reasons above.
-- **Rate-limiting inside `verifyBookingCapability` itself** (`src/db/booking-capabilities.ts`),
+- **Rate-limiting inside `verifyBookingCapability` itself** (`src/db/bookings/booking-capabilities.ts`),
   covering every capability action from one place. Would need the client IP threaded through every
   one of its ~8 call sites and would pull a Next.js-specific concern (`headers()`) into `src/db`,
   which stays framework-free. The file-local chokepoint achieves the same "one check protects every
@@ -95,7 +95,7 @@ per-source abuse control. PR #139 explicitly deferred per-token/IP recap limits 
 ## Consequences
 
 - Every public write boundary the review named now has a bounded, generic-failure, fail-open rate
-  limit. `src/lib/rate-limit.test.ts` and `src/lib/request-ip.test.ts` deterministically cover burst,
+  limit. `src/lib/platform/rate-limit.test.ts` and `src/lib/platform/request-ip.test.ts` deterministically cover burst,
   refill, cross-key isolation, the fail-open path, and header parsing.
 - The per-instance limitation is real: a sufficiently distributed attacker (many source IPs, many
   serverless instances) is not stopped by this alone. See the runbook for what to do in a suspected

@@ -3,7 +3,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type DeckCountAction, DeckCountForm } from "./DeckCountForm";
 
 /**
- * **The deck count's line** (issue #4248), under the roll call's progress:
+ * **The deck count's line**, under the roll call's progress:
  * said only when the count on deck and the people marked aboard differ, in
  * plain words and warning ink, never danger. It informs a human and never
  * blocks a departure, so it carries no action of its own.

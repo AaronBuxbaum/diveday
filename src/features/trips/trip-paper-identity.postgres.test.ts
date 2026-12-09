@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { boats, shops, trips } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
-import { describePostgres, postgresTestDb } from "../../test/postgres";
-import { createBoat } from "../crew-and-boats/boats/store";
+import { boats, shops, trips } from "@/db/schema/index";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
+import { nowDate } from "@/lib/time/clock";
+import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { stablePacket } from "./stable-packet";
 import { readTripPaperIdentity } from "./trip-paper-identity";
 

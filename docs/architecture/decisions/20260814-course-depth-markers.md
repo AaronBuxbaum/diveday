@@ -11,7 +11,7 @@ A course page's prose — overview, day plan, includes, FAQ answers — is free 
 `courses` row, seeded from `src/db/course-templates.ts` and then rewritten by whoever runs the shop.
 Roughly thirty of those sentences name a depth.
 
-Nothing could reach them. `depthInUnit`/`depthText` (`src/lib/depth-units.ts`) convert a *stored
+Nothing could reach them. `depthInUnit`/`depthText` (`src/lib/sites/depth-units.ts`) convert a *stored
 number*; a sentence is not a number, and parsing depths back out of shop-edited prose is the obvious
 wrong turn — it would rewrite words a human typed. So a Key Largo shop set to feet, reading feet on
 every other surface in the app, was told "No deeper than 12 meters" by its own course page.
@@ -32,9 +32,9 @@ Course prose carries **depth markers**, resolved into `shops.depth_unit` at rend
 - **The grammar is two forms and nothing else.** `{depth18}` renders "18 meters" or "60 feet";
   `{depth18n}` renders the bare number, for a range ("to `{depth30n}`–`{depth40}`"). No arguments,
   no nesting, no options.
-- **Resolution is a lookup, not a conversion.** `COURSE_DEPTHS` (`src/lib/courses.ts`) holds the
+- **Resolution is a lookup, not a conversion.** `COURSE_DEPTHS` (`src/lib/training/courses.ts`) holds the
   five recreational pairs — 12/40, 18/60, 21/70, 30/100, 40/130 — the same table `DepthCeiling`
-  (`src/lib/depth-ceiling.ts`) holds, so a course page and a roster warning can never quote
+  (`src/lib/certifications/depth-ceiling.ts`) holds, so a course page and a roster warning can never quote
   different limits. Converting instead would print "59 ft", the number that produced the false
   ceiling warning `DepthCeiling` was created to kill. A depth outside the table has no marker.
 - **The markers are not ICU, and shop prose never touches MessageFormat.** `resolveCourseDepths` is

@@ -6,9 +6,10 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
   "src/features/records/anonymize.test.ts": "src/db/anonymize.test.ts",
   "src/features/bookings/availability/store.test.ts": "src/db/availability.test.ts",
   "src/features/bookings/availability/rules.test.ts": "src/lib/availability.test.ts",
-  "src/features/money/billing/events.test.ts": "src/lib/billing/events.test.ts",
-  "src/features/money/billing/plan-display.test.ts": "src/lib/billing/plan-display.test.ts",
-  "src/features/money/billing/stripe-billing.test.ts": "src/lib/billing/stripe-billing.test.ts",
+  "src/features/money/billing/events.test.ts": "src/lib/money/billing/events.test.ts",
+  "src/features/money/billing/plan-display.test.ts": "src/lib/money/billing/plan-display.test.ts",
+  "src/features/money/billing/stripe-billing.test.ts":
+    "src/lib/money/billing/stripe-billing.test.ts",
   "src/features/crew-and-boats/boats/store.test.ts": "src/db/boats.test.ts",
   "src/features/crew-and-boats/boats/rules.test.ts": "src/lib/boats.test.ts",
   "src/features/ai/booking-ask-assists.test.ts": "src/db/booking-ask-assists.test.ts",
@@ -91,44 +92,52 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
   "src/features/people/next-dive.test.ts": "src/db/next-dive.test.ts",
   "src/features/safety/nitrox-mod.test.ts": "src/lib/nitrox-mod.test.ts",
   "src/features/messages/inbound-mail-store.test.ts":
-    "src/lib/notifications/inbound-mail-store.test.ts",
-  "src/features/messages/email-events/rules.test.ts": "src/lib/notifications/ses-events.test.ts",
-  "src/features/messages/email-events/inbound.test.ts": "src/lib/notifications/ses-inbound.test.ts",
-  "src/features/messages/sms-webhook/rules.test.ts": "src/lib/notifications/sms-events.test.ts",
-  "src/features/messages/sms-webhook/replies.test.ts": "src/lib/notifications/sms-replies.test.ts",
-  "src/features/messages/sns-webhook/gate.test.ts": "src/lib/notifications/sns-webhook.test.ts",
-  "src/features/messages/sns-webhook/rules.test.ts": "src/lib/notifications/sns.test.ts",
+    "src/lib/messages/notifications/inbound-mail-store.test.ts",
+  "src/features/messages/email-events/rules.test.ts":
+    "src/lib/messages/notifications/ses-events.test.ts",
+  "src/features/messages/email-events/inbound.test.ts":
+    "src/lib/messages/notifications/ses-inbound.test.ts",
+  "src/features/messages/sms-webhook/rules.test.ts":
+    "src/lib/messages/notifications/sms-events.test.ts",
+  "src/features/messages/sms-webhook/replies.test.ts":
+    "src/lib/messages/notifications/sms-replies.test.ts",
+  "src/features/messages/sns-webhook/gate.test.ts":
+    "src/lib/messages/notifications/sns-webhook.test.ts",
+  "src/features/messages/sns-webhook/rules.test.ts": "src/lib/messages/notifications/sns.test.ts",
   "src/features/messages/whatsapp-webhook/rules.test.ts":
-    "src/lib/notifications/whatsapp-events.test.ts",
+    "src/lib/messages/notifications/whatsapp-events.test.ts",
   "src/features/messages/whatsapp-signup/rules.test.ts":
-    "src/lib/notifications/whatsapp-signup.test.ts",
+    "src/lib/messages/notifications/whatsapp-signup.test.ts",
   "src/features/platform/log-shipping/cloudwatch-batch.test.ts":
-    "src/lib/observability/cloudwatch-batch.test.ts",
+    "src/lib/platform/observability/cloudwatch-batch.test.ts",
   "src/features/platform/log-shipping/cloudwatch-config.test.ts":
-    "src/lib/observability/cloudwatch-config.test.ts",
+    "src/lib/platform/observability/cloudwatch-config.test.ts",
   "src/features/platform/log-shipping/cloudwatch.test.ts":
-    "src/lib/observability/cloudwatch.test.ts",
+    "src/lib/platform/observability/cloudwatch.test.ts",
   "src/features/platform/render-connection.test.ts":
-    "src/lib/observability/render-connection.test.ts",
-  "src/features/platform/runtime-cache.test.ts": "src/lib/observability/runtime-cache.test.ts",
-  "src/features/platform/sentry-browser.test.ts": "src/lib/observability/sentry-browser.test.ts",
-  "src/features/platform/sentry-server.test.ts": "src/lib/observability/sentry.test.ts",
+    "src/lib/platform/observability/render-connection.test.ts",
+  "src/features/platform/runtime-cache.test.ts":
+    "src/lib/platform/observability/runtime-cache.test.ts",
+  "src/features/platform/sentry-browser.test.ts":
+    "src/lib/platform/observability/sentry-browser.test.ts",
+  "src/features/platform/sentry-server.test.ts": "src/lib/platform/observability/sentry.test.ts",
   "src/features/trips/off-season.test.ts": "src/lib/off-season.test.ts",
   "src/features/boarding/offline-manifest-snapshots/store.test.ts":
     "src/db/offline-manifest-snapshots.test.ts",
   "src/features/public-site/og-rasterizer.test.ts": "src/lib/og-rasterizer.test.ts",
   "src/features/money/order-export.test.ts": "src/db/order-export.test.ts",
-  "src/features/ai/palette-answer/store.test.ts": "src/db/palette-answer.test.ts",
-  "src/features/ai/palette-answer/rules.test.ts": "src/lib/palette-answer.test.ts",
+  "src/features/day/palette-answer/store.test.ts": "src/db/palette-answer.test.ts",
+  "src/features/day/palette-answer/rules.test.ts": "src/lib/palette-answer.test.ts",
   "src/features/money/party-payment-receipt.test.ts": "src/db/party-payment-receipt.test.ts",
   "src/features/money/party-seat-checkout.test.ts": "src/db/party-seat-checkout.test.ts",
   "src/features/waivers/party-waiver-queue.test.ts": "src/db/party-waiver-queue.test.ts",
   "src/features/money/payments/customer-address-form.test.ts":
-    "src/lib/payments/customer-address-form.test.ts",
-  "src/features/money/payments/payout-summary.test.ts": "src/lib/payments/payout-summary.test.ts",
+    "src/lib/money/payments/customer-address-form.test.ts",
+  "src/features/money/payments/payout-summary.test.ts":
+    "src/lib/money/payments/payout-summary.test.ts",
   "src/features/money/payments/refund-failure-reason.test.ts":
-    "src/lib/payments/refund-failure-reason.test.ts",
-  "src/features/money/payments/webhook.test.ts": "src/lib/payments/webhook.test.ts",
+    "src/lib/money/payments/refund-failure-reason.test.ts",
+  "src/features/money/payments/webhook.test.ts": "src/lib/money/payments/webhook.test.ts",
   "src/features/money/pricing-report.test.ts": "src/db/pricing-test-report.test.ts",
   "src/features/boarding/print-pass.test.ts": "src/db/print-pass.test.ts",
   "src/features/public-site/public-route-existence.test.ts":
@@ -204,8 +213,8 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
   "src/features/day/staff-home.test.ts": "src/lib/staff-home.test.ts",
   "src/features/money/stale-package-invoices.test.ts": "src/db/stale-package-invoices.test.ts",
   "src/features/platform/storage/dive-site-photos.test.ts":
-    "src/lib/storage/dive-site-photos.test.ts",
-  "src/features/platform/storage/ingest-url.test.ts": "src/lib/storage/ingest-url.test.ts",
+    "src/lib/platform/storage/dive-site-photos.test.ts",
+  "src/features/platform/storage/ingest-url.test.ts": "src/lib/platform/storage/ingest-url.test.ts",
   "src/features/money/stripe-restricted.test.ts": "src/db/stripe-restricted.test.ts",
   "src/features/platform/test-clock.test.ts": "src/lib/test-clock.test.ts",
   "src/features/trips/thin-boats/store.test.ts": "src/db/thin-boats.test.ts",
@@ -235,11 +244,11 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
   "src/features/bookings/worth-a-look.test.ts": "src/lib/worth-a-look.test.ts",
   "src/features/reports/year-card.test.ts": "src/lib/year-card.test.ts",
   "src/features/ai/assists/store.test.ts": "src/db/assists.test.ts",
-  "src/features/bookings/booking-request.test.ts": "src/lib/assists/booking-request.test.ts",
-  "src/features/certifications/cert-scan.test.ts": "src/lib/assists/cert-scan.test.ts",
-  "src/features/ai/assists/e2e-fixtures.test.ts": "src/lib/assists/e2e-fixtures.test.ts",
-  "src/features/waivers/waiver-draft.test.ts": "src/lib/assists/waiver-draft.test.ts",
-  "src/features/ai/website-reading.test.ts": "src/lib/assists/website-setup.test.ts",
+  "src/features/bookings/booking-request.test.ts": "src/lib/ai/assists/booking-request.test.ts",
+  "src/features/certifications/cert-scan.test.ts": "src/lib/ai/assists/cert-scan.test.ts",
+  "src/features/ai/assists/e2e-fixtures.test.ts": "src/lib/ai/assists/e2e-fixtures.test.ts",
+  "src/features/waivers/waiver-draft.test.ts": "src/lib/ai/assists/waiver-draft.test.ts",
+  "src/features/ai/website-reading.test.ts": "src/lib/ai/assists/website-setup.test.ts",
   "src/features/crew-and-boats/boat-snags.test.ts": "src/db/boat-snags.test.ts",
   "src/features/money/bookkeeper/store.test.ts": "src/db/bookkeeper.test.ts",
   "src/features/money/bookkeeper/rules.test.ts": "src/lib/bookkeeper.test.ts",
@@ -287,7 +296,7 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
   "src/features/money/room-charges.test.ts": "src/db/room-charges.test.ts",
   "src/features/boarding/roster-facts.test.ts": "src/db/roster-facts.test.ts",
   "src/features/bookings/seat-diver.test.ts": "src/db/seat-diver.test.ts",
-  "src/features/accounts/security-step-up.test.ts": "src/lib/security-step-up.test.ts",
+  "src/features/accounts/security-step-up.test.ts": "src/lib/accounts/security-step-up.test.ts",
   "src/features/shop-setup/setup-links.test.ts": "src/db/setup-links.test.ts",
   "src/features/money/shop-subscriptions.test.ts": "src/db/shop-subscriptions.test.ts",
   "src/features/safety/shore-alert-tokens.adversarial.test.ts":
@@ -370,8 +379,8 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
   "src/features/crew-and-boats/staffing-week/rules.totals.test.ts":
     "src/lib/staffing-week.totals.test.ts",
   "src/features/bookings/buddy-referrals.test.ts": "src/db/buddy-referrals.test.ts",
-  "src/features/ai/claude/dark.test.ts": "src/lib/claude/dark.test.ts",
-  "src/features/ai/claude/web-fetch.test.ts": "src/lib/claude/web-fetch.test.ts",
+  "src/features/ai/claude/dark.test.ts": "src/lib/ai/claude/dark.test.ts",
+  "src/features/ai/claude/web-fetch.test.ts": "src/lib/ai/claude/web-fetch.test.ts",
   "src/features/ai/claude-call-content.test.ts": "src/db/claude-call-content.test.ts",
   "src/features/messages/help-requests/store.postgres.test.ts":
     "src/db/help-requests.postgres.test.ts",
@@ -384,8 +393,8 @@ export const RELOCATED_TEST_ORIGINS: Readonly<Record<string, string>> = {
     "src/db/facts/merge-candidates-state.test.ts",
   "src/test/shop-facts/operational-trust.test.ts": "src/db/facts/operational-trust.test.ts",
   "src/test/shop-facts/rental-lookup-state.test.ts": "src/db/facts/rental-lookup-state.test.ts",
-  "src/features/boarding/check-in/rules.test.ts": "src/lib/check-in.test.ts",
-  "src/features/training/course-pulse/rules.test.ts": "src/lib/course-pulse.test.ts",
+  "src/features/boarding/check-in/rules.test.ts": "src/lib/boarding/check-in.test.ts",
+  "src/features/training/course-pulse/rules.test.ts": "src/lib/training/course-pulse.test.ts",
 };
 export const RELOCATED_TEST_PROJECTS: Readonly<Record<string, string>> = {
   "src/features/accounts/account-session-device.test.ts": "lib",
@@ -494,8 +503,8 @@ export const RELOCATED_TEST_PROJECTS: Readonly<Record<string, string>> = {
   "src/features/boarding/offline-manifest-snapshots/store.test.ts": "db",
   "src/features/public-site/og-rasterizer.test.ts": "lib",
   "src/features/money/order-export.test.ts": "db",
-  "src/features/ai/palette-answer/store.test.ts": "db",
-  "src/features/ai/palette-answer/rules.test.ts": "lib",
+  "src/features/day/palette-answer/store.test.ts": "db",
+  "src/features/day/palette-answer/rules.test.ts": "lib",
   "src/features/money/party-payment-receipt.test.ts": "db",
   "src/features/money/party-seat-checkout.test.ts": "db",
   "src/features/waivers/party-waiver-queue.test.ts": "db",

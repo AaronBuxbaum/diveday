@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { type APIRequestContext, expect, type Locator, type Page } from "@playwright/test";
-import { DEV_STAFF_LOGINS } from "../src/db/dev-credentials";
+import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { LOCALE_COOKIE } from "../src/i18n/locale-cookie";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
@@ -201,7 +201,7 @@ export async function openRecapDoor(page: Page, door: string): Promise<Locator> 
 
 /**
  * "Now" as the server sees it. The e2e fleet freezes its clock at
- * E2E_FROZEN_CLOCK (playwright.config.ts → src/lib/clock.ts), so any date a
+ * E2E_FROZEN_CLOCK (playwright.config.ts → src/lib/time/clock.ts), so any date a
  * test computes for a form input, or any year it asserts against a
  * server-rendered calendar, must be relative to *that* instant — not the real
  * wall clock. Anchoring here is what keeps date-driven specs (and the visual
@@ -526,8 +526,7 @@ export async function addGuestForm(page: Page): Promise<Locator> {
     const add = page
       .locator("[data-more-menu-panel]")
       .getByRole("link", { name: t("trips.clock.addGuest"), exact: true });
-    // The page takes `add=1` off the address once the form is open, so the
-    // form itself is the wait, not the URL.
+    // The form itself is the wait, not the URL.
     if (await add.count()) {
       await add.click();
     } else {
@@ -536,12 +535,10 @@ export async function addGuestForm(page: Page): Promise<Locator> {
       url.searchParams.set("add", "1");
       await page.goto(url.toString());
     }
-    // The page takes `add=1` off the address with a router replace once it
-    // has shown the form; a link followed before then is cancelled by it. The
-    // form first, so the address read is the one the form came with, not the
-    // one the menu was opened on.
+    // The open band keeps `add=1` in the address, so a refresh (a renewed
+    // session cookie on any action) draws it open again.
     await expect(form).toBeVisible();
-    await expect(page).not.toHaveURL(/[?&]add=1/);
+    await expect(page).toHaveURL(/[?&]add=1/);
   }
   await expect(form).toBeVisible();
   return form;

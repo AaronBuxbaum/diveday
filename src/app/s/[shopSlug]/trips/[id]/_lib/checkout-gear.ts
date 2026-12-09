@@ -1,13 +1,13 @@
 import type { AppDb } from "@/db/client";
-import { setBookingNitrox } from "@/db/nitrox";
-import { recordPaidRentalKinds, recordRentalFit } from "@/db/rental-fit";
-import { log } from "@/lib/log";
+import { setBookingNitrox } from "@/db/gear/nitrox";
+import { recordPaidRentalKinds, recordRentalFit } from "@/db/gear/rental-fit";
 import {
   quoteRentalFit,
   type RentableItemKind,
   type RentalPricing,
   rentalFlagsFromKinds,
-} from "@/lib/rentals";
+} from "@/lib/gear/rentals";
+import { log } from "@/lib/platform/log";
 
 /**
  * Persist each diver's chosen gear (and nitrox request) the moment their
@@ -25,7 +25,7 @@ export async function persistCheckoutGear(
     selections: ReadonlyArray<{ rentedKinds: RentableItemKind[]; wantsNitrox: boolean }>;
     /**
      * The form asked about rental gear. False on a course session whose fee
-     * includes the gear (issue #2795): not asked, so not answered, and no fit
+     * includes the gear: not asked, so not answered, and no fit
      * is written that `/ready` would then read as "rents nothing".
      */
     rentsAtCheckout: boolean;
@@ -40,8 +40,8 @@ export async function persistCheckoutGear(
         if (input.rentsAtCheckout) {
           // The paid gear stands on the booking itself (`paid_rental_kinds`),
           // where prep racks it, and on the diver's fit. A public seat is
-          // never held: a different name on a known address is its own record
-          // (Aaron 2026-11-06), so the fit written is the booker's.
+          // never held: a different name on a known address is its own record,
+          // so the fit written is the booker's.
           await recordPaidRentalKinds(dbi, {
             shopId: input.shopId,
             bookingId,
@@ -77,8 +77,8 @@ export async function persistCheckoutGear(
  * at the shop" exactly as the post-booking form describes it.
  *
  * Nitrox alone is a gas fill, not rental gear, so `describe` is told which
- * and the card statement says so (domain review of #2795: a student on a
- * gear-included course who ticks only nitrox).
+ * and the card statement says so: a student on a gear-included course who
+ * ticks only nitrox buys a fill, not gear.
  */
 export function checkoutGearLines(input: {
   pricing: RentalPricing;

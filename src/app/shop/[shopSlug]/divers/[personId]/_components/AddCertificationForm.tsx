@@ -17,13 +17,11 @@ const ADD_ANCHOR = "card-add";
 /** The add-a-card disclosure and its form, as the last list item of the certifications group. */
 export function AddCertificationForm({
   t,
-  shopSlug,
   personId,
   groupStatus,
   canAssist = false,
 }: {
   t: StaffTranslator;
-  shopSlug: string;
   personId: string;
   /** The group's own outcome, unless a card-number refusal already sits on its box. */
   groupStatus?: DiverNotice;
@@ -58,7 +56,7 @@ export function AddCertificationForm({
                 its own transport, so the browser never reads that attribute. */}
           <FieldGrid
             as="form"
-            action={addCardAction.bind(null, shopSlug, personId)}
+            action={addCardAction.bind(null, personId)}
             columns={2}
             // Flat, not a card: it already sits inside the group's own panel,
             // and a bordered card in a bordered card read as a second page.
@@ -102,7 +100,7 @@ export function AddCertificationForm({
             <FieldActions>
               {canAssist ? (
                 <AssistPhotoButton
-                  read={readCardPhotoAction.bind(null, shopSlug)}
+                  read={readCardPhotoAction}
                   label={t("deskAssists.cardPhoto")}
                   pendingLabel={t("deskAssists.cardPhotoPending")}
                   emptyLabel={t("deskAssists.nothing")}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARDINAL_DIRECTIONS } from "@/lib/marine-forecast";
+import { CARDINAL_DIRECTIONS } from "@/lib/sites/marine-forecast";
 import { compassText } from "./compass-labels";
 import { staffTranslator } from "./staff-messages";
 
@@ -7,8 +7,8 @@ const en = staffTranslator("en-US");
 const es = staffTranslator("es-ES");
 
 /**
- * **The test the codes existed for, and that nobody had written** (issue
- * #1270). Both surfaces that render a bearing called `.toUpperCase()` on the
+ * **The test the codes existed for, and that nobody had written**. Both surfaces that render a
+ * bearing called `.toUpperCase()` on the
  * code, so `"w"` read as `"W"` to a Spanish captain and `"so"` read as `"SO"`
  * to an English one — and every one of the eight bundle keys had no reader.
  */

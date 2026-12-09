@@ -16,7 +16,7 @@ import { CardCheckFallback } from "@/components/MarketingWalkScreens";
 import { WalkSwap } from "@/components/WalkTyped";
 import type { DiverMessageKey } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import type { FeaturePageSlug } from "@/lib/feature-pages";
+import type { FeaturePageSlug } from "@/lib/public-site/feature-pages";
 
 /**
  * **Priya's booking, one slide at a time, from the shop's website to the boat and home again.**
@@ -77,7 +77,7 @@ export const STEPS: readonly {
   {
     // Looking around, picking a boat and pressing Pay are one slide: her pointer clicks a trip in
     // the week's list, the seat page opens, and she taps Book and pay, which loads the checkout
-    // the next slide fills in (Aaron, 2026-11-17 and 2026-11-18).
+    // the next slide fills in.
     id: "browse",
     lead: 6200,
     hold: 3000,
@@ -165,8 +165,8 @@ export const STEPS: readonly {
   },
   {
     // The hero draws the dock's roll-call phone, so this slide draws the same screen a dive later,
-    // after the desk (B14, 2026-10-25); the notes keep H-20260802-may-public-pages-say's no-signal
-    // claim, and the paper packet is for the owner who still carries it (issue #4322).
+    // after the desk; the notes keep H-20260802-may-public-pages-say's no-signal
+    // claim, and the paper packet is for the owner who still carries it.
     id: "aboard",
     listed: true,
     feature: "boat-manifest",

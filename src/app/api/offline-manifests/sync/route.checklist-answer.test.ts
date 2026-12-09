@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import {
   preDepartureCheckEvents,
   preDepartureChecklistItems,
@@ -7,14 +8,13 @@ import {
   tripAssignments,
   trips,
 } from "@/db/schema";
-import type { DiveDaySession } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
-import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
-import { ROLL_CALL_WITNESS_HEADERS } from "@/lib/roll-call-protocol";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
+import { getIncidentExport } from "@/features/safety/incident-export";
+import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { createBoat } from "../../../../features/crew-and-boats/boats/store";
-import { getIncidentExport } from "../../../../features/safety/incident-export";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`). Mocks as in `route.test.ts`.
@@ -24,10 +24,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
@@ -36,7 +36,7 @@ const { POST } = await import("./route");
 function postRequest(body: unknown) {
   return new Request("http://localhost/api/offline-manifests/sync", {
     method: "POST",
-    headers: { ...ROLL_CALL_WITNESS_HEADERS, "content-type": "application/json" },
+    headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 }
@@ -64,8 +64,8 @@ beforeEach(() => {
 });
 
 /**
- * **The departure log's checklist answer, after an offline sync** (issue 2725,
- * review 2 B1/B2). The dock has no signal: the crew checks lines and counts
+ * **The departure log's checklist answer, after an offline sync**. The dock has no signal: the crew
+ * checks lines and counts
  * heads offline, and the tablet syncs after the boat has left. The log's
  * "checked at the departure roll call" answer must read the taps made at or
  * before the count, whatever order they reach the server in: this route
@@ -246,7 +246,7 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
     );
 
     // A checklist note is nobody's own data, so an erasure since the snapshot
-    // does not discard it (issue #3569); an unauthenticated snapshot still does.
+    // does not discard it; an unauthenticated snapshot still does.
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       // The departure's snapshot revision as of the answer, 0 before any copy

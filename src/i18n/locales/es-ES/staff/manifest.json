@@ -94,6 +94,7 @@
     "exitedAt": "Salida del agua",
     "visibility": "Visibilidad",
     "current": "Corriente",
+    "onMorningReport": "Se muestra en tu Reporte de la mañana público",
     "notRecordedDepth": "Profundidad no registrada",
     "observedSpecies": "Visto en esta inmersión",
     "speciesAddTyped": "Agregar “{name}”",
@@ -203,7 +204,6 @@
   "trainingMarkClearedInvalid": "{hasName, select, yes {{name} quitó la marca de formación cuando ya no correspondía a su plaza del curso} other {Se quitó la marca de formación cuando ya no correspondía a su plaza del curso}}",
   "mixedTrainingDepthWarning": "Si los participantes de una actividad introductoria bucean con otros alumnos, revisa el límite de profundidad de la actividad introductoria antes de bucear.",
   "trainingSiteAttributionUnknown": "Esta marca no indica cuál inmersión es de formación, así que siguen aplicando los requisitos de certificación del sitio.",
-  "trainingReadinessStale": "La habilitación de formación guardada está desactualizada. Actualiza el manifiesto antes de embarcar.",
   "trainingDive": "Inmersión de formación para {course}",
   "trainingDiveNoInstructor": "No se puede confirmar la cobertura de un instructor para esta plaza de formación",
   "trainingDiveOverRatio": "Supera la proporción del instructor para este curso; pasa a un alumno a otro grupo",
@@ -387,6 +387,12 @@
     "pushTitle": "Buceador desaparecido",
     "pushBody": "{title}: el equipo presentó un reporte de buceador desaparecido."
   },
+  "diverPing": {
+    "lateTitle": "Llega tarde",
+    "lateBody": "{name} llega tarde a {title}.",
+    "helpTitle": "Pidió ayuda",
+    "helpBody": "{name} pidió ayuda para {help} en {title}."
+  },
   "conflicts": {
     "heading": "Resolver marcas contradictorias de {name}",
     "unknownOrder": "Se desconoce el orden de estas marcas.",
@@ -400,7 +406,6 @@
     "confirmAshore": "Confirmar que no embarcó",
     "takeBack": "Deshacer estas marcas",
     "meetingDay": "Día de reunión",
-    "legacyReconnect": "Vuelve a conectarte para revisar y resolver las marcas guardadas.",
     "summary": "Marcas contradictorias; hay que resolverlas"
   },
   "deck": {
@@ -416,8 +421,7 @@
     "home": "Inicio",
     "details": "Más",
     "exception": "No está a bordo…",
-    "receipt": "Registrado",
-    "pendingReceipt": "Guardado aquí · Pendiente de envío",
+    "pendingReceipt": "Guardado aquí · se envía con señal",
     "complete": "Todas las personas localizadas",
     "attention": "Requiere atención",
     "review": "Revisar avisos",
@@ -440,6 +444,7 @@
     "savedMissing": "Ausencia a bordo registrada",
     "observedLabel": "Observación",
     "copyCaveat": "Copia guardada · Verifica quién está a bordo",
-    "savedCopy": "Guardado en este dispositivo"
+    "savedCopy": "Guardado en este dispositivo",
+    "storageMayClear": "Este dispositivo puede borrar los barcos guardados si se queda sin espacio."
   }
 }

@@ -1,16 +1,16 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { crewSubject } from "../../../db/roll-call-subject";
-import type { Notification, NotificationProvider } from "../../../lib/notifications/index";
-import { fileScopedShopContext } from "../../../test/db";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { fileScopedShopContext } from "@/test/db";
 import { sendStaleRollCallAlerts } from "./store";
 
 // The push half of the send path, made to throw on demand: the email half
 // reports a provider failure as a status, so a throw there is the database's.
 const pushFault = vi.hoisted(() => ({ throws: false }));
-vi.mock("../../../db/push-subscriptions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../db/push-subscriptions")>();
+vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/messages/push-subscriptions")>();
   return {
     ...actual,
     pushTripAlert: async (...args: Parameters<typeof actual.pushTripAlert>) => {
@@ -31,13 +31,13 @@ import {
   tripAssignments,
   trips,
   userAccounts,
-} from "../../../db/schema/index";
-import { setShopShoreAlertContact } from "../../../db/shops";
-import { createTrip, listStaff } from "../../../db/trips";
-import { resolveShoreAlertStopToken } from "../../safety/shore-alert-tokens";
+} from "@/db/schema/index";
+import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
+import { createTrip, listStaff } from "@/db/trips/trips";
+import { resolveShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
 
 /**
- * Batch 6, item 6: an after-dive roll call still open half an hour after the
+ * An after-dive roll call still open half an hour after the
  * boat was due back tells the owners, once per departure. Failure paths first:
  * the alert must never fire on a closed count, a boat not yet due, a demo, a
  * rehearsal, or twice.
@@ -383,7 +383,7 @@ describe("sendStaleRollCallAlerts", () => {
       expect(toShore(sent)).toEqual([]);
     });
 
-    // #4060: the confirmation link is a badge, not a gate; the consent tick is the gate.
+    // The confirmation link is a badge, not a gate; the consent tick is the gate.
     it("emails an address saved with consent before its inbox has confirmed it, with the stop link", async () => {
       await consentedShore(false);
       const { db, trip } = await departure(2 * HOUR);

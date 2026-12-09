@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FEATURE_PAGE_SLUGS } from "../../lib/feature-pages";
+import { FEATURE_PAGE_SLUGS } from "@/lib/public-site/feature-pages";
 import { publicRouteShape } from "./public-route-shape";
 
 const SHOP = "blue-mantis";
@@ -126,7 +126,7 @@ describe("publicRouteShape", () => {
     // Next would answer these with a real 404 of its own, but from the root
     // boundary, which knows no shop: `/s/blue-mantis/anything-wrong` showed
     // DiveDay's refusal and a button to DiveDay's sales page (UX review
-    // 2026-10-10, item 11). The one shop read buys the shop's own frame.
+    // 2026-10-10). The one shop read buys the shop's own frame.
     const unrouted = { kind: "malformed", shopSlug: SHOP };
     for (const path of [
       "anything-wrong",
@@ -136,7 +136,7 @@ describe("publicRouteShape", () => {
       "courses/open-water/extra",
       "sites/molasses-reef/extra",
       `trips/${TRIP_ID}/nope`,
-      // The exchange route is gone (issue #2711): the confirmation reads its link.
+      // The exchange route is gone: the confirmation reads its link.
       `trips/${TRIP_ID}/ready`,
       "a/b/c/d",
     ]) {
@@ -148,6 +148,13 @@ describe("publicRouteShape", () => {
     expect(publicRouteShape(`/s/${SHOP}/opengraph-image`)).toBeNull();
     expect(publicRouteShape(`/s/${SHOP}/opengraph-image-1a2b3c`)).toBeNull();
     expect(publicRouteShape(`/s/${SHOP}/trips/${TRIP_ID}/opengraph-image`)).toBeNull();
+    expect(publicRouteShape(`/s/${SHOP}/conditions/opengraph-image`)).toBeNull();
+    expect(publicRouteShape(`/s/${SHOP}/conditions/opengraph-image-1a2b3c`)).toBeNull();
+    // Only the conditions page carries its own card at this depth.
+    expect(publicRouteShape(`/s/${SHOP}/reviews/opengraph-image`)).toEqual({
+      kind: "malformed",
+      shopSlug: SHOP,
+    });
   });
 
   it("asks about the shop the page would have rendered, not the bytes in the URL", () => {
@@ -170,7 +177,7 @@ describe("publicRouteShape", () => {
   });
 
   /**
-   * The three dynamic routes outside `/s/**` (issue #1734), each judged against
+   * The three dynamic routes outside `/s/**`, each judged against
    * its own page's own list. Two of them settle here; the third cannot, and the
    * assertion below that says so is the one a shape-only fix would have passed.
    */
@@ -192,7 +199,7 @@ describe("publicRouteShape", () => {
   });
 
   it("refuses a feature page that does not exist, and has no opinion about one that does", () => {
-    // `getFeaturePage` is the page's own check (src/lib/feature-pages.ts), so
+    // `getFeaturePage` is the page's own check (src/lib/public-site/feature-pages.ts), so
     // every registered page is served untouched and anything else is a real
     // 404 before the shell streams.
     expect(publicRouteShape("/product/kiosk")).toEqual({ kind: "absent" });
@@ -208,7 +215,7 @@ describe("publicRouteShape", () => {
   it("refuses a feature slug that only an object's prototype would answer", () => {
     // Safe because the registry is a `Map`, which never walks the prototype
     // chain. Rewritten as a plain-object index, `/product/constructor` would
-    // pass the edge and render a soft 200 (security review, 2026-10-05).
+    // pass the edge and render a soft 200.
     for (const slug of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
       expect(publicRouteShape(`/product/${slug}`), slug).toEqual({ kind: "absent" });
     }
@@ -229,7 +236,7 @@ describe("publicRouteShape", () => {
   });
 
   it("names the shop on a malformed shape too, so the refusal keeps its frame", () => {
-    // The proxy frames a refusal as the shop the URL sat under (issue #765).
+    // The proxy frames a refusal as the shop the URL sat under.
     // It used to recover that slug by re-parsing the pathname, which decoded
     // nothing and applied a charset narrower than the minting rule; the shape
     // carries the slug the lookup actually used instead.

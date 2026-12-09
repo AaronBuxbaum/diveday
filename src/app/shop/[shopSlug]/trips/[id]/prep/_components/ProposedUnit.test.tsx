@@ -16,7 +16,7 @@ function renderRow() {
 }
 
 /**
- * **One line and one text button** (visual review 2026-10-24, A10): the row
+ * **One line and one text button**: the row
  * says the proposal and holds the picker behind Change. There is no per-row
  * Assign; "Assign all" confirms proposals, and a pick in the picker is the
  * assignment.

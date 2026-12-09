@@ -1,11 +1,11 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { listChecklistItems } from "../../db/pre-departure-check";
-import { boatSnags, boats, preDepartureChecklistItems, shops, trips } from "../../db/schema/index";
-import { listStaff } from "../../db/trips";
-import { nowDate } from "../../lib/clock";
-import { SNAG_NOTE_MAX } from "../../lib/pre-departure-check";
-import { fileScopedShopContext } from "../../test/db";
+import { listChecklistItems } from "@/db/boarding/pre-departure-check";
+import { boatSnags, boats, preDepartureChecklistItems, shops, trips } from "@/db/schema/index";
+import { listStaff } from "@/db/trips/trips";
+import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   answerSnag,
   noteSnag,

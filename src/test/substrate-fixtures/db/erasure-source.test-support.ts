@@ -1,7 +1,37 @@
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+/** The erasure's folder: `index.ts` is only its door, every other file holds sweeps. */
+export const ERASURE_DIR = "src/features/records/anonymize";
+
 /**
- * Reading `anonymize.ts` as source, shared by the erasure guards
+ * Every file of the erasure folder as one text, laid out the way the erasure runs: everything that
+ * is not a sweep first, then each sweep in the order `SCRUB_SECTIONS` runs them. The guards read
+ * source order as execution order (a table deleted "earlier" is deleted earlier), and the
+ * sweeps live in several files, so file order would say nothing.
+ */
+export function readErasureSource(): string {
+  const whole = readdirSync(ERASURE_DIR)
+    .filter((name) => name.endsWith(".ts") && name !== "index.ts")
+    .sort()
+    .map((name) => readFileSync(path.join(ERASURE_DIR, name), "utf8"))
+    .join("\n");
+  const list = whole.match(/const SCRUB_SECTIONS = \[([^\]]*)\]/)?.[1] ?? "";
+  const order = [...list.matchAll(/\b(scrub\w+)\b/g)].map((m) => m[1] as string);
+  let rest = whole;
+  const sweeps: string[] = [];
+  for (const name of order) {
+    const start = rest.search(new RegExp(`^(?:export )?async function ${name}\\(`, "m"));
+    if (start < 0) continue;
+    const end = rest.indexOf("\n}\n", start) + 3;
+    sweeps.push(rest.slice(start, end));
+    rest = rest.slice(0, start) + rest.slice(end);
+  }
+  return `${rest}\n${sweeps.join("\n\n")}\n`;
+}
+
+/**
+ * Reading the erasure folder as source, shared by the erasure guards
  * (`erasure-coverage.test.ts`, `erasure-registry.test.ts`): the static reads see
  * every branch, where one recorded run sees only the ones its fixture fires.
  */
@@ -67,7 +97,7 @@ export function stripCommentsAndStrings(source: string): string {
 }
 
 /**
- * The one write `anonymize.ts` makes through a variable: the registry's plain
+ * The one write the erasure makes through a variable: the registry's plain
  * deletes (`deleteRegisteredPersonRows`), which stand for every row of
  * `erasedPersonRowDeletes()`. They count as written only while a sweep calls
  * the function, so a dropped call is a dropped write here too.
@@ -87,13 +117,13 @@ export function registryDeletesRun(strippedSource: string): boolean {
 
 /** Whether `index` is inside `deleteRegisteredPersonRows`, the one place the variable write is allowed. */
 export function inRegistryDeleteFunction(strippedSource: string, index: number): boolean {
-  const start = strippedSource.search(/^async function deleteRegisteredPersonRows\(/m);
+  const start = strippedSource.search(/^(?:export )?async function deleteRegisteredPersonRows\(/m);
   return start >= 0 && index > start && index < strippedSource.indexOf("\n}\n", start);
 }
 
 /** The `scrub*` sweep whose body holds `index`, or null. */
 export function sweepContaining(strippedSource: string, index: number): string | null {
-  for (const match of strippedSource.matchAll(/^async function (scrub\w+)\(/gm)) {
+  for (const match of strippedSource.matchAll(/^(?:export )?async function (scrub\w+)\(/gm)) {
     const start = match.index ?? 0;
     const end = strippedSource.indexOf("\n}\n", start);
     if (index > start && index < end) return match[1] as string;

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { BLOCKER_CATEGORY } from "@/lib/readiness";
+import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
 import type { RowReasonLines } from "./roster-row-reasons";
 import type { RosterSeat } from "./roster-seat";
 

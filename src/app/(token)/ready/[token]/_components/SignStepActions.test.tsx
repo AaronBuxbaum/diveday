@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import type { DiverChecklistItem } from "@/lib/readiness-summary";
+import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import { SignStepActions } from "./SignStepActions";
 
 vi.mock("../waiver-actions", () => ({ openWaiverFromReady: async () => {} }));
@@ -11,7 +11,7 @@ vi.mock("../waiver-actions", () => ({ openWaiverFromReady: async () => {} }));
  * The sign step's two doors (ADR 20261008-course-forms). The forms door opens
  * on what the enrollment owes, not only on the blocker readiness raises: with
  * `COURSE_FORMS_BLOCK_BOARDING` at warn-only there is no blocker, and the
- * send's direct link was the only way in (issue #2266).
+ * send's direct link was the only way in.
  */
 const t = diverTranslator("en-US");
 const formsLabel = t("ready.signCourseForms");

@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowMs } from "@/lib/clock";
+import { listShopOrders, ORDER_DEFAULT_RANGE_DAYS } from "@/db/money/orders";
+import { orderLineItems, orderStatus, orders } from "@/db/schema";
+import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
-import { listShopOrders, ORDER_DEFAULT_RANGE_DAYS } from "../orders";
-import { orderLineItems, orderStatus, orders } from "../schema";
 
 /**
  * The seeded billing states (src/db/seed/orders.ts). The history back-fill

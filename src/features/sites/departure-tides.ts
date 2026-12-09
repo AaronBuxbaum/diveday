@@ -1,10 +1,15 @@
 import { fetchTidePredictions } from "@/features/sites/tide-predictions";
 import { fetchTideStation, stationLabel } from "@/features/sites/tide-stations";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
-import type { DiveMode, DockDayRhythm } from "../../lib/diver-planning";
-import { diveArrivalAt, type TidePreference, type TideWindow, tideWindowAt } from "../../lib/tides";
-import { hasSailed } from "../../lib/trips";
+import type { DiveMode, DockDayRhythm } from "@/lib/sites/diver-planning";
+import {
+  diveArrivalAt,
+  type TidePreference,
+  type TideWindow,
+  tideWindowAt,
+} from "@/lib/sites/tides";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
  * **The tide at every site a departure visits** — ADR 20260907-noaa-tide-predictions.
@@ -36,10 +41,9 @@ export type DepartureTideWindow = {
    * **Whose water this is** — NOAA's own name for the station, or `null`.
    *
    * The number beside it is a height turn rather than slack (ADR
-   * 20260907's 2026-09-07 amendment), so a captain who knows the water applies
+   * 20260907-noaa-tide-predictions), so a captain who knows the water applies
    * their own lag to it — and cannot, without knowing which station it came
-   * from. Until issue #1732 the station's name reached exactly one surface,
-   * the dive-site editor, which is the page the shop that typed a wrong id
+   * from. The dive-site editor alone is not enough: it is the page the shop that typed a wrong id
    * never opens again; the divemaster reading a turn on the morning of the
    * trip had no way to ask whose tide it was.
    *
@@ -123,7 +127,7 @@ export async function tideWindowsForDeparture(input: {
   // *serial* four-second timeouts whenever NOAA was unreachable, on the
   // unauthenticated page a diver books from. `Promise.all` keeps the order.
   //
-  // **The station lookups go in the same breath, never after** (issue #1732).
+  // **The station lookups go in the same breath, never after**.
   // They are a second four-second bound per station, so a serial pass would
   // double that page's worst case rather than leaving it where it is: started
   // together, the slowest of the two is the whole cost. Both seams share an
@@ -158,7 +162,7 @@ export async function tideWindowsForDeparture(input: {
 }
 
 /**
- * **One reading per site** (owner, 2026-10-05). A two-tank day on the same
+ * **One reading per site**. A two-tank day on the same
  * reef read as the same site's water twice, one line under the other, which
  * looked like a mistake rather than two arrivals. The first dive's reading
  * stands for the site: it is the one the boat leaves the dock planning for.

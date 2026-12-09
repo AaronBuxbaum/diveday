@@ -24,7 +24,7 @@
   dial (the same morning at three stops), Chart's sheet, the home by day, the home at night, three
   phones
 - **Scope:** every staff surface under `src/app/shop/**`, the primitives in `src/components/ui/`,
-  the destination registry `src/lib/staff-destinations.ts`, the settings registry
+  the destination registry `src/lib/platform/staff-destinations.ts`, the settings registry
   `src/app/shop/[shopSlug]/settings/settings-groups.ts`; under calls (c) and (d), the storefront
   `src/app/s/**`, the embed catalogue, the print register, the integrations, and DiveDay's own pages
   under `src/app/`

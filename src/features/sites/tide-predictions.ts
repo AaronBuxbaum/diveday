@@ -1,9 +1,9 @@
-import type { CalendarDate } from "../../lib/calendar-date";
-import { calendarDateToUtcMidnight, shiftCalendarDate } from "../../lib/calendar-date";
-import { HOUR_MS, nowMs } from "../../lib/clock";
-import { runtimeMode } from "../../lib/runtime-mode";
-import type { TidePrediction } from "../../lib/tides";
-import { AsyncTtlCache } from "../../lib/ttl-lru";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { AsyncTtlCache } from "@/lib/platform/ttl-lru";
+import type { TidePrediction } from "@/lib/sites/tides";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { calendarDateToUtcMidnight, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { HOUR_MS, nowMs } from "@/lib/time/clock";
 
 /**
  * **NOAA CO-OPS tide predictions, behind the same seam as the marine forecast**
@@ -57,7 +57,7 @@ type PredictionsResponse = {
 };
 
 /**
- * NOAA writes `"2026-07-21 06:45"` with no zone marker; the request asked for
+ * NOAA writes `"1999-07-21 06:45"` with no zone marker; the request asked for
  * GMT, so that is what it is. A row that does not parse is dropped rather than
  * failing the day — one bad turn is not a reason to say nothing about the rest.
  */

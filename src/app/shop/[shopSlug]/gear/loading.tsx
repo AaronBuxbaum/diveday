@@ -32,8 +32,7 @@ const CHIP_STUBS = [
  * is a layout jump with extra steps.
  *
  * The rows are `LedgerRow`s, so they stand at the loaded row's floor and inset
- * by construction: hand-drawn, they kept the 48px the row read until
- * 2026-09-02 and every row landed 4px taller (K-430).
+ * by construction: hand-drawn, they drift from the row's real height (K-430).
  */
 export default function GearLoading() {
   return (

@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getDb } from "@/db/client";
+import { getAuth } from "@/db/accounts/auth";
 import {
   beginPasskeyAuthentication,
   beginPasskeyRegistration,
@@ -12,23 +12,27 @@ import {
   renameAccountPasskey,
   revokeAccountPasskey,
   verifyPasskeyStepUp,
-} from "@/db/passkeys";
+} from "@/db/accounts/passkeys";
+import { getDb } from "@/db/client";
 import { isStepUpPurpose, safeStepUpReturnPath } from "@/features/accounts/security-step-up";
 import { requireShopSurface } from "@/features/accounts/session";
-import { getAuth } from "@/lib/auth";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications";
 import {
   type PasskeyCeremony,
   passkeyAssertionSchema,
   passkeyCookie,
   passkeyRegistrationSchema,
   passkeyRelyingParty,
-} from "@/lib/passkeys";
-import { readPendingHandle, signInOrigins, trustedSignInOrigin } from "@/lib/pending-sign-in";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { runtimeMode } from "@/lib/runtime-mode";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/accounts/passkeys";
+import {
+  readPendingHandle,
+  signInOrigins,
+  trustedSignInOrigin,
+} from "@/lib/accounts/pending-sign-in";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 async function ceremonyContext(ceremony: PasskeyCeremony) {
   const requestHeaders = await headers();

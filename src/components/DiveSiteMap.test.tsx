@@ -2,7 +2,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import { routeFocus } from "@/lib/dive-site-route";
+import { routeFocus } from "@/lib/sites/dive-site-route";
 import { DiveSiteMap, type DiveSiteRouteMap } from "./DiveSiteMap";
 
 // Each render starts RouteFrameMap's lazy Leaflet import. Unmount first so its
@@ -70,8 +70,8 @@ describe("DiveSiteMap's route ends", () => {
 });
 
 /**
- * **A map that is not loading says so, quietly, and keeps its ground** (issue
- * issue 2013). The frame paints over a sunken surface, and the line naming the site
+ * **A map that is not loading says so, quietly, and keeps its ground**. The frame paints over a
+ * sunken surface, and the line naming the site
  * is in the document but shown only while the frame marks itself failed.
  */
 describe("DiveSiteMap when the map does not load (issue 2013)", () => {

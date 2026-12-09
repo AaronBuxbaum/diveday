@@ -2,8 +2,9 @@ import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { PeriodNav } from "@/components/PeriodNav";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { buttonClass } from "@/components/ui/button";
-import { weatherCallsInWindow } from "@/db/blowouts";
 import type { DbExecutor } from "@/db/client";
+import { weatherCallsInWindow } from "@/db/trips/blowouts";
+import { readOwnerStats } from "@/features/reports/owner-stats";
 import { counterTaxIncluded } from "@/features/reports/report-lines";
 import {
   certifiedHere,
@@ -15,15 +16,21 @@ import {
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { Role } from "@/lib/authz";
-import { joinFacts } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import { currentShopSeason, type ShopSeason, shopSeasonLabel, shopSeasonOf } from "@/lib/season";
-import type { ShopSwitchFlags } from "@/lib/shop-features";
-import { shopPath } from "@/lib/staff-notices";
-import { sameMomentYearBefore, shopDaysBounds } from "@/lib/zoned";
+import type { Role } from "@/lib/accounts/authz";
+import { toShopCurrency } from "@/lib/money/money";
+import { shopPath } from "@/lib/platform/staff-notices";
+import {
+  currentShopSeason,
+  type ShopSeason,
+  shopSeasonLabel,
+  shopSeasonOf,
+} from "@/lib/reports/season";
+import type { ShopSwitchFlags } from "@/lib/shop-setup/shop-features";
+import { joinFacts } from "@/lib/time/format";
+import { sameMomentYearBefore, shopDaysBounds } from "@/lib/time/zoned";
 import { StaffSectionTabs } from "../../_components/StaffSectionTabs";
 import { ReportExportMenu } from "./ReportExportMenu";
+import { YearOwnerStats } from "./YearOwnerStats";
 import { YearReport } from "./YearReport";
 
 /**
@@ -31,18 +38,20 @@ import { YearReport } from "./YearReport";
  * decision 6, lever T): same route, same gate, same locale, chosen by one
  * segmented control. Its own component so the month's page stays thin.
  *
- * The year's money (fourth UX review, item 25) is one more read beside the
+ * The year's money is one more read beside the
  * year's facts: the month report over every departure of the year that left
  * before now, so "this year" counts what sailed, as the strip does.
  *
- * **A year switch, and last year beside the figures** (fifth loop, item 25):
+ * **A year switch, and last year beside the figures**:
  * `?year=` opens any year the shop has sailed in, so January 1 does not take
  * last year away, and once a shop has a second season each figure carries
  * last year's to the same date ("291 by this date in 2025"). The weather days
  * (item 27) and the cards the shop issued (item 32) are two lines under the
  * figures.
  *
- * **The year is the shop's season** (issue #2657): every read here, the year
+ * Under the money, the year's divers, waivers and courses (`YearOwnerStats`).
+ *
+ * **The year is the shop's season**: every read here, the year
  * switch and the header's range run from the shop's season start, so a May
  * shop reads "2026–27" from May 1 and a January shop reads "2026" as before.
  */
@@ -95,7 +104,7 @@ export async function YearView({
   };
   const hasLastYear = yearNumber - 1 >= firstYear;
   const soFar = window(season, now);
-  const [yearInput, toDate, lastYearInput, weather, lastWeather, certified, counter] =
+  const [yearInput, toDate, lastYearInput, weather, lastWeather, certified, counter, stats] =
     await Promise.all([
       getShopYear(db, shop.id, { timeZone: tz, ...season, now }),
       getYearToDate(db, shop.id, { timeZone: tz, currency, ...season, now }),
@@ -106,6 +115,7 @@ export async function YearView({
       hasLastYear ? weatherCallsInWindow(db, shop.id, window(lastSeason, lastYearNow)) : null,
       certifiedHere(db, shop.id, window(season)),
       counterTaxIncluded(db, shop.id, soFar.startUtc, soFar.endUtc),
+      readOwnerStats(db, shop.id, { since: soFar.startUtc, until: soFar.endUtc, timeZone: tz }),
     ]);
   const year = summarizeShopYear(yearInput);
   const lastYear = lastYearInput ? summarizeShopYear(lastYearInput) : null;
@@ -185,6 +195,7 @@ export async function YearView({
         shopSlug={shopSlug}
         t={t}
       />
+      <YearOwnerStats stats={stats} t={t} />
     </StaffPage>
   );
 }

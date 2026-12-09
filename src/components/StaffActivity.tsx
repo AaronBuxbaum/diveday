@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { LAYER_LOCK_CLASS } from "@/components/ui/layer";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { useFocusTrap } from "@/components/useFocusTrap";
-import { STAFF_IDLE_LIMIT_MS } from "@/lib/session-idle";
+import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 
 const INPUT_GAP_MS = 10_000;
 

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
-import type { ActivityCode } from "@/lib/activity";
-import type { DbExecutor } from "../client";
-import { activityEvents, type bookings, internalNotes, people, type trips } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { activityEvents, type bookings, internalNotes, people, type trips } from "@/db/schema";
+import type { ActivityCode } from "@/lib/records/activity";
 import { at } from "./clock";
 
 /**
@@ -23,9 +23,9 @@ import { at } from "./clock";
  * manifest displays notes as crew context, but never uses them as a gate.
  *
  * Activity rows are seeded exactly as `addInternalNote` and
- * `recordTripActivity` store them — a code from `src/lib/activity.ts` and the
+ * `recordTripActivity` store them — a code from `src/lib/records/activity.ts` and the
  * names its sentence needs — so the demo's trail is rendered by the same path
- * a real shop's is, in whichever language the reader has chosen (issue #1655).
+ * a real shop's is, in whichever language the reader has chosen.
  * Four of these lines are work a dive shop does at a desk and DiveDay does not
  * record for itself; they carry `demo_` codes, and nothing in `src/app` writes
  * them.
@@ -70,7 +70,7 @@ const NOTE_PLANS: {
 /**
  * What has been done to the boat.
  *
- * Codes, like every other row on this table since issue #1655 — the demo is the
+ * Codes, like every other row on this table — the demo is the
  * surface an evaluating shop reads all day, and a Spanish-speaking one should
  * not have to read its trail in English to decide whether to buy. The sentences
  * live in the `activity` staff namespace beside the product's own, under

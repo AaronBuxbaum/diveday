@@ -1,11 +1,11 @@
 import { and, asc, eq, gt, ne } from "drizzle-orm";
-import { liveTrip, notRehearsal } from "@/db/trips";
-import type { AppDb } from "../../db/client";
-import { tripSeries, trips } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { tripSeries, trips } from "@/db/schema/index";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 
 /**
  * **The next date of the same run**, for a diver whose seat on one occurrence
- * is gone (third UX review, item 16). A repeating departure ("every Saturday")
+ * is gone. A repeating departure ("every Saturday")
  * is one series of trips; the canceled page names the next one a stranger
  * could book from the public schedule: same shop, same series, still
  * scheduled, public, not yet started. Null for a one-off, or when the run has
@@ -51,8 +51,8 @@ export type PublicRun = {
 };
 
 /**
- * **The run a departure belongs to, as a diver reads it** (fourth UX review,
- * item 35): "Runs every Saturday · next Sat, Oct 24" under the date of a
+ * **The run a departure belongs to, as a diver reads it**: "Runs every
+ * Saturday · next Sat, Oct 24" under the date of a
  * weekly boat, so a regular sees the habit. The cadence is the series row's
  * own (`recurrenceSummary` words it); the next date is the run's first public,
  * scheduled, live date after both this one and the clock, never this one or

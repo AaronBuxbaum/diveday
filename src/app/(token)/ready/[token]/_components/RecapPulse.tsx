@@ -7,11 +7,11 @@ import {
 } from "@/features/after-the-dive/recap";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
 import { RECAP_PULSE_CATEGORY_KEYS } from "@/i18n/next-dive-labels";
-import { noticeFromParam } from "@/lib/staff-notices";
-import type { RecapPulseCategory } from "../../../../../lib/recap-pulse-category";
+import type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-category";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 
 /**
- * **The other door** — delight report D40 (issue #1200), slice 16i of ADR
+ * **The other door** — delight report D40, slice 16i of ADR
  * 20260904-reef-all-the-way-down.
  *
  * The review above this asks a diver to say something in public. A diver whose
@@ -23,11 +23,9 @@ import type { RecapPulseCategory } from "../../../../../lib/recap-pulse-category
  *
  * **It is the first quiet door, and it renders the door's body only.** The
  * heading, the disclosure and the closed-at-rest default belong to `Door` in
- * `AfterState.tsx`. This was a standing section at the review's own weight
- * until 2026-09-17 — five chips, a textarea and a send button all open beside
- * the review's five stars, a textarea and a send button, so one page asked one
- * question twice at equal weight. A complaint is a minority act at a minority
- * moment, which is what disclosure is for (principle 8).
+ * `AfterState.tsx`. Closed at rest, so one page never asks one question twice
+ * at equal weight. A complaint is a minority act at a minority moment, which
+ * is what disclosure is for (principle 8).
  *
  * Words come from the bundle and codes from `src/features/after-the-dive/recap/recap-pulses.store.ts`; the five
  * chips are `RECAP_PULSE_CATEGORIES` in the enum's own order, so a sixth

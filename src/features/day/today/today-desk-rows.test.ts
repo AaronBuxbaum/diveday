@@ -1,14 +1,18 @@
 import { and, eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { lostItems, shops, trips as tripRows } from "@/db/schema";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import {
+  countOpenLostItems,
+  openLostItemsByPerson,
+  recordLostItem,
+} from "@/features/day/lost-items/store";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { DEPARTURE_BUFFER_MS } from "@/lib/departure-clock";
+import { nowDate } from "@/lib/time/clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { fileScopedShopContext } from "@/test/db";
-import { countOpenLostItems, openLostItemsByPerson, recordLostItem } from "../lost-items/store";
-import { shopClock } from "../shop-clock";
 import { groupByDeparture } from "./today";
 import { getTodayWork } from "./today-reader";
 
@@ -49,7 +53,7 @@ describe("the blank emergency card row (fifth loop, item 3)", () => {
     expect(row?.subject).toBe("Your emergency reference has no numbers");
     expect(row?.detail).toMatch(/sails without a chamber or coastguard number on it\.$/);
     expect(row?.href).toBe(`/shop/${shop.slug}/settings/emergency-reference`);
-    // The shop's card, so a desk row (Aaron 2026-10-23): no boat of its own,
+    // The shop's card, so a desk row: no boat of its own,
     // filed under "The desk" with the units question.
     expect(row?.departure).toBeUndefined();
     const group = groupByDeparture(work.actions).find((candidate) =>
@@ -61,7 +65,7 @@ describe("the blank emergency card row (fifth loop, item 3)", () => {
   });
 
   /**
-   * **A boat at sea keeps the row** (issue #2802, Aaron's option b). The desk
+   * **A boat at sea keeps the row**. The desk
    * can still radio her a number, so the row must not drop off the moment
    * she leaves; it names her, ahead of the next boat to sail.
    */
@@ -141,7 +145,7 @@ describe("the blank emergency card row (fifth loop, item 3)", () => {
   });
 
   /**
-   * **No gap at the sailing hour** (domain review of #2802). Before the
+   * **No gap at the sailing hour**. Before the
    * late-arrival hour a boat is the next to sail; from it, she is out. A
    * departure exactly at the boundary, or a millisecond either side, keeps
    * the row.

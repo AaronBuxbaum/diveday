@@ -33,7 +33,7 @@ Schema declarations remain below features. Shared predicates and shapes remain p
 schema, shared UI, the worker or client bundles need them. Exact retained primitive paths carry
 specific reasons in `scripts/substrate-primitives.json`; a newly added consumer does not grant an
 automatic exemption. The leaf guard checks that each registry entry exists and explains itself.
-The shared counter predicates remain in `src/lib/check-in.ts`; the check-in use case moves.
+The shared counter predicates remain in `src/lib/boarding/check-in.ts`; the check-in use case moves.
 
 `check-architecture.mjs` holds a separate per-file `architecture-leaves` ratchet. A new unclassified
 leaf fails; a falling count must be banked. The boundary ratchet stays separate, so paying down

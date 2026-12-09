@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { courses, people, shops } from "@/db/schema";
 import { listPublicStaffProfiles } from "@/features/public-site/public-staff-profiles";
 import { readShopPick } from "@/features/public-site/shop-pick";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
-import { courses, people, shops } from "../schema";
 import { resetDemoSchedule } from "./index";
 import { DEMO_SHOP_BRAND, syncDemoShopWelcome } from "./shop-brand";
 
-// #4928: the demo shows the features that put a person in front of a diver who has not booked.
+// The demo shows the features that put a person in front of a diver who has not booked.
 
 it("signs the welcome, posts one notice and features the first-timer course", async () => {
   const { db, shop } = await seededShopContext();

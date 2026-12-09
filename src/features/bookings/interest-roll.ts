@@ -1,16 +1,15 @@
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, notExists } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
-import { hasSailed } from "@/lib/trips";
-import type { AppDb } from "../../db/client";
-import { deliverSeatOffer, invitableSeats } from "../../db/interest-offers";
-import { bookings, interests, shops, trips } from "../../db/schema/index";
-
-import { nowDate } from "../../lib/clock";
-import { DEPARTURE_BUFFER_MS } from "../../lib/departure-clock";
+import { deliverSeatOffer, invitableSeats } from "@/db/bookings/interest-offers";
+import type { AppDb } from "@/db/client";
+import { bookings, interests, shops, trips } from "@/db/schema/index";
+import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
- * **The wait list rolls forward** (third UX review, item 12). A wait list is a
+ * **The wait list rolls forward**. A wait list is a
  * set of interests the shop works (ADR 20260813-wait-list-is-a-lead-list); when the
  * departure they waited for fills and sails, or a second departure is put up
  * for them, the interests should not stay behind on a day that is gone or full.
@@ -24,8 +23,8 @@ import { DEPARTURE_BUFFER_MS } from "../../lib/departure-clock";
  * A cold invitation (`asked_by = 'shop'`) was the shop's outreach for that
  * date, and stays there.
  *
- * **A date request attached to a departure is not a wait list** (dive-domain
- * review of #2656, M1). The builder's child of a `date` interest was a contact the
+ * **A date request attached to a departure is not a wait list**. The builder's child of a `date`
+ * interest was a contact the
  * shop chose to work by hand on the date it built; on main a `trip_invitations`
  * row never rolled and was never auto-invited. It neither travels nor is
  * invited by the roll: nothing checked that the asker fits the next date, and
@@ -279,8 +278,8 @@ export async function rollSailedSeriesInterests(
       )
       // diveday:allow-time-id-order: the order invites go out in, shown to nobody; the id only breaks a tie between two interests who asked in the same instant.
       .orderBy(asc(interests.askedAt), asc(interests.id));
-    // A party is invited only when the whole party fits (fourth review,
-    // item 34): two divers are never split across dates. A party too big for
+    // A party is invited only when the whole party fits: two divers are never
+    // split across dates. A party too big for
     // what is free waits, and a smaller interest behind it may still fit, since a
     // wait list is a set of interests, not a queue (ADR 20260813).
     for (const interest of queue) {
@@ -294,7 +293,6 @@ export async function rollSailedSeriesInterests(
         interestId: interest.id,
         now,
         // Its own sentence: the date they asked for filled, this one has room
-        // (fourth review, item 31).
         sailedStartsAt: row.startsAt,
       });
       // Stamped either way (the offer is recorded; a diver who opted out is

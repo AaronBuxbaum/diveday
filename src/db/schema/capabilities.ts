@@ -22,15 +22,16 @@ import {
   purposesNaming,
   reusablePurposes,
   spentPurposes,
-} from "@/lib/capabilities";
+} from "@/lib/accounts/capabilities";
 import { appNowTimestamp } from "./columns";
 import { people, shops, userAccounts } from "./core";
 import { setupRequests } from "./funnel";
+import { groupListDivers, groupLists } from "./group-lists";
 import { interests } from "./interests";
 import { waiverRecords } from "./waivers";
 
 /**
- * Mirrors `CapabilityPurpose` in `src/lib/capabilities.ts`, which is its only
+ * Mirrors `CapabilityPurpose` in `src/lib/accounts/capabilities.ts`, which is its only
  * source: the values are read from there.
  */
 export const capabilityPurpose = pgEnum("capability_purpose", CAPABILITY_PURPOSES);
@@ -43,11 +44,26 @@ function sqlList(purposes: CapabilityPurpose[]) {
 const naming = (subject: CapabilitySubject) => sqlList(purposesNaming(subject));
 
 /**
- * **Every bearer capability that has moved off its own table** (issue #2710).
+ * The column each subject sits in. `capabilities_subject_by_purpose` holds a
+ * row to exactly its purpose's column and every other one null.
+ */
+const SUBJECT_COLUMNS = [
+  ["interest", "interestId"],
+  ["person", "personId"],
+  ["shop_address", "sentTo"],
+  ["user_account", "userAccountId"],
+  ["setup_request", "setupRequestId"],
+  ["waiver_record", "waiverRecordId"],
+  ["group_list", "groupListId"],
+  ["group_list_diver", "groupListDiverId"],
+] as const satisfies readonly (readonly [CapabilitySubject, string])[];
+
+/**
+ * **Every bearer capability that has moved off its own table**.
  * A row is one hashed link, for one purpose, opening one subject. What the
  * purpose may do (its subject, its lifetime, whether a use spends it) is one
- * record in `CAPABILITY_POLICY` (`src/lib/capabilities.ts`), and every read and
- * write goes through `src/db/capabilities.ts`, whose verify carries the purpose
+ * record in `CAPABILITY_POLICY` (`src/lib/accounts/capabilities.ts`), and every read and
+ * write goes through `src/db/accounts/capabilities.ts`, whose verify carries the purpose
  * in its predicate: a token minted for one purpose never resolves as another.
  *
  * The subject is a typed nullable column per kind, not a polymorphic id, so
@@ -59,7 +75,7 @@ const naming = (subject: CapabilitySubject) => sqlList(purposesNaming(subject));
  * `capabilities_subject_by_purpose` holds every row to exactly the subject its
  * purpose names. Facts about the thing a capability opens stay on that thing.
  *
- * `token_hash` is the SHA-256 of the token (`src/lib/bearer-tokens.ts`); the
+ * `token_hash` is the SHA-256 of the token (`src/lib/accounts/bearer-tokens.ts`); the
  * token itself is never stored. `used_at` is set only on a purpose a use
  * spends (`use: "once"`). `expires_at` is set on exactly the purposes that
  * expire (`lifetime: "expires"`). `revoked_at` marks a link a newer mint
@@ -96,6 +112,12 @@ export const capabilities = pgTable(
     }),
     // Bound to the row's own shop by the composite key below, not a bare id.
     interestId: uuid("interest_id"),
+    /** A group list's links (leader, join, boat) name the list; they go with it. */
+    groupListId: uuid("group_list_id").references(() => groupLists.id, { onDelete: "cascade" }),
+    /** A diver's own group-list link names their row on the list; it goes with it. */
+    groupListDiverId: uuid("group_list_diver_id").references(() => groupListDivers.id, {
+      onDelete: "cascade",
+    }),
     /** A `shop_address` purpose's subject: the lower-cased address the link was mailed to. */
     sentTo: text("sent_to"),
     tokenHash: text("token_hash").notNull().unique(),
@@ -134,6 +156,8 @@ export const capabilities = pgTable(
     index("capabilities_user_account_idx").on(table.userAccountId),
     index("capabilities_setup_request_idx").on(table.setupRequestId),
     index("capabilities_waiver_record_idx").on(table.waiverRecordId),
+    index("capabilities_group_list_idx").on(table.groupListId),
+    index("capabilities_group_list_diver_idx").on(table.groupListDiverId),
     // One live link per person and purpose where the policy says so (the
     // calendar feeds): the mint's revoke under the person-row lock is the rule,
     // this is its backstop.
@@ -157,12 +181,22 @@ export const capabilities = pgTable(
     }),
     check(
       "capabilities_subject_by_purpose",
-      sql`(${table.purpose}::text in (${naming("interest")}) and ${table.interestId} is not null and ${table.personId} is null and ${table.sentTo} is null and ${table.userAccountId} is null and ${table.setupRequestId} is null and ${table.waiverRecordId} is null)
-        or (${table.purpose}::text in (${naming("person")}) and ${table.personId} is not null and ${table.interestId} is null and ${table.sentTo} is null and ${table.userAccountId} is null and ${table.setupRequestId} is null and ${table.waiverRecordId} is null)
-        or (${table.purpose}::text in (${naming("shop_address")}) and ${table.sentTo} is not null and ${table.sentTo} = lower(${table.sentTo}) and ${table.personId} is null and ${table.interestId} is null and ${table.userAccountId} is null and ${table.setupRequestId} is null and ${table.waiverRecordId} is null)
-        or (${table.purpose}::text in (${naming("user_account")}) and ${table.userAccountId} is not null and ${table.personId} is null and ${table.interestId} is null and ${table.sentTo} is null and ${table.setupRequestId} is null and ${table.waiverRecordId} is null)
-        or (${table.purpose}::text in (${naming("setup_request")}) and ${table.setupRequestId} is not null and ${table.personId} is null and ${table.interestId} is null and ${table.sentTo} is null and ${table.userAccountId} is null and ${table.waiverRecordId} is null)
-        or (${table.purpose}::text in (${naming("waiver_record")}) and ${table.waiverRecordId} is not null and ${table.personId} is null and ${table.interestId} is null and ${table.sentTo} is null and ${table.userAccountId} is null and ${table.setupRequestId} is null)`,
+      sql.join(
+        SUBJECT_COLUMNS.map(
+          ([subject]) =>
+            sql`(${table.purpose}::text in (${naming(subject)}) and ${sql.join(
+              SUBJECT_COLUMNS.map(([other, otherColumn]) =>
+                other === subject
+                  ? subject === "shop_address"
+                    ? sql`${table[otherColumn]} is not null and ${table.sentTo} = lower(${table.sentTo})`
+                    : sql`${table[otherColumn]} is not null`
+                  : sql`${table[otherColumn]} is null`,
+              ),
+              sql` and `,
+            )})`,
+        ),
+        sql` or `,
+      ),
     ),
     // A platform purpose names no shop, and every other purpose names one.
     check(

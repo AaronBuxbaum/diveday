@@ -25,7 +25,7 @@ the schema cannot express, carried by hand: the `pg_trgm` and `btree_gist` exten
 
 Its folder name is new on purpose. A database that still carries the old history has never
 applied that name, so it runs the baseline and stops on "already exists" before changing anything.
-`src/db/migrations.postgres.test.ts` asserts that refusal whenever the baseline is new to the
+`src/db/platform/migrations.postgres.test.ts` asserts that refusal whenever the baseline is new to the
 previous release, and otherwise keeps checking that the previous release plus today's migrations
 lands on the fresh schema.
 

@@ -35,7 +35,7 @@ one-time token) sets the invitee's own password, flips the account to `active`, 
 `emailVerifiedAt` — clicking a link mailed to that address is the same email-ownership proof
 `email_verification` records, so there is no reason to make the invitee verify twice.
 
-**Management surface:** `canManageStaffAccounts` (owner/manager, `src/lib/authz.ts`) gates a new
+**Management surface:** `canManageStaffAccounts` (owner/manager, `src/lib/accounts/authz.ts`) gates a new
 `/shop/[shopSlug]/settings/team` page — inviting, editing a person's roles, resending a stale
 invite, and disabling/removing access all take this one gate, the same accountability weight as
 payment settings and refunds (H-20260724-staff-role-reach). Role-grant scope is deliberately unrestricted within that

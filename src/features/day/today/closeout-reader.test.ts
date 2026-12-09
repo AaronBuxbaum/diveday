@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { standingArrivalStatus } from "@/db/arrival-provenance";
+import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
+import { recordRollCall } from "@/db/boarding/manifests";
+import { crewSubject } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
-import { recordRollCall } from "@/db/manifests";
-import { crewSubject } from "@/db/roll-call-subject";
 import {
   bookingArrivalEvents,
   bookings as bookingsTable,
@@ -14,22 +14,22 @@ import {
 } from "@/db/schema";
 import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
-import { nowMs } from "@/lib/clock";
-import { rollCallCheckpoints } from "@/lib/roll-call";
+import { listStaff } from "@/db/trips/trips";
+import { addCrewRecapPhoto } from "@/features/after-the-dive/recap/recap-photos.store";
+import { markBookingNoShow } from "@/features/boarding/no-show";
+import { getTripOpenSeatsDebrief } from "@/features/bookings/open-seats/store";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
+import { nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { addCrewRecapPhoto } from "../../after-the-dive/recap/store";
-import { markBookingNoShow } from "../../boarding/no-show";
-import { getTripOpenSeatsDebrief } from "../../bookings/open-seats/store";
 import { assembleEveningClose } from "./closeout";
 import { getDayCloseout, listHeadCountCloses } from "./closeout-reader";
 
 const HOUR = 60 * 60 * 1000;
 
 /**
- * The seed counts the finished dawn boat's crew at every checkpoint (UX review
- * 2026-10-13, item 40). The tests that need a crew nobody has counted yet
+ * The seed counts the finished dawn boat's crew at every checkpoint. The tests that need a crew
+ * nobody has counted yet
  * start by taking that record back off, inside their own rolled-back
  * transaction.
  */
@@ -48,7 +48,7 @@ describe("day close-out (in-memory PGlite)", () => {
   // it reads carries an explicit `occurredAt`), and the writers it calls
   // (`markBookingNoShow`, `recordRollCall`, `recordTripStage`) open a
   // savepoint under the wrapper, which is all they need here. Fourteen fresh
-  // hydrations timed out at 60s on a contended runner (issue #1820).
+  // hydrations timed out at 60s on a contended runner.
   const shared = fileScopedShopContext();
 
   it("assembles today's state on the shop's own day", async () => {
@@ -139,7 +139,7 @@ describe("day close-out (in-memory PGlite)", () => {
       })
       .returning();
     if (!booking) throw new Error("fixture booking insert returned no row");
-    await markArrived(db, booking.id, { recordedByPersonId: staff.person.id }); // the trail, #2702
+    await markArrived(db, booking.id, { recordedByPersonId: staff.person.id }); // the arrival trail
     await seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: trip.id,
@@ -158,8 +158,8 @@ describe("day close-out (in-memory PGlite)", () => {
   });
 
   /**
-   * **The evening reads the assigned crew, not whoever has a result** (issue
-   * #1346). `listRollCallGaps` counts only crew who already carry one, which
+   * **The evening reads the assigned crew, not whoever has a result**. `listRollCallGaps` counts
+   * only crew who already carry one, which
    * is why a shop that has never tapped a crew roll call could reach "all
    * boats are home" over a boat whose manifest said `crew_awaiting`.
    */
@@ -288,8 +288,8 @@ describe("day close-out (in-memory PGlite)", () => {
   });
 
   /**
-   * **Who closed the head count is whoever made the last mark, diver or crew**
-   * (issue #2331). The read used to take diver marks only, so a crew member's
+   * **Who closed the head count is whoever made the last mark, diver or crew**.
+   * The read used to take diver marks only, so a crew member's
    * own back-aboard mark coming last credited whoever made the last diver mark.
    */
   describe("the head count's close", () => {
@@ -364,8 +364,8 @@ describe("day close-out (in-memory PGlite)", () => {
     });
 
     /**
-     * **While the crew are still open, the line is the divers' alone**
-     * (dive-domain review of #2331). The station then says "8 of 8 back by
+     * **While the crew are still open, the line is the divers' alone**.
+     * The station then says "8 of 8 back by
      * {time}", a claim about divers, so the last diver mark answers it: the
      * last diver back at 2:31 by Keiko, not a crew mark at 2:40 by Tom while
      * another crew member is still uncounted.
@@ -420,8 +420,8 @@ describe("day close-out (in-memory PGlite)", () => {
     });
 
     /**
-     * **The close is the final checkpoint's, not the last mark anywhere**
-     * (#2536). A mis-tap fixed on the dock checkpoint at 4:10 by the office
+     * **The close is the final checkpoint's, not the last mark anywhere**.
+     * A mis-tap fixed on the dock checkpoint at 4:10 by the office
      * manager, or a retraction, says nothing about who closed the final head
      * count or when.
      */
@@ -475,7 +475,7 @@ describe("day close-out (in-memory PGlite)", () => {
   });
 
   /**
-   * **What the evening counts as having been aboard** (issue #1689).
+   * **What the evening counts as having been aboard**.
    *
    * The homecoming sentence used to sum the roster, so a diver a staffer
    * marked absent at the desk went out *and* came home. Both numbers moved
@@ -581,13 +581,13 @@ describe("day close-out (in-memory PGlite)", () => {
 
     it("keeps a checked-in diver out of the count once the desk says they never came", async () => {
       // **The adversarial case, and it lands the opposite way round from the
-      // one #1558 imagined.** This booking has a standing `arrived` row: a
+      // obvious one.** This booking has a standing `arrived` row: a
       // staffer tapped them in at the desk, and `markBookingNoShow` leaves
       // that trail alone on purpose. The mark is still the later human
       // statement — made by somebody looking at the empty space — so it is
-      // the one the count follows, exactly as the dive-day readers were
-      // changed to do on 2026-09-11 (`standingArrivalStatus`,
-      // src/db/arrival-provenance.ts). A sighting at the desk at 06:40 is not
+      // the one the count follows, exactly as the dive-day readers do
+      // (`standingArrivalStatus`,
+      // src/db/boarding/arrival-provenance.ts). A sighting at the desk at 06:40 is not
       // a body on the boat at 06:50.
       //
       // The rail is the statement that *does* outrank it, and it needs no
@@ -635,8 +635,7 @@ describe("day close-out (in-memory PGlite)", () => {
     });
 
     /**
-     * **The load-bearing case, and the one the first fix of #1689 missed**
-     * (review finding 1).
+     * **The load-bearing case, and the easy one to miss**.
      *
      * This is what closing the dock count looks like at a busy dock: the crew
      * tap "Not boarded" for the diver who never showed, and nobody at the desk
@@ -774,8 +773,8 @@ describe("day close-out (in-memory PGlite)", () => {
      * leans on it.
      *
      * The argument was written for the boarded half alone, and a
-     * dive-domain-expert review found the other half missing on both sides
-     * (issue #1704): the gate now also refuses `already_missing_after_dive`,
+     * dive-domain-expert review found the other half missing on both sides:
+     * the gate now also refuses `already_missing_after_dive`,
      * and `reclaimReleasedSeat` also fires for an after-dive `not_boarded`. The
      * test below it asserts the second half of the same claim.
      */
@@ -829,8 +828,8 @@ describe("day close-out (in-memory PGlite)", () => {
     });
 
     /**
-     * **The state the evening was wrong about** (dive-domain-expert review,
-     * issue #1704). One seat, no dock result, the desk's mark, and then the
+     * **The state the evening was wrong about**. One seat, no dock result, the desk's mark, and
+     * then the
      * crew recording the diver as not back aboard after a dive.
      *
      * `seatSailed` read the dock alone, fell through to `!noShow`, and answered

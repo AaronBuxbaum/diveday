@@ -45,10 +45,7 @@ export function StepUpSection({
         />
       ) : null}
       {isEnabled ? (
-        <form
-          action={verifyStepUpAction.bind(null, shopSlug)}
-          className="flex flex-wrap items-end gap-3"
-        >
+        <form action={verifyStepUpAction} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="purpose" value={purpose} />
           <input type="hidden" name="returnTo" value={returnTo} />
           <Field

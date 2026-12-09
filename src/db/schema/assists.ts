@@ -18,7 +18,7 @@ import { shops } from "./core";
  * **Every Claude call, one row each** (ADR 20261018-claude-assists,
  * `src/features/ai/assists/store.ts`). The per-shop monthly cap sums `cost_micro_usd` over the
  * shop's rows since the first of the UTC month, and the usage guardrail sums it
- * across shops against the platform ceiling (`src/lib/cost-guardrails.ts`).
+ * across shops against the platform ceiling (`src/lib/platform/cost-guardrails.ts`).
  *
  * Codes and numbers only: `feature` is the assist's machine key (`inbox_draft`),
  * `outcome` is `StructuredOutcome` (`ok`, `refused`, …) and `error_code` a
@@ -29,7 +29,7 @@ import { shops } from "./core";
  * days only.
  *
  * `cost_micro_usd` is computed at write time from the list price
- * (`costMicroUsd` in `src/lib/claude/models.ts`), so a later price change does
+ * (`costMicroUsd` in `src/lib/ai/claude/models.ts`), so a later price change does
  * not rewrite history. Rows cascade with their shop and age out with H-20260730-evidence-retention-period-deletion's
  * retention prune.
  */
@@ -62,14 +62,14 @@ export const claudeUsage = pgTable(
 );
 
 /**
- * **What one Claude call said, kept 30 days to debug it** (Aaron, 2026-10-23;
- * ADR 20261023-claude-call-content): one row per
+ * **What one Claude call said, kept 30 days to debug it** (ADR 20261023-claude-call-content): one
+ * row per
  * `claude_usage` row, written by `runAssist` (`src/features/ai/assists/store.ts`) beside the
  * usage row's settle. The fixed instructions, the cached shop context, the
  * per-request content and the model's answer text, as text.
  *
  * **Never an image or a document**: each is a placeholder such as
- * `[image: image/jpeg, 812 KB, not kept]` (`src/lib/claude/transcript.ts`).
+ * `[image: image/jpeg, 812 KB, not kept]` (`src/lib/ai/claude/transcript.ts`).
  * **Never a fetched page's body**: `fetched_urls` lists what `web_fetch` read,
  * one URL per line.
  *
@@ -108,8 +108,8 @@ export const claudeCallContent = pgTable(
 );
 
 /**
- * **When a shop last erased anyone, as `claude_call_content` needs to know**
- * (security review, 2026-10-23): one row per shop, moved forward by every
+ * **When a shop last erased anyone, as `claude_call_content` needs to know**:
+ * one row per shop, moved forward by every
  * erasure path (`forgetClaudeCallContent`, `src/features/ai/claude-call-content.ts`),
  * whether or not the person erased has a record. A call whose words were read
  * before an erasure committed keeps nothing when it finishes after it. A shop
@@ -123,11 +123,11 @@ export const claudeCallContentErasures = pgTable("claude_call_content_erasures",
 });
 
 /**
- * **What every demo shop together spent on Claude, one row per UTC month**
- * (Aaron, 2026-10-23): the shared demo allowance's ledger. Demos are deleted
+ * **What every demo shop together spent on Claude, one row per UTC month**:
+ * the shared demo allowance's ledger. Demos are deleted
  * by the reaper and by the mint cap, and their `claude_usage` rows cascade
  * with them, so a sum over live demos would forget a deleted demo's spend and
- * refill the allowance (security review, 2026-10-23). This row has no shop and
+ * refill the allowance. This row has no shop and
  * survives every delete; `src/features/ai/assists/store.ts` adds each demo reservation and
  * settles it under the demo lock. A month and a number, no person.
  */
@@ -141,7 +141,9 @@ export const claudeDemoSpend = pgTable("claude_demo_spend", {
  * **What an assist answered, kept where asking again would be waste**: the
  * review chips (`review_flags`, one row per review), the owner's monthly
  * review themes (`review_themes`, one per month) and the Monday read
- * (`monday_read`, one per week, grade and language). `subject_key` names what
+ * (`monday_read`, one per week, grade and language), and how much of a reply
+ * draft went out (`inbox_draft`, one per sent reply, `src/features/ai/draft-use.ts`:
+ * the code only, never either text). `subject_key` names what
  * the answer is about inside the feature; `input_digest` fingerprints what was
  * sent, so a changed input is asked again rather than served stale.
  *
@@ -178,7 +180,7 @@ export const assistResults = pgTable(
  * matches the original's words; edit the original and the translation stops
  * showing until it is saved again.
  *
- * Only the fields `TRANSLATABLE_FIELDS` lists (`src/lib/assists/shop-translate.ts`)
+ * Only the fields `TRANSLATABLE_FIELDS` lists (`src/lib/ai/assists/shop-translate.ts`)
  * are ever written: never a waiver, a medical question or a course form (H-20260730-jurisdiction-waiver-text-medical,
  * H-20260724-current-typed-name-explicit). An emptied box stores null rather than removing the row.
  */

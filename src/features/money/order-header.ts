@@ -1,3 +1,4 @@
+import type { AppDb } from "@/db/client";
 import { counterRentalTicketIdForOrder } from "@/features/gear/gear-counter-rentals";
 import {
   type LostPaymentDispute,
@@ -6,7 +7,6 @@ import {
   type OpenPaymentDispute,
 } from "@/features/money/payment-disputes";
 import { canPersonViewShopReports } from "@/features/reports/reporting";
-import type { AppDb } from "../../db/client";
 
 /**
  * What the order header reads beyond the order row: the counter-rental ticket an invoice billed
@@ -15,7 +15,7 @@ import type { AppDb } from "../../db/client";
  *
  * The dispute is withheld from anyone who may not read the shop's money — the same reader Today
  * shows the dispute row to, checked against live roles (ADR 20261009-stripe-reversals-reach-diveday).
- * So are the reversal lines of disputes the shop lost (issue #2292).
+ * So are the reversal lines of disputes the shop lost.
  */
 export async function loadOrderHeader(
   db: AppDb,

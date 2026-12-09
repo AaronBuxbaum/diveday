@@ -5,10 +5,10 @@ import { readTodayCatchUp } from "@/features/day/today-catch-up";
 import { signTodayCatchUp } from "@/features/day/today-catch-up-token";
 import { catchUpSentences } from "@/i18n/activity-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { groupCatchUp } from "@/lib/catch-up";
-import { nowDate } from "@/lib/clock";
-import { formatTime, formatTimeTz } from "@/lib/format";
-import { shopDayBounds } from "@/lib/zoned";
+import { groupCatchUp } from "@/lib/day/catch-up";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime, formatTimeTz } from "@/lib/time/format";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { InitializeTodayCatchUp } from "./InitializeTodayCatchUp";
 import { markTodayCatchUp } from "./today-catch-up-actions";
 
@@ -23,7 +23,7 @@ export async function TodayCatchUp({ shopSlug, locale }: { shopSlug: string; loc
     { shopId, personId, dayStart: shopDayBounds(now, timeZone).from.toISOString(), mode },
     result.snapshotIds,
   );
-  const action = markTodayCatchUp.bind(null, shopSlug, mode, token);
+  const action = markTodayCatchUp.bind(null, { mode, token });
   if (!result.mark) return <InitializeTodayCatchUp action={action} />;
   const t = staffTranslator(locale);
   const trips = new Map<string, typeof result.events>();

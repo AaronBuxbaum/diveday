@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import { bookings, buddyTeamMembers, people } from "../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { HOUR_MS, MINUTE_MS } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
+import { createBooking } from "@/db/bookings/bookings";
+import { bookings, buddyTeamMembers, people } from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { inboxSeats } from "./inbox-seats";
 
 /**
@@ -193,7 +193,7 @@ describe("inboxSeats", () => {
   });
 
   /**
-   * **What the roster's Move will refuse** (issue #2668): an Ask to move on a
+   * **What the roster's Move will refuse**: an Ask to move on a
    * party lead's seat names the party's live seats, and one on a buddy team says
    * so, by `moveBooking`'s own predicates. Only an Ask to move carries it.
    */

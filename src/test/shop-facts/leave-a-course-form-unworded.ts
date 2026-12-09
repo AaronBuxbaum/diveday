@@ -1,18 +1,18 @@
 import { and, eq } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
+import { courses } from "@/db/schema/index";
 import {
   createCourseForm,
   listCourseFormRequirements,
   setCourseFormRequirements,
-} from "../../db/course-forms";
-import { courses } from "../../db/schema/index";
-import { listStaff } from "../../db/trips";
+} from "@/db/training/course-forms";
+import { listStaff } from "@/db/trips/trips";
 import { FactRefused } from "./refusal";
 
 /**
  * **A course form with a title and no words yet** (`unwordedCourseForm`) on the
  * demo's Open Water Diver course, so the Courses roster's agency-wording notice
- * has something to say (UX review 2026-10-10, item 16). The seed words every
+ * has something to say. The seed words every
  * form the demo requires; this is the moment a shop meets the notice, having
  * named the agency's form and not yet written it. Through `createCourseForm`
  * and `setCourseFormRequirements`, the course editor's own doors, appended to

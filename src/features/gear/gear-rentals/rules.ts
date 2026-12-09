@@ -1,5 +1,5 @@
-import type { CalendarDate } from "../../../lib/calendar-date";
-import { type GearReservationPhase, reservationPhase } from "../../../lib/gear";
+import { type GearReservationPhase, reservationPhase } from "@/lib/gear/gear";
+import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * **Every open rental, by who has it** — the register's Rentals view (plan
@@ -10,8 +10,8 @@ import { type GearReservationPhase, reservationPhase } from "../../../lib/gear";
  * Pure: the reader in `src/features/gear/gear-rentals/store.ts` hands over one row per open
  * reservation and this folds them into holders and rentals. A *rental* is the
  * set of units one holder took under one booking, or over the counter with no
- * booking at all (the ADR 20260815-minimal-gear-register amendment of
- * 2026-08-25: a reservation is held by a booking or a person, never both).
+ * booking at all (ADR 20260815-minimal-gear-register: a reservation is held
+ * by a booking or a person, never both).
  *
  * States are the register's own (`reservationPhase`), never a second
  * vocabulary: the same unit reads "Overdue" here and on its register row.

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
-import { auth } from "@/lib/auth";
-import { canImportShopData } from "@/lib/authz";
+import { auth } from "@/db/accounts/auth";
+import { canImportShopData } from "@/lib/accounts/authz";
 
 /**
- * The other direction of the import/switching link (task 163): a switching
+ * The other direction of the import/switching link: a switching
  * guide's "bring the file into DiveDay" step today only narrates opening
  * Settings → Import — a signed-in owner or manager reading it from their own
  * shop can jump straight there instead. `roles` comes from the stateless

@@ -5,9 +5,9 @@ import {
   type BoatPaperRecord,
   type BoatRadioRecord,
   EMPTY_BOAT_RADIO_RECORD,
-} from "@/lib/boat-safety";
-import { type CalendarDate, formatCalendarDate } from "@/lib/calendar-date";
-import type { IncidentBoatSafety, IncidentExportDocument } from "@/lib/incident-export";
+} from "@/lib/safety/boat-safety";
+import type { IncidentBoatSafety, IncidentExportDocument } from "@/lib/safety/incident-export";
+import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
 
 /** Each kept paper fact, in the order Settings asks for them, under the fleet row's own label. */
 const PAPER_ROWS: readonly {
@@ -23,7 +23,7 @@ const PAPER_ROWS: readonly {
   { key: "insuranceExpiresOn", label: "boats.insuranceExpiresLabel", kind: "date" },
 ];
 
-/** The radio identity the emergency card printed, under the fleet row's own labels (#2672). */
+/** The radio identity the emergency card printed, under the fleet row's own labels. */
 const RADIO_ROWS: readonly { key: keyof BoatRadioRecord; label: StaffMessageKey }[] = [
   { key: "callSign", label: "boats.callSignLabel" },
   { key: "mmsi", label: "boats.mmsiLabel" },
@@ -31,9 +31,9 @@ const RADIO_ROWS: readonly { key: keyof BoatRadioRecord; label: StaffMessageKey 
 ];
 
 /**
- * **The boat as it stood at the departure checkpoint** (#2300): the papers and
+ * **The boat as it stood at the departure checkpoint**: the papers and
  * the kit notices the snapshot kept, with the crew's checklist answer at
- * the same instant beside them (issue 2725), never the boat as it is today. Absence is
+ * the same instant beside them, never the boat as it is today. Absence is
  * stated: no snapshot reads as one sentence, never a missing section, and a
  * paper the shop never recorded says so.
  */
@@ -100,8 +100,7 @@ export function BoatAtDeparture({
             })}
           </dl>
           {/* The register's notices and the crew's checklist answer, side by
-              side and from the one snapshot, so the two describe one moment
-              (issue 2725). */}
+              side and from the one snapshot, so the two describe one moment. */}
           <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <div>
               <p className="text-muted">{t("incidentExport.boatNoticesLabel")}</p>
@@ -133,7 +132,7 @@ export function BoatAtDeparture({
 }
 
 /**
- * The crew's pre-departure answer kept with the snapshot (issue 2725): how many
+ * The crew's pre-departure answer kept with the snapshot: how many
  * lines were checked, and each one that was not. Absence is stated.
  */
 function ChecklistAnswer({

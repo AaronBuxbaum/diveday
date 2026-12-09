@@ -5,11 +5,12 @@ import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 describe("coverageRelevant", () => {
   it.each([
-    "src/lib/readiness.ts",
-    "src/lib/readiness.test.ts",
-    "src/lib/readiness.adversarial.test.ts",
-    "src/db/bookings.ts",
-    "src/db/bookings-capacity.test.ts",
+    "src/lib/boarding/readiness/calculate.ts",
+    "src/lib/boarding/readiness/calculate.test.ts",
+    "src/lib/boarding/readiness.test.ts",
+    "src/lib/boarding/readiness.adversarial.test.ts",
+    "src/db/bookings/bookings/create.ts",
+    "src/db/bookings/bookings/create.test.ts",
     "vitest.config.ts",
     "src/test/db.ts",
     "scripts/coverage-floors.json",
@@ -21,8 +22,8 @@ describe("coverageRelevant", () => {
 
   it.each([
     "src/app/s/page.tsx",
-    "src/lib/clock.ts",
-    "src/db/shops.ts",
+    "src/lib/time/clock.ts",
+    "src/db/shop-setup/shops.ts",
     "src/lib/readiness-copy/x.ts",
     "e2e/booking.spec.ts",
     "docs/agents/working-rules.md",

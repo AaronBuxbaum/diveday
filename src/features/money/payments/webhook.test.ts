@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import Stripe from "stripe";
 import { describe, expect, it } from "vitest";
-import { nowMs } from "../../../lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { verifyStripeWebhook } from "./webhook";
 
 const secret = "whsec_test";

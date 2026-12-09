@@ -9,10 +9,10 @@ import type { DiverWorkOrderRow } from "@/features/gear/work-orders";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { workOrderStatusLabel, workOrderStatusTone } from "@/i18n/work-order-labels";
-import { ADD_ONE, addPanelHref } from "@/lib/add-panel";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { shopPath } from "@/lib/staff-notices";
-import { isOpenWorkOrderStatus } from "@/lib/work-orders";
+import { isOpenWorkOrderStatus } from "@/lib/gear/work-orders";
+import { ADD_ONE, addPanelHref } from "@/lib/platform/add-panel";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { pieceDueLine } from "../../../gear/work-orders/_components/piece-dates";
 import { deleteCustomerGearItemAction } from "../../../gear/work-orders/actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
@@ -27,11 +27,8 @@ import { ServiceReminderToggle } from "./ServiceReminderToggle";
  * shop has on record, or how many are on the bench — and behind it one card
  * of pieces, each with its own tickets beneath it.
  *
- * **One list, filed by piece** (Aaron, 2026-10-23: "very ugly and
- * confusing"). It was two loose lists under two small headings: the pieces in
- * a two-column grid whose rules broke at the gutter, and every ticket in a
- * second list below with nothing saying which regulator "Inflator sticks
- * open" was about. Now a ticket sits under the piece it is for, in the same
+ * **One list, filed by piece.** A ticket sits under the piece it is for, so nobody wonders
+ * which regulator "Inflator sticks open" was about, in the same
  * hairline card the certifications use, and the door to a new ticket is the
  * card's last row the way "Add certification" is.
  *

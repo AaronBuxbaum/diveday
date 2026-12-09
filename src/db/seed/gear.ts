@@ -1,21 +1,22 @@
 // i18n-exempt-file: seeded demo-fleet tags and bench notes — the shop's own
 // data (what a staffer wrote on a strip of tape), never app UI copy.
-import {
-  calendarDateInTimezone,
-  shiftCalendarDate,
-  shiftCalendarDateMonths,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import type { GearItemKind } from "@/lib/gear";
-import { tripReservationWindow } from "@/lib/gear";
-import type { DbExecutor } from "../client";
+
+import type { DbExecutor } from "@/db/client";
 import {
   type bookings,
   gearItems,
   gearReservations,
   gearServiceEvents,
   type trips,
-} from "../schema";
+} from "@/db/schema";
+import type { GearItemKind } from "@/lib/gear/gear";
+import { tripReservationWindow } from "@/lib/gear/gear";
+import {
+  calendarDateInTimezone,
+  shiftCalendarDate,
+  shiftCalendarDateMonths,
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The rental fleet on the wall: a demo-sized slice of the tagged units a Key
@@ -228,7 +229,7 @@ export async function seedGear(
       servicedOn: months(-((index % 4) * 9) - 6),
       nextDueOn: months(60 - (index % 4) * 9 - 6),
     });
-    // O2 cleaning (issue #2719), so the counter's EANx warning tells tanks
+    // O2 cleaning, so the counter's EANx warning tells tanks
     // apart: most were cleaned a month after their VIP, which keeps the VIP
     // the register's nearest clock. AL80-06's cleaning ran out last season,
     // written without a due date as a paper card often is, so the register's

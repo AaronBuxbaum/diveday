@@ -6,7 +6,7 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
  * Locale guard contracts (details and ratchet history:
- * `docs/agents/repo-checks.md#locale-coverage`):
+ * `docs/agents/repo-checks/locale.md`):
  *
  * - UI under `guardedRoots` uses the negotiated locale for date, time and money
  *   formatting; each locale's bundles in `BUNDLES` match keys and ICU placeholders.
@@ -56,7 +56,7 @@ const BUNDLES = [
  *
  * `src/lib` and `src/db` are out of scope by design: they *take* a locale as a
  * parameter (`formatShortDate(date, locale, tz)`), and a couple of them use a
- * fixed locale for parsing rather than display (`src/lib/zoned.ts` reads
+ * fixed locale for parsing rather than display (`src/lib/time/zoned.ts` reads
  * `formatToParts` output, which must not vary).
  */
 const guardedRoots = ["src/app", "src/components"];
@@ -117,6 +117,11 @@ export const DELIBERATELY_IDENTICAL = new Map([
   // Spanish-speaking coastguard reads back as "MMSI".
   ["staff/boats.json mmsiLabel", "maritime radio acronym"],
   ["staff/manifest.json emergency.mmsiLabel", "maritime radio acronym"],
+  ["diver.json waterToday.compass.n", "compass point, the same letter in Spanish"],
+  ["diver.json waterToday.compass.ne", "compass point, the same letter in Spanish"],
+  ["diver.json waterToday.compass.e", "compass point, the same letter in Spanish"],
+  ["diver.json waterToday.compass.se", "compass point, the same letter in Spanish"],
+  ["diver.json waterToday.compass.s", "compass point, the same letter in Spanish"],
   ["diver.json common.certification.agencies.padi", "agency acronym"],
   ["diver.json common.certification.agencies.ssi", "agency acronym"],
   ["diver.json common.certification.agencies.naui", "agency acronym"],
@@ -188,6 +193,8 @@ export const DELIBERATELY_IDENTICAL = new Map([
   ["diver.json trip.rentalItems.gopro", "brand"],
   ["diver.json notifications.gearPieces.gopro", "brand"],
   ["staff/inbox.json channel.whatsapp", "brand"],
+  ["staff/divers.json file.sentChannel.whatsapp", "brand"],
+  ["staff/settings.json diverMessages.sample.diverName", "a sample diver's name"],
   ["staff/desk.json lostFound.channels.whatsapp", "brand"],
   ["staff/integrations.json quickbooks.name", "brand"],
   ["staff/integrations.json square.name", "brand"],
@@ -314,6 +321,10 @@ export const DELIBERATELY_IDENTICAL = new Map([
     "the gas, and the word Spanish diving uses for it",
   ],
   ["diver.json trip.requirementMarkerNitrox", "the gas, and the word Spanish diving uses for it"],
+  ["diver.json groupList.gaps.nitrox", "the gas, and the word Spanish diving uses for it"],
+  ["diver.json groupList.boat.no", "the same word in both languages"],
+  ["diver.json groupList.answers.nitroxNo", "the same word in both languages"],
+  ["diver.json groupList.start.placePlaceholder", "a place name, the same in every language"],
   ["diver.json profile.nitroxCard", "the gas, and the word Spanish diving uses for it"],
   ["staff/diveSites.json form.nitroxCheckbox", "the gas, and the word Spanish diving uses for it"],
   ["staff/diveSites.json list.nitroxBadge", "the gas, and the word Spanish diving uses for it"],

@@ -6,7 +6,7 @@ import {
   SES_SENDER_TAG,
   SES_SHOP_TAG,
   timestampFrom,
-} from "../../../lib/notifications/index";
+} from "@/lib/messages/notifications/index";
 
 /**
  * Turns a verified SES event (the JSON carried inside an SNS `Notification`
@@ -120,7 +120,7 @@ function shopIdOf(data: z.infer<typeof sesEventDataSchema>): string | null {
 
 /**
  * A bounce's diagnostic, reduced to its SMTP reply and enhanced status codes
- * (`550 5.1.1`), or null when it carries neither (issue #2531). The rest is the
+ * (`550 5.1.1`), or null when it carries neither. The rest is the
  * remote server's free text, which routinely quotes the recipient's address
  * (`550 5.1.1 <nora@example.com>: Recipient address rejected`), and this detail
  * is stored on the delivery row. The codes are the diagnosis; the prose is not
@@ -290,7 +290,7 @@ export type SesBookkeeperOutcome = {
 };
 
 /**
- * **A month-end send's outcome** (issue #2798): for a message tagged
+ * **A month-end send's outcome**: for a message tagged
  * `bookkeeper_month_end` with a shop, a permanent bounce (which is also how SES
  * answers an address on its suppression list, `OnAccountSuppressionList` or
  * `Suppressed`) reads `bounced` and a delivery reads `delivered`, one per

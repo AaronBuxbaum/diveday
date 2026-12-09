@@ -1,6 +1,6 @@
 import { createVerify } from "node:crypto";
 import { z } from "zod";
-import { HOUR_MS, MINUTE_MS, nowMs } from "../../../lib/clock";
+import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/time/clock";
 
 /**
  * Verification for inbound Amazon SNS HTTP(S) notifications (ADR
@@ -183,8 +183,7 @@ async function fetchSigningCertificate(url: string, fetchImpl: Fetch): Promise<s
  * opts the named address out of courtesy mail and off the last-minute list
  * (ADR 20260902-sender-standards-for-ses), so a captured one replayed months
  * later re-opts-out a diver who has since opted back in. Checked here, once, so
- * every SNS-fed webhook inherits it rather than each route remembering to
- * (issue #1289).
+ * every SNS-fed webhook inherits it rather than each route remembering to.
  *
  * The window is deliberately generous against SNS's own retry behaviour —
  * it retries a failing endpoint with backoff for far longer than an hour, and

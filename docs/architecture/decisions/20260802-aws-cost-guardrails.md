@@ -89,7 +89,7 @@ thresholds' meaning: at $30 the fixed floor is under 5%, so a 50% notification o
 something is growing that was not growing before.
 
 **What this does not change.** It is still alert-only, and it is still a figure a human picked rather
-than a figure AWS published — the same posture `src/lib/cost-guardrails.ts` documents for its own
+than a figure AWS published — the same posture `src/lib/platform/cost-guardrails.ts` documents for its own
 ceilings. The number should move again when the fixed floor does; the runbook's "what this account
 costs when idle" line is where that floor is tracked.
 

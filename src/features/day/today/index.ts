@@ -38,7 +38,6 @@ export {
 export {
   canAcceptPayments,
   daySummaryBlocked,
-  getHomeShop,
   getShopHome,
   type HomeShop,
 } from "./shop-home";
@@ -63,12 +62,11 @@ export {
   weekCrewAway,
 } from "./today";
 export {
-  type CrewedSessionSummary,
   countBlockedDiversNextBoatDay,
   getShopDayDepartures,
-  getTodayWork,
   nextOfTodaysDepartures,
   todayNextDepartureTripId,
   todaysDepartures,
-  withAgencyChecks,
-} from "./today-reader";
+} from "./today-departure-reads";
+export type { CrewedSessionSummary } from "./today-departure-summaries";
+export { getTodayWork, withAgencyChecks } from "./today-reader";

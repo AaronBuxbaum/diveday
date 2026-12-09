@@ -1,36 +1,39 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { canPersonReadMedicalAlertOnTrip } from "@/db/authz";
-import { lockBoardingCertificationEvidence } from "@/db/boarding-certification-snapshot";
-import { departureBoatSafetyFor } from "@/db/boat-safety";
+import { canPersonReadMedicalAlertOnTrip } from "@/db/accounts/authz";
+import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
+import { getTripManifests } from "@/db/boarding/manifests";
+import {
+  latestPreDepartureChecksForTrip,
+  listChecklistItems,
+} from "@/db/boarding/pre-departure-check";
 import type { AppDb } from "@/db/client";
-import { getTripManifests } from "@/db/manifests";
-import { latestPreDepartureChecksForTrip, listChecklistItems } from "@/db/pre-departure-check";
+import { departureBoatSafetyFor } from "@/db/safety/boat-safety";
 import { bookings, tripAssignments } from "@/db/schema";
-import type { getShopById } from "@/db/shops";
-import { getShopOfflineErasureEpoch } from "@/db/shops";
+import type { getShopById } from "@/db/shop-setup/shops";
+import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
 import { departureVessels } from "@/features/crew-and-boats/boats";
 import { boatSafetySection } from "@/i18n/boat-safety-labels";
 import { depthWarningText } from "@/i18n/depth-labels";
 import { crewBlockerText } from "@/i18n/identity-check-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { departureCrewCount } from "@/lib/boat-safety";
-import { nowDate } from "@/lib/clock";
-import { emergencyReferenceForDeparture } from "@/lib/emergency-reference";
-import { manifestPhysicalCounts } from "@/lib/manifests";
-import { mapWithLimit } from "@/lib/map-limit";
-import { signOfflineErasureEpoch } from "@/lib/offline-erasure-epoch";
+import { manifestPhysicalCounts } from "@/lib/boarding/manifests";
+import { mapWithLimit } from "@/lib/boarding/map-limit";
+import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import type {
   OfflineManifestPayload,
   OfflineManifestUpcomingResponse,
-} from "@/lib/offline-manifests";
-import { serializeManifests } from "@/lib/offline-manifests";
+} from "@/lib/boarding/offline-manifests";
+import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import {
   offlineRollCallWitnessEnabled,
   signRollCallWitness,
-} from "@/lib/offline-roll-call-witness";
-import { rollCallDayBoundariesOf } from "@/lib/trip-days";
+} from "@/lib/boarding/offline-roll-call-witness";
+import { departureCrewCount } from "@/lib/safety/boat-safety";
+import { emergencyReferenceForDeparture } from "@/lib/safety/emergency-reference";
+import { nowDate } from "@/lib/time/clock";
+import { rollCallDayBoundariesOf } from "@/lib/trips/trip-days";
 import { nextOfflineManifestSnapshotWithWindows } from "./store";
 
 /** Shared complete, fenced roster refresh for priming and causal sync receipts. */
@@ -50,7 +53,7 @@ export async function buildOfflineManifestCopies(
     name: shop.name,
     timezone: shop.timezone,
     // Primed with the board, because the whole point is that it is already on
-    // the device when the signal goes (issue #688).
+    // the device when the signal goes.
     emergencyReference: shop.emergencyReference,
   };
   const payloads = await mapWithLimit(
@@ -101,7 +104,7 @@ export async function buildOfflineManifestCopies(
         // PGlite's database type includes its client handle while the
         // transaction executor intentionally does not. The manifest readers
         // use only Drizzle query methods, which both objects implement.
-        const manifests = await getTripManifests(tx as unknown as AppDb, shop.id, tripId);
+        const manifests = await getTripManifests(tx, shop.id, tripId);
         if (!manifests) return null;
         const checklistItems = await listChecklistItems(tx, shop.id);
         const checks = checklistItems.length

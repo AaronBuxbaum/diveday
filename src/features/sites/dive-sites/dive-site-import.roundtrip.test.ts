@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCsv } from "../../../lib/csv";
+import { buildCsv } from "@/lib/platform/csv";
 import { prepareDiveSiteCreaturesImport, prepareDiveSiteImport } from "./dive-site-import.rules";
 
 /** What the export guards (a leading sign, blank or full-width sign) comes back as typed. */

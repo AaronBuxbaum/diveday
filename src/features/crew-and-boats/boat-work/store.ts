@@ -1,13 +1,13 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { AppDb } from "../../../db/client";
-import { authorizesNitroxFill } from "../../../db/nitrox";
-import { countOpenOrdersBySeat } from "../../../db/orders";
-import { bookings, cards, people, rentalFitProfiles, shops } from "../../../db/schema/index";
-import { rentalFitCompleteness } from "../../../lib/rentals";
+import type { AppDb } from "@/db/client";
+import { authorizesNitroxFill } from "@/db/gear/nitrox";
+import { countOpenOrdersBySeat } from "@/db/money/orders";
+import { bookings, cards, people, rentalFitProfiles, shops } from "@/db/schema/index";
+import { rentalFitCompleteness } from "@/lib/gear/rentals";
 import { seatUngatedNitrox } from "./rules";
 
 /**
- * **One reader of a boat's work** (third review, item 4). The jobs a
+ * **One reader of a boat's work**. The jobs a
  * departure carries that are not hazards: sizes the packer cannot pack from,
  * divers nobody has asked about their own kit, nitrox asked for with no verified card, divers with no emergency contact,
  * and orders still awaiting payment. Today's rows for each boat and the
@@ -25,7 +25,7 @@ export type BoatWorkDiver = { personId: string; fullName: string };
 export type BoatWork = {
   /** Asked, and take a piece from the shop with no size against it. */
   missingSize: BoatWorkDiver[];
-  /** Never asked what they rent and what they bring (fourth review, item 36). */
+  /** Never asked what they rent and what they bring. */
   kitUnasked: BoatWorkDiver[];
   ungatedNitrox: BoatWorkDiver[];
   missingContact: BoatWorkDiver[];
@@ -93,7 +93,7 @@ type SeatWork = {
  * `staff-render-cost.test.ts` count statements.
  *
  * - **Sizes.** "Gap" means what `rentalFitCompleteness` means
- *   (src/lib/rentals.ts): any piece the diver takes from the shop with no size
+ *   (src/lib/gear/rentals.ts): any piece the diver takes from the shop with no size
  *   recorded against it. A diver who ticked BCD, wetsuit and weights and gave
  *   one shoe size has a fit row and still a gap; the packer finds out at the
  *   rack otherwise. Scoped to the shop's own catalog (joined, not re-read), so

@@ -5,7 +5,7 @@ import {
 import { RollCallEvidencePanel } from "@/components/RollCallEvidencePanel";
 import { buttonClass } from "@/components/ui/button";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { TripManifest } from "@/lib/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
 
 export function LiveRollCallConflicts({
   manifest,
@@ -77,6 +77,7 @@ export function LiveRollCallConflicts({
             copy={{
               errorRefusal: t("trips.rollCall.errorRefusal"),
               blockedMessage: t("trips.rollCall.errorRefusal"),
+              savedOnPhone: t("manifest.deck.pendingReceipt"),
             }}
           />
         ))}

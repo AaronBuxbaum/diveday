@@ -21,15 +21,15 @@
  * `reportRefusedQuery` in `src/proxy.ts`. The number lives in one place; this
  * is the pointer to it.
  *
- * This registry currently declares 21 metrics (12 log signals + 5 web vitals
+ * This registry currently declares 22 metrics (13 log signals + 5 web vitals
  * + the mutation-duration metric + the three render-cost metrics, each one metric
  * *permanently* because its filter carries no dimension -- see
- * `MUTATION_DURATION_SIGNAL` and `RENDER_DB_QUERIES_SIGNAL`) and 15 alarms (9 + the 3 alarmed vitals + the
+ * `MUTATION_DURATION_SIGNAL` and `RENDER_DB_QUERIES_SIGNAL`) and 16 alarms (10 + the 3 alarmed vitals + the
  * 2 SES reputation rates, which alarm on metrics AWS publishes for free, + the
  * external uptime alarm in `UPTIME_TARGETS`, which alarms on a Route 53 metric
  * AWS publishes for the price of the health check itself), so it
- * sits 11 metrics and 5 alarms over the free allowance at about $3.80/month once
- * every metric receives data (11 x $0.30 + 5 x $0.10), plus $2.75/month for the
+ * sits 12 metrics and 6 alarms over the free allowance at about $4.20/month once
+ * every metric receives data (12 x $0.30 + 6 x $0.10), plus $2.75/month for the
  * health check the last of those watches. A counted signal without an
  * alarm costs $0.30/month; an alarmed one costs $0.40/month. Those are the real
  * numbers to weigh, not zero and not the free-tier cliff it looks like from the
@@ -192,6 +192,9 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
       "cron_dietary_retention.clear_capped",
       "cron_usage.scan_failed",
       "cron_backup_export.scan_failed",
+      // One shop's weekly delivery failed while the pass itself succeeded: the
+      // route answers 200, so only this line reaches CloudWatch.
+      "cron_backup_export.delivery_failed",
       // Added to this signal rather than given its own: a new counted signal is
       // $0.40/month (see the pricing note at the top of this file), and "a
       // scheduled pass failed" is already exactly what this alarm means. The
@@ -303,7 +306,7 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
     metricName: "RateLimitStoreFailures",
     title: "Rate limiting is failing open",
     why:
-      "`src/lib/rate-limit.ts` deliberately allows a request when its store is unreachable -- refusing real " +
+      "`src/lib/platform/rate-limit.ts` deliberately allows a request when its store is unreachable -- refusing real " +
       "divers is the worse failure. That decision is only safe while somebody is told it is happening.",
     events: ["rate_limit.store_failed"],
     threshold: 5,
@@ -326,11 +329,27 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
     // is what makes it the right place to watch. 100 in a quarter hour is
     // ~7/minute sustained against a product whose real sign-in traffic is a few
     // dozen shop staff a day; one locked-out owner cannot reach it (the per-email
-    // cap is 8 per 15 minutes, per src/lib/rate-limit.ts).
+    // cap is 8 per 15 minutes, per src/lib/platform/rate-limit.ts).
     threshold: 100,
     periodMinutes: 15,
     response:
       "Open the 'Event volume by code' saved query and read the surrounding window. Real stuffing shows as a flat, sustained rate; a shop locked out of its own account shows as a short burst that stops. docs/engineering/rate-limiting-runbook.md.",
+  },
+  {
+    metricName: "AgencyCheckPageFailures",
+    title: "Agency lookup pages failing for the cert-check extension",
+    why:
+      "When an agency changes its lookup page, every check with it fails in the staffer's own browser and " +
+      "DiveDay hears of it only through the page-shape report each failure sends (`agency_check.page_shape`, " +
+      "structure only, at most 30 a staffer and 120 a shop an hour). A day of them is a page that moved, " +
+      "noticed before a shop writes in.",
+    events: ["agency_check.page_shape"],
+    // A staffer hitting one odd page sends a handful; a changed agency page
+    // fails every check at every shop that uses it.
+    threshold: 25,
+    periodMinutes: 1_440,
+    response:
+      "Open the 'Agency checks by agency and outcome' saved query to see which agency, then compare the logged shape with that agency's entry in extension/agencies.js. docs/engineering/cert-check-extension-runbook.md, Reading a report.",
   },
   {
     metricName: "ManifestStreamsRefused",
@@ -396,7 +415,7 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
  *
  * `$.level = "error"` and `$.event = "..."` read the fields `log()` writes, so
  * the pattern is only as stable as those key names -- which is exactly why
- * `src/lib/log.ts` documents the line shape as a contract rather than a detail.
+ * `src/lib/platform/log.ts` documents the line shape as a contract rather than a detail.
  */
 export function filterPatternFor(signal: LogSignal): string {
   if (signal.level) return `{ $.level = "${signal.level}" }`;
@@ -429,7 +448,7 @@ export function alarmNameFor(signal: LogSignal): string {
  * Google and Vercel both score Core Web Vitals with, because a median hides the
  * quarter of visits that were actually bad.
  *
- * `field` must match the key `src/lib/observability/web-vitals.ts` writes;
+ * `field` must match the key `src/lib/platform/observability/web-vitals.ts` writes;
  * `observability.test.ts` reads that file and fails on drift, because a metric
  * filter naming a field the line no longer carries extracts nothing forever
  * without erroring.
@@ -523,7 +542,7 @@ export function mutationDurationFilterPattern(): string {
  * it sent, the time those statements took summed (`db_ms`), and the wall time
  * from its first statement to the response's end
  * (`render.db_queries`, written once per render pass by `reportRenderQueries`
- * in `src/lib/observability/query-timing.ts`; that file says exactly what `ms`
+ * in `src/lib/platform/observability/query-timing.ts`; that file says exactly what `ms`
  * measures and what it does not).
  *
  * Undimensioned for the same reason as `MUTATION_DURATION_SIGNAL`: a `Route`
@@ -831,6 +850,16 @@ export const SAVED_LOG_QUERIES: readonly SavedLogQuery[] = [
       '| filter event = "web_vital.reported"',
       "| stats count(*) as visits by lcpRating, inpRating, clsRating",
       "| sort visits desc",
+    ].join("\n"),
+  },
+  {
+    name: "DiveDay/Agency checks by agency and outcome",
+    why: "Each judged check with the cert-check extension, by agency and verdict, a day at a time. A page that changed shows as one agency's no_record or unreadable share rising; no diver and no page words are logged.",
+    queryString: [
+      "fields agency, verdict, version",
+      '| filter event = "agency_check.verdict"',
+      "| stats count(*) as checks by agency, verdict, bin(1d)",
+      "| sort agency asc, checks desc",
     ].join("\n"),
   },
   {

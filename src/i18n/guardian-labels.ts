@@ -1,10 +1,10 @@
-import { GUARDIAN_RELATIONSHIPS, type GuardianRelationship } from "@/lib/guardian";
+import { GUARDIAN_RELATIONSHIPS, type GuardianRelationship } from "@/lib/people/guardian";
 import type { DiverMessageKey, DiverTranslator } from "./messages";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
  * **What a guardian is to the diver, in words** (ADR
- * 20260907-guardian-co-signature). `src/lib/guardian.ts` hands back a code;
+ * 20260907-guardian-co-signature). `src/lib/people/guardian.ts` hands back a code;
  * the waiver page's `<select>` and every staff surface that says "co-signed
  * by" resolve it here — one key set per audience, so the two bundles never
  * have to agree on a shape (the same split `src/i18n/readiness-labels.ts`

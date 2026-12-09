@@ -1,7 +1,7 @@
-import { verifyCourseFormIntegrity } from "@/lib/course-form-integrity";
-import type { CsvValue } from "@/lib/export";
-import { EXPORT_FILE_NOTES } from "@/lib/export";
-import type { reviewModerationEvents } from "../schema";
+import type { reviewModerationEvents } from "@/db/schema";
+import type { CsvValue } from "@/lib/records/export";
+import { EXPORT_FILE_NOTES } from "@/lib/records/export";
+import { verifyCourseFormIntegrity } from "@/lib/training/course-form-integrity";
 import type { DiverExportContext, ShopExportContext } from ".";
 import type { ExportFileSpec } from "./tables";
 
@@ -22,8 +22,8 @@ import type { ExportFileSpec } from "./tables";
  *   (a reviewer's *name* where the shop file carries their id).
  *
  * The scope is required, so a column added here is a decision about the
- * diver's bundle at the moment it is added, never a silent omission (code
- * review 2026-10-10, finding 6). Rows come from each bundle's own loader —
+ * diver's bundle at the moment it is added, never a silent omission. Rows come from each bundle's
+ * own loader —
  * `loadShopExportContext` reads the shop, `loadDiverExportContext` reads only
  * what is this diver's — so the spec decides columns, never which rows.
  *
@@ -98,7 +98,7 @@ function nameOf(personName: ReadonlyMap<string, string>, personId: string | null
 }
 
 /**
- * Every card the shop holds, of every kind, in one file (issue #2722): `kind`
+ * Every card the shop holds, of every kind, in one file: `kind`
  * says whether a row is a level, specialty or nitrox card, and `level` or
  * `specialty` carries the rung or the specialty. Every provenance stamp travels
  * for every kind, so a file read back cannot launder one kind of card into
@@ -122,7 +122,7 @@ export const CARDS_CSV = sharedFile<ShopRow<"cardRows">>({
     // The number the *diver* typed, which is never the number above: one
     // is a claim and one is what the shop holds, and a file that
     // merged them would launder the first into the second on the way
-    // back in (issue #630).
+    // back in.
     { header: "declared_identifier", in: "both", value: (row) => row.declaredIdentifier },
     { header: "status", in: "both", value: (row) => row.status },
     { header: "junior_status", in: "both", value: (row) => row.juniorStatus },
@@ -141,7 +141,7 @@ export const CARDS_CSV = sharedFile<ShopRow<"cardRows">>({
           : null,
     },
     // Staff-typed (or the agency's words), and free text can name another
-    // diver: the shop's file only (#3880).
+    // diver: the shop's file only.
     { header: "review_note", in: "shop", value: (row) => row.reviewNote },
     { header: "reviewed_at", in: "both", value: (row) => row.reviewedAt },
     {
@@ -168,7 +168,7 @@ export const CARDS_CSV = sharedFile<ShopRow<"cardRows">>({
     // A third provenance, alongside imported_at and self_declared_at
     // above: a non-null issued_by_shop_at means this shop's own
     // instructor certified the diver from a course session's roster
-    // (issue #717), never a captured or self-declared card.
+    //, never a captured or self-declared card.
     // issued_from_trip_id names that session; issued_by_person_id
     // names the instructor. Same reasoning as the other two
     // provenance stamps — dropping any of the three from the export
@@ -176,7 +176,16 @@ export const CARDS_CSV = sharedFile<ShopRow<"cardRows">>({
     { header: "issued_by_shop_at", in: "shop", value: (row) => row.issuedByShopAt },
     { header: "issued_from_trip_id", in: "shop", value: (row) => row.issuedFromTripId },
     { header: "issued_by_person_id", in: "shop", value: (row) => row.issuedByPersonId },
-    // The shop's own record that it told the agency (item 46).
+    // What the card's last agency check came to short of a match, a code,
+    // and who ran it when (extension-certs-12): the shop's own working note.
+    { header: "agency_check_verdict", in: "shop", value: (row) => row.agencyCheckVerdict },
+    { header: "agency_check_verdict_at", in: "shop", value: (row) => row.agencyCheckVerdictAt },
+    {
+      header: "agency_check_verdict_by_person_id",
+      in: "shop",
+      value: (row) => row.agencyCheckVerdictByPersonId,
+    },
+    // The shop's own record that it told the agency.
     {
       header: "processed_with_agency_at",
       in: "shop",
@@ -193,7 +202,7 @@ export const CARDS_CSV = sharedFile<ShopRow<"cardRows">>({
     },
     { header: "deleted_at", in: "both", value: (row) => row.deletedAt },
     { header: "deleted_by_person_id", in: "shop", value: (row) => row.deletedByPersonId },
-    // Whether a staffer deleted it or DiveDay set it aside (#3701).
+    // Whether a staffer deleted it or DiveDay set it aside.
     { header: "deletion_kind", in: "shop", value: (row) => row.deletionKind },
     { header: "created_at", in: "both", value: (row) => row.createdAt },
   ],
@@ -292,12 +301,12 @@ export const BOOKINGS_CSV = sharedFile<ShopRow<"bookingRows">>({
     { header: "claimed_at", in: "both", value: (row) => row.claimedAt },
     { header: "group_hold_until", in: "both", value: (row) => row.groupHoldUntil },
     { header: "group_hold_expired_at", in: "both", value: (row) => row.groupHoldExpiredAt },
-    // Which partner's link brought this diver (issue #1285). A plain
+    // Which partner's link brought this diver. A plain
     // fact about the seat, like `claimed_at` above it — a shop that
     // exported its bookings and got them back un-credited would have
     // silently lost every partner's attribution.
     //
-    // Kept here although no *page* renders it any more (issue #1294):
+    // Kept here although no *page* renders it any more:
     // an export is the shop's own database handed back under the
     // strictest gate in the product, and its contract is completeness.
     // That is a different question from a staff surface presenting a
@@ -316,36 +325,43 @@ export const BOOKINGS_CSV = sharedFile<ShopRow<"bookingRows">>({
       value: (row, { buddyReferralByBooking }) => buddyReferralByBooking.get(row.id),
     },
     // The diver's own consent to have the crew told this is a first
-    // trip, or a return after a long gap (issue #1182). A statement
+    // trip, or a return after a long gap. A statement
     // they made about themselves on this seat, the same kind of record
     // as `last_dived_band` above — and a shop that moved its data would
     // otherwise be asking every one of them again.
     { header: "welcome_shared_at", in: "shop", value: (row) => row.welcomeSharedAt },
-    // What the same diver chose to add to the hello (issue #2425): a code,
+    // What the same diver chose to add to the hello: a code,
     // present only while the consent above is.
     { header: "welcome_hello", in: "shop", value: (row) => row.welcomeHello },
-    // The diver answering "nothing has changed" about the sizes, gas
-    // and emergency contact the shop already holds (ADR
-    // 20260904-reef-all-the-way-down, D15). Same class as the two
-    // columns above: a statement they made about themselves on this
-    // seat, and a shop that moved its data would otherwise ask the
-    // whole board the question over again.
+    // The diver answering "nothing has changed" about what the shop holds
+    // (ADR 20260904-reef-all-the-way-down): a statement about themselves on this seat.
     {
       header: "carried_facts_confirmed_at",
       in: "shop",
       value: (row) => row.carriedFactsConfirmedAt,
     },
-    // The diver saying they were running late (J3): a statement they
-    // made on this seat, in the same class as the two above.
-    // "Running late" (J3): a statement the diver made, so it is theirs.
+    // "Running late": a statement the diver made, so it is theirs.
     { header: "running_late_at", in: "both", value: (row) => row.runningLateAt },
-    // The booker's "Under 18" on this seat (decision 2026-10-13): what
-    // asked for a guardian's co-signature on the release, so it travels
-    // with the release it explains.
+    {
+      header: "cancellation_refund_owed_at",
+      in: "shop",
+      value: (row) => row.cancellationRefundOwedAt,
+    },
+    {
+      header: "cancellation_refund_owed_reason",
+      in: "shop",
+      value: (row) => row.cancellationRefundOwedReason,
+    },
+    {
+      header: "cancellation_refund_owed_by",
+      in: "shop",
+      value: (row) => row.cancellationRefundOwedBy,
+    },
+    // The booker's "Under 18": it asked for the guardian's co-signature, so it travels with it.
     { header: "minor_declared_at", in: "both", value: (row) => row.minorDeclaredAt },
     { header: "declared_age", in: "both", value: (row) => row.declaredAge },
     // The instructor's own words to this student, and who wrote them
-    // (issues #1196, #1205). The student read it on their recap; a
+    //. The student read it on their recap; a
     // shop moving its data takes the sentence with it.
     { header: "course_next_step", in: "shop", value: (row) => row.courseNextStep },
     { header: "course_next_step_at", in: "shop", value: (row) => row.courseNextStepAt },
@@ -370,7 +386,7 @@ export const BOOKINGS_CSV = sharedFile<ShopRow<"bookingRows">>({
     },
     { header: "course_followup_at", in: "shop", value: (row) => row.courseFollowupAt },
     { header: "course_followup_revision", in: "shop", value: (row) => row.courseFollowupRevision },
-    // A referral student (loop 5, row 10): who marked the seat, and who
+    // A referral student: who marked the seat, and who
     // collected the referral form and the eLearning record, and when.
     { header: "referred_in_at", in: "shop", value: (row) => row.referredInAt },
     { header: "referred_in_by_person_id", in: "shop", value: (row) => row.referredInByPersonId },
@@ -388,7 +404,7 @@ export const BOOKINGS_CSV = sharedFile<ShopRow<"bookingRows">>({
     },
     // A training mark: the course seat this charter seat's dive counted
     // toward, who marked it, and a clear made with course forms owed
-    // (issue #2275). The forms themselves stay on the enrollment.
+    //. The forms themselves stay on the enrollment.
     {
       header: "training_enrollment_booking_id",
       in: "shop",
@@ -437,7 +453,7 @@ export const BOOKINGS_CSV = sharedFile<ShopRow<"bookingRows">>({
       value: (row) => row.trainingClearedByPersonId,
     },
     { header: "training_cleared_reason", in: "shop", value: (row) => row.trainingClearedReason },
-    // Where to collect the diver, and their lunch preference (item 56):
+    // Where to collect the diver, and their lunch preference:
     // statements the diver made, so they are theirs as well.
     { header: "hotel_pickup_location", in: "both", value: (row) => row.hotelPickupLocation },
     { header: "dietary_note", in: "both", value: (row) => row.dietaryNote },
@@ -525,7 +541,7 @@ export const INTERESTS_CSV = sharedFile<ShopRow<"interestRows">>({
     { header: "date_flexible", in: "shop", value: (row) => row.dateFlexible },
     { header: "available_from", in: "both", value: (row) => row.availableFrom },
     { header: "available_until", in: "both", value: (row) => row.availableUntil },
-    // The seats this interest waits for, themselves included (fourth review, item 34).
+    // The seats this interest waits for, themselves included.
     { header: "party_size", in: "both", value: (row) => row.partySize },
     { header: "message", in: "both", value: (row) => row.message },
     { header: "asked_at", in: "both", value: (row) => row.askedAt },
@@ -541,10 +557,10 @@ export const INTERESTS_CSV = sharedFile<ShopRow<"interestRows">>({
     // When the shop closed the interest, and how: `booked` when a seat answered it,
     // `done` when staff marked it, `unsubscribed` when the diver left the list.
     // The shop's bookkeeping, not the diver's, as `handled_as` was on main
-    // (security review of #2656, minor 4).
+    // (minor 4).
     { header: "closed_at", in: "shop", value: (row) => row.closedAt },
     { header: "closed_as", in: "shop", value: (row) => row.closedAs },
-    // A private charter and the shop's quote for the boat (loop 5, row 11).
+    // A private charter and the shop's quote for the boat.
     // The ask is the diver's; the price and who sent it are the shop's.
     { header: "charter", in: "both", value: (row) => row.charter },
     { header: "charter_quote_cents", in: "both", value: (row) => row.charterQuoteCents },
@@ -752,7 +768,7 @@ export const ROLL_CALL_EVENTS_CSV = sharedFile<ShopRow<"rollCallRows">>({
       value: (row, { personName }) => personName.get(row.recordedByPersonId),
     },
     { header: "note", in: "shop", value: (row) => row.note },
-    // What readiness said when a diver was counted aboard (issue #2414): the
+    // What readiness said when a diver was counted aboard: the
     // evidence behind "counted aboard while blocked", which is recomputed live
     // and so cannot be rebuilt afterwards. Codes only, `;`-joined.
     { header: "readiness_status", in: "both", value: (row) => row.readinessStatus },
@@ -861,7 +877,7 @@ export const WAIVER_RECORDS_CSV = sharedFile<ShopRow<"waiverRows">>({
     { header: "status", in: "both", value: (row) => row.status },
     { header: "signed_name", in: "both", value: (row) => row.signedName },
     { header: "signature_method", in: "both", value: (row) => row.signatureMethod },
-    // Which kind of door signed it (issue #4045): a kind, never a link.
+    // Which kind of door signed it: a kind, never a link.
     { header: "signed_via", in: "both", value: (row) => row.signedVia },
     { header: "recorded_by_person_id", in: "shop", value: (row) => row.recordedByPersonId },
     {
@@ -882,9 +898,8 @@ export const WAIVER_RECORDS_CSV = sharedFile<ShopRow<"waiverRows">>({
     },
     // The shop's own questions as asked, with the diver's answers
     // (glossary *Shop question*). Inside the v1 seal when present, so a
-    // destination re-verifying the hash needs them. Shop-only, as
-    // `medical_answers` was, before Aaron's 2026-11-05 call (it is no longer
-    // withheld, H-20261025-per-diver-record-export): on a seat still held
+    // destination re-verifying the hash needs them. Not withheld
+    // (H-20261025-per-diver-record-export): on a seat still held
     // over who is in it the staff card withholds them because they may not be
     // this diver's, and the diver's bundle has no way to tell a held seat, so
     // free text somebody else typed must not travel in it.
@@ -893,17 +908,17 @@ export const WAIVER_RECORDS_CSV = sharedFile<ShopRow<"waiverRows">>({
       in: "shop",
       value: (row) => (row.shopAnswers ? JSON.stringify(row.shopAnswers) : null),
     },
-    // The medical alert for the crew (glossary *Medical alert for the crew*,
-    // issue #2960): the diver's own health words, inside the v1 seal when
+    // The medical alert for the crew (glossary *Medical alert for the crew*):
+    // the diver's own health words, inside the v1 seal when
     // present, so a destination re-verifying the hash needs it. In both
-    // bundles, as `medical_answers` is (Aaron, 2026-11-05: medical text is not
-    // treated specially in an export).
+    // bundles, as `medical_answers` is: medical text is not treated specially
+    // in an export.
     {
       header: "medical_alert",
       in: "both",
       value: (row) => row.medicalAlert,
     },
-    // The physician clearance that ends a medical hold (issue #1252).
+    // The physician clearance that ends a medical hold.
     // Its *document* is deliberately not here — see EXCLUDED_COLUMNS in
     // src/db/export/index.test.ts — but the fact and its accountable staff
     // member are the shop's own evidence, and a restore that lost them
@@ -925,13 +940,13 @@ export const WAIVER_RECORDS_CSV = sharedFile<ShopRow<"waiverRows">>({
       value: (row, { personName }) =>
         row.medicalClearedByPersonId ? personName.get(row.medicalClearedByPersonId) : null,
     },
-    // The same act with the opposite answer (issue #1283), exported for
+    // The same act with the opposite answer, exported for
     // the same reason and with more force: a refusal is the record of
     // why a diver stayed ashore, and a restore that lost it would show
     // the destination a diver still "awaiting" an answer that arrived
     // months ago. Its document is excluded exactly as the clearance's
     // is; the fact and its accountable staff member are the shop's own.
-    // And the refusal (issue #1283), which is the diver's own fact more
+    // And the refusal, which is the diver's own fact more
     // plainly than the clearance is: it is the finding that kept them
     // off a boat, and a subject-access bundle that withheld it would be
     // hiding from somebody the one record they are most entitled to.
@@ -964,14 +979,14 @@ export const WAIVER_RECORDS_CSV = sharedFile<ShopRow<"waiverRows">>({
       value: (row) => row.medicalClearancePhysicianName,
     },
     // Whether the evaluation on file is the form the diver sent, accepted by
-    // staff (issue #2797), so a destination never reads it as staff-sourced.
+    // staff, so a destination never reads it as staff-sourced.
     {
       header: "medical_clearance_document_from_diver",
       in: "both",
       value: (row) => row.medicalClearanceDocumentFromDiver,
     },
     // When the diver sent their signed doctor's form from the doctor's page
-    // (issue #2797). The fact travels; the file does not, for the reason
+    //. The fact travels; the file does not, for the reason
     // `medical_clearance_document_url` does not (`index.test.ts`).
     {
       header: "diver_medical_form_sent_at",
@@ -1017,12 +1032,12 @@ export const WAIVER_RECORDS_CSV = sharedFile<ShopRow<"waiverRows">>({
     { header: "anonymized_at", in: "shop", value: (row) => row.anonymizedAt },
     { header: "anonymized_by_person_id", in: "shop", value: (row) => row.anonymizedByPersonId },
     // Version 3: the release followed its seat to a new diver record
-    // (issue #2080). Inside the seal with `person_id`.
+    //. Inside the seal with `person_id`.
     { header: "moved_from_person_id", in: "shop", value: (row) => row.movedFromPersonId },
     { header: "moved_at", in: "shop", value: (row) => row.movedAt },
     { header: "moved_by_person_id", in: "shop", value: (row) => row.movedByPersonId },
     // Version 4: the guardian asked for their address to be erased and
-    // the shop did (H-20261007-guardian-email-erasure, issue #1673). Inside the seal, so a
+    // the shop did (H-20261007-guardian-email-erasure). Inside the seal, so a
     // destination re-verifying it needs both.
     { header: "guardian_email_erased_at", in: "shop", value: (row) => row.guardianEmailErasedAt },
     {
@@ -1056,7 +1071,7 @@ export const COURSE_FORM_RECORDS_CSV = sharedFile<ShopRow<"courseFormRecordRows"
     { header: "form_version", in: "both", value: (row) => row.formVersion },
     { header: "course_title", in: "both", value: (row) => row.courseTitle },
     { header: "trip_id", in: "both", value: (row) => row.tripId },
-    // The charter seat a training-dive signature came through (issue #2275).
+    // The charter seat a training-dive signature came through.
     { header: "signed_via_booking_id", in: "both", value: (row) => row.signedViaBookingId },
     { header: "instructor_names", in: "both", value: (row) => row.instructorNames },
     { header: "paper_signed_on", in: "both", value: (row) => row.paperSignedOn },
@@ -1085,7 +1100,7 @@ export const COURSE_FORM_RECORDS_CSV = sharedFile<ShopRow<"courseFormRecordRows"
     { header: "anonymized_at", in: "shop", value: (row) => row.anonymizedAt },
     { header: "anonymized_by_person_id", in: "shop", value: (row) => row.anonymizedByPersonId },
     // The seal and, beside it, what it says at the moment of export
-    // (issue #2266): `valid`, `invalid` or `unsealed`.
+    //: `valid`, `invalid` or `unsealed`.
     { header: "integrity_hash", in: "shop", value: (row) => row.integrityHash },
     { header: "integrity_version", in: "shop", value: (row) => row.integrityVersion },
     { header: "integrity_check", in: "shop", value: (row) => verifyCourseFormIntegrity(row) },
@@ -1146,8 +1161,8 @@ export const RENTAL_FIT_CSV = sharedFile<ShopRow<"rentalFitRows">>({
       value: (row, { personName }) =>
         row.needsStaffFitBy ? personName.get(row.needsStaffFitBy) : null,
     },
-    // A staffer keeping the size a unit actually came back in (issue
-    // #1174). Carried for the same reason the flag above it is, and
+    // A staffer keeping the size a unit actually came back in. Carried for
+    // the same reason the flag above it is, and
     // with the same id + name pair: the diver's own thread reads this
     // back as "Keiko kept your BCD at M", so a bundle without the
     // attribution would restore a sentence with nobody in it. The
@@ -1276,7 +1291,7 @@ export const CUSTOMER_GEAR_ITEMS_CSV = sharedFile<ShopRow<"customerGearItemRows"
     { header: "kind", in: "both", value: (row) => row.kind },
     { header: "brand_model", in: "both", value: (row) => row.brandModel },
     { header: "serial_number", in: "both", value: (row) => row.serialNumber },
-    // Staff-typed free text that can name another diver: the shop's file only (#3880).
+    // Staff-typed free text that can name another diver: the shop's file only.
     { header: "note", in: "shop", value: (row) => row.note },
     { header: "service_due_on", in: "both", value: (row) => row.serviceDueOn },
     { header: "inspection_due_on", in: "both", value: (row) => row.inspectionDueOn },
@@ -1506,7 +1521,7 @@ export const WORK_ORDER_LINES_CSV = sharedFile<ShopRow<"workOrderLineRows">>({
     { header: "id", in: "both", value: (row) => row.id },
     { header: "work_order_id", in: "both", value: (row) => row.workOrderId },
     { header: "kind", in: "both", value: (row) => row.kind },
-    // Staff-typed free text that can name another diver: the shop's file only (#3880).
+    // Staff-typed free text that can name another diver: the shop's file only.
     { header: "description", in: "shop", value: (row) => row.description },
     { header: "quantity_hundredths", in: "both", value: (row) => row.quantityHundredths },
     { header: "unit_amount_cents", in: "both", value: (row) => row.unitAmountCents },
@@ -1795,7 +1810,7 @@ export const TRIP_REVIEWS_CSV = sharedFile<ShopRow<"reviewRows">>({
     { header: "is_standout", in: "shop", value: ({ review }) => review.isStandout },
     { header: "is_published", in: "both", value: ({ review }) => review.isPublished },
     { header: "published_at", in: "both", value: ({ review }) => review.publishedAt },
-    // The optional thanks line to one crew member (loop 5, row 6): the diver's
+    // The optional thanks line to one crew member: the diver's
     // own words, which they take with them; who it is for and staff's ruling on it are the shop's.
     { header: "crew_thanks", in: "both", value: ({ review }) => review.crewThanks },
     {
@@ -1832,7 +1847,7 @@ export const TRIP_REVIEWS_CSV = sharedFile<ShopRow<"reviewRows">>({
 });
 
 /**
- * The private word a diver sent the shop about their day (#3862). The diver's
+ * The private word a diver sent the shop about their day. The diver's
  * own bundle carries their pulses, words and categories alike; which staffer
  * picked one up, and when, is the shop's own handling and stays in its file.
  */
@@ -1881,7 +1896,7 @@ export const REVIEW_MODERATION_EVENTS_CSV = sharedFile<{
     { header: "review_id", in: "both", value: ({ event }) => event.reviewId },
     { header: "action", in: "both", value: ({ event }) => event.action },
     { header: "reason", in: "both", value: ({ event }) => event.reason },
-    // Staff-typed free text that can name another diver: the shop's file only (#3880).
+    // Staff-typed free text that can name another diver: the shop's file only.
     { header: "reason_note", in: "shop", value: ({ event }) => event.reasonNote },
     { header: "recorded_by_person_id", in: "shop", value: ({ event }) => event.recordedByPersonId },
     { header: "recorded_by_name", in: "both", value: ({ staffName }) => staffName },

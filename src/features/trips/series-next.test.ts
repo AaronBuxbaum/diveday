@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips } from "../../db/schema/index";
-import { createTripSeries } from "../../db/trips-series";
-import { weekdaySetFrom } from "../../lib/recurrence";
-import { fileScopedShopContext } from "../../test/db";
+import { trips } from "@/db/schema/index";
+import { createTripSeries } from "@/db/trips/trips-series";
+import { weekdaySetFrom } from "@/lib/trips/recurrence";
+import { fileScopedShopContext } from "@/test/db";
 import { nextPublicTripInSeries, publicRunOf } from "./series-next";
 
 /**
- * **The next date of the same run** (third UX review, item 16): what the
+ * **The next date of the same run**: what the
  * canceled `/ready` page names, so a diver whose Saturday was taken away can
  * reach the next Saturday in one tap.
  */
@@ -90,7 +90,7 @@ describe("nextPublicTripInSeries", () => {
 });
 
 /**
- * Fourth UX review, item 35: a date in a weekly run says the boat runs every
+ * A date in a weekly run says the boat runs every
  * week, and names the run's next date after this one.
  */
 describe("publicRunOf", () => {

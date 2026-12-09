@@ -1,16 +1,16 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking } from "../../db/bookings";
-import { askAnytime, askForDeparture } from "../../db/interests";
-import { cards, deals, people, shops } from "../../db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { getTripRoster } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { heldSendPayloadSchema } from "../../lib/held-sends";
-import { lastMinuteDealDiscount } from "../../lib/last-minute-list";
-import { fileScopedShopContext } from "../../test/db";
-import { sendDeal } from "../../test/deal";
-import { fakePromotions } from "../../test/fakes";
+import { cancelBooking } from "@/db/bookings/bookings";
+import { askAnytime, askForDeparture } from "@/db/bookings/interests";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { cards, deals, people, shops } from "@/db/schema/index";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { heldSendPayloadSchema } from "@/lib/messages/held-sends";
+import { lastMinuteDealDiscount } from "@/lib/money/last-minute-list";
+import { fileScopedShopContext } from "@/test/db";
+import { sendDeal } from "@/test/deal";
+import { fakePromotions } from "@/test/fakes";
 import {
   getActiveTripPromoByCode,
   listOutstandingLastMinutePromos,
@@ -220,7 +220,6 @@ describe("the deal: an offer with a discount (in-memory PGlite)", () => {
     });
     // The Spiegel Grove asks for a Deep card and an enriched-air card as well
     // as the rung, and the deal reaches only a diver who holds them
-    // (dive-domain review of #2656, m1).
     const [wren] = await db.select().from(people).where(eq(people.email, "wren@example.com"));
     if (!wren) throw new Error("expected Wren's record");
     await db.insert(cards).values({
@@ -311,7 +310,7 @@ describe("the deal: an offer with a discount (in-memory PGlite)", () => {
       declaration: { level: "open_water", noCertification: false, nitrox: false },
     });
 
-    const { people } = await import("../../db/schema/index");
+    const { people } = await import("@/db/schema/index");
     const { eq } = await import("drizzle-orm");
     const [person1] = await db
       .select()

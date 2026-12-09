@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { courses, shops } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { courses, shops } from "@/db/schema";
 import { SEED_COURSE_ILLUSTRATIONS } from "./course-illustrations";
 
 // Fictional scenes made for the demo's Open Water course, not operator photos.
@@ -20,7 +20,7 @@ export const OPEN_WATER_GALLERY = [
 
 /**
  * Fictional course-specific illustrations for demo shops, never real operator photos.
- * One statement for the catalog rather than one per course (#4763).
+ * One statement for the catalog rather than one per course.
  */
 export async function seedCoursePhotos(db: DbExecutor, shopId: string): Promise<void> {
   const [shop] = await db.select({ isDemo: shops.isDemo }).from(shops).where(eq(shops.id, shopId));

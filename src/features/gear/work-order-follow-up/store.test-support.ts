@@ -2,7 +2,7 @@ import type {
   CreateInvoiceRequest,
   CreateInvoiceResult,
   InvoicingProvider,
-} from "../../../lib/payments/invoicing";
+} from "@/lib/money/payments/invoicing";
 
 export function fakeInvoicing(): InvoicingProvider & { created: CreateInvoiceRequest[] } {
   const created: CreateInvoiceRequest[] = [];

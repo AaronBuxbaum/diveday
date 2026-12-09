@@ -1,16 +1,16 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { addPartySeat, cancelBooking, createBooking } from "../../db/bookings";
-import { markCheckoutPaidBySessionId, startBookingCheckout } from "../../db/checkouts";
-import { bookings } from "../../db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { editTrip } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
-import { recordingCheckout } from "../../test/fakes";
-import { getReadyPageData } from "../boarding/ready";
-import { issuePartySeatClaims } from "../bookings/seat-claims/store";
+import { addPartySeat, cancelBooking, createBooking } from "@/db/bookings/bookings";
+import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { bookings } from "@/db/schema/index";
+import { editTrip } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { getReadyPageData } from "@/features/boarding/ready";
+import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { recordingCheckout } from "@/test/fakes";
 import { listPaidAfterCloseCheckouts } from "./checkouts-paid-after-close";
 import { startPartySeatCheckout } from "./party-seat-checkout";
 

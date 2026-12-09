@@ -1,5 +1,5 @@
 /**
- * The staff-side half of issue #708: a quiet signal when a trip's assigned
+ * The staff side of crew languages: a quiet signal when a trip's assigned
  * crew's recorded languages don't cover a booked diver's stated one — never a
  * gate, the same stance `divemaster-ratio.ts` takes on its own target.
  */
@@ -8,7 +8,7 @@
 export type LanguageBriefing = { language: string; divers: string[]; crew: string[] };
 
 /**
- * **Name the divers, and who can brief them** (fifth-loop ideas, item 48):
+ * **Name the divers, and who can brief them**:
  * "Ines Costa and Diego Alvarez booked in Spanish. No one on this crew has
  * recorded Spanish." or "Yusra Idrissi can brief Ines Costa and Diego Alvarez
  * in Spanish." Informs only, never a gate. Diver languages come only from a

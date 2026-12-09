@@ -11,30 +11,30 @@ import {
   type SQLWrapper,
   sql,
 } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { sendNotification } from "../../db/notifications";
-import { inboundMessages, people, personRoles, shops, userAccounts } from "../../db/schema/index";
-import { isStaff, type Role } from "../../lib/authz";
-import { nowDate } from "../../lib/clock";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { sendNotification } from "@/db/messages/notifications";
+import { inboundMessages, people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import { isStaff, type Role } from "@/lib/accounts/authz";
 import {
   AFTER_HOURS_PING_INTERVAL_MS,
   afterHoursPingWanted,
   type DeskHours,
   deskClosedSince,
   isAfterHours,
-} from "../../lib/desk-hours";
-import { log } from "../../lib/log";
+} from "@/lib/messages/desk-hours";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "../../lib/notifications/index";
-import { shopPath } from "../../lib/staff-notices";
+} from "@/lib/messages/notifications/index";
+import { log } from "@/lib/platform/log";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * **The after-hours desk ping's reads, writes and one send path** (D4, Aaron
- * 2026-10-09). The rule is `src/lib/desk-hours.ts`; the words are
- * `src/lib/notifications/desk-emails.ts`.
+ * **The after-hours desk ping's reads, writes and one send path**. The rule is
+ * `src/lib/messages/desk-hours.ts`; the words are
+ * `src/lib/messages/notifications/desk-emails.ts`.
  *
  * Called by the two inbound webhooks (email and WhatsApp) once a message is
  * actually filed — never on a redelivery — and never allowed to fail the
@@ -90,7 +90,7 @@ export async function staffLogins(db: DbExecutor, shopId: string): Promise<Staff
 
 /**
  * A live, unanswered message that could page somebody by itself: its sender
- * vouched for by the channel and not flagged as spam (#2311). The count and
+ * vouched for by the channel and not flagged as spam. The count and
  * the trailing ping read this, so neither is wider than the webhook's own
  * trigger.
  */
@@ -274,7 +274,7 @@ async function pingRecipients(
 }
 
 /**
- * **The trailing ping** (#2311): the hourly sweep's half of the batching
+ * **The trailing ping**: the hourly sweep's half of the batching
  * clock. A message that lands while a staffer's clock is still running is
  * `batched` — they were pinged minutes ago — and before this, with nothing
  * arriving after it, it waited until morning.

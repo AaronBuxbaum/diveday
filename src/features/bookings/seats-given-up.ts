@@ -1,11 +1,11 @@
 import { and, count, eq, gte, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
-import { liveTrip, notRehearsal } from "@/db/trips";
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
-import { activityEvents, bookings, trips } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/platform/query-helpers";
+import { activityEvents, bookings, trips } from "@/db/schema/index";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 
 /**
- * **The seats the month lost** (loop 5, row 12; glossary "Late cancel"): the
+ * **The seats the month lost** (glossary "Late cancel"): the
  * divers who did not come, and the divers who gave their seat up inside the
  * departure's own free-cancellation window.
  *

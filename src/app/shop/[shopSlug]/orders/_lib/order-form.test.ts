@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/order-limits";
+import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import {
   invoiceAttemptFromForm,
   invoiceTargetFromKey,

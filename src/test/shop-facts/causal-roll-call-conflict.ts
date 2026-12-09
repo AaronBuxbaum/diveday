@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
 import { seedOperationalTrust } from "./operational-trust";
 
 export const causalRollCallConflictArgs = z.object({ role: z.enum(["diver", "crew"]) }).strict();

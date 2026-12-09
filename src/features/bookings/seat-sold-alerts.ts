@@ -1,21 +1,21 @@
-import { and, count, eq, gt, inArray, isNull, lte, notExists } from "drizzle-orm";
-import { liveTrip, notRehearsal } from "@/db/trips";
+import { and, count, eq, gt, inArray, isNull, lte, notExists, sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { sendNotification } from "@/db/messages/notifications";
+import { activityEvents, bookings, people, shops, trips, userAccounts } from "@/db/schema/index";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import { staffLogins } from "@/features/messages/desk-pings";
-import type { AppDb } from "../../db/client";
-import { sendNotification } from "../../db/notifications";
-import { activityEvents, bookings, shops, trips } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
-import { log } from "../../lib/log";
 import {
   type NotificationProvider,
   publicAppUrl,
   recipientLocale,
-} from "../../lib/notifications/index";
-import { shopPath } from "../../lib/staff-notices";
+} from "@/lib/messages/notifications/index";
+import { log } from "@/lib/platform/log";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * **Tell the desk when a seat sells** (loop 5, row 8; glossary "Seat-sold
- * alert"): the hourly scan's half. For each shop that switched the Features
+ * **Tell the desk when a seat sells** (glossary "Seat-sold alert"): the hourly scan's half. For
+ * each shop that switched the Features
  * row on (`shops.seat_sold_alerts_enabled`, off for a new shop), one email to
  * each owner and manager with the seats sold since the last pass, counted by
  * departure and nothing about who bought them.
@@ -31,6 +31,8 @@ import { shopPath } from "../../lib/staff-notices";
  *   on after weeks off is not told about weeks.
  * - **Quiet is silent.** No seat sold, no email. A demo shop's staff addresses
  *   are anybody's and are never mailed.
+ * - **Each recipient may turn it down** on their own email settings
+ *   (`user_accounts.seat_sold_email`); never answering means on.
  */
 const HOUR_MS = 60 * 60 * 1000;
 export const LOOK_BACK_MS = 3 * HOUR_MS;
@@ -76,6 +78,70 @@ async function seatsSoldBetween(db: AppDb, shopId: string, since: Date, through:
     .orderBy(trips.startsAt, trips.title, trips.id);
 }
 
+/** Owners and managers are sent the seat-sold email; nobody else. */
+function seatSoldRecipient(roles: readonly string[]): boolean {
+  return roles.includes("owner") || roles.includes("manager");
+}
+
+/** A recipient's answer: never answering means on. */
+export function seatSoldEmailWanted(choice: boolean | null): boolean {
+  return choice ?? true;
+}
+
+async function seatSoldDeclined(db: DbExecutor, shopId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ personId: userAccounts.personId })
+    .from(userAccounts)
+    .innerJoin(people, eq(people.id, userAccounts.personId))
+    .where(and(eq(people.shopId, shopId), eq(userAccounts.seatSoldEmail, false)));
+  return new Set(rows.map((row) => row.personId));
+}
+
+/**
+ * This person's answer, for their email settings: null when they are not sent
+ * the email, either because of their role or because the shop has it switched off.
+ */
+export async function readSeatSoldEmailChoice(
+  db: DbExecutor,
+  input: { shopId: string; personId: string },
+): Promise<{ wanted: boolean; isDefault: boolean } | null> {
+  const [shop] = await db
+    .select({ on: shops.seatSoldAlertsEnabled })
+    .from(shops)
+    .where(eq(shops.id, input.shopId))
+    .limit(1);
+  if (!shop?.on) return null;
+  const person = (await staffLogins(db, input.shopId)).find(
+    (login) => login.personId === input.personId,
+  );
+  if (!person || !seatSoldRecipient(person.roles)) return null;
+  const [row] = await db
+    .select({ choice: userAccounts.seatSoldEmail })
+    .from(userAccounts)
+    .where(eq(userAccounts.personId, input.personId))
+    .limit(1);
+  const choice = row?.choice ?? null;
+  return { wanted: seatSoldEmailWanted(choice), isDefault: choice === null };
+}
+
+/** Records this staffer's own answer. Only ever their own row: the caller passes the session. */
+export async function setSeatSoldEmailChoice(
+  db: DbExecutor,
+  input: { shopId: string; personId: string; wanted: boolean },
+): Promise<boolean> {
+  const updated = await db
+    .update(userAccounts)
+    .set({ seatSoldEmail: input.wanted })
+    .where(
+      and(
+        eq(userAccounts.personId, input.personId),
+        sql`exists (select 1 from ${people} where ${people.id} = ${userAccounts.personId} and ${people.shopId} = ${input.shopId})`,
+      ),
+    )
+    .returning({ id: userAccounts.id });
+  return updated.length > 0;
+}
+
 export async function sendSeatSoldAlerts(
   db: AppDb,
   input: { now?: Date; origin?: string | null; provider?: NotificationProvider } = {},
@@ -118,8 +184,9 @@ export async function sendSeatSoldAlerts(
     const seats = sold.reduce((sum, row) => sum + Number(row.seats), 0);
     if (seats === 0) continue;
 
+    const declined = await seatSoldDeclined(db, shop.id);
     const recipients = (await staffLogins(db, shop.id)).filter(
-      (person) => person.roles.includes("owner") || person.roles.includes("manager"),
+      (person) => seatSoldRecipient(person.roles) && !declined.has(person.personId),
     );
     const shown = sold.slice(0, SHOWN_DEPARTURES);
     const moreSeats = sold.slice(SHOWN_DEPARTURES).reduce((sum, row) => sum + Number(row.seats), 0);
@@ -144,7 +211,7 @@ export async function sendSeatSoldAlerts(
           })),
           moreSeats,
           boardUrl: `${origin}${shopPath(shop.slug, "schedule")}`,
-          settingsUrl: `${origin}${shopPath(shop.slug, "settings", "features")}`,
+          settingsUrl: `${origin}${shopPath(shop.slug, "me", "email")}`,
           throughAt: now,
         },
         input.provider,

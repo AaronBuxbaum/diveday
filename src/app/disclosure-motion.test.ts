@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
  *
  * `<details>` is this app's most-used interaction — 70 of them — and
  * `DisclosureCaret` rotated over 200 ms while the thing it pointed at landed in
- * a single frame: the affordance animated, the payload not (issue #831).
+ * a single frame: the affordance animated, the payload not.
  *
  * These read the stylesheet rather than a browser because the two decisions
  * worth pinning are decisions *about the CSS*: which properties move, and

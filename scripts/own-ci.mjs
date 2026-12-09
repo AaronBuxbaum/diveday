@@ -1,7 +1,7 @@
-// What CI last said about this branch itself, for `pnpm verify:push` (scripts/verify-push.mjs).
+// What CI last said about this branch itself, for `pnpm verify --push` (scripts/verify-push.mjs).
 //
 // `base-ci.mjs` replays the layer below's red tests; nothing replayed the branch's own. A push
-// meant to fix a red run went out with only `verify:push --quick` behind it, which runs no
+// meant to fix a red run went out with only `verify --push --quick` behind it, which runs no
 // browser at all, so whether the fix worked was learned from the next CI run, about 22 minutes
 // later (2026-10-22 review of 2026-10-16 to 10-22: 37 pushes followed a red run on the same PR;
 // 18 were red again, and 14 of those were still red on a test the run before had already named).
@@ -29,12 +29,12 @@ const COVERED_LOCALLY = /^(?:Lint|Typecheck|Repository safeguards)$/;
 
 /** Jobs that are not a test verdict. Visual capture is one here: its failures are functional. */
 const NOT_A_VERDICT =
-  /^(?:reg-suit|CI result|Plan the visual|Deploy a preview|Resolve the head|Detect what changed|cdk )/;
+  /^(?:Visual \/ )?(?:reg-suit|Visual outcome|CI result|Plan the visual|Deploy a preview|Resolve the head|Detect what changed|cdk )/;
 
 const PR_EVENTS = new Set(["push", "pull_request"]);
 const UNIT_FILE = /\.test\.(?:ts|tsx|mts|mjs|js)$/;
 const SPEC_FILE = /^e2e\/.+\.spec\.ts$/;
-const VISUAL_JOB = /^Visual capture/;
+const VISUAL_JOB = /^(?:Visual \/ )?Visual capture/;
 const SUMMARY_LINE = /\[[\w-]+\] › (e2e\/[^\s:]+\.ts):\d+:\d+ › (.+)$/;
 
 /**

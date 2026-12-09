@@ -9,15 +9,18 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/user-accounts", () => ({ claimStaffInvite: vi.fn(), getAccountContact: vi.fn() }));
-vi.mock("@/lib/auth", () => ({ getAuth: vi.fn() }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/db/accounts/user-accounts", () => ({
+  claimStaffInvite: vi.fn(),
+  getAccountContact: vi.fn(),
+}));
+vi.mock("@/db/accounts/auth", () => ({ getAuth: vi.fn() }));
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.7") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: false, retryAfterMs: 1000 })) };
 });
 
-const { claimStaffInvite } = await import("@/db/user-accounts");
+const { claimStaffInvite } = await import("@/db/accounts/user-accounts");
 const { acceptStaffInvite } = await import("./actions");
 
 describe("acceptStaffInvite when rate limited", () => {

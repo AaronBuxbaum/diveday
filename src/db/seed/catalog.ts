@@ -5,13 +5,13 @@ import {
   courseTemplateSnapshot,
   standardFormAgeBounds,
 } from "@/content/course-templates";
-import { nowDate } from "@/lib/clock";
-import { COURSE_PERSONAL_GEAR } from "@/lib/course-personal-gear";
-import { courseSlug } from "@/lib/courses";
-import { CORE_RENTAL_KINDS } from "@/lib/rentals";
-import type { DbExecutor } from "../client";
-import { attachStandardCourseForms } from "../course-forms";
-import { courseForms, courseFormVersions, courses } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { courseForms, courseFormVersions, courses } from "@/db/schema";
+import { attachStandardCourseForms } from "@/db/training/course-forms";
+import { CORE_RENTAL_KINDS } from "@/lib/gear/rentals";
+import { nowDate } from "@/lib/time/clock";
+import { COURSE_PERSONAL_GEAR } from "@/lib/training/course-personal-gear";
+import { courseSlug } from "@/lib/training/courses";
 
 /**
  * **One display title per course, disambiguated by agency where two agencies
@@ -255,7 +255,6 @@ export async function seedCatalog(db: DbExecutor, shopId: string) {
     // A template is a complete, bookable catalog entry. Prices remain shop
     // editable; a demo price follows the rung, so the catalog and the widget
     // a shop frames do not read as one placeholder "$225" down the page
-    // (third UX review, item 25).
     priceCents: DEMO_PRICE_BY_RUNG[template.minimumCertificationLevel ?? "none"],
     eLearningPriceCents: template.minimumCertificationLevel === null ? null : 15000,
     minimumCertificationLevel: template.minimumCertificationLevel,
@@ -266,7 +265,7 @@ export async function seedCatalog(db: DbExecutor, shopId: string) {
   // point — it edits from there. Open Water is the one a visitor is most
   // likely to open, so it is the most complete. It goes in with the row, the
   // first row a template names, rather than as an update per course after it
-  // (#4763: 54 statements of every mint).
+  // (54 statements of every mint).
   const contentTaken = new Set<string>();
   const courseRows = await db
     .insert(courses)
@@ -338,7 +337,7 @@ export async function seedCatalog(db: DbExecutor, shopId: string) {
   // Stamped from the app's clock rather than left to `defaultNow()`: the
   // waivers page prints each form's version date, and Postgres's `now()` is
   // the wall clock, which `DIVEDAY_CLOCK` does not reach, so every capture of
-  // that page changed at midnight (issue #2297). The writers keep the
+  // that page changed at midnight. The writers keep the
   // database's clock in production; only the seed pins it.
   const seededAt = nowDate();
   await db.update(courseForms).set({ createdAt: seededAt }).where(eq(courseForms.shopId, shopId));

@@ -1,13 +1,13 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { issueCapability, verifyCapability } from "../../../db/capabilities";
-import type { DbExecutor } from "../../../db/client";
-import { people, personRoles, shops, userAccounts } from "../../../db/schema/index";
-import { isStaff, type Role } from "../../../lib/authz";
-import { weeklyDigestWanted } from "../../../lib/weekly-digest";
+import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
+import type { DbExecutor } from "@/db/client";
+import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import { isStaff, type Role } from "@/lib/accounts/authz";
+import { weeklyDigestWanted } from "@/lib/reports/weekly-digest";
 
 /**
- * **The Monday email's recipients and each staffer's answer** (market audit
- * item 51): who gets it, the per-person on/off choice, and the one-click
+ * **The Monday email's recipients and each staffer's answer**: who gets it,
+ * the per-person on/off choice, and the one-click
  * opt-out. The email's facts and its send path read Today's queue, so they
  * live above Today in `src/features/reports/weekly-digest`.
  */
@@ -131,8 +131,8 @@ export type WeeklyDigestUnsubscribeContext = {
 
 /**
  * Mints the opt-out link one Monday email carries: a fresh, never-expiring
- * `weekly_digest_unsubscribe` capability for the staffer it goes to (issue
- * #3721). The sender calls it once the week's claim has landed, so a pass that
+ * `weekly_digest_unsubscribe` capability for the staffer it goes to. The sender calls it once the
+ * week's claim has landed, so a pass that
  * lost the claim mints nothing.
  */
 export async function issueWeeklyDigestUnsubscribeToken(

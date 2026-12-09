@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { signScheduleMoveResult } from "@/features/trips/schedule-move-result";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { signScheduleMoveResult } from "../../../../../features/trips/schedule-move-result";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { builderNoticeFor, builderNoticeMessage, verifiedGearMoveNotice } from "./builder-notices";
 
 const st = staffTranslator("en-US");

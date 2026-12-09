@@ -90,7 +90,7 @@ The boards are arguments, not the funnel. Two things the pick corrects rather th
   leads everywhere and the trial follows. Deck's FareHarbor page keeps that order; Tide's and Reef's
   put the trial first. The chosen direction implements the decided order through `FunnelCtas`.
 - **Price and trial.** Every board says $99 per location per month and a three-week trial, which
-  is what `/pricing` says today; the figure stays single-sourced in `src/lib/marketing.ts` and is
+  is what `/pricing` says today; the figure stays single-sourced in `src/lib/public-site/marketing.ts` and is
   never restated in code.
 
 ## Slices
@@ -112,16 +112,16 @@ hand's seventh drawing, because Key Largo dives one every week.
 | 1 — the pick: Reef for the staff app, Geist kept; the ADR Accepted | shipped | `docs/architecture/decisions/20260901-diveday-reimagined.md` | H-20260901-canvas-direction-brand in `docs/product/human-decisions/README.md` |
 | 2 — the second pick: the diver-facing surfaces go Harbor; the embed catalogue approved | shipped | `docs/architecture/decisions/20260901-diveday-reimagined.md` | H-20260901-canvas-direction-brand in `docs/product/human-decisions/README.md` |
 | 13a — Reef's tokens for the staff app | shipped | `src/components/ui/card.tsx` | `src/components/ui/card.test.tsx` |
-| 13b — the shop's brand: schema, `brand.ts`, the Settings Brand group | shipped | `src/lib/brand.ts` | `src/lib/brand.test.ts` |
+| 13b — the shop's brand: schema, `brand.ts`, the Settings Brand group | shipped | `src/lib/shop-setup/brand.ts` | `src/lib/shop-setup/brand.test.ts` |
 | 13c — Harbor's storefront | shipped | `src/components/BrandStyle.tsx` | `src/components/BrandStyle.test.tsx` |
-| 13d — the embed catalogue and the generator | shipped | `src/lib/embed-snippets.ts` | `src/lib/embed-snippets.test.ts` |
-| 13e — the offer on the marketing pages | shipped | `src/lib/migration-guides.ts` | `src/lib/migration-guides.test.ts` |
+| 13d — the embed catalogue and the generator | shipped | `src/lib/public-site/embed-snippets.ts` | `src/lib/public-site/embed-snippets.test.ts` |
+| 13e — the offer on the marketing pages | shipped | `src/lib/public-site/migration-guides.ts` | `src/lib/public-site/migration-guides.test.ts` |
 | 13f — the drawn site mark | shipped | `src/components/illustration/SiteMark.tsx` | `src/components/illustration/SiteMark.test.tsx` |
 | 13g — the water closes over finished work | dropped | retired by ADR 20261001-logbook: Today's jobs are one list, not rows inside each departure | — |
 | 13h — the count that fills | shipped | `src/app/shop/[shopSlug]/trips/[id]/manifest/_components/HeadCount.tsx` | `src/app/shop/[shopSlug]/trips/[id]/manifest/_components/HeadCount.test.tsx` |
 | 13i — the diver's day, drawn | shipped | `src/app/(token)/ready/[token]/_components/DiveRecord.tsx` | `src/app/(token)/ready/[token]/_components/DiveRecord.test.tsx` |
-| 13j — the night palette | shipped | `src/app/globals.css` | `src/lib/night-palette.test.ts` |
-| the detail pass (2026-09-02) — the sheet's rungs (radius 10/18/28, rows 52, buttons 48/16, the type ladder, the water band), the rest of the hand (turtle, parrotfish, the swell as one component, the night tile, the coral cap), the home's four missing parts (glyph, dial, horizons, "First thing"), Harbor's headings, about line, boats' sentences and brand preview, and the embed catalogue's promises (payment handoff, button contrast, one credit) | shipped | `src/components/illustration/illustration.test.ts` | `src/components/ui/card.test.tsx`, `src/lib/embed-loader.test.ts` |
+| 13j — the night palette | shipped | `src/app/globals.css` | `src/lib/platform/night-palette.test.ts` |
+| the detail pass (2026-09-02) — the sheet's rungs (radius 10/18/28, rows 52, buttons 48/16, the type ladder, the water band), the rest of the hand (turtle, parrotfish, the swell as one component, the night tile, the coral cap), the home's four missing parts (glyph, dial, horizons, "First thing"), Harbor's headings, about line, boats' sentences and brand preview, and the embed catalogue's promises (payment handoff, button contrast, one credit) | shipped | `src/components/illustration/illustration.test.ts` | `src/components/ui/card.test.tsx`, `src/lib/public-site/embed-loader.test.ts` |
 
 ## Working on it
 

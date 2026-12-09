@@ -10,23 +10,23 @@ import {
   lt,
   sql,
 } from "drizzle-orm";
-import { liveTrip, notRehearsal } from "@/db/trips";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 
 export { canPersonViewShopReports } from "@/features/reports/reporting";
 
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
-import { bookings, cards, courses, interests, trips, waiverRecords } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/platform/query-helpers";
+import { bookings, cards, courses, interests, trips, waiverRecords } from "@/db/schema/index";
 
 /**
- * **The owner's few numbers**, each a plain SQL aggregate over rows the shop already holds
- * (issue #4262). Informational only: nothing here gates boarding, changes a medical rule or
+ * **The owner's few numbers**, each a plain SQL aggregate over rows the shop already holds.
+ * Informational only: nothing here gates boarding, changes a medical rule or
  * messages a diver. Every figure reads zero or null for a shop with nothing in the window, and the
  * page draws that as an empty state.
  *
- * One window, the last 12 months to `now`, over departures that have started.
+ * One window, the shop's season so far (`since` to `until`, which is never past now), over
+ * departures that have started; Reports' year view reads it beside the year's other figures.
  */
-export const OWNER_STATS_WINDOW_DAYS = 365;
 
 export type OwnerStats = {
   /** Divers with a seat on a departure in the window, and how many had two or more. */
@@ -44,16 +44,14 @@ export type OwnerStats = {
   departures: { counted: number; ready: number };
 };
 
-const DAY_MS = 86_400_000;
 const ACTIVE = ["booked"] as const;
 
 export async function readOwnerStats(
   db: DbExecutor,
   shopId: string,
-  input: { now: Date; timeZone: string },
+  input: { since: Date; until: Date; timeZone: string },
 ): Promise<OwnerStats> {
-  const { now, timeZone } = input;
-  const since = new Date(now.getTime() - OWNER_STATS_WINDOW_DAYS * DAY_MS);
+  const { since, until: now, timeZone } = input;
   const inWindow = and(
     eq(trips.shopId, shopId),
     liveTrip(),

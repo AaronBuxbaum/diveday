@@ -26,8 +26,8 @@ import { QueryForm } from "@/components/ui/QueryForm";
  * **It wears `SearchField`, and has no Search button.** It was the one search
  * in the app still carrying a visible caption and a secondary submit beside
  * the band's own primary — three controls in one row, which on a 390px phone
- * wrapped the caption onto two lines and left the box about 130px wide
- * (issue #1230). Enter submits the GET form before and after hydration, which
+ * wrapped the caption onto two lines and left the box about 130px wide.
+ * Enter submits the GET form before and after hydration, which
  * is what the button was doing; the caption goes `sr-only` and the
  * placeholder carries the visible hint, exactly as every other staff search
  * box does. "Add diver" is then the one primary in the band, which is the

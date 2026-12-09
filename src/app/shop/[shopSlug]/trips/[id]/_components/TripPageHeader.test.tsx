@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Badge } from "@/components/ui/badge";
 import { TripPageHeader, TripPageHeaderSkeleton } from "./TripPageHeader";
 
-// The way up is read off the URL (issue #2748): a face of a departure links to
+// The way up is read off the URL: a face of a departure links to
 // the board above the departure, never to the departure itself.
 vi.mock("next/navigation", () => ({
   usePathname: () => "/shop/blue-mantis/trips/trip-1/manifest",

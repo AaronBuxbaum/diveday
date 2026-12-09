@@ -1,11 +1,11 @@
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { escapeHtml } from "@/lib/html";
-import { log } from "@/lib/log";
-import type { WalletPlatform } from "@/lib/wallet-passes";
+import type { WalletPlatform } from "@/lib/boarding/wallet-passes";
+import { escapeHtml } from "@/lib/platform/html";
+import { log } from "@/lib/platform/log";
 import { configuredWalletPlatforms } from "./config";
 import { walletPlatformForAgent } from "./rules";
 import { applePassService } from "./service";

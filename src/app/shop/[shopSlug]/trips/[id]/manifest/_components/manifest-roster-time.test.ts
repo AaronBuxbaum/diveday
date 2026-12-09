@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
-import { listStaff } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import * as clock from "@/lib/clock";
+import { listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import * as clock from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { readManifestPage } from "./manifest-reads";
 
@@ -10,8 +10,8 @@ const latch = vi.hoisted(() => ({
   wait: undefined as Promise<void> | undefined,
   calls: 0,
 }));
-vi.mock("@/db/buddy-teams", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/buddy-teams")>();
+vi.mock("@/db/boarding/buddy-teams", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/boarding/buddy-teams")>();
   return {
     ...actual,
     listTripBuddyTeams: async (...args: Parameters<typeof actual.listTripBuddyTeams>) => {

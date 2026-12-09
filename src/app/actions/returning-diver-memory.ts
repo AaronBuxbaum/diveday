@@ -5,13 +5,13 @@ import {
   readReturningDiverReceipt,
   revokeReturningDiverReceipt,
   verifyBookingCapability,
-} from "@/db/booking-capabilities";
+} from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
-import { shopIdBySlug } from "@/db/shops";
-import { looksLikeBookingLinkToken } from "@/lib/booking-link-shape";
-import { nowDate } from "@/lib/clock";
-import { RETURNING_DIVER_DEVICE_TOKEN_PATTERN } from "@/lib/returning-diver";
-import { isUuid } from "@/lib/uuid";
+import { shopIdBySlug } from "@/db/shop-setup/shops";
+import { looksLikeBookingLinkToken } from "@/lib/bookings/booking-link-shape";
+import { RETURNING_DIVER_DEVICE_TOKEN_PATTERN } from "@/lib/bookings/returning-diver";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 
 const MAX_DEVICE_SLOTS_PER_REQUEST = 32;
 

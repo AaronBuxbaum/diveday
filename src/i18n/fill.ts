@@ -9,14 +9,14 @@
  * definition is not there yet — the whole point of this helper is that the
  * value is client-derived (the current instant, `window.location.origin`) and
  * cannot be known on the server. That raised an ICU `FORMATTING_ERROR` on every
- * such call, and until 2026-08-14 both translators were built with
- * `onError: () => {}`, so it was swallowed and the template happened to survive
+ * such call, and a translator built with
+ * `onError: () => {}` swallows it, so the template only happens to survive
  * as the fallback. Seven call sites were relying on that accident. `t.raw()` is
  * the supported way to ask for a message without formatting it, and it says at
  * the call site that a template is what was wanted.
  */
 
-import { cachedPluralRules } from "@/lib/intl-cache";
+import { cachedPluralRules } from "@/lib/time/intl-cache";
 export function fill(
   template: string,
   values: Record<string, string | number | undefined>,

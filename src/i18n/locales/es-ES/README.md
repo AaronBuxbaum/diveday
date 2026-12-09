@@ -391,7 +391,7 @@ Two things follow for whoever edits it:
 - **Common names are regional, and this catalog is the wider Caribbean.** Where Latin
   America and Spain disagree, take the Caribbean name — *palometa* for the permit, *rabirrubia* for
   the yellowtail snapper, *cherna*/*mero* for the groupers, *sábalo* for the tarpon. The Latin
-  binomial is in `src/db/marine-life-catalog.ts`, never in a bundle, and it is the tiebreak: check
+  binomial is in `src/lib/sites/marine-life-catalog.ts`, never in a bundle, and it is the tiebreak: check
   it before renaming anything.
 - **The `tip` field is an instruction to a diver in the water**, so it takes the same tú imperative
   as the rest of the bundle (*observa*, *acércate*, *no te arrodilles*), and the safety-flavoured
@@ -401,7 +401,7 @@ Two things follow for whoever edits it:
 The `eel` label reads **Anguila**. It read **Morena** while every species under it was a moray; the
 garden eel and the sharptail eel are not, and a morena is an anguila while the reverse is not true.
 
-`src/db/marine-life-catalog.test.ts` fails if a species loses its Spanish, gains copy for a slug the
+`src/lib/sites/marine-life-catalog.test.ts` fails if a species loses its Spanish, gains copy for a slug the
 catalog dropped, or ends up with a description identical to the English one.
 
 ## A seat the diver gave up is **cancelada**; only the shop **libera** one
@@ -409,7 +409,7 @@ catalog dropped, or ends up with a description identical to the English one.
 Settled 2026-09-11 (dive-domain-expert review of the counter's no-show door). English already keeps
 the two apart — a seat "given up" by the diver against a seat the shop "freed" — and the counter can
 show both sentences minutes apart on the same screen, so Spanish may not answer both with *liberar*.
-`checkIn.notice.noShowNotBooked` fires only on a cancellation, and `src/lib/no-show.ts` argues that
+`checkIn.notice.noShowNotBooked` fires only on a cancellation, and `src/lib/boarding/no-show.ts` argues that
 distinction is the whole difference between a courtesy and an accusation: somebody who told the shop
 they were not coming is not a no-show.
 

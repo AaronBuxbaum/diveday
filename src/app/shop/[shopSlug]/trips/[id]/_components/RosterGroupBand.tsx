@@ -22,7 +22,7 @@ const BAND =
  * 5d; design principle 9). The label is a real heading so "Waiting for a seat"
  * stays findable by a screen reader the way the old section headings were.
  * An H2: the departure page draws the roster straight under its H1, and an
- * H3 there skipped a level (UX review 2026-10-13, item 39).
+ * H3 there skipped a level.
  *
  * Its rows follow it as siblings in the card. A group that has to be one
  * element — a fragment target a spec or a deep link scopes to, with its body

@@ -1,14 +1,13 @@
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
-import { liveTrip, seatHeld } from "@/db/trips";
-import { readCertificationEvidence } from "../../db/certification-evidence";
-import { listCourseSeatsInTraining } from "../../db/certifications-in-training";
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
-import { tripRequirementSummaries } from "../../db/readiness";
-import { bookings, trips } from "../../db/schema/index";
-
-import { inTrainingBefore } from "../../lib/in-training";
-import { decideTripAdmission } from "../../lib/trip-admission";
+import { tripRequirementSummaries } from "@/db/boarding/readiness";
+import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/platform/query-helpers";
+import { bookings, trips } from "@/db/schema/index";
+import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
+import { liveTrip, seatHeld } from "@/db/trips/trips";
+import { decideTripAdmission } from "@/lib/bookings/trip-admission";
+import { inTrainingBefore } from "@/lib/training/in-training";
 
 /** A charter seat that was sold on a course seat, named for the confirm. */
 export type DependentCharter = {
@@ -19,7 +18,7 @@ export type DependentCharter = {
 };
 
 /**
- * **The charter seats a course seat carries** (issue #2058, Aaron 2026-10-13):
+ * **The charter seats a course seat carries**:
  * for each student on this course session, the departures ahead the booking
  * door sold them only because this course gets them to the level. Admission
  * is asked twice, with every course seat and without this one; a seat that

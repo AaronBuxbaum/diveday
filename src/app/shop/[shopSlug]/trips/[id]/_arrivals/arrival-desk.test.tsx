@@ -4,15 +4,15 @@ import { cleanup, render } from "@testing-library/react";
 import { and, eq } from "drizzle-orm";
 import { isValidElement, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCertification } from "@/db/readiness";
+import { createCertification } from "@/db/boarding/readiness";
+import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
 import { bookings, cards, lostItems, people, trips } from "@/db/schema";
-import { welcomeCueInputsByBooking } from "@/db/welcome-cues";
+import { listCheckInQueue } from "@/features/boarding/check-in/store";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { HOUR_MS, nowDate } from "@/lib/clock";
-import { turnAwayReasons } from "@/lib/turn-away";
+import { turnAwayReasons } from "@/lib/boarding/turn-away";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { listCheckInQueue } from "../../../../../../features/boarding/check-in/store";
 
 const ctx = fileScopedShopContext();
 // Unmount each test's rows: a row's links schedule React work that would
@@ -35,7 +35,7 @@ async function firstTimerAtTheCounter() {
   const now = nowDate();
   const queue = await listCheckInQueue(db, shop.id, { now });
   for (const row of queue) {
-    // A held seat the desk has not seen yet: arrival is the trail's word (#2702).
+    // A held seat the desk has not seen yet: arrival is the trail's word.
     if (row.bookingStatus !== "booked" || row.checkedIn) continue;
     const inputs = await welcomeCueInputsByBooking(db, shop.id, row.tripId, now);
     if (inputs.get(row.bookingId)?.lastDivedAt === null) {
@@ -239,7 +239,7 @@ describe("the counter's turned-away door (H-20261015-who-may-turn-someone)", () 
     if (!row) throw new Error("the seat left the queue");
     expect(row.readiness.status).toBe("blocked");
     expect(reasonsOffered(await detailsFor(sailed)).length).toBeGreaterThan(0);
-    // Arrival is the trail's word on the held seat (issue #2702).
+    // Arrival is the trail's word on the held seat.
     await markArrived(seat.db, seat.bookingId);
     expect(reasonsOffered(await detailsFor(sailed))).toEqual([]);
   });
@@ -253,7 +253,7 @@ describe("the counter's turned-away door (H-20261015-who-may-turn-someone)", () 
     const below = await belowFor(seat);
     expect(below).toHaveTextContent("Seen at the desk, turned away: card");
     // dde-2 #3: the one money door that works is the move on their row, and
-    // it is a link to that door (#2907), not a sentence pointing at it.
+    // it is a link to that door, not a sentence pointing at it.
     expect(below).toHaveTextContent("Nothing was charged or refunded.");
     const move = Array.from(below.querySelectorAll("a")).find(
       (link) => link.textContent === "Move the booking to another day",
@@ -381,7 +381,7 @@ describe("the paper pass on an arrived row (fourth review, item 48)", () => {
 });
 
 /**
- * **A found item meets its owner at the counter** (fifth loop, item 7): the
+ * **A found item meets its owner at the counter**: the
  * crew tied it to their seat on an earlier boat, and today they are here.
  */
 describe("the counter's found-item line", () => {

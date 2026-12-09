@@ -1,15 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getDb } from "@/db/client";
-import { requireShopSurface } from "@/features/accounts/session";
-import { formValue, readForm, text } from "@/features/platform/form-parse";
+import { formValue, text } from "@/features/platform/form-parse";
+import { defineAnswer } from "@/features/platform/server-action";
 import { recordCourseMaterialsDone } from "@/features/training/course-materials";
 import { seatForElearningCheck } from "@/features/training/elearning-check";
-import { ELEARNING_PAGE_TEXT_MAX_LENGTH, judgeElearningPage } from "@/lib/elearning-check";
-import { uuidParam } from "@/lib/uuid";
-import { tripPath } from "./roster-booking";
+import { uuidParam } from "@/lib/platform/uuid";
+import { ELEARNING_PAGE_TEXT_MAX_LENGTH, judgeElearningPage } from "@/lib/training/elearning-check";
+import { tripBound, tripPage } from "./trip-config";
 
 export type ElearningCheckResult =
   | null
@@ -56,72 +54,72 @@ const elearningForm = z.object({
  * Any live staffer of the shop may run it, as any may tick the materials by
  * hand (`setCourseMaterialsDoneAction`).
  */
-export async function elearningCheckAction(
-  shopSlug: string,
-  tripId: string,
-  _previous: ElearningCheckResult,
-  formData: FormData,
-): Promise<ElearningCheckResult> {
-  const fields = readForm(elearningForm, formData);
-  const staff = (await requireShopSurface(shopSlug)).session;
-  const trip = uuidParam(tripId);
-  const bookingId = uuidParam(fields.bookingId);
-  if (!trip || !bookingId) return { ok: false, reason: "invalid" };
-  const shopId = staff.user.shopId;
-  const db = await getDb();
-  const back = tripPath(shopSlug, trip);
-  const seat = await seatForElearningCheck(db, { shopId, tripId: trip, bookingId });
-  if (!seat) return { ok: false, reason: "invalid" };
+export const elearningCheckAction = defineAnswer({
+  gate: "staff",
+  bound: tripBound,
+  input: elearningForm,
+  takes: "state",
+  run: async (ctx, fields, tripId): Promise<ElearningCheckResult> => {
+    const staff = ctx.session;
+    const trip = uuidParam(tripId);
+    const bookingId = uuidParam(fields.bookingId);
+    if (!trip || !bookingId) return { ok: false, reason: "invalid" };
+    const shopId = staff.user.shopId;
+    const db = ctx.db;
+    const back = tripPage(ctx, trip);
+    const seat = await seatForElearningCheck(db, { shopId, tripId: trip, bookingId });
+    if (!seat) return { ok: false, reason: "invalid" };
 
-  if (fields.intent === "undo") {
-    // Undo takes back only the tick the check made: a tick stamped by a
-    // colleague, or re-made by anyone since (a newer stamp), stays.
-    if (!seat.materialsDoneAt) return { ok: true, verdict: "undone" };
-    if (
-      seat.materialsDoneBy !== staff.user.personId ||
-      fields.markedAt !== seat.materialsDoneAt.toISOString()
-    ) {
-      return { ok: true, verdict: "already_done" };
+    if (fields.intent === "undo") {
+      // Undo takes back only the tick the check made: a tick stamped by a
+      // colleague, or re-made by anyone since (a newer stamp), stays.
+      if (!seat.materialsDoneAt) return { ok: true, verdict: "undone" };
+      if (
+        seat.materialsDoneBy !== staff.user.personId ||
+        fields.markedAt !== seat.materialsDoneAt.toISOString()
+      ) {
+        return { ok: true, verdict: "already_done" };
+      }
+      const undone = await recordCourseMaterialsDone(db, {
+        shopId,
+        bookingId,
+        staffPersonId: staff.user.personId,
+        done: false,
+        // The same test again, inside the UPDATE: a re-tick since the read stays.
+        onlyIf: { byPersonId: staff.user.personId, markedAt: seat.materialsDoneAt },
+      });
+      ctx.revalidate(back);
+      if (!undone.ok && undone.reason === "changed") return { ok: true, verdict: "already_done" };
+      return undone.ok ? { ok: true, verdict: "undone" } : { ok: false, reason: "invalid" };
     }
-    const undone = await recordCourseMaterialsDone(db, {
+
+    if (seat.materialsDone) return { ok: true, verdict: "already_done" };
+    const pageText = fields.pageText;
+    if (typeof pageText !== "string") return { ok: false, reason: "invalid" };
+    const judged = judgeElearningPage({
+      ...seat.query,
+      pageText: pageText.slice(0, ELEARNING_PAGE_TEXT_MAX_LENGTH),
+    });
+    if (judged.verdict === "not_complete") {
+      return { ok: true, verdict: "not_complete", evidence: judged.evidence };
+    }
+    if (judged.verdict !== "complete") return { ok: true, verdict: judged.verdict };
+
+    const outcome = await recordCourseMaterialsDone(db, {
       shopId,
       bookingId,
       staffPersonId: staff.user.personId,
-      done: false,
-      // The same test again, inside the UPDATE: a re-tick since the read stays.
-      onlyIf: { byPersonId: staff.user.personId, markedAt: seat.materialsDoneAt },
+      done: true,
     });
-    revalidatePath(back);
-    if (!undone.ok && undone.reason === "changed") return { ok: true, verdict: "already_done" };
-    return undone.ok ? { ok: true, verdict: "undone" } : { ok: false, reason: "invalid" };
-  }
-
-  if (seat.materialsDone) return { ok: true, verdict: "already_done" };
-  const pageText = fields.pageText;
-  if (typeof pageText !== "string") return { ok: false, reason: "invalid" };
-  const judged = judgeElearningPage({
-    ...seat.query,
-    pageText: pageText.slice(0, ELEARNING_PAGE_TEXT_MAX_LENGTH),
-  });
-  if (judged.verdict === "not_complete") {
-    return { ok: true, verdict: "not_complete", evidence: judged.evidence };
-  }
-  if (judged.verdict !== "complete") return { ok: true, verdict: judged.verdict };
-
-  const outcome = await recordCourseMaterialsDone(db, {
-    shopId,
-    bookingId,
-    staffPersonId: staff.user.personId,
-    done: true,
-  });
-  revalidatePath(back);
-  if (!outcome.ok) return { ok: false, reason: "invalid" };
-  const marked = await seatForElearningCheck(db, { shopId, tripId: trip, bookingId });
-  if (!marked?.materialsDoneAt) return { ok: false, reason: "invalid" };
-  return {
-    ok: true,
-    verdict: "complete",
-    evidence: judged.evidence,
-    undo: { bookingId, markedAt: marked.materialsDoneAt.toISOString() },
-  };
-}
+    ctx.revalidate(back);
+    if (!outcome.ok) return { ok: false, reason: "invalid" };
+    const marked = await seatForElearningCheck(db, { shopId, tripId: trip, bookingId });
+    if (!marked?.materialsDoneAt) return { ok: false, reason: "invalid" };
+    return {
+      ok: true,
+      verdict: "complete",
+      evidence: judged.evidence,
+      undo: { bookingId, markedAt: marked.materialsDoneAt.toISOString() },
+    };
+  },
+});

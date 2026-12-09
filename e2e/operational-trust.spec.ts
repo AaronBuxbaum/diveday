@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { OFFLINE_MANIFEST_SHELL_VERSION } from "../src/lib/offline-manifests";
+import { OFFLINE_MANIFEST_SHELL_VERSION } from "../src/lib/boarding/offline-manifests";
 import type {
   OperationalState,
   seedOperationalTrust,

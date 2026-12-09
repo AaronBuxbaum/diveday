@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { orders, priorVisits, trips } from "../../db/schema/index";
-import { fileScopedShopContext } from "../../test/db";
-import { createDiver } from "../people/divers/store";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { orders, priorVisits, trips } from "@/db/schema/index";
+import { createDiver } from "@/features/people/divers/store";
+import { fileScopedShopContext } from "@/test/db";
 import { rosterFacts } from "./roster-facts";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -14,7 +14,7 @@ const ctx = fileScopedShopContext();
 /**
  * The roster row's four facts (ADR 20260827-people-not-lists, decision 2).
  * The blocker half is deliberately not re-derived here — it comes out of
- * `inHorizonReadiness`, whose reduction is pinned in `src/lib/readiness.ts`
+ * `inHorizonReadiness`, whose reduction is pinned in `src/lib/boarding/readiness/`
  * and whose window is pinned in `blockers`' own tests; what this file owns is
  * the departure/visit/money reading and the buffer that splits behind from
  * ahead.

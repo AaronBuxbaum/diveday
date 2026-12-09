@@ -1,15 +1,15 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createNitroxCertification } from "@/db/nitrox";
-import { createCertification, createSpecialtyCertification } from "@/db/readiness";
+import { createCertification, createSpecialtyCertification } from "@/db/boarding/readiness";
+import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
+import { createNitroxCertification } from "@/db/gear/nitrox";
 import { certificationAgency, certificationLevel, diveSpecialty } from "@/db/schema";
-import { recordSelfDeclaredCards } from "@/db/self-declared-cards";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
-import { isDiver } from "@/lib/participant-types";
-import { base, bounceTarget, contextFor, refuseWhileHeld } from "./action-helpers";
+import { defineTokenAction, go } from "@/features/platform/token-action";
+import { isDiver } from "@/lib/bookings/participant-types";
+import { nowDate } from "@/lib/time/clock";
+import { base } from "./action-helpers";
+import { readyWriteDoor } from "./ready-doors";
 
 /**
  * The diver's own certification card, typed in from their phone.
@@ -34,60 +34,63 @@ const certificationSchema = z.object({
   identifier: z.string().trim().min(2).max(60),
 });
 
-export async function saveCertificationFromReady(token: string, formData: FormData) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  refuseWhileHeld(token, ctx.data);
-  const parsed = certificationSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(`${base(token)}?error=cert`);
+export const saveCertificationFromReady = defineTokenAction({
+  door: readyWriteDoor,
+  run: async (ctx, _input, { form: formData }) => {
+    const { token } = ctx;
+    const parsed = certificationSchema.safeParse(Object.fromEntries(formData));
+    if (!parsed.success) return go(`${base(token)}?error=cert`);
 
-  const created = await createCertification(ctx.db, {
-    // The person and shop come from the verified capability, never from the
-    // form: a bearer of this token can only ever file a card against its own
-    // booking's diver.
-    shopId: ctx.data.shop.id,
-    personId: ctx.data.person.id,
-    agency: parsed.data.agency,
-    level: parsed.data.level,
-    identifier: parsed.data.identifier,
-    // **Stamped as the diver's own word, because that is what it is.** Without
-    // it the row is byte-for-byte a staff transcription of a card somebody
-    // held, and `reviewCertification`'s one-tap promote — which asks for a
-    // sighting only from an unsighted self-declaration — would launder a
-    // number typed on a phone into `verified`, the state readiness and the
-    // fill gate both read. `security-reviewer`, 2026-08-20.
-    selfDeclaredAt: nowDate(),
-  });
-  // `createCertification` returns null when a live card already holds this
-  // shop/agency/number — most often the diver's own card, already on file and
-  // possibly already verified. Say so rather than reporting a failure: there is
-  // nothing for them to fix, and re-typing it would only be refused again.
-  revalidateAndRedirect(base(token), `${base(token)}?saved=${created ? "cert" : "cert-known"}`);
-}
-
-/** A card the diver will bring: an unsighted claim, never boarding clearance. */
-export async function showCertificationAtCheckInFromReady(token: string, formData: FormData) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  refuseWhileHeld(token, ctx.data);
-  if (!isDiver(ctx.data.participantType)) redirect(base(token));
-  const parsed = certificationSchema
-    .omit({ identifier: true })
-    .safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(`${base(token)}?error=cert`);
-  const outcome = await ctx.db.transaction((tx) =>
-    recordSelfDeclaredCards(tx, {
+    const created = await createCertification(ctx.db, {
+      // The person and shop come from the verified capability, never from the
+      // form: a bearer of this token can only ever file a card against its own
+      // booking's diver.
       shopId: ctx.data.shop.id,
       personId: ctx.data.person.id,
       agency: parsed.data.agency,
       level: parsed.data.level,
-    }),
-  );
-  revalidateAndRedirect(
-    base(token),
-    `${base(token)}?saved=${outcome.level === "recorded" ? "cert" : "cert-known"}`,
-  );
-}
+      identifier: parsed.data.identifier,
+      // **Stamped as the diver's own word, because that is what it is.** Without
+      // it the row is byte-for-byte a staff transcription of a card somebody
+      // held, and `reviewCertification`'s one-tap promote — which asks for a
+      // sighting only from an unsighted self-declaration — would launder a
+      // number typed on a phone into `verified`, the state readiness and the
+      // fill gate both read.
+      selfDeclaredAt: nowDate(),
+    });
+    // `createCertification` returns null when a live card already holds this
+    // shop/agency/number — most often the diver's own card, already on file and
+    // possibly already verified. Say so rather than reporting a failure: there is
+    // nothing for them to fix, and re-typing it would only be refused again.
+    return go(`${base(token)}?saved=${created ? "cert" : "cert-known"}`, {
+      revalidate: [base(token)],
+    });
+  },
+});
+
+/** A card the diver will bring: an unsighted claim, never boarding clearance. */
+export const showCertificationAtCheckInFromReady = defineTokenAction({
+  door: readyWriteDoor,
+  run: async (ctx, _input, { form: formData }) => {
+    const { token } = ctx;
+    if (!isDiver(ctx.data.participantType)) return go(base(token));
+    const parsed = certificationSchema
+      .omit({ identifier: true })
+      .safeParse(Object.fromEntries(formData));
+    if (!parsed.success) return go(`${base(token)}?error=cert`);
+    const outcome = await ctx.db.transaction((tx) =>
+      recordSelfDeclaredCards(tx, {
+        shopId: ctx.data.shop.id,
+        personId: ctx.data.person.id,
+        agency: parsed.data.agency,
+        level: parsed.data.level,
+      }),
+    );
+    return go(`${base(token)}?saved=${outcome.level === "recorded" ? "cert" : "cert-known"}`, {
+      revalidate: [base(token)],
+    });
+  },
+});
 
 /**
  * A specialty card the trip demands — Deep, Wreck, Night, Drysuit.
@@ -108,24 +111,27 @@ const specialtySchema = z.object({
   identifier: z.string().trim().min(2).max(60),
 });
 
-export async function saveSpecialtyFromReady(token: string, formData: FormData) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  refuseWhileHeld(token, ctx.data);
-  const parsed = specialtySchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(`${base(token)}?error=cert`);
+export const saveSpecialtyFromReady = defineTokenAction({
+  door: readyWriteDoor,
+  run: async (ctx, _input, { form: formData }) => {
+    const { token } = ctx;
+    const parsed = specialtySchema.safeParse(Object.fromEntries(formData));
+    if (!parsed.success) return go(`${base(token)}?error=cert`);
 
-  const created = await createSpecialtyCertification(ctx.db, {
-    // Shop and person come from the verified capability, never the form.
-    shopId: ctx.data.shop.id,
-    personId: ctx.data.person.id,
-    agency: parsed.data.agency,
-    specialty: parsed.data.specialty,
-    identifier: parsed.data.identifier,
-    selfDeclaredAt: nowDate(),
-  });
-  revalidateAndRedirect(base(token), `${base(token)}?saved=${created ? "cert" : "cert-known"}`);
-}
+    const created = await createSpecialtyCertification(ctx.db, {
+      // Shop and person come from the verified capability, never the form.
+      shopId: ctx.data.shop.id,
+      personId: ctx.data.person.id,
+      agency: parsed.data.agency,
+      specialty: parsed.data.specialty,
+      identifier: parsed.data.identifier,
+      selfDeclaredAt: nowDate(),
+    });
+    return go(`${base(token)}?saved=${created ? "cert" : "cert-known"}`, {
+      revalidate: [base(token)],
+    });
+  },
+});
 
 /**
  * A nitrox card, from the diver rather than the counter.
@@ -139,28 +145,31 @@ const nitroxCertSchema = z.object({
   identifier: z.string().trim().min(2).max(60),
 });
 
-export async function saveNitroxCertificationFromReady(token: string, formData: FormData) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  refuseWhileHeld(token, ctx.data);
-  const parsed = nitroxCertSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(`${base(token)}?error=cert`);
+export const saveNitroxCertificationFromReady = defineTokenAction({
+  door: readyWriteDoor,
+  run: async (ctx, _input, { form: formData }) => {
+    const { token } = ctx;
+    const parsed = nitroxCertSchema.safeParse(Object.fromEntries(formData));
+    if (!parsed.success) return go(`${base(token)}?error=cert`);
 
-  const created = await createNitroxCertification(ctx.db, {
-    shopId: ctx.data.shop.id,
-    personId: ctx.data.person.id,
-    agency: parsed.data.agency,
-    identifier: parsed.data.identifier,
-    selfDeclaredAt: nowDate(),
-  });
-  revalidateAndRedirect(base(token), `${base(token)}?saved=${created ? "cert" : "cert-known"}`);
-}
+    const created = await createNitroxCertification(ctx.db, {
+      shopId: ctx.data.shop.id,
+      personId: ctx.data.person.id,
+      agency: parsed.data.agency,
+      identifier: parsed.data.identifier,
+      selfDeclaredAt: nowDate(),
+    });
+    return go(`${base(token)}?saved=${created ? "cert" : "cert-known"}`, {
+      revalidate: [base(token)],
+    });
+  },
+});
 
 /**
  * **"I'm not certified yet"**, said on the diver's own link (third UX review,
  * item 23).
  *
- * The sale never asks (Aaron, 2026-08-27), so this step is the first place a
+ * The sale never asks, so this step is the first place a
  * first-timer meets "Training agency / Level / Number" with nothing to pick.
  * This gives them an honest answer instead of a form they cannot fill.
  *
@@ -175,20 +184,21 @@ export async function saveNitroxCertificationFromReady(token: string, formData: 
  * A snorkeler or ride-along has no cert gate and no reason to say this, so a
  * hand-made post from one changes nothing.
  */
-export async function declareNoCertificationFromReady(token: string) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  refuseWhileHeld(token, ctx.data);
-  if (!isDiver(ctx.data.participantType)) redirect(base(token));
+export const declareNoCertificationFromReady = defineTokenAction({
+  door: readyWriteDoor,
+  run: async (ctx, _input, _request) => {
+    const { token } = ctx;
+    if (!isDiver(ctx.data.participantType)) return go(base(token));
 
-  const outcome = await ctx.db.transaction((tx) =>
-    recordSelfDeclaredCards(tx, {
-      // Shop and person from the verified capability, never the form.
-      shopId: ctx.data.shop.id,
-      personId: ctx.data.person.id,
-      noCertification: true,
-    }),
-  );
-  const saved = outcome.noCertification === "recorded" ? "not-yet" : "not-yet-card";
-  revalidateAndRedirect(base(token), `${base(token)}?saved=${saved}`);
-}
+    const outcome = await ctx.db.transaction((tx) =>
+      recordSelfDeclaredCards(tx, {
+        // Shop and person from the verified capability, never the form.
+        shopId: ctx.data.shop.id,
+        personId: ctx.data.person.id,
+        noCertification: true,
+      }),
+    );
+    const saved = outcome.noCertification === "recorded" ? "not-yet" : "not-yet-card";
+    return go(`${base(token)}?saved=${saved}`, { revalidate: [base(token)] });
+  },
+});

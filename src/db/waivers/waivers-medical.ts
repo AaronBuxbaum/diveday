@@ -1,0 +1,1151 @@
+/**
+ * Waivers: the medical questionnaire's consequences — a physician's
+ * evaluation, the hold an unanswered one keeps, and retiring a refusal.
+ * Imported through the `./waivers` barrel.
+ */
+import { and, desc, eq, gte, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
+import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { queueMediaDeletion } from "@/db/platform/media-deletions";
+import { recordDiverActivity } from "@/db/platform/operations";
+import {
+  activityEvents,
+  bookings,
+  people,
+  shops,
+  trips,
+  type WaiverRecord,
+  waiverRecords,
+} from "@/db/schema";
+import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { seatHeld, seatNotCancelled } from "@/db/trips/trips-queries";
+import { canRetireMedicalRefusal } from "@/lib/accounts/authz";
+import { guardianSignatureRequired } from "@/lib/people/guardian";
+import { isUuid } from "@/lib/platform/uuid";
+import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import {
+  answeredMedicalForm,
+  calculateMedicalResult,
+  type MedicalReferralItem,
+  type PublishedMedicalForm,
+  referralItems,
+} from "@/lib/waivers/medical";
+import {
+  awaitsPhysician,
+  doctorPageWithinTrip,
+  WAIVER_SIGNATURE_VALIDITY_MS,
+} from "@/lib/waivers/waivers";
+import { activeStaffAttestorId } from "./waivers-in-person";
+
+/**
+ * **Which way the physician answered.** The RSTC Physician's Evaluation Form
+ * has two outcomes.
+ *
+ * `not_cleared` is not a weaker clearance: it is the absence of one, recorded.
+ * The hold stands either way it is written down — what changes is that the
+ * record can finally say the answer *arrived*, so the shop stops chasing a
+ * diver whose doctor has already said no and the crew learns it before the
+ * dock rather than at it.
+ */
+export type MedicalEvaluationOutcome = "cleared" | "not_cleared";
+
+/**
+ * What happened when a shop tried to record a physician's answer.
+ *
+ * `no_medical_hold` is the interesting refusal: this diver has nothing parked
+ * in review here, so there is nothing to answer. It is not an error state to
+ * apologise for — it is the answer to a question the staffer asked — and the
+ * surface words it as such.
+ */
+export type MedicalEvaluationResult =
+  | {
+      ok: true;
+      recordId: string;
+      /** Which answer now stands on the record — the one just written, or the one already there. */
+      outcome: MedicalEvaluationOutcome;
+      /** The answer was already on file, so nothing was written. A double submit, not a failure. */
+      alreadyRecorded: boolean;
+      /**
+       * Set only when the answer was written from a letter that predates the
+       * referral it answers: the earlier referral that covered it,
+       * and how many of the diver's live seats that referral still holds. The
+       * letter answers the open record only, so those seats stay blocked until
+       * the desk records the letter against them too, and the surface says so.
+       */
+      earlierLetter?: { referralId: string; seatsStillHeld: number };
+    }
+  | {
+      ok: false;
+      reason:
+        | "staff_not_found"
+        | "no_medical_hold"
+        /**
+         * This record already carries the *other* answer, and neither
+         * overwrites the other. A physician's "no" is not erasable by whoever
+         * is at the desk next, and a diver re-evaluated after a refusal is
+         * answering a fresh disclosure — which signs a new release and parks a
+         * new hold that can be cleared on its own terms.
+         */
+        | "answer_already_recorded"
+        /**
+         * The diver-sent form was ticked as the evidence with no physician's
+         * name typed from it: a tick alone
+         * would clear a diver on a photo of anything.
+         */
+        | "diver_form_physician_required"
+        /**
+         * The diver-sent form was ticked by a staffer with no record of having
+         * opened it since it arrived (`diver_medical_form_opened` by them).
+         */
+        | "diver_form_not_opened"
+        /** No evaluation date, or one that is not a calendar date. */
+        | "evaluation_date_required"
+        /**
+         * The letter predates the answers it is supposed to clear. A physician
+         * evaluation written in March cannot clear a stent placed in June, and
+         * a shop handed a stale letter should be told so rather than have it
+         * recorded as a fresh clearance.
+         */
+        | "evaluation_predates_disclosure"
+        /** An evaluation dated after today is a typo, not a clearance. */
+        | "evaluation_in_future"
+        /**
+         * Neither the evaluation nor the physician's name. Without one of them
+         * the row records only that a member of the shop's own staff pressed a
+         * button, which is the hearsay the paper-waiver attestation's checkbox
+         * exists to avoid.
+         */
+        | "evidence_required";
+    };
+
+/**
+ * Whether this diver has a medical hold **no physician has answered yet**, at
+ * this shop.
+ *
+ * A cheap read the surface runs **before** it stores a physician's evaluation.
+ * Without it, uploading first and refusing second left the most sensitive file
+ * the product holds sitting in the bucket with no row pointing at it — reachable
+ * by neither the media-deletion ledger nor `anonymizeDiver`, which walks rows.
+ * The honest-mistake path was the bad one: a staffer opens
+ * the wrong diver's record, uploads a real evaluation, and is told there is
+ * nothing to clear.
+ *
+ * **Not the same question as `isUnresolvedMedicalHold`.** That one asks *may this diver board* — a refusal
+ * leaves it `true`, because the block stands. This one asks *is there an answer
+ * outstanding*, and a refusal makes it `false`: the answer arrived. Reading
+ * either for the other's question inverts a safety property in one direction or
+ * re-opens a settled refusal in the other, so they are deliberately two
+ * functions with two names rather than one shared predicate.
+ */
+export async function hasUnansweredMedicalHold(
+  db: DbExecutor,
+  shopId: string,
+  personId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: waiverRecords.id })
+    .from(waiverRecords)
+    .where(
+      and(
+        eq(waiverRecords.shopId, shopId),
+        eq(waiverRecords.personId, personId),
+        eq(waiverRecords.status, "medical_review"),
+        // Superseded or not: a referral keeps holding after its seat takes a
+        // fresh link (`isUnclearedReferral`), so it stays answerable.
+        isNull(waiverRecords.anonymizedAt),
+        isNull(waiverRecords.medicalClearedAt),
+        isNull(waiverRecords.medicalClearanceDeclinedAt),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+/** When a referral was signed: the signature, else its completion, else its creation. */
+function signatureInstant(record: WaiverRecord): Date {
+  return record.signedAt ?? record.completedAt ?? record.createdAt;
+}
+
+/**
+ * **The earliest earlier referral a physician's letter could have been written
+ * for**, or null when there is none.
+ *
+ * Why, at length: `docs/engineering/code-notes/db-waivers-waivers-medical.md`, "earliestCoveringReferral".
+ */
+function earliestCoveringReferral(
+  held: readonly WaiverRecord[],
+  open: WaiverRecord,
+  passed: ReadonlySet<string>,
+): WaiverRecord | null {
+  const wanted = physicianFlaggedPrompts(open);
+  if (wanted === null) return null;
+  const openAt = signatureInstant(open).getTime();
+  const covering = held
+    .filter(
+      (record) =>
+        record.id !== open.id &&
+        !passed.has(record.id) &&
+        record.medicalClearedAt === null &&
+        record.medicalClearanceDeclinedAt === null &&
+        signatureInstant(record).getTime() <= openAt,
+    )
+    .filter((record) => {
+      const seen = physicianFlaggedPrompts(record);
+      return seen !== null && [...wanted].every((prompt) => seen.has(prompt));
+    })
+    .sort((a, b) => signatureInstant(a).getTime() - signatureInstant(b).getTime());
+  return covering[0] ?? null;
+}
+
+/**
+ * Records of this diver's whose seat has since passed to somebody else (a split
+ * or a claim): the booking now belongs to another person, so the answers on it
+ * were never this diver's. The same exclusion `listSignedWaiversByPerson` makes.
+ */
+async function recordsOnPassedSeats(
+  db: DbExecutor,
+  shopId: string,
+  personId: string,
+): Promise<Set<string>> {
+  const rows = await db
+    .select({ id: waiverRecords.id })
+    .from(waiverRecords)
+    .innerJoin(bookings, eq(bookings.id, waiverRecords.bookingId))
+    .where(
+      and(
+        eq(waiverRecords.shopId, shopId),
+        eq(waiverRecords.personId, personId),
+        eq(waiverRecords.status, "medical_review"),
+        ne(bookings.personId, waiverRecords.personId),
+      ),
+    );
+  return new Set(rows.map((row) => row.id));
+}
+
+/** The diver's medical-review records at this shop, newest first: the pool a physician's answer is read against. */
+async function heldReferrals(db: DbExecutor, shopId: string, personId: string) {
+  return db
+    .select()
+    .from(waiverRecords)
+    .where(
+      and(
+        eq(waiverRecords.shopId, shopId),
+        eq(waiverRecords.personId, personId),
+        eq(waiverRecords.status, "medical_review"),
+        // A superseded referral is answerable too. Superseding moves a hold
+        // off a seat and answers nothing (`isUnclearedReferral`): it still
+        // holds every seat the diver has, so a physician must still be able
+        // to end it, or the desk is told "nothing to clear" about a hold it
+        // can see (glossary: Medical hold).
+        isNull(waiverRecords.anonymizedAt),
+      ),
+    )
+    .orderBy(desc(waiverRecords.completedAt));
+}
+
+/**
+ * The record a physician's answer would land on: the newest unanswered
+ * referral, a live one before a superseded one. A live hold is the one holding
+ * its own seat outright (`isUnresolvedMedicalHold`), so an answer landing on a
+ * newer superseded referral instead would leave that seat blocked while the desk
+ * reads "recorded".
+ */
+function openReferral(held: readonly WaiverRecord[]): WaiverRecord | undefined {
+  const unanswered = held.filter(
+    (record) => record.medicalClearedAt === null && record.medicalClearanceDeclinedAt === null,
+  );
+  return (
+    unanswered.find((record) => record.supersededAt === null) ??
+    unanswered.find((record) => record.supersededAt !== null)
+  );
+}
+
+/**
+ * **The earlier referral a letter dated before the open one could cover**, for
+ * the recording form: its id and its signing day as a shop-local calendar
+ * date, or null when the open referral has none, so the form asks nothing extra.
+ * Read-only; `recordMedicalEvaluation` decides again on its own.
+ */
+export async function earlierReferralForOpenHold(
+  db: DbExecutor,
+  shopId: string,
+  personId: string,
+  timeZone: string,
+): Promise<{ referralId: string; on: string } | null> {
+  const held = await heldReferrals(db, shopId, personId);
+  const open = openReferral(held);
+  if (!open) return null;
+  const earlier = earliestCoveringReferral(
+    held,
+    open,
+    await recordsOnPassedSeats(db, shopId, personId),
+  );
+  return earlier
+    ? { referralId: earlier.id, on: calendarDateInTimezone(signatureInstant(earlier), timeZone) }
+    : null;
+}
+
+/** The prompts a complete questionnaire flagged for a physician, or null when it flagged none. */
+function physicianFlaggedPrompts(record: WaiverRecord): Set<string> | null {
+  if (!record.medicalAnswers) return null;
+  const result = calculateMedicalResult(record.medicalAnswers);
+  if (result.status !== "physician_review" || result.flaggedPrompts.length === 0) return null;
+  return new Set(result.flaggedPrompts);
+}
+
+/**
+ * **A staff member records what a physician said about this diver.**
+ *
+ * Why, at length: `docs/engineering/code-notes/db-waivers-waivers-medical.md`, "recordMedicalEvaluation".
+ */
+export async function recordMedicalEvaluation(
+  db: AppDb,
+  input: {
+    shopId: string;
+    /** The shop's timezone, used for its calendar-date policy. */
+    timeZone: string;
+    personId: string;
+    recordedByPersonId: string;
+    /** Which way the physician answered. Never inferred — the staffer says which. */
+    outcome: MedicalEvaluationOutcome;
+    /** The day the physician evaluated the diver, as printed on the form. */
+    evaluatedOn: string;
+    /** The clinician who signed it. Required unless the evaluation itself is attached. */
+    physicianName?: string | null;
+    /** The physician's evaluation, already re-stored through `storeMedicalClearanceDocument`. */
+    documentUrl?: string | null;
+    /**
+     * The staffer's explicit word that the physician evaluated the diver's
+     * **current** condition, not only the earlier referral the letter was
+     * written for. Read only when the letter predates the open
+     * referral; without it that letter is refused.
+     */
+    earlierLetterConfirmed?: boolean;
+    /**
+     * The release whose diver-sent doctor's form the staffer chose to use as
+     * the evaluation, as the recording form showed it. Read only
+     * with no `documentUrl`: a file the staffer attached wins. Must be one of
+     * this diver's unanswered holds at this shop with a form on it, or it is
+     * not evidence.
+     */
+    diverFormRecordId?: string | null;
+    now?: Date;
+  },
+): Promise<MedicalEvaluationResult> {
+  const now = input.now ?? nowDate();
+  const physicianName = input.physicianName?.trim() || null;
+  const documentUrl = input.documentUrl ?? null;
+  if (!isValidCalendarDate(input.evaluatedOn)) {
+    return { ok: false, reason: "evaluation_date_required" };
+  }
+  const diverFormRecordId = documentUrl ? null : (input.diverFormRecordId ?? null);
+  if (!documentUrl && !physicianName && !diverFormRecordId) {
+    return { ok: false, reason: "evidence_required" };
+  }
+  // The shop's own day, not the host's: a form dated today follows the same
+  // calendar the shop's date picker uses.
+  if (input.evaluatedOn > calendarDateInTimezone(now, input.timeZone)) {
+    return { ok: false, reason: "evaluation_in_future" };
+  }
+  const result = await db.transaction(async (tx): Promise<MedicalEvaluationResult> => {
+    const recordedBy = await activeStaffAttestorId(tx, input.shopId, input.recordedByPersonId);
+    if (!recordedBy) return { ok: false, reason: "staff_not_found" };
+
+    const held = await heldReferrals(tx, input.shopId, input.personId);
+
+    // "Answered" is either stamp: a refusal resolves the question as
+    // conclusively as a clearance does, and only an unanswered record is open
+    // to be written.
+    const answered = held.find(
+      (record) => record.medicalClearedAt !== null || record.medicalClearanceDeclinedAt !== null,
+    );
+    const open = openReferral(held);
+    if (!open) {
+      if (!answered) return { ok: false, reason: "no_medical_hold" };
+      const standing: MedicalEvaluationOutcome = answered.medicalClearedAt
+        ? "cleared"
+        : "not_cleared";
+      // The same answer twice is a double submit. The opposite answer is
+      // somebody trying to overwrite a physician's word from the desk, and it
+      // is refused in both directions: a "no" is not erasable, and a "yes" is
+      // not quietly downgraded either.
+      return standing === input.outcome
+        ? { ok: true, recordId: answered.id, outcome: standing, alreadyRecorded: true }
+        : { ok: false, reason: "answer_already_recorded" };
+    }
+
+    // The evaluation must post-date the answers it clears. Both are calendar
+    // dates at the shop: the disclosure instant becomes the day the staff saw
+    // when the diver signed, and the doctor's form is dated the same way.
+    const disclosedOn = calendarDateInTimezone(signatureInstant(open), input.timeZone);
+    let covering: WaiverRecord | null = null;
+    if (input.evaluatedOn < disclosedOn) {
+      // A letter older than this record can still be the one that covers it: the
+      // diver re-signed the same "yes" before the shop recorded the letter
+      //. Only when an earlier referral that is still open (and
+      // still this diver's) flagged everything this one does, the letter is on or
+      // after it and inside its own year, **and the staffer confirms the
+      // physician evaluated the diver's current condition**: the prompts match by
+      // text, and "yes" to the same question can mean a different condition now.
+      // The same gate guards a refusal stamped from an earlier letter.
+      covering = earliestCoveringReferral(
+        held,
+        open,
+        await recordsOnPassedSeats(tx, input.shopId, input.personId),
+      );
+      const withinItsYear =
+        Date.parse(`${input.evaluatedOn}T00:00:00.000Z`) + WAIVER_SIGNATURE_VALIDITY_MS >
+        now.getTime();
+      if (
+        covering === null ||
+        input.evaluatedOn < calendarDateInTimezone(signatureInstant(covering), input.timeZone) ||
+        !withinItsYear ||
+        input.earlierLetterConfirmed !== true
+      ) {
+        return { ok: false, reason: "evaluation_predates_disclosure" };
+      }
+    }
+
+    // **The doctor's form the diver sent**. The answered row is
+    // locked first, so a form the diver sends in the same breath either lands
+    // before this read, and is used or deleted below, or waits and is refused
+    // by `attachDiverMedicalForm`'s own guard. Never left on an answered row
+    // (`waiver_records_diver_medical_form_held`).
+    const [locked] = await tx
+      .select({
+        form: waiverRecords.diverMedicalFormUrl,
+      })
+      .from(waiverRecords)
+      .where(eq(waiverRecords.id, open.id))
+      .for("update");
+    const openForm = locked?.form ?? null;
+    const usedForm = diverFormRecordId
+      ? diverFormToUse(held, open.id, openForm, diverFormRecordId)
+      : null;
+    const evidenceUrl = documentUrl ?? usedForm?.url ?? null;
+    if (!evidenceUrl && !physicianName) return { ok: false, reason: "evidence_required" };
+    // A diver's file becomes evidence only when the staffer read it: typed the
+    // physician from it, and opened it since it arrived.
+    if (usedForm) {
+      if (!physicianName) return { ok: false, reason: "diver_form_physician_required" };
+      if (!(await staffOpenedDiverForm(tx, input.shopId, input.personId, recordedBy, usedForm))) {
+        return { ok: false, reason: "diver_form_not_opened" };
+      }
+    }
+
+    const cleared = input.outcome === "cleared";
+    const answer = {
+      medicalClearedAt: cleared ? now : null,
+      medicalClearedByPersonId: cleared ? recordedBy : null,
+      medicalClearanceDeclinedAt: cleared ? null : now,
+      medicalClearanceDeclinedByPersonId: cleared ? null : recordedBy,
+      medicalClearanceEvaluatedOn: input.evaluatedOn,
+      medicalClearancePhysicianName: physicianName,
+      medicalClearanceDocumentFromDiver: usedForm !== null,
+    };
+    const [written] = await tx
+      .update(waiverRecords)
+      .set({
+        ...answer,
+        medicalClearanceDocumentUrl: evidenceUrl,
+        diverMedicalFormUrl: null,
+      })
+      // Both stamps are in the guard, not just the one being written: two
+      // staffers answering opposite ways in the same breath must not both
+      // succeed, and narrowing on only the column this call sets would let the
+      // second overwrite the first's row from the other side.
+      .where(
+        and(
+          eq(waiverRecords.id, open.id),
+          isNull(waiverRecords.medicalClearanceDeclinedAt),
+          isNull(waiverRecords.medicalClearedAt),
+        ),
+      )
+      .returning({ id: waiverRecords.id });
+    // Lost the race: somebody else answered in the same breath. Re-read rather
+    // than assume it was the same answer — reporting a refusal as a recorded
+    // clearance is the one mistake this whole path exists to prevent.
+    if (!written) {
+      const [current] = await tx
+        .select({ clearedAt: waiverRecords.medicalClearedAt })
+        .from(waiverRecords)
+        .where(eq(waiverRecords.id, open.id))
+        .limit(1);
+      const standing: MedicalEvaluationOutcome = current?.clearedAt ? "cleared" : "not_cleared";
+      return standing === input.outcome
+        ? { ok: true, recordId: open.id, outcome: standing, alreadyRecorded: true }
+        : { ok: false, reason: "answer_already_recorded" };
+    }
+    // A form used from another of the diver's holds moves: one column, one
+    // file. A form on this row the staffer did not use is not evidence of
+    // anything now, so it is queued for deletion rather than kept.
+    if (usedForm && usedForm.recordId !== open.id) {
+      const [moved] = await tx
+        .update(waiverRecords)
+        .set({ diverMedicalFormUrl: null })
+        .where(
+          and(
+            eq(waiverRecords.id, usedForm.recordId),
+            eq(waiverRecords.shopId, input.shopId),
+            eq(waiverRecords.diverMedicalFormUrl, usedForm.url),
+            isNull(waiverRecords.anonymizedAt),
+          ),
+        )
+        .returning({ id: waiverRecords.id });
+      // Erased or changed under us: fail closed and write nothing.
+      if (!moved) throw new Error("recordMedicalEvaluation: the diver's form moved");
+    }
+    if (openForm && openForm !== evidenceUrl) {
+      await queueMediaDeletion(tx, {
+        shopId: input.shopId,
+        personId: input.personId,
+        kind: "waiver_document",
+        url: openForm,
+      });
+    }
+    // Either way the diver's form went, the trail says who decided: accepted
+    // as the evaluation, or received and not used (domain review 2 and 3).
+    const formOutcome = usedForm
+      ? { code: "medical_diver_form_accepted" as const, record: usedForm.recordId }
+      : openForm
+        ? { code: "medical_diver_form_not_used" as const, record: open.id }
+        : null;
+    if (
+      formOutcome &&
+      !(await recordDiverActivity(tx, {
+        shopId: input.shopId,
+        personId: input.personId,
+        actorPersonId: recordedBy,
+        code: formOutcome.code,
+        waiverRecordId: formOutcome.record,
+      }))
+    ) {
+      throw new Error("recordMedicalEvaluation: the diver's form outcome was not recorded");
+    }
+    if (!covering) {
+      return { ok: true, recordId: written.id, outcome: input.outcome, alreadyRecorded: false };
+    }
+    // **Which earlier referral covered this answer**, on the trail: a
+    // clearance that rests on a letter older than the release it
+    // clears must say so wherever the record is read, and the audit is the
+    // referral's id, not a guess from dates.
+    const names = await tx
+      .select({ id: people.id, name: people.fullName })
+      .from(people)
+      // diveday:allow-deleted-people: two names for an activity line; the diver already holds a live hold here.
+      .where(
+        and(
+          eq(people.shopId, input.shopId),
+          or(eq(people.id, recordedBy), eq(people.id, input.personId)),
+        ),
+      );
+    const actorName = names.find((row) => row.id === recordedBy)?.name;
+    const diverName = names.find((row) => row.id === input.personId)?.name;
+    if (!actorName || !diverName) throw new Error("recordMedicalEvaluation: names missing");
+    await tx.insert(activityEvents).values({
+      shopId: input.shopId,
+      tripId: null,
+      bookingId: null,
+      actorPersonId: recordedBy,
+      subjectPersonId: input.personId,
+      code: "medical_answered_by_earlier_letter",
+      params: {
+        actor: actorName,
+        diver: diverName,
+        evaluated: input.evaluatedOn,
+        referred: calendarDateInTimezone(signatureInstant(covering), input.timeZone),
+        signed: disclosedOn,
+        referral: covering.id,
+        record: written.id,
+        outcome: input.outcome,
+      },
+      occurredAt: now,
+    });
+    // The letter answered the open record only. A live seat still held by the
+    // covering referral stays blocked until the desk records the letter there
+    // too; counted here so the surface can say so plainly.
+    const seatsStillHeld = (
+      await tx
+        .select({ id: waiverRecords.id })
+        .from(waiverRecords)
+        .innerJoin(bookings, eq(bookings.id, waiverRecords.bookingId))
+        .where(
+          and(
+            eq(waiverRecords.shopId, input.shopId),
+            eq(waiverRecords.personId, input.personId),
+            eq(waiverRecords.status, "medical_review"),
+            isNull(waiverRecords.supersededAt),
+            isNull(waiverRecords.anonymizedAt),
+            isNull(waiverRecords.medicalClearedAt),
+            isNull(waiverRecords.medicalClearanceDeclinedAt),
+            eq(bookings.personId, waiverRecords.personId),
+            seatNotCancelled,
+          ),
+        )
+    ).length;
+    return {
+      ok: true,
+      recordId: written.id,
+      outcome: input.outcome,
+      alreadyRecorded: false,
+      earlierLetter: { referralId: covering.id, seatsStillHeld },
+    };
+  });
+  // A physician's answer clears or holds every seat this diver has: open and
+  // primed manifests re-read, after the commit.
+  if (result.ok && !result.alreadyRecorded) {
+    await publishManifestEventsForPerson(db, input.shopId, input.personId);
+  }
+  return result;
+}
+
+export type RetireMedicalRefusalResult =
+  | { ok: true; personId: string }
+  | { ok: false; reason: "not_authorized" | "no_refusal" };
+
+/**
+ * **A seat whose physician said no is given a fresh release** — the supersede
+ * act the glossary's *Physician clearance* entry describes, so a diver who
+ * did not clear can supply a new waiver.
+ *
+ * Why, at length: `docs/engineering/code-notes/db-waivers-waivers-medical.md`, "retireMedicalRefusal".
+ */
+export async function retireMedicalRefusal(
+  db: AppDb,
+  input: { shopId: string; bookingId: string; actorPersonId: string; now?: Date },
+): Promise<RetireMedicalRefusalResult> {
+  const now = input.now ?? nowDate();
+  const result = await db.transaction(async (tx): Promise<RetireMedicalRefusalResult> => {
+    const roles = await loadActiveStaffRoles(tx, input.shopId, input.actorPersonId);
+    if (!canRetireMedicalRefusal(roles ?? undefined))
+      return { ok: false, reason: "not_authorized" };
+    const [retired] = await tx
+      .update(waiverRecords)
+      .set({ supersededAt: now })
+      .where(
+        and(
+          eq(waiverRecords.shopId, input.shopId),
+          eq(waiverRecords.bookingId, input.bookingId),
+          eq(waiverRecords.status, "medical_review"),
+          isNotNull(waiverRecords.medicalClearanceDeclinedAt),
+          isNull(waiverRecords.medicalClearedAt),
+          isNull(waiverRecords.supersededAt),
+        ),
+      )
+      .returning({ personId: waiverRecords.personId });
+    if (!retired) return { ok: false, reason: "no_refusal" };
+    return { ok: true, personId: retired.personId };
+  });
+  if (result.ok) await publishManifestEventsForPerson(db, input.shopId, result.personId);
+  return result;
+}
+
+/**
+ * The stored physician's evaluation for one waiver record, or null.
+ *
+ * Shop-scoped in the query rather than by the caller, and narrowed to a record
+ * that actually holds a physician's answer: a URL on a row carrying neither
+ * stamp cannot exist (the `waiver_records_medical_clearance_attributed` check
+ * refuses it), and asking for one anyway means the read matches the state the
+ * route claims to be showing rather than whatever the column happens to hold.
+ *
+ * Returns the URL rather than the bytes. Fetching is `src/lib/platform/storage`'s job
+ * and `src/db` has no business signing an S3 request; keeping the split means
+ * this stays a plain, testable read. The diver's id rides along because the
+ * route has to write who opened their file onto their own record.
+ */
+export async function getMedicalClearanceDocument(
+  db: DbExecutor,
+  shopId: string,
+  recordId: string,
+): Promise<{ url: string; personId: string } | null> {
+  // An id Postgres cannot parse raises 22P02 rather than selecting nothing, and
+  // the throw would escape the route as a 500 where it promises a uniform 404.
+  // The house rule is written at `src/lib/platform/uuid.ts`: an unparseable id names no
+  // row, which is a 404.
+  if (!isUuid(recordId)) return null;
+  const [row] = await db
+    // The person as well as the file: opening a diver's medical document is an
+    // act their own record has to be able to show.
+    .select({ url: waiverRecords.medicalClearanceDocumentUrl, personId: waiverRecords.personId })
+    .from(waiverRecords)
+    .where(
+      and(
+        eq(waiverRecords.id, recordId),
+        eq(waiverRecords.shopId, shopId),
+        // Either answer, because a physician's letter saying *no* is a stored
+        // evaluation like any other — the `..._attributed` check lets a
+        // document hang off either stamp, and a read narrowed to clearances
+        // would leave the refusal's own evidence unreachable, which is the
+        // retention liability with no retrieval value.
+        or(
+          isNotNull(waiverRecords.medicalClearedAt),
+          isNotNull(waiverRecords.medicalClearanceDeclinedAt),
+        ),
+        // An erased diver's document is destroyed, and the row keeps the
+        // stamp. Reading through it would be reaching for bytes that are gone.
+        isNull(waiverRecords.anonymizedAt),
+      ),
+    )
+    .limit(1);
+  return row?.url ? { url: row.url, personId: row.personId } : null;
+}
+
+/**
+ * The diver-sent form a staffer chose (`diverFormRecordId`), if it is still
+ * one: on the answered row (read under its lock), or on another of this
+ * diver's unanswered holds at this shop (`held` is already scoped to both).
+ */
+function diverFormToUse(
+  held: readonly WaiverRecord[],
+  openId: string,
+  openForm: string | null,
+  recordId: string,
+): { recordId: string; url: string } | null {
+  if (recordId === openId) return openForm ? { recordId, url: openForm } : null;
+  const source = held.find(
+    (record) =>
+      record.id === recordId &&
+      record.medicalClearedAt === null &&
+      record.medicalClearanceDeclinedAt === null,
+  );
+  return source?.diverMedicalFormUrl ? { recordId, url: source.diverMedicalFormUrl } : null;
+}
+
+/**
+ * Whether this staffer opened this diver-sent form since it arrived: a
+ * `diver_medical_form_opened` line on the diver's trail, by them, naming the
+ * release, no earlier than the form's sent time (so an open of a form they
+ * turned away does not count for the one sent after it).
+ */
+async function staffOpenedDiverForm(
+  tx: DbExecutor,
+  shopId: string,
+  personId: string,
+  actorPersonId: string,
+  form: { recordId: string },
+): Promise<boolean> {
+  const [source] = await tx
+    .select({ sentAt: waiverRecords.diverMedicalFormSentAt })
+    .from(waiverRecords)
+    .where(and(eq(waiverRecords.id, form.recordId), eq(waiverRecords.shopId, shopId)))
+    .limit(1);
+  if (!source?.sentAt) return false;
+  const [read] = await tx
+    .select({ id: activityEvents.id })
+    .from(activityEvents)
+    .where(
+      and(
+        eq(activityEvents.shopId, shopId),
+        eq(activityEvents.code, "diver_medical_form_opened"),
+        eq(activityEvents.actorPersonId, actorPersonId),
+        eq(activityEvents.subjectPersonId, personId),
+        sql`${activityEvents.params}->>'record' = ${form.recordId}`,
+        gte(activityEvents.occurredAt, source.sentAt),
+      ),
+    )
+    .limit(1);
+  return Boolean(read);
+}
+
+export type RejectDiverMedicalFormResult =
+  | { ok: true }
+  | { ok: false; reason: "not_authorized" | "no_form" };
+
+/**
+ * **"Can't use this form"**: a staffer turns
+ * away a diver-sent form that is blurry, the wrong page or unsigned. The file
+ * is queued for deletion, both columns are emptied so the diver can send
+ * again from the doctor's page, and `medical_diver_form_not_used` names who
+ * decided. The link alone still cannot replace a form; only this reopens it.
+ *
+ * The same roles that may record the answer (live staff of this shop), and
+ * only a form on one of this diver's unanswered holds here.
+ */
+export async function rejectDiverMedicalForm(
+  db: AppDb,
+  input: { shopId: string; personId: string; recordId: string; actorPersonId: string },
+): Promise<RejectDiverMedicalFormResult> {
+  return db.transaction(async (tx): Promise<RejectDiverMedicalFormResult> => {
+    const actor = await activeStaffAttestorId(tx, input.shopId, input.actorPersonId);
+    if (!actor) return { ok: false, reason: "not_authorized" };
+    if (!isUuid(input.recordId)) return { ok: false, reason: "no_form" };
+    const [held] = await tx
+      .select({ url: waiverRecords.diverMedicalFormUrl })
+      .from(waiverRecords)
+      .where(
+        and(
+          eq(waiverRecords.id, input.recordId),
+          eq(waiverRecords.shopId, input.shopId),
+          eq(waiverRecords.personId, input.personId),
+          eq(waiverRecords.status, "medical_review"),
+          isNull(waiverRecords.medicalClearedAt),
+          isNull(waiverRecords.medicalClearanceDeclinedAt),
+          isNull(waiverRecords.anonymizedAt),
+          isNotNull(waiverRecords.diverMedicalFormUrl),
+        ),
+      )
+      .for("update")
+      .limit(1);
+    if (!held?.url) return { ok: false, reason: "no_form" };
+    await tx
+      .update(waiverRecords)
+      .set({ diverMedicalFormUrl: null, diverMedicalFormSentAt: null })
+      .where(eq(waiverRecords.id, input.recordId));
+    await queueMediaDeletion(tx, {
+      shopId: input.shopId,
+      personId: input.personId,
+      kind: "waiver_document",
+      url: held.url,
+    });
+    if (
+      !(await recordDiverActivity(tx, {
+        shopId: input.shopId,
+        personId: input.personId,
+        actorPersonId: actor,
+        code: "medical_diver_form_not_used",
+        waiverRecordId: input.recordId,
+      }))
+    ) {
+      throw new Error("rejectDiverMedicalForm: the trail line was not written");
+    }
+    return { ok: true };
+  });
+}
+
+/**
+ * **The doctor's form a diver sent, for staff to open** (ADR 20261024-diver-sent-doctors-form).
+ * Shop-scoped in the query, never through
+ * an erased record, and the diver's id rides along for the trail the route
+ * writes. A URL, never bytes: fetching is `src/lib/platform/storage`'s job.
+ */
+export async function getDiverMedicalForm(
+  db: DbExecutor,
+  shopId: string,
+  recordId: string,
+): Promise<{ url: string; personId: string } | null> {
+  if (!isUuid(recordId)) return null;
+  const [row] = await db
+    .select({ url: waiverRecords.diverMedicalFormUrl, personId: waiverRecords.personId })
+    .from(waiverRecords)
+    .where(
+      and(
+        eq(waiverRecords.id, recordId),
+        eq(waiverRecords.shopId, shopId),
+        isNull(waiverRecords.anonymizedAt),
+      ),
+    )
+    .limit(1);
+  return row?.url ? { url: row.url, personId: row.personId } : null;
+}
+
+/**
+ * The newest doctor's form this diver sent for a hold nobody has answered, at
+ * this shop: what the diver record offers to open, and to use as the
+ * evaluation. Any of the diver's holds, not only the one an answer would land
+ * on, so a form sent from a second seat's link is not out of sight.
+ */
+export async function getDiverMedicalFormForHold(
+  db: DbExecutor,
+  shopId: string,
+  personId: string,
+): Promise<{ recordId: string; sentAt: Date } | null> {
+  const [row] = await db
+    .select({ recordId: waiverRecords.id, sentAt: waiverRecords.diverMedicalFormSentAt })
+    .from(waiverRecords)
+    .where(
+      and(
+        eq(waiverRecords.shopId, shopId),
+        eq(waiverRecords.personId, personId),
+        eq(waiverRecords.status, "medical_review"),
+        isNotNull(waiverRecords.diverMedicalFormUrl),
+        isNull(waiverRecords.medicalClearedAt),
+        isNull(waiverRecords.medicalClearanceDeclinedAt),
+        isNull(waiverRecords.anonymizedAt),
+      ),
+    )
+    .orderBy(desc(waiverRecords.diverMedicalFormSentAt))
+    .limit(1);
+  return row?.sentAt ? { recordId: row.recordId, sentAt: row.sentAt } : null;
+}
+
+type HeldRecord = typeof waiverRecords.$inferSelect;
+
+/**
+ * **What the doctor's page shows before anything is unlocked**
+ * (H-20261014-physician-form-for-referral and ADR 20261016-doctor-referral-page, both amended by
+ * the layer r5-3 reviews). Only the diver's name, and which of three things the
+ * answers section says:
+ *
+ * - `locked`: there are answers to show, behind the diver's date of birth;
+ * - `whole`: nothing to show, so the doctor goes through the whole form (no
+ *   date of birth on file to unlock with, or a paper or status-only hold);
+ * - `unfinished`: the stored form was never finished.
+ *
+ * Neither the date of birth nor any answer reaches the page module.
+ */
+export type DoctorReferral = {
+  fullName: string;
+  answers: "locked" | "whole" | "unfinished";
+  /** The diver already sent the signed form from this page. */
+  formSent: boolean;
+  /** The language the diver reads (`people.locale`); null when no signal was captured. */
+  locale: string | null;
+  /**
+   * Whether a parent or guardian signs for this diver today: a date of birth on
+   * file decides, else the booker's "Under 18" (`guardianSignatureRequired`).
+   */
+  minor: boolean;
+};
+
+/** What the answers section shows once the date of birth matches. */
+export type DoctorReferralAnswers = {
+  items: MedicalReferralItem[];
+  form: PublishedMedicalForm | null;
+};
+
+/**
+ * The person behind a release still waiting on a physician, while its seat is
+ * held and its departure has not ended (plus `DOCTOR_PAGE_TRIP_GRACE_MS`).
+ * Anything else is no doctor's page: a hold on a canceled seat or a trip that
+ * has sailed is rarely resolved by staff, so without this the page and every
+ * printed or forwarded copy of its link would open for ever (security review of
+ * layer r5-3, F3).
+ */
+async function heldPersonForDoctor(db: DbExecutor, record: HeldRecord, now: Date) {
+  if (!awaitsPhysician(record) || !record.bookingId) return null;
+  const [seat] = await db
+    .select({
+      tripEndsAt: trips.endsAt,
+      minorDeclaredAt: bookings.minorDeclaredAt,
+      timezone: shops.timezone,
+    })
+    .from(bookings)
+    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(shops, eq(shops.id, bookings.shopId))
+    .where(
+      and(
+        eq(bookings.id, record.bookingId),
+        eq(bookings.shopId, record.shopId),
+        seatHeld,
+        eq(trips.status, "scheduled"),
+        liveTrip(),
+      ),
+    )
+    .limit(1);
+  if (!seat || !doctorPageWithinTrip(seat.tripEndsAt, now)) return null;
+  const [person] = await db
+    .select({
+      fullName: people.fullName,
+      dateOfBirth: people.dateOfBirth,
+      locale: people.locale,
+    })
+    .from(people)
+    .where(and(eq(people.id, record.personId), eq(people.shopId, record.shopId), livePerson()))
+    .limit(1);
+  if (!person) return null;
+  const today = calendarDateInTimezone(now, seat.timezone);
+  return {
+    ...person,
+    minor: guardianSignatureRequired(person.dateOfBirth, today, seat.minorDeclaredAt !== null),
+  };
+}
+
+/**
+ * The diver's email and phone on file, as a doctor's-page request reads them
+ * when it resolves its release (`contactOnFile`) and checks them again before
+ * it acts (`contactStillOnFile`).
+ */
+export type ReadContact = { email: string | null; phone: string | null };
+
+/** The contact on file for a release's diver, read when the request resolved it. */
+export async function contactOnFile(
+  db: DbExecutor,
+  record: Pick<HeldRecord, "shopId" | "personId">,
+): Promise<ReadContact | null> {
+  const [person] = await db
+    .select({ email: people.email, phone: people.phone })
+    .from(people)
+    .where(and(eq(people.id, record.personId), eq(people.shopId, record.shopId), livePerson()))
+    .limit(1);
+  return person ?? null;
+}
+
+/**
+ * Whether the diver's contact is still the one the request read (security
+ * review S1): a correction since then revoked the link the request came in
+ * on (`revokeLinksSentToOldContact`), and whoever holds the old address reads
+ * and writes nothing. The person row is locked for share, so a correction in
+ * flight is waited for and its address is the one compared.
+ */
+async function contactStillOnFile(
+  db: DbExecutor,
+  record: HeldRecord,
+  read: ReadContact,
+): Promise<boolean> {
+  const [person] = await db
+    .select({ email: people.email, phone: people.phone })
+    .from(people)
+    .where(and(eq(people.id, record.personId), eq(people.shopId, record.shopId), livePerson()))
+    .for("share")
+    .limit(1);
+  return person?.email === read.email && person?.phone === read.phone;
+}
+
+/** Whether the held waiver page offers the doctor's page at all. */
+export async function doctorPageOpen(
+  db: DbExecutor,
+  record: HeldRecord,
+  now: Date = nowDate(),
+): Promise<boolean> {
+  return (await heldPersonForDoctor(db, record, now)) !== null;
+}
+
+/**
+ * **The doctor's page's one read.** The caller has already resolved `record`
+ * from the diver's own waiver link, so this widens nothing. Null for a release
+ * the page does not open for, which the page answers with a redirect.
+ */
+export async function getDoctorReferral(
+  db: DbExecutor,
+  record: HeldRecord,
+  now: Date = nowDate(),
+): Promise<DoctorReferral | null> {
+  const person = await heldPersonForDoctor(db, record, now);
+  if (!person) return null;
+  const hasItems = referralItems(record.medicalAnswers).length > 0;
+  const unfinished =
+    record.medicalAnswers !== null &&
+    calculateMedicalResult(record.medicalAnswers).status === "incomplete";
+  return {
+    fullName: person.fullName,
+    answers:
+      hasItems && person.dateOfBirth ? "locked" : unfinished && !hasItems ? "unfinished" : "whole",
+    formSent: record.diverMedicalFormSentAt !== null,
+    locale: person.locale,
+    minor: person.minor,
+  };
+}
+
+/**
+ * Whether the doctor's page takes a signed form for this release: `open` while the page itself
+ * opens and nothing was sent, `sent`
+ * once one was, `closed` otherwise. The action asks this **before** it stores
+ * anything, so a refusal never leaves a medical document in the bucket with
+ * no row pointing at it (the reasoning at `hasUnansweredMedicalHold`).
+ */
+export async function diverMedicalFormOpen(
+  db: DbExecutor,
+  record: HeldRecord,
+  now: Date = nowDate(),
+): Promise<"open" | "sent" | "closed"> {
+  if (!(await heldPersonForDoctor(db, record, now))) return "closed";
+  return record.diverMedicalFormSentAt === null ? "open" : "sent";
+}
+
+/**
+ * **Attach the signed doctor's form the diver sent** (ADR 20261024-diver-sent-doctors-form),
+ * already re-stored through
+ * `storeMedicalClearanceDocument`.
+ *
+ * Once per release: the write takes only a row with nothing sent, so a second
+ * send, a stale read of the link or a forwarded copy of it can never replace
+ * the first. And only while the release still waits on a physician: the
+ * guard repeats `awaitsPhysician` in the statement, so an answer or an
+ * erasure that lands after the caller read the link still refuses it.
+ * Anything but `sent` leaves the stored file with nothing pointing at it, and
+ * the caller queues it for deletion.
+ */
+export async function attachDiverMedicalForm(
+  db: DbExecutor,
+  record: HeldRecord,
+  url: string,
+  /** The diver's contact as the request read it (`contactOnFile`). */
+  readContact: ReadContact | null,
+  now: Date = nowDate(),
+): Promise<"sent" | "already" | "closed"> {
+  if (!(await heldPersonForDoctor(db, record, now))) return "closed";
+  // Still the contact the caller read the record through (security review
+  // S1): a correction while the file was being stored revoked that link and
+  // reopened the slot, and the old address must not fill it.
+  if (!readContact) return "closed";
+  const [written] = await db
+    .update(waiverRecords)
+    .set({ diverMedicalFormUrl: url, diverMedicalFormSentAt: now })
+    .where(
+      and(
+        eq(waiverRecords.id, record.id),
+        eq(waiverRecords.shopId, record.shopId),
+        eq(waiverRecords.status, "medical_review"),
+        isNull(waiverRecords.supersededAt),
+        isNull(waiverRecords.medicalClearedAt),
+        isNull(waiverRecords.medicalClearanceDeclinedAt),
+        isNull(waiverRecords.anonymizedAt),
+        isNull(waiverRecords.diverMedicalFormSentAt),
+        // Still the contact the caller read the record through, in the same
+        // statement (security review S1): a correction that commits while the
+        // file was stored revoked that link and reopened the slot, and the old
+        // address must not fill it.
+        sql`exists (select 1 from ${people} where ${people.id} = ${waiverRecords.personId} and ${people.shopId} = ${waiverRecords.shopId} and ${people.email} is not distinct from ${readContact.email} and ${people.phone} is not distinct from ${readContact.phone})`,
+      ),
+    )
+    .returning({ id: waiverRecords.id });
+  if (written) return "sent";
+  if (!(await contactStillOnFile(db, record, readContact))) return "closed";
+  const [current] = await db
+    .select({
+      sentAt: waiverRecords.diverMedicalFormSentAt,
+      clearedAt: waiverRecords.medicalClearedAt,
+      declinedAt: waiverRecords.medicalClearanceDeclinedAt,
+      anonymizedAt: waiverRecords.anonymizedAt,
+    })
+    .from(waiverRecords)
+    .where(and(eq(waiverRecords.id, record.id), eq(waiverRecords.shopId, record.shopId)))
+    .limit(1);
+  // "Already" only for a hold still waiting with a form on it; an answered or
+  // erased one is closed, whatever it holds.
+  return current?.sentAt && !current.clearedAt && !current.declinedAt && !current.anonymizedAt
+    ? "already"
+    : "closed";
+}
+
+/**
+ * **The answers, for whoever knows the diver's date of birth** (security
+ * review of layer r5-3, F1 and second-pass FIX-1). A forwarded or printed
+ * waiver link alone no longer tells its reader which conditions the diver
+ * disclosed: the published prompts sit behind a date of birth the page never
+ * prints.
+ *
+ * - null when the page itself would not open;
+ * - `whole` without comparing anything when there is nothing to unlock (no
+ *   referral items, no date on file), so the action never confirms a date of
+ *   birth for its own sake;
+ * - `mismatch` for a wrong date.
+ *
+ * Nothing on the record ends the tries: a diver who
+ * fumbles their birth date or shares a phone still needs the page on the day.
+ * The caller's per-diver rate limit, failing closed, paces the guesses.
+ */
+export async function revealDoctorReferral(
+  db: DbExecutor,
+  record: HeldRecord,
+  enteredBirthdate: string,
+  /** The diver's contact as the request read it (`contactOnFile`). */
+  readContact: ReadContact | null,
+  now: Date = nowDate(),
+): Promise<DoctorReferralAnswers | "mismatch" | "whole" | null> {
+  const person = await heldPersonForDoctor(db, record, now);
+  if (!person) return null;
+  // Still the contact the caller read the record through (security review
+  // S1): a correction since then revoked that link, and the old address reads
+  // nothing.
+  if (!readContact || !(await contactStillOnFile(db, record, readContact))) return null;
+  const items = referralItems(record.medicalAnswers);
+  if (items.length === 0 || !person.dateOfBirth) return "whole";
+  if (isValidCalendarDate(enteredBirthdate) && enteredBirthdate === person.dateOfBirth) {
+    return { items, form: answeredMedicalForm(record.medicalAnswers) };
+  }
+  return "mismatch";
+}

@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import type { ForgivingCopy } from "@/components/ui/ForgivingInput";
 import { ChoiceFieldset, controlClass, Field, FormStatus, PriceField } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
-import { formatMoneyCents } from "@/lib/format";
+import { formatMoneyCents } from "@/lib/time/format";
 import { tripCreditAction } from "../trip-credit-actions";
 
 export type TripCreditWords = {

@@ -1,11 +1,11 @@
 import { and, asc, count, eq, gt, inArray, not } from "drizzle-orm";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import type { AppDb } from "@/db/client";
+import { bookings, buddyTeamMembers, trips } from "@/db/schema/index";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { type MessageSeat, messageSeats } from "@/features/boarding/running-late";
-import { seatCheckedIn } from "../../db/arrival-provenance";
-import type { AppDb } from "../../db/client";
-import { bookings, buddyTeamMembers, trips } from "../../db/schema/index";
 
-import { DEPARTURE_BUFFER_MS } from "../../lib/departure-clock";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 
 /** A seat an Inbox row names, and whether the late mark may be offered on it. */
 export type InboxSeat = MessageSeat & {
@@ -13,7 +13,7 @@ export type InboxSeat = MessageSeat & {
   lateWindow: boolean;
   /**
    * On an Ask to move (H-20261014-ask-to-move), why the roster's Move will refuse this seat as
-   * it stands (issue #2668): it leads a party (`moveBooking`'s `leads_party`,
+   * it stands: it leads a party (`moveBooking`'s `leads_party`,
    * with the party's live seats), or it sits on a buddy team (`on_buddy_team`).
    * Read off the booking when the Inbox lists it; absent otherwise.
    */
@@ -29,7 +29,7 @@ type Message = {
 };
 
 /**
- * **The seats each Inbox message is about** (fourth UX review, item 32). Inside
+ * **The seats each Inbox message is about**. Inside
  * the running-late window it is `messageSeats`' answer (every late-window
  * seat), and the row may offer "Mark running late" on each. Outside it, every open seat the sender already
  * held when they wrote, soonest first: "Could I switch Saturday to next week?"
@@ -118,8 +118,8 @@ export async function inboxSeats(
 }
 
 /**
- * The two refusals `moveBooking` makes before anything else about a seat
- * (issue #2668), read for the seats Asks to move name: a party lead with live
+ * The two refusals `moveBooking` makes before anything else about a seat,
+ * read for the seats Asks to move name: a party lead with live
  * seats behind it, and a seat on a buddy team on its departure. The same
  * predicates `moveBooking` asks, so the row and the roster cannot disagree.
  */

@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { people, rentalFitProfiles } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { people, rentalFitProfiles } from "@/db/schema/index";
 
 /**
- * **A fit that asks for a piece the shop's catalog does not offer** (issue
- * #1805) — the packing line that reads "You no longer rent this", and the
+ * **A fit that asks for a piece the shop's catalog does not offer** — the packing line that reads
+ * "You no longer rent this", and the
  * `(shop no longer rents this)` marker its rail-side twin carries.
  *
- * A stored `rents_*` flag survives the shop dropping that item (#1755): the
+ * A stored `rents_*` flag survives the shop dropping that item: the
  * diver's answer was theirs, and a catalog edit is not the diver speaking. So
  * the piece is kept and *marked* rather than filtered out — a silent drop
  * would hide a fit nobody can fill. Nothing had ever rendered that, because no
@@ -21,7 +21,7 @@ import { people, rentalFitProfiles } from "../../db/schema/index";
  *
  * **Not seeded into blue-mantis**, which is the rule this route exists for
  * (`.claude/rules/e2e.md`, `.claude/rules/db.md`). The reach is the argument:
- * `rentalFitLine` (`src/lib/dive-prep.ts`) feeds the roll call, the offline
+ * `rentalFitLine` (`src/lib/trips/dive-prep.ts`) feeds the roll call, the offline
  * manifest and the diver record from these same pieces, so a demo carrying
  * this standing would print an oddity nobody can clear on the boat manifest,
  * and a marker a crew meets every morning is a marker they stop reading.

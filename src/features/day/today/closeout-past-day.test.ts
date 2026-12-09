@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, people, shops, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowMs } from "@/lib/clock";
-import { rollCallCheckpoints } from "@/lib/roll-call";
-import { shopDaysBounds } from "@/lib/zoned";
+import { listStaff } from "@/db/trips/trips";
+import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowMs } from "@/lib/time/clock";
+import { shopDaysBounds } from "@/lib/time/zoned";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { getDayCloseout, listNotBackAfterDive } from "./closeout-reader";
@@ -15,7 +15,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 /**
- * **A past day, read as it closed** (issue #2662): `getDayCloseout` with a
+ * **A past day, read as it closed**: `getDayCloseout` with a
  * date. Its head counts are a safety reading, so most of these are about what
  * the page must never say: "All home" over a boat whose count is still open,
  * however old the day is.
@@ -51,7 +51,7 @@ async function countedAtTheDock(db: AppDb, shopId: string, daysAgo: number) {
     })
     .returning();
   if (!booking) throw new Error("fixture booking insert returned no row");
-  // Seen at the desk before the boat: checked in is the arrival trail (issue #2702).
+  // Seen at the desk before the boat: checked in is the arrival trail.
   await markArrived(db, booking.id, { occurredAt: new Date(startsAt.getTime() - HOUR) });
   await seedRollCallEvidence(db, {
     shopId,
@@ -213,7 +213,7 @@ describe("a past day's dock count", () => {
         })
         .returning();
       if (!seat) throw new Error("fixture booking insert returned no row");
-      // Checked in is the arrival trail, not a seat status (issue #2702).
+      // Checked in is the arrival trail, not a seat status.
       await markArrived(db, seat.id, { occurredAt: new Date(trip.startsAt.getTime() - HOUR) });
       seats.push(seat.id);
     }

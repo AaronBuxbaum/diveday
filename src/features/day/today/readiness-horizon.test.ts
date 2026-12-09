@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { inHorizonReadiness } from "@/features/boarding/blockers";
+import { listCheckInQueue } from "@/features/boarding/check-in/store";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { arrivalsWindow } from "@/lib/departure-clock";
-import { type OperationalWindow, operationalWindow } from "@/lib/operational-window";
+import { type OperationalWindow, operationalWindow } from "@/lib/day/operational-window";
+import { nowDate } from "@/lib/time/clock";
+import { arrivalsWindow } from "@/lib/trips/departure-clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
-import { inHorizonReadiness } from "../../boarding/blockers";
-import { listCheckInQueue } from "../../boarding/check-in/store";
-import { shopClock } from "../shop-clock";
 import { countBlockedDiversNextBoatDay, getTodayWork } from "./index";
 
 const ctx = fileScopedShopContext();
@@ -16,7 +16,7 @@ const withinWindow = (window: OperationalWindow, at: Date): boolean =>
   at.getTime() >= window.from.getTime() && at.getTime() <= window.to.getTime();
 
 /**
- * The cross-surface contract of the shared window model (task 141): the day
+ * The cross-surface contract of the shared window model: the day
  * spine, the nav badge and Check-in read one horizon, so a diver cleared on one
  * is cleared on the others and their counts agree. These are the assertions
  * that would have caught the three-horizon drift — each surface's own file only
@@ -86,7 +86,7 @@ describe("one operational window across the readiness surfaces", () => {
     const blockedToday = work.departures.reduce((sum, departure) => sum + departure.blocked, 0);
     expect(blockedToday).toBeGreaterThan(0);
     // One figure: the Today row's badge, the cards' "N blocked" and the
-    // summary line under the date (UX audit 2026-10-07, item 1).
+    // summary line under the date.
     expect(badge.day).toBe("today");
     expect(badge.onDay).toBe(blockedToday);
     expect(badge.aboard).toBe(work.blockedAboard);

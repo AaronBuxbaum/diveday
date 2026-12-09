@@ -5,10 +5,10 @@ import { MarketingFooter, MarketingFooterFallback } from "@/components/Marketing
 import { checkDatabase } from "@/features/platform/health";
 import { overallPlatformStatus, type PlatformComponent } from "@/features/platform/platform-status";
 import { requestLocale } from "@/i18n/request";
-import { nowDate } from "@/lib/clock";
-import { formatDateTimeTz } from "@/lib/format";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
-import { openGraphSite } from "@/lib/site-metadata";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { openGraphSite } from "@/lib/public-site/site-metadata";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { StatusReport, StatusReportFallback } from "./_components/StatusReport";
 
 // `instant = true`: the chrome and the page's shape paint immediately from
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   openGraph: {
     // `openGraphSite` rather than `sharedLinkCard`: no card image of its own,
     // and Next merges `metadata` shallowly, so a page-level `openGraph` block
-    // that omitted this would drop `og:site_name` (src/lib/site-metadata.ts).
+    // that omitted this would drop `og:site_name` (src/lib/public-site/site-metadata.ts).
     ...openGraphSite,
     title: "DiveDay status",
     description: "Whether DiveDay is running right now.",

@@ -38,8 +38,8 @@ export default function OrdersIndexLoading() {
                 <Bone className="h-3 w-32" />
                 <Bone className="h-3 w-28" />
               </div>
-              {/* `sm:h-13`: a `LedgerRow`'s 52px floor, which read 48 until
-                  2026-09-02. Below `sm` the diver and what they bought stack
+              {/* `sm:h-13`: a `LedgerRow`'s 52px floor, floor.
+                  Below `sm` the diver and what they bought stack
                   as two 24px lines, 2px apart, in the row's `py-2` under its
                   1px rule: 67px, `h-16.75` (K-390). */}
               {[0, 1, 2].map((row) => (

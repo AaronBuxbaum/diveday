@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { getTripManifests, recordRollCall } from "../../db/manifests";
-import { getBookingReadiness, upsertTripRequirements } from "../../db/readiness";
+import { getTripManifests, recordRollCall } from "@/db/boarding/manifests";
+import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
 import {
   activityEvents,
   boats,
@@ -14,17 +14,14 @@ import {
   personRoles,
   shops,
   trips,
-} from "../../db/schema/index";
-import { createTrip, heldSeatCounts, setTripStatus } from "../../db/trips";
-import { completeWaiver } from "../../db/waivers";
-import { nowDate } from "../../lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
-import { fileScopedShopContext } from "../../test/db";
-import {
-  issueCounterLink,
-  openOnDevice,
-} from "../../test/substrate-fixtures/db/waivers-test-fixtures";
-import { recordTripStage } from "../trips/trip-stages";
+} from "@/db/schema/index";
+import { createTrip, heldSeatCounts, setTripStatus } from "@/db/trips/trips";
+import { completeWaiver } from "@/db/waivers/waivers";
+import { recordTripStage } from "@/features/trips/trip-stages";
+import { nowDate } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { fileScopedShopContext } from "@/test/db";
+import { issueCounterLink, openOnDevice } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { addDockRider, type DockRiderInput } from "./dock-rider";
 
 /**

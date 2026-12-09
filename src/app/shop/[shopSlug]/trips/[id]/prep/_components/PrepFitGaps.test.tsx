@@ -2,8 +2,8 @@
 
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildDivePrepChecklist } from "@/lib/dive-prep";
-import type { TripPrep } from "../../../../../../../features/trips/trip-prep/store";
+import type { TripPrep } from "@/features/trips/trip-prep/store";
+import { buildDivePrepChecklist } from "@/lib/trips/dive-prep";
 import { PrepFitGaps } from "./PrepFitGaps";
 import { byText, diver, everyPanelPrep, heldPrep, t, tokens, viewOf } from "./prep-test-fixtures";
 

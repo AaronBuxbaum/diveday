@@ -12,7 +12,7 @@ credential, shared, reusable and unexpiring, so the link could never be sent to 
 anyone who ever saw it (a forwarded mail, browser history, a request log) could create shops
 until it was rotated. That ADR also named the shape to move to when shops should fill the form in
 themselves: "a per-invite token (hashed, expiring, spent in the same transaction as the shop
-insert, like `src/db/account-tokens.ts`)". Every shop still comes through the set-up request form
+insert, like `src/db/accounts/account-tokens.ts`)". Every shop still comes through the set-up request form
 (ADR 20261007-setup-request-form), so each request is the natural place to mint one.
 
 The same key was also the founder's proof for marking a browser as his own, so his demo tries do
@@ -53,7 +53,7 @@ not alert him (`/api/demo/quiet?setup=<key>`).
 - **The demo-quiet proof becomes its own key**, `DEMO_QUIET_KEY`, at `/api/demo/quiet?key=<key>`.
   It is still a standing secret, because it marks a browser for 400 days, but it opens nothing but
   a quiet browser: a leaked copy costs the founder some alerts, never a shop. `key` joins `setup`
-  in the telemetry redaction list (`src/lib/capability-urls.ts`).
+  in the telemetry redaction list (`src/lib/platform/capability-urls.ts`).
 - **A workstation prints the link** when the mail did not leave (`NODE_ENV` not production and no
   `DATABASE_URL`), because a dev run has no inbox. A deployment never does.
 

@@ -20,11 +20,11 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabelRecord } from "@/i18n/staff-role-labels";
-import { type Role, STAFF_ROLES } from "@/lib/authz";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { type FormNotice, noticeForForm, noticeFromParam } from "@/lib/staff-notices";
+import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
+import { type FormNotice, noticeForForm, noticeFromParam } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { AddCredentialDisclosure } from "./_components/AddCredentialDisclosure";
 import { EmergencyContactForm } from "./_components/EmergencyContactForm";
@@ -50,7 +50,7 @@ import { parseRoles, TEAM_FORMS, teamNoticeForm, teamNoticeOnRoster } from "./no
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -76,12 +76,7 @@ function statusBadge(
   };
 }
 
-/**
- * Display labels for every staff role, translated for this page only.
- * `STAFF_ROLE_LABELS` in `src/lib/authz.ts` also holds English role labels
- * (used by the invite email in `./actions.ts`) — out of this batch's scope,
- * flagged in the extraction report rather than changed here.
- */
+/** Display labels for every staff role, in the reader's language. */
 const roleLabels = staffRoleLabelRecord;
 const EMPTY_PRINT_ROW_CLASS = "mt-4";
 
@@ -180,7 +175,7 @@ function StaffRow({
       {/* What this person can say to a diver, shown to divers before they
           book (a shop's "we speak …" line and each trip's crew section) and
           nowhere gated — a shop that never fills this in loses nothing
-          (issue #708). Its own immediate form, like the emergency contact
+          . Its own immediate form, like the emergency contact
           below. */}
       <div className={member.spokenLanguages.length ? "mt-4" : EMPTY_PRINT_ROW_CLASS}>
         <CompactDisclosureRow
@@ -225,7 +220,7 @@ function StaffRow({
           It prints on the boat manifest, which is the whole reason it exists:
           the sheet a coastguard reads answered "who do we call?" for every
           paying diver and for neither of the two staff most reliably in the
-          water (dive-domain review 20260810). */}
+          water. */}
       <div className={hasContact ? "mt-4" : EMPTY_PRINT_ROW_CLASS}>
         <CompactDisclosureRow
           id={`emergency-contact-${member.personId}`}
@@ -372,7 +367,7 @@ export default async function TeamSettingsPage({
   // Settings, not Today: Team is a Settings sub-page, and the nearest parent
   // surface is where a refusal explains itself best (the same landing the
   // promos and WhatsApp gates already use). A code the destination handles,
-  // never a silent teleport (task 82).
+  // never a silent teleport.
   const { db, shop } = await requireShopSurface(shopSlug, {
     allow: canPersonManageStaffAccounts,
     refusal: { notice: "team-not-authorized" },

@@ -104,8 +104,8 @@ describe("DetailsSection — the stored arrival photo", () => {
 });
 
 /**
- * **A departure's days may skip days and keep their own hours** (#2557,
- * #2558): Today and the roll call read the meeting days, so the edit form
+ * **A departure's days may skip days and keep their own hours**: Today and the roll call read the
+ * meeting days, so the edit form
  * offers a date and hours per later day, seeded from the stored days. The
  * boxes' own behavior is `MeetingDaysField.test.tsx`'s.
  */
@@ -123,7 +123,7 @@ describe("a departure that meets on several days", () => {
 });
 
 /**
- * A priced course holds the session's price (fourth UX review, item 26):
+ * A priced course holds the session's price:
  * checkout charges the course fee plus its eLearning fee, so an editable box
  * here set a number nobody is charged.
  */
@@ -152,8 +152,8 @@ describe("a session of a priced course", () => {
 });
 
 /**
- * **Ticking decompression diving tells the staffer who holds a figure**
- * (#2927): divers the night-before email told a fly-safe wait are counted
+ * **Ticking decompression diving tells the staffer who holds a figure**:
+ * divers the night-before email told a fly-safe wait are counted
  * beside the box, and the save corrects them.
  */
 describe("DetailsSection — the decompression box and the divers told when to fly", () => {

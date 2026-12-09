@@ -10,7 +10,7 @@ import {
 import { copyToClipboard } from "@/components/Copyable";
 import { SendHold, type SendHoldCopy } from "@/components/SendHold";
 import { buttonClass, proseLinkClass } from "@/components/ui/button";
-import type { HeldSendOutcome } from "@/db/held-sends";
+import type { HeldSendOutcome } from "@/db/messages/held-sends";
 import { fill } from "@/i18n/fill";
 import { useOfferDiscountBlank } from "./OfferDiscount";
 

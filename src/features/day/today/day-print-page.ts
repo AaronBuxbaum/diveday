@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { listShopDayDepartures } from "@/db/trips";
+import { listShopDayDepartures } from "@/db/trips/trips";
 import type { TripPrepShop } from "@/features/trips/trip-prep";
 import { readDayLoadOut } from "./closeout-reader";
 

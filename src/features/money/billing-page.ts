@@ -1,3 +1,4 @@
+import type { AppDb } from "@/db/client";
 import {
   collectionCurrencies,
   hasIncompleteCollectionEvidence,
@@ -5,15 +6,14 @@ import {
   processedVolumeCents,
 } from "@/features/money/pricing-volume";
 import { getShopSubscription } from "@/features/money/shop-subscriptions";
-import type { AppDb } from "../../db/client";
-import type { MonthRef } from "../../lib/calendar";
+import type { MonthRef } from "@/lib/time/calendar";
 
+export { canPersonManageBilling } from "@/db/accounts/authz";
 export {
   holdsLiveSubscription,
   shopPricing,
   subscriptionSnapshot,
 } from "@/features/money/shop-subscriptions";
-export { canPersonManageBilling } from "../../db/authz";
 
 /** The billing page's question: the shop's subscription row, if it has one. */
 export async function getBillingPage(db: AppDb, shopId: string) {

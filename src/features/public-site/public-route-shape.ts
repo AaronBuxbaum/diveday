@@ -8,12 +8,13 @@
  * coverage test must learn every dynamic public route.
  */
 
-import { parseDiveSiteSlug } from "../../lib/dive-site-slug";
-import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "../../lib/embed-routes";
-import { getFeaturePage } from "../../lib/feature-pages";
-import { getMigrationGuide } from "../../lib/migration-guides";
-import { PUBLIC_SHOP_PREFIX } from "../../lib/public-routes";
-import { uuidParam } from "../../lib/uuid";
+import { waterArea } from "@/features/public-site/water-areas";
+import { uuidParam } from "@/lib/platform/uuid";
+import { EMBED_TRIP_SEGMENT, isEmbedSegment } from "@/lib/public-site/embed-routes";
+import { getFeaturePage } from "@/lib/public-site/feature-pages";
+import { getMigrationGuide } from "@/lib/public-site/migration-guides";
+import { PUBLIC_SHOP_PREFIX } from "@/lib/public-site/public-routes";
+import { parseDiveSiteSlug } from "@/lib/sites/dive-site-slug";
 
 export type PublicRouteShape =
   | { kind: "shop"; shopSlug: string }
@@ -34,6 +35,7 @@ const ABSENT: PublicRouteShape = { kind: "absent" };
 const SHOP_ONLY_CHILDREN = new Set([
   "courses",
   "reviews",
+  "conditions",
   "register",
   "packages",
   "availability.json",
@@ -44,7 +46,7 @@ const SHOP_ONLY_CHILDREN = new Set([
 /** Trip child routes that resolve through the departure row. */
 const TRIP_CHILDREN = new Set(["calendar", "arrival-card"]);
 
-/** Course child routes that resolve through the course row (issue #4329). */
+/** Course child routes that resolve through the course row. */
 const COURSE_CHILDREN = new Set(["medical-questions"]);
 
 export function publicRouteShape(pathname: string): PublicRouteShape | null {
@@ -72,6 +74,7 @@ function closedListShape(namespace: string, rest: string[]): PublicRouteShape | 
   if (STATIC_SIBLINGS.has(`${namespace}/${candidate}`)) return null;
   if (namespace === "switching") return getMigrationGuide(candidate) ? null : ABSENT;
   if (namespace === "product") return getFeaturePage(candidate) ? null : ABSENT;
+  if (namespace === "water") return waterArea(candidate) ? null : ABSENT;
   return null;
 }
 
@@ -97,6 +100,7 @@ function shopNamespaceShape(segments: string[]): PublicRouteShape | null {
     return first && SHOP_ONLY_CHILDREN.has(first) ? shop : unrouted;
   }
   if (rest.length === 2 && second) {
+    if (first === "conditions" && isPreviewImage(second)) return null;
     if (first === "courses") return { kind: "course", shopSlug, courseSlug: second };
     if (first === "sites") {
       const siteSlug = parseDiveSiteSlug(second);
@@ -115,6 +119,8 @@ function shopNamespaceShape(segments: string[]): PublicRouteShape | null {
     return tripShape(shopSlug, second);
   }
   if (rest.length === 3 && first === "trips" && isPreviewImage(third)) return null;
+  // A signed-in diver's own trip: any id is answered by the shop, a stranger's sent to the profile.
+  if (rest.length === 3 && first === "me" && second === "trips" && third) return shop;
   if (rest.length === 3 && first === "courses" && second && third && COURSE_CHILDREN.has(third)) {
     return { kind: "course", shopSlug, courseSlug: second };
   }

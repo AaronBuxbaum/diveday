@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { counterIsDone, isNoShowAtCounter, isSettledAtCounter } from "../../../lib/check-in";
+import { counterIsDone, isNoShowAtCounter, isSettledAtCounter } from "@/lib/boarding/check-in";
 import { counterIsClear, counterTally, isBlockedAtCounter, isTurnedAwayAtCounter } from "./rules";
 
 const seat = (bookingStatus: string, status: "ready" | "blocked" = "ready", checkedIn = false) => ({
@@ -8,7 +8,7 @@ const seat = (bookingStatus: string, status: "ready" | "blocked" = "ready", chec
   readiness: { status },
 });
 
-/** A held seat the desk's arrival trail has seen (issue #2702: arrival is a trail, not a status). */
+/** A held seat the desk's arrival trail has seen (arrival is a trail, not a status). */
 const here = (status: "ready" | "blocked" = "ready") => seat("booked", status, true);
 
 describe("isSettledAtCounter", () => {
@@ -18,7 +18,7 @@ describe("isSettledAtCounter", () => {
   });
 
   /**
-   * Issue #2702: arrival is the trail's word, so the seat word alone says
+   * Arrival is the trail's word, so the seat word alone says
    * nothing. A `booked` seat the trail has seen is through the counter; a
    * released seat whose `arrived` row still stands (the desk wrote them off
    * after a sighting) must never count as here or let the counter go clear.
@@ -75,7 +75,7 @@ describe("counterIsClear", () => {
    * A staffer who marks the last outstanding name "Not here" has said, in as
    * many words, that nobody is left to chase — so the accent lands. Counting
    * the released seat as outstanding would leave the counter arguing with the
-   * person who just told it (issue #1209).
+   * person who just told it.
    */
   it("is true when the only diver left was marked not here", () => {
     expect(counterIsClear([here(), seat("no_show")])).toBe(true);
@@ -147,8 +147,8 @@ describe("counterTally", () => {
   });
 
   /**
-   * **A released seat leaves `expected` and is still said out loud** (issue
-   * #1209). Both halves matter: the figure is a claim about who the boat is
+   * **A released seat leaves `expected` and is still said out loud**. Both halves matter: the
+   * figure is a claim about who the boat is
    * carrying, so "4 of 7 here" over a diver a staffer has already said is not
    * coming is a figure that can never complete — and a count that silently
    * drops a person is the other way to lie about a boat.

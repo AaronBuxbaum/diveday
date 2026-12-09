@@ -159,7 +159,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run --project guards --reporter=dot --reporter=./src/test/failed-files-reporter.ts
       # The body names the reviewer agents a safety-critical or security-sensitive diff needs
-      # (scripts/check-pr-body.mjs; docs/agents/repo-checks.md#pr-body). The body is read live
+      # (scripts/check-pr-body.mjs; docs/agents/repo-checks/pr-body.md). The body is read live
       # so an edit counts on a re-run; without `pull-requests: read` that read fails and the
       # event's copy is used. Passed through env and a file, never interpolated into the script.
       - name: Pull request body names its reviews
@@ -210,7 +210,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       # A warning, never a failure: logic under src/lib, src/db or src/features changed and no
-      # test file did (scripts/warn-untested-logic.mjs; docs/agents/repo-checks.md#untested-logic).
+      # test file did (scripts/warn-untested-logic.mjs; docs/agents/repo-checks/untested-logic.md).
       - name: Logic changed with no test
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
@@ -311,7 +311,7 @@ jobs:
       # and drops everything after that `--` as unparsed — every shard then
       # silently runs the full suite instead of its 1/4 slice.
       #
-      # The third reporter annotates each failed test file, so `pnpm verify:push` on the layer
+      # The third reporter annotates each failed test file, so `pnpm verify --push` on the layer
       # above can re-run exactly what is red here (src/test/failed-files-reporter.ts).
       #
       # The second reporter records each file's wall time into the artifact
@@ -693,12 +693,12 @@ jobs:
   # that followed a red run and came back red, 14 were red again on a test
   # that run had already named; and a spec the diff edits, or one quoting text
   # it removed, is the `strong` tier `scripts/e2e-affected.mjs` already names
-  # for `verify:push`.
+  # for `verify --push`.
   #
   # So on one runner, once the build's artifact exists, `scripts/fast-lane.mjs`
   # picks two short lists: the spec files and capture titles the branch's
   # latest finished red CI run named (`scripts/own-ci.mjs`, the reading
-  # `verify:push` replays), and the strong specs against the pull request's
+  # `verify --push` replays), and the strong specs against the pull request's
   # base, capped at about four recorded CI-minutes (`scripts/e2e-durations.json`).
   # What the strong list leaves of those four minutes is filled (2026-10-24)
   # with the repository's recent-failure specs, newest first and at most
@@ -900,408 +900,31 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  visual:
-    name: Visual capture shard ${{ matrix.shard }}/${{ needs.visual-plan.outputs.count }}
-    needs: [build, visual-plan]
-    if: github.event_name != 'schedule' # nightly runs `real-postgres` only
-    # Twelve shards on main, two workers each. The first two-worker trial was
-    # faster but not byte-identical; the owner chose to accept that initial
-    # visual noise in #3056. Captures still surface real differences for review.
-    #
-    # Dealt by test, not by Playwright's index `--shard`: there is one spec
-    # file, `fullyParallel` makes every test its own group, and nothing in it
-    # is serial, so any split is correct — but an equal-count one is not an
-    # even one. On run 4553 (2026-10-10) the eight slices of ~68 tests took
-    # 287-529s, and reg-suit waits for the slowest. `scripts/e2e-shard.mjs
-    # --visual` deals the tests Playwright lists by their recorded durations
-    # (`scripts/e2e-durations.json`, refreshed weekly from the
-    # `visual-durations-<n>` artifacts below), and each shard runs its own
-    # list with `--test-list`.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        # Twelve on main; on a pull request as many as its captures weigh (seven
-        # for every light-mode capture).
-        shard: ${{ fromJSON(needs.visual-plan.outputs.shards) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      # Restored on every event, saved only from main (below): a key saved on a pull request's
-      # ref is readable by that pull request alone, so each one kept its own copy of one key.
-      - name: Restore verified PDF archives
-        id: pdf-archives
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/diveday-poppler-archives
-          key: ubuntu24-amd64-poppler-${{ hashFiles('scripts/ci-pdf-tools.mjs', 'scripts/ci-pdf-tools.lock.json') }}
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: next-build
-          path: .next
-      # Same reason as the playwright job above: the generated service worker
-      # is not in `.next/` and not in the checkout. A capture taken without it
-      # would silently bake "no service worker" into the visual baseline.
-      # `--assets` for the reason given in the playwright job above.
-      - run: pnpm build:sw:assets
-      - uses: ./.github/actions/playwright-shell
-      - name: Install PDF rendering tools
-        timeout-minutes: 5
-        run: |
-          node scripts/ci-pdf-tools.mjs
-          export PATH="$RUNNER_TEMP/diveday-poppler/bin:$PATH"
-      - name: Save verified PDF archives
-        if: github.event_name == 'push' && matrix.shard == 1 && steps.pdf-archives.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/diveday-poppler-archives
-          key: ${{ steps.pdf-archives.outputs.cache-primary-key }}
-      # Capture screenshots into e2e/screenshots; state and paper-integrity
-      # assertions can fail this step. The reg-suit compare against
-      # the S3 baseline runs once, in visual-publish below, over every shard's
-      # screenshots merged back together; reg-suit has no shard-aware mode of
-      # its own to run per shard.
-      # A failed capture whose log carries the harness's renderer probe verdict
-      # ("wedged, not slow" — see e2e/visual-harness.ts's `withRendererBound` and
-      # `screenshotOrGiveUp`) gets exactly one rerun of only the failed
-      # captures. On a pull request that is the only rerun, and it is
-      # deliberately NOT a retry policy: the suite runs retries: 0 so a flake
-      # fails where a reviewer looks and is root-caused. On main (H-20261022-visual-rerun-on-main) any
-      # failed capture gets the same one rerun, because there a single flake
-      # costs every branch its baseline; a capture that passes only on the
-      # rerun is filed as a needs-triage issue naming its spec by the
-      # `visual-flakes` job below (scripts/visual-flake-issue.mjs), so it is
-      # still counted and still root-caused. The wedge *has been* root-caused
-      # — repeatedly (fa51f893, the
-      # 20260804 bound, run 31147282309) — with the same verdict each time: a
-      # non-deterministic Chromium renderer hang that stops answering even a
-      # trivial `evaluate(() => true)`, unattributed to any app or spec code,
-      # arriving on arbitrary pages (the landing page, /pricing, a diver
-      # record) and vanishing on same-commit reruns. The probe is what earns
-      # the rerun: it distinguishes "the browser stopped answering" (rerun —
-      # nothing a rerun could mask) from every app-level failure (no marker →
-      # red on the first attempt, exactly as before). The blast radius
-      # otherwise is out of proportion: one wedged capture fails the shard, a
-      # failed shard uploads no screenshots, visual-publish then compares
-      # nothing — and on main, publishes no baseline, blinding visual
-      # regression repo-wide (the "Refuse to miss main's baseline" step below).
-      # `--last-failed` reruns only this shard's failed tests (Playwright's
-      # .last-run.json holds only them), so no --shard on the rerun — resharding
-      # a filtered set could silently drop tests.
-      # Every shard deals the one list `visual-plan` chose the same way, so the
-      # lists partition it (the deal's own test, scripts/e2e-shard.test.mjs,
-      # pins exactly-once). The job summary carries every bin's weight.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: visual-list
-      - name: Deal the visual captures
-        run: |
-          node scripts/e2e-shard.mjs --visual=visual-list.json --shard=${{ matrix.shard }}/${{ needs.visual-plan.outputs.count }} --explain --summary="$GITHUB_STEP_SUMMARY" > visual-tests.txt
-          echo "shard ${{ matrix.shard }}/${{ needs.visual-plan.outputs.count }}: $(wc -l < visual-tests.txt) tests"
-      - name: Capture visual regression screenshots
-        run: |
-          set -o pipefail
-          status=0
-          mkdir -p e2e-durations
-          pnpm exec playwright test e2e/visual --test-list visual-tests.txt 2>&1 | tee capture.log || status=$?
-          # Recorded from the first attempt, which ran the whole list; a
-          # `--last-failed` rerun below rewrites the report with only its few.
-          node scripts/e2e-durations.mjs record e2e-durations/results.json --kind=visual --out=e2e-durations/visual-${{ matrix.shard }}.json \
-            || echo "::warning::Could not record this shard's visual durations; the next refresh will miss them."
-          if [ "$status" -eq 0 ]; then
-            rm -f e2e-durations/browser-attempt.log
-            exit 0
-          fi
-          cp e2e-durations/results.json e2e-durations/first-attempt.json
-          # What the runner looked like when the capture failed, kept beside the
-          # browser's own log so a wedge can be attributed (it never has been).
-          {
-            uptime
-            nproc
-            free -m
-            for f in cpu memory io; do echo "pressure/$f: $(tr '\n' ' ' < /proc/pressure/$f 2>/dev/null)"; done
-            ps -eo pid,stat,pcpu,pmem,rss,etime,args --sort=-rss | head -25
-          } > e2e-durations/system-attempt.txt 2>&1 || true
-          wedge=true
-          if ! node scripts/e2e-retry-policy.mjs e2e-durations/first-attempt.json; then
-            wedge=false
-            if [ "${ON_MAIN}" != "true" ]; then
-              exit 1
-            fi
-            echo "::warning title=Rerunning on main::A capture failed without wedge evidence. On main every failed capture reruns once (H-20261022-visual-rerun-on-main); one that passes on the rerun is filed as a flake."
-          else
-            echo "::warning title=Renderer wedge detected::Every first-attempt failure has structured wedge evidence; rerunning failed captures once."
-          fi
-          if [ -d test-results ]; then cp -R test-results e2e-durations/first-attempt-results; fi
-          rerun=0
-          pnpm exec playwright test e2e/visual --last-failed || rerun=$?
-          cp e2e-durations/results.json e2e-durations/retry-attempt.json
-          if [ -d test-results ]; then cp -R test-results e2e-durations/retry-attempt-results; fi
-          cp e2e-durations/first-attempt.json e2e-durations/results.json
-          if [ "$rerun" -eq 0 ] && [ "$wedge" = "false" ]; then
-            mkdir -p visual-flakes
-            node scripts/visual-flake-issue.mjs collect --first e2e-durations/first-attempt.json \
-              --retry e2e-durations/retry-attempt.json --out "visual-flakes/shard-${{ matrix.shard }}.json"
-          fi
-          exit "$rerun"
-        env:
-          # A push or dispatched run of main: the runs that publish the baseline.
-          ON_MAIN: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
-          E2E_WORKERS: "2"
-          # Chromium's own stderr and launch lines, for the renderer wedge's
-          # attribution; uploaded with the attempts only when a capture failed.
-          DEBUG: pw:browser
-          DEBUG_FILE: e2e-durations/browser-attempt.log
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: visual-attempts-${{ matrix.shard }}
-          path: e2e-durations/*attempt*
-          if-no-files-found: ignore
-          retention-days: 7
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: visual-flakes-${{ matrix.shard }}
-          path: visual-flakes/
-          if-no-files-found: ignore
-          retention-days: 7
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: visual-durations-${{ matrix.shard }}
-          path: e2e-durations/visual-${{ matrix.shard }}.json
-          if-no-files-found: ignore
-          retention-days: 30
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: visual-screenshots-${{ matrix.shard }}
-          # Keep capture intents separate from reg-suit's flat screenshot directory.
-          path: |
-            e2e/screenshots/*.png
-            e2e/capture-manifest/*.json
-          if-no-files-found: error
-          retention-days: 1
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: playwright-report-visual-${{ matrix.shard }}
-          path: playwright-report/
-          if-no-files-found: ignore
-          retention-days: 7
-
-  # A capture that passed only on main's rerun (the visual job's capture step,
-  # H-20261022-visual-rerun-on-main) becomes a needs-triage issue naming its spec, or a comment on the
-  # one already open. Its own job, so the shards keep `contents: read` and only
-  # this holds `issues: write`.
-  visual-flakes:
-    name: File visual flakes
-    needs: visual
-    if: ${{ !cancelled() && needs.visual.result != 'skipped' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        continue-on-error: true
-        with:
-          pattern: visual-flakes-*
-          path: visual-flakes
-          merge-multiple: true
-      # A tracker that cannot be reached must not turn main red, since a red
-      # main stops the deploy gate (H-20261021-deploy-gate-from-first); the warning names what was missed.
-      - name: File one issue per flaky capture
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          mkdir -p visual-flakes
-          node scripts/visual-flake-issue.mjs file --dir visual-flakes --run-url "$RUN_URL" \
-            || { echo "::warning title=Visual flakes not filed::Read this run's visual-flakes-* artifacts and file them by hand."; exit 1; }
-
-  visual-publish:
-    name: reg-suit visual regression
-    needs: [visual, changes, visual-plan]
-    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.code == 'true' && needs.visual.result == 'success' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+  # The capture shards, the trusted reg-suit publisher, the PR report and main's flake filing,
+  # in .github/workflows/visual.yml. It runs inside this run: it reads the `next-build` and
+  # `visual-list` artifacts and this run's `github` context, and its jobs report as
+  # `Visual / <job>`. It runs whenever the visual half applies, even after `build` or
+  # `visual-plan` failed, so its report still says why nothing was compared. `ci-result` reads
+  # each inner job's result from its `needs` output (scripts/ci-merge-verdict.mjs).
+  visual-pipeline:
+    name: Visual
+    needs: [build, changes, visual-plan]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.code == 'true' && needs.changes.outputs.browser != 'false' }}
+    # The union of what the jobs inside ask for; each one narrows to its own.
     permissions:
       contents: read
       id-token: write
-    # Always main's reviewed publisher, never a SHA or `./`: GitHubActionsRegSuitRole trusts only
-    # job_workflow_ref `reg-suit-publish.yml@refs/heads/main` (#3274). A publisher change takes
-    # effect for every pull request once it merges; change its inputs compatibly.
-    uses: AaronBuxbaum/diveday/.github/workflows/reg-suit-publish.yml@main
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/visual.yml
     with:
+      build-result: ${{ needs.build.result }}
+      plan-result: ${{ needs.visual-plan.result }}
       capture-mode: ${{ needs.visual-plan.outputs.mode }}
       capture-shards: ${{ needs.visual-plan.outputs.shards }}
+      capture-count: ${{ needs.visual-plan.outputs.count }}
     secrets:
       REG_SUIT_S3_BUCKET_NAME: ${{ secrets.REG_SUIT_S3_BUCKET_NAME }}
-
-  visual-report:
-    name: reg-suit PR report
-    needs: [visual-publish, visual, changes, visual-plan]
-    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.code == 'true' && needs.changes.outputs.browser != 'false' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event_name == 'pull_request' && 'refs/heads/main' || github.sha }}
-
-      - name: Summarize the visual result on the pull request
-        id: summary
-        # The sticky comment reads this commit's out.json. Only update it after
-        # this run's captures and publisher succeed; an old out.json for the
-        # same head SHA must never make a failed retry look current.
-        if: ${{ !cancelled() && needs.visual.result == 'success' && needs.visual-publish.result == 'success' }}
-        continue-on-error: true
-        run: |
-          if [ -n "$PR_HEAD_SHA" ]; then
-            node scripts/visual-pr-comment.mjs --commit "$PR_HEAD_SHA"
-          else
-            node scripts/visual-pr-comment.mjs
-          fi
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REG_SUIT_S3_BUCKET_NAME: ${{ secrets.REG_SUIT_S3_BUCKET_NAME }}
-          VISUAL_BASELINE_RESET: ${{ needs.visual-publish.outputs.baseline_reset }}
-          REG_BASELINE_NOTE: ${{ needs.visual-publish.outputs.baseline_note }}
-          VISUAL_SELECTION_NOTE: ${{ needs.visual-publish.outputs.selection_note }}
-
-      - name: Mark this run's visual result unavailable on the pull request
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !cancelled() && (needs.visual.result != 'success' || needs.visual-publish.result != 'success') }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_API_URL: ${{ github.api_url }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          RUNNER_TEMP: ${{ runner.temp }}
-        run: |
-          node --input-type=module <<'NODE'
-          const marker = "<!-- diveday:visual-summary -->";
-          const commit = process.env.PR_HEAD_SHA;
-          const repository = process.env.GITHUB_REPOSITORY;
-          const pullRequest = process.env.PR_NUMBER;
-          const token = process.env.GH_TOKEN;
-          const timeoutCandidate = Number(process.env.VISUAL_COMMENT_API_TIMEOUT_MS || "10000");
-          const timeoutMs = Number.isFinite(timeoutCandidate)
-            ? Math.min(Math.max(timeoutCandidate, 1), 10000)
-            : 10000;
-          const apiRoot = new URL(process.env.GITHUB_API_URL || "https://api.github.com");
-          const apiBase = apiRoot.href.endsWith("/") ? apiRoot.href : apiRoot.href + "/";
-
-          async function request(apiPath, options = {}) {
-            const method = options.method || "GET";
-            const body = options.body;
-            const response = await fetch(new URL(apiPath, apiBase), {
-              method,
-              headers: {
-                accept: "application/vnd.github+json",
-                authorization: "Bearer " + token,
-                "x-github-api-version": "2022-11-28",
-                ...(body ? { "content-type": "application/json" } : {}),
-              },
-              ...(body ? { body: JSON.stringify(body) } : {}),
-              signal: AbortSignal.timeout(timeoutMs),
-            });
-            const responseText = await response.text();
-            if (!response.ok) {
-              throw new Error("GitHub API returned HTTP " + response.status + ": " + responseText.slice(0, 300));
-            }
-            return responseText ? JSON.parse(responseText) : null;
-          }
-
-          const body = [
-            marker,
-            "<!-- diveday:visual-commit: " + commit + " -->",
-            "### Visual verification did not complete for this run",
-            "",
-            "This run did not successfully verify and publish a visual comparison for commit " + commit + ". Do not read any earlier summary as this run's result.",
-            "",
-            "Inspect the visual and publisher logs. If captures changed, rerun this SHA to publish a new version. If the unchanged version still mismatches, investigate the publisher or use a fresh commit key.",
-          ].join("\n");
-
-          try {
-            let existing = null;
-            for (let page = 1; page <= 3; page++) {
-              const comments = await request(
-                "repos/" + repository + "/issues/" + pullRequest + "/comments?per_page=100&page=" + page,
-              );
-              existing = comments.find(
-                (comment) => comment.user?.login === "github-actions[bot]" && comment.body?.includes(marker),
-              );
-              if (existing || comments.length < 100) break;
-            }
-
-            if (existing) {
-              await request("repos/" + repository + "/issues/comments/" + existing.id, {
-                method: "PATCH",
-                body: { body },
-              });
-              console.log("Updated bot-owned visual summary comment " + existing.id + ".");
-            } else {
-              const created = await request("repos/" + repository + "/issues/" + pullRequest + "/comments", {
-                method: "POST",
-                body: { body },
-              });
-              console.log("Posted bot-owned visual summary comment " + created.id + ".");
-            }
-          } catch (error) {
-            const detail =
-              error?.name === "TimeoutError"
-                ? "request timed out after " + timeoutMs + "ms"
-                : error?.message || String(error);
-            console.error("Could not update the visual summary: " + detail);
-            process.exitCode = 1;
-          }
-          NODE
-
-      - name: Explain the missing visual report on a fork pull request
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && !cancelled() && (needs.visual.result != 'success' || needs.visual-publish.result != 'success') }}
-        run: |
-          {
-            echo "### Visual verification did not complete for this run"
-            echo
-            echo "This fork pull request did not successfully verify and publish a visual comparison in this run. The trusted publisher does not publish snapshots for forks; this check remains read-only and exempt."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Refuse a same-repository PR report without this run's published snapshot
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !cancelled() && (needs.visual.result != 'success' || needs.visual-publish.result != 'success') }}
-        run: |
-          echo "::error title=Visual verification incomplete for this run::This run did not successfully verify and publish a visual comparison. The sticky notice updates only a github-actions[bot] comment with the existing visual-summary marker, posting a marked comment if none exists. Inspect this run's visual and publisher logs. If captures changed, rerun this SHA to publish a new version. If the unchanged version still mismatches, investigate the publisher or use a fresh commit key."
-          exit 1
-
-      - name: Refuse to miss main's baseline silently
-        if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && (needs.visual.result != 'success' || needs.visual-publish.result != 'success') }}
-        run: |
-          echo "::error title=No visual baseline published for ${GITHUB_SHA}::The visual captures did not complete, or this run could not publish its snapshot, so this commit published no usable S3 baseline. Every branch cut from it may report every surface as new. Re-run this run's failed jobs."
-          exit 1
-
-      - name: Explain the fresh versioned baseline
-        if: ${{ !cancelled() && needs.visual-publish.result == 'success' && needs.visual-publish.outputs.baseline_reset == 'true' && steps.summary.outputs.verdict == 'no-baseline' }}
-        run: |
-          echo "This run ignored unversioned legacy snapshots and published a new versioned baseline. The next visual run will compare against it." >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Refuse a green check over nothing compared
-        if: ${{ !cancelled() && steps.summary.outcome != 'skipped' && steps.summary.outputs.verdict != 'superseded' && steps.summary.outputs.compared != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !(needs.visual-publish.outputs.baseline_reset == 'true' && steps.summary.outputs.verdict == 'no-baseline') && !((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && (needs.visual.result != 'success' || needs.visual-publish.result != 'success')) }}
-        run: |
-          echo "::error title=Nothing was compared::The visual run published no usable report for this commit (verdict: ${VERDICT:-unknown}), so nothing is known about this commit's pixels. Read the sticky visual-summary comment and visual-publish logs; re-run failed jobs."
-          exit 1
-        env:
-          VERDICT: ${{ steps.summary.outputs.verdict }}
 
   changes:
     name: Detect what changed
@@ -1620,7 +1243,7 @@ jobs:
       # job named its three suites explicitly, on the theory that an auditable
       # set was worth the friction of adding a line per suite. That theory did
       # not survive the same afternoon: a fourth suite
-      # (`src/db/refunds.postgres.test.ts`) was written against this harness in a
+      # (`src/db/money/refunds.postgres.test.ts`) was written against this harness in a
       # parallel branch, and an explicit list would have accepted it into the
       # repo while running it nowhere — it skips in the unit shards for want of
       # `DIVEDAY_TEST_POSTGRES_URL`, so this job is its only home.
@@ -1663,13 +1286,10 @@ jobs:
       - playwright
       - fast-lane
       - visual-plan
-      - visual
-      - visual-publish
-      - visual-report
+      - visual-pipeline
       - changes
       - real-postgres
       - coverage-floors
-      - visual-flakes
       - mutation-diff
     runs-on: ubuntu-24.04
     timeout-minutes: 5

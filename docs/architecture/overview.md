@@ -17,12 +17,12 @@ service until something other than the web app needs one ([ADR-0001](decisions/0
 | Hosting | Vercel (Git integration, preview deploys) | [20260718 hosting](decisions/20260718-vercel-hosting.md) |
 | Analytics | Vercel Analytics via `@vercel/analytics` | [20260718 analytics](decisions/20260718-vercel-analytics.md) |
 | Auth | better-auth credentials, pending second-factor proof, DB-backed sessions, proxy gating | [20260824](decisions/20260824-migrate-staff-auth-to-better-auth.md), [pending sign-in](decisions/20261026-pending-sign-in-challenge.md) |
-| Transactional email | AWS SES (`@aws-sdk/client-sesv2`) behind `src/lib/notifications/` | [20260803 SES sole provider](decisions/20260803-ses-sole-email-provider.md) |
+| Transactional email | AWS SES (`@aws-sdk/client-sesv2`) behind `src/lib/messages/notifications/` | [20260803 SES sole provider](decisions/20260803-ses-sole-email-provider.md) |
 | Offline manifests | Encrypted IndexedDB snapshot + data-free service-worker shell | [20260718 offline manifests](decisions/20260718-offline-manifest-snapshots.md) |
-| Payments | Stripe Connect (Standard) behind `src/lib/payments/`; each shop brings its own account. Imported payment/receipt history stays outside live orders and is explicitly labelled as unverified source evidence. | [20260719 Stripe Connect](decisions/20260719-stripe-connect-orders.md), [20260816 imported evidence](decisions/20260816-imported-payment-history-is-evidence.md) |
+| Payments | Stripe Connect (Standard) behind `src/lib/money/payments/`; each shop brings its own account. Imported payment/receipt history stays outside live orders and is explicitly labelled as unverified source evidence. | [20260719 Stripe Connect](decisions/20260719-stripe-connect-orders.md), [20260816 imported evidence](decisions/20260816-imported-payment-history-is-evidence.md) |
 | Personal computer files | Inert person-scoped history; official `@garmin/fitsdk` server adapter and bounded XML/CSV parsers | [20261115 personal evidence](decisions/20261115-personal-computer-evidence.md), [20261115 FIT adapter](decisions/20261115-fit-personal-history.md) |
-| Marine outlook | Open-Meteo Marine API behind `src/lib/marine-forecast.ts` | [20260718 marine outlook](decisions/20260718-automated-marine-outlook.md) |
-| Claude assists | Anthropic API via `@anthropic-ai/sdk` behind `src/lib/claude/`, run through `runAssist` in `src/features/ai/assists/store.ts`; dark without a key | [20261018 Claude assists](decisions/20261018-claude-assists.md) |
+| Marine outlook | Open-Meteo Marine API behind `src/lib/sites/marine-forecast.ts` | [20260718 marine outlook](decisions/20260718-automated-marine-outlook.md) |
+| Claude assists | Anthropic API via `@anthropic-ai/sdk` behind `src/lib/ai/claude/`, run through `runAssist` in `src/features/ai/assists/store.ts`; dark without a key | [20261018 Claude assists](decisions/20261018-claude-assists.md) |
 | Lint/format | Biome | [0002](decisions/0002-toolchain.md) |
 | Unit tests | Vitest + Testing Library, MSW for real fetch boundaries; coverage-v8 floors on the safety files, fast-check rule tests, breakage drills on changed money and safety lines | [0002](decisions/0002-toolchain.md), [20260719 MSW scope](decisions/20260719-msw-offline-sync-only.md), [20261015 coverage floors](decisions/20261015-coverage-and-mutation-testing.md), [20261122 breakage drills](decisions/20261122-diff-mutation-testing.md), [20261122 property tests](decisions/20261122-property-tests-with-fast-check.md) |
 | E2E tests | Playwright flows + reg-suit visual regression (the axe scans were removed 2026-10-24) | [0002](decisions/0002-toolchain.md), [20260729 reg-suit](decisions/20260729-reg-suit-visual-regression.md), [20260719 MSW scope](decisions/20260719-msw-offline-sync-only.md), [20260801 axe scans](decisions/20260801-axe-core-playwright-a11y-scans.md) |
@@ -79,7 +79,7 @@ obvious cleanup targets and are not — do not re-litigate them without new evid
   for a smaller file count. Navigation directness was fixed instead — staff trip cards link straight
   to their own `/trips/[id]`.
 - **Public shop routes are a namespace, not an allowlist.** Everything a diver reads lives under
-  `/s/<shopSlug>` and every path string comes from `src/lib/public-routes.ts`; `/shop/**` is staff
+  `/s/<shopSlug>` and every path string comes from `src/lib/public-site/public-routes.ts`; `/shop/**` is staff
   without exception (ADR
   [20260803-public-shop-namespace](decisions/20260803-public-shop-namespace.md)). The old
   `isPublicShopRoute` allowlist — a matcher with reserved-segment carve-outs so a course slug could
@@ -106,7 +106,7 @@ future agents start from context, not from scratch:
 
 - **Multi-tenant from M1**: every domain table carries the shop's id.
 - **Time is zoned**: trips happen at physical places; store UTC + IANA timezone, format via
-  `src/lib/format.ts` only.
+  `src/lib/time/format.ts` only.
 - **Safety-critical surfaces** (manifests, medical flags) prefer boring, explicit code and
   exhaustive tests over cleverness.
 - **External capabilities live behind a seam**: every vendor or third-party API sits behind a small

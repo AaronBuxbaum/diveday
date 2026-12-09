@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { orderLineItems, orders, people, shops } from "../../db/schema/index";
-import { DAY_MS } from "../../lib/clock";
-import type { InvoicingProvider } from "../../lib/payments/invoicing";
-import { fileScopedShopContext } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { orderLineItems, orders, people, shops } from "@/db/schema/index";
+import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
+import { DAY_MS } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import {
   PUBLIC_PACKAGE_INVOICE_DAYS,
   STALE_VOID_ALERT_AFTER,
@@ -12,7 +12,7 @@ import {
 } from "./stale-package-invoices";
 
 /**
- * Issue #2304. Aaron, 2026-10-13: a nightly step voids unpaid public package
+ * A nightly step voids unpaid public package
  * invoices older than 7 days, through the invoicing provider, recorded on the
  * order; a staff-created invoice is never voided.
  */

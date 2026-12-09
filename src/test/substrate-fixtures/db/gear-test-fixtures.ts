@@ -1,11 +1,11 @@
 // i18n-exempt-file: test fixtures; the unit labels are seeded data a test reads back, never copy a person sees
 import { eq } from "drizzle-orm";
-import { createBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { createGearItem } from "../../../db/gear-items";
-import { checkOutGearReservation, reserveGearUnit } from "../../../db/gear-reservations";
-import { gearReservations, people, shops } from "../../../db/schema/index";
-import { createTrip } from "../../../db/trips-create";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { createGearItem } from "@/db/gear/gear-items";
+import { checkOutGearReservation, reserveGearUnit } from "@/db/gear/gear-reservations";
+import { gearReservations, people, shops } from "@/db/schema/index";
+import { createTrip } from "@/db/trips/trips-create";
 
 /**
  * **What the gear register's tests share** — a departure with a booked diver,
@@ -51,7 +51,7 @@ export async function rivalShop(db: AppDb) {
   return rival;
 }
 
-/** A staffer to attribute a release to (`released_by_person_id`, issue #2258). */
+/** A staffer to attribute a release to (`released_by_person_id`). */
 export async function deskStaffer(db: AppDb, shopId: string): Promise<string> {
   const [row] = await db
     .insert(people)

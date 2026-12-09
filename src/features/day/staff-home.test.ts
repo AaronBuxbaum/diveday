@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../lib/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
 
-const { auth } = await import("../../lib/auth");
+const { auth } = await import("@/db/accounts/auth");
 const { staffHomeSlug } = await import("./staff-home");
 
 function signedIn(user: { shopSlug: string; roles: string[] } | null) {
@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 /**
- * Where the root 404 sends a staffer (UX audit 2026-10-07, item 13): their
+ * Where the root 404 sends a staffer: their
  * own shop's Today, never the slug a refused URL claimed, and never anyone
  * who is not staff.
  */

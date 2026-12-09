@@ -1,21 +1,21 @@
 import type { SiteHistory } from "@/features/sites/site-history";
 import { siteHistoryText } from "@/features/sites/site-history";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import {
   type MeetingPointShopRow,
   type MeetingPointTripRow,
   meetingPointLine,
   meetingPointOfRows,
-} from "@/lib/meeting-point";
+} from "@/lib/trips/meeting-point";
 
 /**
- * **`TripPlanSection`'s rows, worded** — where the boat meets (UX review
- * 2026-10-13, item 18) and one line per planned dive. Kept out of the route
+ * **`TripPlanSection`'s rows, worded** — where the boat meets and one line per planned dive. Kept
+ * out of the route
  * file, which stays the order its sections render in.
  *
  * Under a dive whose site a boat has been to before, the last time in a
- * sentence (fifth-loop ideas, item 6): the crew's visibility and current, or
+ * sentence: the crew's visibility and current, or
  * "moved to French Reef last time". A site never dived says nothing.
  */
 export function tripPlanRows(

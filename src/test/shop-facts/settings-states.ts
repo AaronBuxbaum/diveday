@@ -1,14 +1,14 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   accountSessions,
   boats,
   shopBackupDeliveries,
   shopBackupDestinations,
   trips,
-} from "../../db/schema/index";
-import { liveTrip } from "../../db/trips-live";
-import { DAY_MS, HOUR_MS } from "../../lib/clock";
+} from "@/db/schema/index";
+import { liveTrip } from "@/db/trips/trips-live";
+import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
 
 /** Pin provider-owned display timestamps to the harness clock, without changing session validity. */

@@ -1,8 +1,8 @@
-import type { DiverMessageKey } from "../../../i18n/messages";
-import type { StaffMessageKey, StaffTranslator } from "../../../i18n/staff-messages";
-import type { DiveIntent, DiveIntentCount } from "../../../lib/dive-intent";
-import { cachedListFormat } from "../../../lib/intl-cache";
-import type { ReEntryAsk } from "../../../lib/re-entry";
+import type { DiverMessageKey } from "@/i18n/messages";
+import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import type { ReEntryAsk } from "@/lib/training/re-entry";
+import type { DiveIntent, DiveIntentCount } from "@/lib/trips/dive-intent";
 
 /**
  * The words for the two answers a diver gives on the booking form (ADR
@@ -70,7 +70,7 @@ export function staffDiveIntentLine(
   if (tally.length === 0) return null;
   const phrases = tally.map(({ intent, count }) => t(STAFF_DIVE_INTENT_KEYS[intent], { count }));
   // "On the list", never "Aboard": aboard is a stage the crew taps, and this
-  // line is read before anybody has boarded (third review, item 8).
+  // line is read before anybody has boarded.
   return t("shared.diveIntent.onTheList", {
     list: cachedListFormat(locale, { style: "long", type: "conjunction" }).format(phrases),
   });

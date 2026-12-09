@@ -1,16 +1,16 @@
 import { and, desc, eq, gte, inArray, isNull, lt, ne } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listFitAdjustedReturns } from "@/db/gear";
-import { getTripManifest } from "@/db/manifests";
+import { getTripManifest } from "@/db/boarding/manifests";
+import { listFitAdjustedReturns } from "@/db/gear/gear";
 import { bookings, rollCallEvents, type Shop, trips } from "@/db/schema";
 import { AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE } from "@/db/seed/boat-at-sea";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff } from "@/db/trips";
+import { listStaff } from "@/db/trips/trips";
+import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { assembleEveningClose, getDayCloseout } from "@/features/day/today";
-import { nowDate } from "@/lib/clock";
-import { shopDayBounds } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { shopDayBounds } from "@/lib/time/zoned";
 import { seededShopContext } from "@/test/db";
-import { listRollCallGaps } from "../../../../features/boarding/roll-call-gaps";
 
 /**
  * **The one thing the `evening` fact's `heads: "closed"` exists for is a state nothing
@@ -181,8 +181,8 @@ describe("the evening fact", () => {
   });
 
   /**
-   * **The boat at sea comes home with the rest of the day** (visual triage of
-   * PR #2918, item 1a). The fact moved her behind the clock with dive 2's
+   * **The boat at sea comes home with the rest of the day** (item 1a). The fact moved her behind
+   * the clock with dive 2's
    * count still open as the seed left it, so the evening read "Boat is back
    * with dive 2 uncounted: 2 of 11 people", the state
    * `bringDemoBoatsAtSeaHome` exists so a demo never shows.

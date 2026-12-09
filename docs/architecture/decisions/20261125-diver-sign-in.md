@@ -20,7 +20,7 @@ needed to spend trip credit on the booking form. `people` rows are per shop. Exp
 - **Both credentials are `capabilities` rows**, no new table: `diver_sign_in` (15 minutes, spent
   once, a second request adds a link) and `diver_session` (reusable, 180 days, one per device),
   each naming a person in a shop. Tokens are 256-bit, stored as SHA-256 digests. Policy is in
-  `CAPABILITY_POLICY`; the rows are `src/db/diver-sign-in.ts`.
+  `CAPABILITY_POLICY`; the rows are `src/db/accounts/diver-sign-in.ts`.
 - **One tap.** `/diver-sign-in/<token>` submits itself on arrival, so a mail scanner that fetches
   without running the page spends nothing. Spending the link and minting the session are one
   transaction that re-checks the person is live.

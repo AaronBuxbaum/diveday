@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -47,6 +47,22 @@
     }
   },
   "overrides": [
+    {
+      "includes": [
+        "extension/background.js",
+        "extension/lookup-reply.js",
+        "extension/lookup.js",
+        "extension/ssi.js",
+        "extension/card-checks.js"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off"
+          }
+        }
+      }
+    },
     {
       "includes": [
         "e2e/**",
@@ -105,8 +121,8 @@
         "src/db/**/*.tsx",
         "src/features/**/*.ts",
         "src/features/**/*.tsx",
-        "!src/lib/clock.ts",
-        "!src/lib/clock.test.ts"
+        "!src/lib/time/clock.ts",
+        "!src/lib/time/clock.test.ts"
       ],
       "plugins": ["./scripts/lint-rules/clock.grit"]
     },
@@ -126,7 +142,7 @@
         "src/i18n/**/*.tsx",
         "!**/*.test.ts",
         "!**/*.test.tsx",
-        "!src/lib/intl-cache.ts"
+        "!src/lib/time/intl-cache.ts"
       ],
       "plugins": ["./scripts/lint-rules/intlCache.grit"]
     },

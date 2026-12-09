@@ -2,19 +2,23 @@
 
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
-import { recordShopActivity } from "@/db/shop-activity";
-import { getShopById, setShopEmergencyReference, setShopShoreAlertContact } from "@/db/shops";
+import { recordShopActivity } from "@/db/day/shop-activity";
+import { sendNotification } from "@/db/messages/notifications";
+import {
+  getShopById,
+  setShopEmergencyReference,
+  setShopShoreAlertContact,
+} from "@/db/shop-setup/shops";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
 import { checkbox, text } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
 import { issueShoreAlertConfirmation } from "@/features/safety/shore-alert-tokens";
 import { toDiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
-import { MAX_EMERGENCY_LINES, normalizeEmergencyReference } from "@/lib/emergency-reference";
-import { publicAppUrl } from "@/lib/notifications";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { nextShoreAlertContact } from "@/lib/shore-alert-contact";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { MAX_EMERGENCY_LINES, normalizeEmergencyReference } from "@/lib/safety/emergency-reference";
+import { nextShoreAlertContact } from "@/lib/safety/shore-alert-contact";
+import { nowDate } from "@/lib/time/clock";
 import { SETTINGS_GATE } from "./action-gates";
 
 /**
@@ -36,7 +40,7 @@ const emergencyForm = z
 
 /**
  * **The numbers a crew dials during** — chamber, dive-accident hotline,
- * coastguard, vessel, shore contact and the shop's own plan (issue #688).
+ * coastguard, vessel, shore contact and the shop's own plan.
  *
  * Free text throughout, and DiveDay validates only that a line has something to
  * dial. The nearest chamber differs by dock and the hotline differs by country,
@@ -49,7 +53,7 @@ const emergencyForm = z
  * (`shoreAlertConsentFor`; a changed address never inherits the old tick).
  * Either refusal saves nothing, so the reference and the address never
  * half-land. A new or changed address is sent a link to confirm it
- * (`sendShoreAlertConfirmation`; alerts go from the save, #4060); a demo shop sends nothing.
+ * (`sendShoreAlertConfirmation`, alerts go from the save); a demo shop sends nothing.
  */
 export const saveEmergencyReferenceAction = defineAction({
   gate: [SETTINGS_GATE],
@@ -146,7 +150,7 @@ async function confirmationNotice(
 /**
  * Mints a confirmation link for the shop's shore address and sends it there,
  * and nowhere else (H-20261014-stale-roll-call-recipients security review). Rate-limited per shop, and per
- * recipient in the front desk confirmation's own bucket (issue #1288), so one
+ * recipient in the front desk confirmation's own bucket, so one
  * inbox has one hourly allowance whichever link the shop sends it (security
  * re-review #4): without them a save-and-resend loop is a branded-mail relay
  * to anybody's inbox. A refused or failed send leaves the address saved and

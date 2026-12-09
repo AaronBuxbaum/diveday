@@ -1,22 +1,7 @@
 import { and, eq, getTableColumns, getTableName } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { DEV_STAFF_LOGINS } from "@/db/dev-credentials";
-import { nowDate } from "@/lib/clock";
-import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { schemaTableNames } from "@/test/schema-tables";
-import { createDiver, deleteDiver } from "../../features/people/divers/store";
-import { ANONYMIZED_PERSON_NAME } from "../../features/records/anonymization";
-import { anonymizeDiver } from "../../features/records/anonymize";
-import {
-  EXCLUDED_COLUMNS,
-  SHOP_SCOPED,
-} from "../../test/substrate-fixtures/db/export-column-exclusions.test-support";
-import { EXCLUDED_TABLES } from "../../test/substrate-fixtures/db/export-table-classification.test-support";
-import {
-  EXPECTED_FILES,
-  EXPORTED_TABLES,
-} from "../../test/substrate-fixtures/db/export-test-fixtures";
-import * as schema from "../schema";
+import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
+import * as schema from "@/db/schema";
 import {
   activityEvents,
   bookings,
@@ -30,9 +15,21 @@ import {
   trips,
   userAccounts,
   waiverRecords,
-} from "../schema";
-import { createTrip } from "../trips";
-import { getCurrentWaiverTemplate, issueWaiverRequest } from "../waivers";
+} from "@/db/schema";
+import { createTrip } from "@/db/trips/trips";
+import { getCurrentWaiverTemplate, issueWaiverRequest } from "@/db/waivers/waivers";
+import { createDiver, deleteDiver } from "@/features/people/divers/store";
+import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { schemaTableNames } from "@/test/schema-tables";
+import {
+  EXCLUDED_COLUMNS,
+  SHOP_SCOPED,
+} from "@/test/substrate-fixtures/db/export-column-exclusions.test-support";
+import { EXCLUDED_TABLES } from "@/test/substrate-fixtures/db/export-table-classification.test-support";
+import { EXPECTED_FILES, EXPORTED_TABLES } from "@/test/substrate-fixtures/db/export-test-fixtures";
 import { canPersonExportShopData, loadShopExportBundleInput } from ".";
 import { table } from "./bundle-table.test-support";
 
@@ -42,7 +39,7 @@ const FOLDED_TABLES = [
   "booking_referrals", // bookings.csv `referred_by_booking_id`
   "review_replies", // trip_reviews.csv `shop_reply`, the one live reply per review
   "package_gifts", // dive_package_entitlements.csv: recipient `person_id` beside `order_id`
-  "dive_not_made_events", // activity_events.csv: a `dive_not_made` line with who and when (#4681)
+  "dive_not_made_events", // activity_events.csv: a `dive_not_made` line with who and when
 ];
 
 // One seeded database for the file and a rolled-back transaction per test (src/test/db.ts), never committed.
@@ -102,7 +99,7 @@ describe("schema coverage", () => {
     // already-exported table never reaches the bundle — and a column missing
     // from the bundle is a fact a leaving shop loses, whether or not anything
     // can read it back. That is the whole reason, and it was stated as a
-    // re-import for a year while only contacts had one (issue #1771). Adding a
+    // re-import for a year while only contacts had one. Adding a
     // column now forces a decision here too.
     //
     // For `dive_sites.csv` it is now both: a column that never reaches the
@@ -628,8 +625,7 @@ describe("full-shop export dataset", () => {
    * erases a diver with no notes, no interests, no messages and no checkouts, so it
    * proved nothing about the seven files that record went on to add — a table
    * exported but not swept by `anonymize.ts` hands a diver's details back out
-   * through the bundle, and nothing mechanical would have said so (security
-   * review, 2026-08-06).
+   * through the bundle, and nothing mechanical would have said so.
    *
    * Written as "no file in the bundle contains any of these strings" rather than
    * per-file assertions on purpose: a future export file inherits the guard for
@@ -673,7 +669,7 @@ describe("full-shop export dataset", () => {
       body: "Esme prefers the 7mm hood; ask before the second tank.",
       createdByPersonId: owner.id,
     });
-    // Filed under somebody else and naming her: survives (owner, 2026-11-01).
+    // Filed under somebody else and naming her: survives.
     await db.insert(internalNotes).values({
       shopId: shop.id,
       personId: owner.id,
@@ -751,7 +747,7 @@ describe("full-shop export dataset", () => {
    * production and every booking a test or e2e run writes ties by
    * construction. The tie used to go to `asc(bookings.id)` — a
    * `defaultRandom()` uuid, a different answer in every database holding the
-   * same rows (issue #1753).
+   * same rows.
    *
    * Its own shop, so the seeded bundle's rows cannot mask the ordering, and
    * the ids are forced with the **higher** one on the alphabetically-first
@@ -803,7 +799,7 @@ describe("full-shop export dataset", () => {
   });
 
   /**
-   * **`buddy_teams.csv` is a file a person reads too** (H-20260916-tiebreaker-user-visible-list, issue #1795).
+   * **`buddy_teams.csv` is a file a person reads too** (H-20260916-tiebreaker-user-visible-list).
    * The old clause was `asc(created_at), asc(pair_id)`, and every member row of
    * a team shares its `pair_id`, so two teams formed in one instant fell
    * through to whatever Postgres returned. Now: each team's rows together,

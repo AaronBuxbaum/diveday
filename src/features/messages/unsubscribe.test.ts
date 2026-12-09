@@ -1,20 +1,20 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issuePersonCourtesyEmailUnsubscribeToken } from "../../db/courtesy-email";
-import { askAnytime, issueInterestUnsubscribeToken } from "../../db/interests";
-import { findOrCreatePerson } from "../../db/people";
-import { interests, people, shops, userAccounts } from "../../db/schema/index";
-import { setShopShoreAlertContact } from "../../db/shops";
-import { listStaff } from "../../db/trips";
-import { createBearerToken, hashBearerToken } from "../../lib/bearer-tokens";
-import { fileScopedShopContext } from "../../test/db";
-import { claimBookkeeperMonth, setBookkeeper } from "../money/bookkeeper/store";
-import { issueWeeklyDigestUnsubscribeToken } from "../reports/weekly-digest/store";
-import { issueShoreAlertStopToken } from "../safety/shore-alert-tokens";
+import { askAnytime, issueInterestUnsubscribeToken } from "@/db/bookings/interests";
+import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
+import { findOrCreatePerson } from "@/db/people/people";
+import { interests, people, shops, userAccounts } from "@/db/schema/index";
+import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
+import { listStaff } from "@/db/trips/trips";
+import { claimBookkeeperMonth, setBookkeeper } from "@/features/money/bookkeeper/store";
+import { issueWeeklyDigestUnsubscribeToken } from "@/features/reports/weekly-digest/store";
+import { issueShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
+import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
+import { fileScopedShopContext } from "@/test/db";
 import { resolveUnsubscribeToken, unsubscribeByToken } from "./unsubscribe";
 
 /**
- * Issue #3659, security-sensitive (bearer tokens): one resolver for the five
+ * Security-sensitive (bearer tokens): one resolver for the five
  * kinds of unsubscribe link. A real database, a rolled-back transaction per
  * test. The adversarial rows are the point: a token names one kind and only
  * that kind's state moves; a guess, a stored hash or a spent link moves nothing.

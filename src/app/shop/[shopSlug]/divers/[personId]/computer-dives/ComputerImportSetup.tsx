@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, Field } from "@/components/ui/form";
 import type { StaffMessages } from "@/i18n/staff-messages";
-import { inspectComputerCsvColumns } from "@/lib/computer-csv-columns";
-import type { ComputerCsvMapping, ComputerLogbookProvider } from "@/lib/computer-import";
+import { inspectComputerCsvColumns } from "@/lib/after-the-dive/computer-csv-columns";
+import type {
+  ComputerCsvMapping,
+  ComputerLogbookProvider,
+} from "@/lib/after-the-dive/computer-import";
 
 type Copy = StaffMessages["computerDives"];
 const guides: Partial<Record<ComputerLogbookProvider, string>> = {

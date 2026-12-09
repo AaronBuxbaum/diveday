@@ -14,7 +14,7 @@ import {
  * their own (ADR 20260803-public-shop-namespace), so this layout no longer has
  * a signed-out branch or an embed mode to account for.
  *
- * **It is synchronous, and that is the point** (issue #1446). It used to be
+ * **It is synchronous, and that is the point**. It used to be
  * `async` with six awaits above `{children}` — the params, the db handle, the
  * shop row and the session together, the negotiated locale, a demo-role query,
  * and the blocked-diver count with the boat link — and it declared

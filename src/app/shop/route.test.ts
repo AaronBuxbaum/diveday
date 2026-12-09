@@ -2,20 +2,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * **`/shop` is where the installed app opens** (`start_url` in
- * src/app/manifest.ts; issue #2342). The edge proxy sends a staffer on to their
+ * **`/shop` is where the installed app opens** (`start_url` in src/app/manifest.ts). The edge proxy
+ * sends a staffer on to their
  * shop when its cookie cache can say which shop that is. When it cannot (the
  * cache is cold, which it is after five idle minutes) the request reaches this
  * handler, which must decide from the session itself, read live, and never from
  * anything the request carries.
  */
 
-vi.mock("../../features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/shops", () => ({ getShopById: vi.fn() }));
+vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
 
-const { requireStaffSession } = await import("../../features/accounts/session");
-const { getShopById } = await import("@/db/shops");
+const { requireStaffSession } = await import("@/features/accounts/session");
+const { getShopById } = await import("@/db/shop-setup/shops");
 const { GET } = await import("./route");
 
 const STAFFER = { user: { personId: "person-1", shopId: "shop-1", shopSlug: "stale-slug" } };

@@ -1,0 +1,1 @@
+ALTER TABLE "shops" ADD COLUMN "morning_report_enabled" boolean DEFAULT false NOT NULL;

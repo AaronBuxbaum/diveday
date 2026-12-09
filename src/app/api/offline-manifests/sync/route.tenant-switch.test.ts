@@ -1,22 +1,22 @@
-import { ROLL_CALL_WITNESS_HEADERS } from "@/lib/roll-call-protocol";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { eq } from "drizzle-orm";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { people, personRoles, rollCallEvents, shops, userAccounts } from "@/db/schema";
-import { getTripRoster } from "@/db/trips";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import type { DiveDaySession } from "@/lib/auth";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
   appendOfflineRollCall,
   loadOfflineManifest,
   saveOfflineManifest,
   syncOfflineManifest,
-} from "@/lib/offline-manifest-store";
-import type { OfflineManifestPayload } from "@/lib/offline-manifests";
+} from "@/features/boarding/offline";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { fileScopedShopContext } from "@/test/db";
 import { purgeAsVerifiedShop } from "@/test/offline-manifest-purge";
 import { POST } from "./route";
@@ -25,11 +25,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
 const { getDb } = await import("@/db/client");
 
-const { auth } = (await import("@/lib/auth")) as unknown as {
+const { auth } = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const fileCtx = fileScopedShopContext();
@@ -173,7 +173,7 @@ describe("offline sync when the authenticated tenant changes in flight", () => {
         const response = await POST(
           new Request("http://localhost/api/offline-manifests/sync", {
             method: "POST",
-            headers: { ...ROLL_CALL_WITNESS_HEADERS, "content-type": "application/json" },
+            headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "content-type": "application/json" },
             body: JSON.stringify(body),
           }),
         );
@@ -207,7 +207,7 @@ describe("offline sync when the authenticated tenant changes in flight", () => {
     const unhinted = await POST(
       new Request("http://localhost/api/offline-manifests/sync", {
         method: "POST",
-        headers: { ...ROLL_CALL_WITNESS_HEADERS, "content-type": "application/json" },
+        headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "content-type": "application/json" },
         body: JSON.stringify({
           events: [queued.events[0]],
         }),

@@ -4,9 +4,9 @@ import { EarnedMoment } from "@/components/EarnedMoment";
 import { ErrorToast } from "@/components/Toast";
 import { THREAD_MEASURE_CLASS } from "@/components/thread/ThreadShell";
 import { buttonClass } from "@/components/ui/button";
-import type { TripSitePeek } from "@/db/trips";
+import type { TripSitePeek } from "@/db/trips/trips";
 import type { DiverTranslator } from "@/i18n/messages";
-import type { DepthUnit } from "@/lib/depth-units";
+import type { DepthUnit } from "@/lib/sites/depth-units";
 import type { CompletedMedicalState } from "./completed-medical-state";
 import { MedicalReviewContact } from "./MedicalReviewContact";
 import { type WaiverRailProgress, WaiverStepRail, waiverRailProgress } from "./WaiverStepRail";
@@ -52,7 +52,7 @@ export function WaiverCompleted({
   signedRail: WaiverRailProgress;
   diveSitesList: TripSitePeek[];
   waiverOnly?: boolean;
-  /** A submit found this release already signed (a counter's own, or another door's, #4044): what it carried was not saved. */
+  /** A submit found this release already signed (a counter's own, or another door's): what it carried was not saved. */
   notSaved?: boolean;
 }) {
   const shopName = shop.name;

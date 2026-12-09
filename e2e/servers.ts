@@ -102,7 +102,7 @@ export const E2E_STRIPE_TEST_WEBHOOK_SECRET = "whsec_diveday_e2e_test_only";
  * clock every visual baseline diffs on nothing but the passage of
  * time — a departure's rounded slot advances, the Today queue reorders as a
  * trip sails, dates roll at midnight. Freezing a single instant, shared by the
- * server (`DIVEDAY_CLOCK`, read by src/lib/clock.ts) and the browser
+ * server (`DIVEDAY_CLOCK`, read by src/lib/time/clock.ts) and the browser
  * (the `context` init script in e2e/fixtures.ts), makes those surfaces
  * pixel-identical on every run without masking away the very text a regression
  * would change.
@@ -120,7 +120,7 @@ export const E2E_FROZEN_CLOCK = process.env.DIVEDAY_CLOCK || "2026-07-21T13:30:0
 /**
  * The public origin the fleet's servers advertise (`APP_HOST`). `next start`
  * is a production runtime, and `checkPublicHost`
- * (src/lib/notifications/index.ts) refuses a loopback origin there, so a
+ * (src/lib/messages/notifications/index.ts) refuses a loopback origin there, so a
  * blank or `http://127.0.0.1:…` value leaves `publicAppUrl()` null and pins
  * every origin-dependent surface — the embed snippets, the first-run share
  * URL, canonical/OpenGraph links, and above all pay-at-booking, which the

@@ -1,16 +1,16 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { canPersonManagePaymentSettings } from "@/db/authz";
+import { canPersonManagePaymentSettings } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import { requireStaffSession } from "@/features/accounts/session";
-import { publicAppUrl } from "@/lib/notifications";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import {
   connectProviderFromEnvironment,
   STRIPE_CONNECT_STATE_COOKIE,
   stripeConnectCallbackUrl,
-} from "@/lib/payments/connect";
-import { runtimeMode } from "@/lib/runtime-mode";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/money/payments/connect";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Kicks off Standard Stripe Connect OAuth: a random state nonce goes into a

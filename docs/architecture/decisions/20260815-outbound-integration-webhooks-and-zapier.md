@@ -30,7 +30,7 @@ Constraints a lower-context agent must not miss:
 - **DiveDay has no outbound-webhook infrastructure today.** `src/app/api/webhooks/{ses,sms,stripe,whatsapp}`
   are all **inbound** receivers; nothing in the codebase signs or delivers a webhook outward. This
   is genuinely new infrastructure, not an extension of an existing pattern.
-- **`src/lib/bearer-tokens.ts` is the right primitive for the read-API's auth, and explicitly the
+- **`src/lib/accounts/bearer-tokens.ts` is the right primitive for the read-API's auth, and explicitly the
   wrong one for webhook signing** — its own docstring rules out "a shared secret two systems both
   hold (a webhook signing key)," which "wants an HMAC over the payload, not a stored digest of the
   key." Read-API tokens are possession-based, same as `/waivers/[token]`; webhook payloads need a
@@ -40,7 +40,7 @@ Constraints a lower-context agent must not miss:
   DiveShop360 connector — a direct competitor has no reason to build the receiving end itself, the
   same dead end as PADI/SSI's absent C-card API (H-20261007-request-supported-c-card,
   [human-decisions/](../../product/human-decisions/README.md)).
-- The export schema (`src/lib/export.ts`) is the closest existing analog to what a read API
+- The export schema (`src/lib/records/export.ts`) is the closest existing analog to what a read API
   exposes — reuse its file/row shapes as the payload shapes rather than inventing a second schema.
 - H-20260802-what-game-is-this bounds this to a lifestyle-scale, one-person-maintained build
   ([vision.md](../../product/vision.md#what-kind-of-business-this-is)) — rules out anything with an
@@ -82,7 +82,7 @@ bespoke per-platform connector is built.**
   discipline as `/waivers/[token]`. Read-only REST endpoints mirroring the export CSVs
   (`GET /api/v1/bookings`, `/orders`, `/rental-fit`, `/gear-items` once built), filterable by
   `updated_since`, paginated with the existing `offsetPage` shape
-  (`src/db/paging.ts`) wherever a keyset cursor isn't already the pattern.
+  (`src/db/platform/paging.ts`) wherever a keyset cursor isn't already the pattern.
 
 ### Zapier
 

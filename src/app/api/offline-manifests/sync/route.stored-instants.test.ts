@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/manifests";
-import { createChecklistItem } from "@/db/pre-departure-check";
-import { completeWaiver, issueWaiverRequest } from "@/db/waivers";
-import type { DiveDaySession } from "@/lib/auth";
-import { nowMs } from "@/lib/clock";
-import { ROLL_CALL_WITNESS_HEADERS } from "@/lib/roll-call-protocol";
+import type { DiveDaySession } from "@/db/accounts/auth";
+import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
+import { createChecklistItem } from "@/db/boarding/pre-departure-check";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
@@ -16,9 +16,9 @@ vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/auth");
+const { auth } = await import("@/db/accounts/auth");
 const { POST } = await import("./route");
 const MINUTE = 60_000;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -26,7 +26,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
 function request(body: unknown) {
   return new Request("http://localhost/api/offline-manifests/sync", {
     method: "POST",
-    headers: { ...ROLL_CALL_WITNESS_HEADERS, "content-type": "application/json" },
+    headers: { ...ROLL_CALL_PROTOCOL_HEADERS, "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 }

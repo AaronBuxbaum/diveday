@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { recordCrewAvailabilityBlock } from "../../db/crew-requests";
-import { createTrip, listStaff, setTripCrew } from "../../db/trips";
-import { fileScopedShopContext } from "../../test/db";
+import { recordCrewAvailabilityBlock } from "@/db/crew-and-boats/crew-requests";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
+import { fileScopedShopContext } from "@/test/db";
 import { crewAwayByTrip } from "./crew-away";
 
 const ctx = fileScopedShopContext();
 
 /**
- * **Away and rostered, joined once** (fourth review, item 12). The staffing
+ * **Away and rostered, joined once**. The staffing
  * week said Marcus was away the weekend he taught both Sunday sessions; the
  * board, Today and his own session card read from this instead of saying
  * nothing.

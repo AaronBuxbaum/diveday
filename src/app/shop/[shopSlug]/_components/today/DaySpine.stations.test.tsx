@@ -103,8 +103,8 @@ describe("a station owns its departure's facts", () => {
   });
 
   /**
-   * What the divers aboard came for, as one counted line (D12/#1172 with
-   * D23/#1183, issue #1386). It rendered only inside the manifest's collapsed
+   * What the divers aboard came for, as one counted line. It rendered only inside the manifest's
+   * collapsed
    * buddy panel until now, so a shop could collect answers for weeks and meet
    * them only by opening a fold on a safety surface.
    *
@@ -239,7 +239,7 @@ describe("a station owns its departure's facts", () => {
     const { container } = renderSpine({ departures: [departure({ blocked: 3 })] });
     const bar = container.querySelector("[data-readiness-bar]");
     expect(bar?.getAttribute("aria-hidden")).toBe("true");
-    // `ReadinessBar` (#2100): `ProgressBar`'s layers, widest first, each scaled
+    // `ReadinessBar`: `ProgressBar`'s layers, widest first, each scaled
     // to its cumulative share. 7 ready and 3 blocked of 12 seats; the rest of
     // the bar is the open seats.
     expect(bar).toHaveClass("h-2");
@@ -255,7 +255,7 @@ describe("a station owns its departure's facts", () => {
     expect(screen.getByText("Boarding")).toBeInTheDocument();
     cleanup();
     renderSpine({ departures: [departure({ stage: null })] });
-    // The phase words are gone from every chip (UX review 2026-10-10, item 1):
+    // The phase words are gone from every chip:
     // "Aboard" from a clock is a claim about where people are.
     for (const word of ["Prep", "Check-in", "Aboard", "Back", "Boarding"]) {
       expect(screen.queryByText(word)).toBeNull();
@@ -381,8 +381,8 @@ describe("the station is a panel (16a)", () => {
 
 /**
  * The one safety sentence the departure card keeps — not a job anyone taps
- * here, and it describes a checkpoint (issue #789). A blocked diver already
- * aboard (issue #791) is a `blocked_aboard` row in Needs you, not a sentence
+ * here, and it describes a checkpoint. A blocked diver already
+ * aboard is a `blocked_aboard` row in Needs you, not a sentence
  * here. Every case below is as much about the sentence *not* rendering.
  */
 describe("a station's safety notes", () => {

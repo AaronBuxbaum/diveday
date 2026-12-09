@@ -1,16 +1,16 @@
 import { and, eq, gte, isNull, sql } from "drizzle-orm";
-import { livePerson } from "@/db/trips";
+import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
+import type { AppDb } from "@/db/client";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { activityEvents, cards, people } from "@/db/schema/index";
+import { livePerson } from "@/db/trips/trips";
 import {
   type CardUndoRefusal,
   cardUndoCutoff,
   cardUndoRefusal,
 } from "@/features/certifications/card-undo";
-import type { AppDb } from "../../db/client";
-import { publishManifestEventsForPerson } from "../../db/manifest-events";
-import { isUniqueConstraintViolation } from "../../db/query-helpers";
-import { activityEvents, cards, people } from "../../db/schema/index";
-import { nowDate } from "../../lib/clock";
-import { isUuid } from "../../lib/uuid";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 
 /** What a card's Undo did. Codes, never sentences. */
 export type CardRestoreOutcome =
@@ -22,7 +22,7 @@ export type CardRestoreOutcome =
   | CardUndoRefusal;
 
 /**
- * **A card's Undo** (issues #2764, #3701): bring one archived card of `kind`
+ * **A card's Undo**: bring one archived card of `kind`
  * back into every readiness and roster read, as the same row with the same
  * review state, and write the restore to the activity log under the staffer
  * who tapped it.
@@ -133,7 +133,7 @@ export async function restoreCard(
     });
     // A restored card changes readiness on every departure the diver is on, as
     // its Delete did: open and primed manifests re-read, so a cached roll call
-    // does not keep blocking a card that is back (issue #3839). After the
+    // does not keep blocking a card that is back. After the
     // commit, never inside it.
     if (outcome === "restored") {
       await publishManifestEventsForPerson(db, input.shopId, archived.personId);

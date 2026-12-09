@@ -4,12 +4,12 @@ import { getRentalTicket } from "@/features/trips/trip-prep";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { PREP_SECTION_ID } from "@/lib/element-id";
-import { formatShortDate, formatTimeRangeTz } from "@/lib/format";
-import { PACKET_PAPER } from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
+import { PREP_SECTION_ID } from "@/lib/trips/element-id";
 import { RentalSlip } from "../../../../gear/_components/RentalSlip";
 import { SheetDocument } from "../../../../print/_components/SheetDocument";
 import { sheetPrinted } from "../../../../print/_components/ShopSheet";
@@ -17,13 +17,13 @@ import { sheetPrinted } from "../../../../print/_components/ShopSheet";
 /**
  * One diver's rental slip, the packing list printed for one booking (`?diver=<bookingId>`): what they have and when it is due back, for the
  * counter to print and hand over (ADR 20260815-minimal-gear-register), as one
- * sheet of the shop's paper (`RentalSlip`, issue #2745).
+ * sheet of the shop's paper (`RentalSlip`).
  *
  * The trip slip is read-only and carries no bill: a list of unit tags and one
  * date, then the shared foot (`RentalTicketReceipt`, which owns the terms,
  * signature and gear-receipt-not-waiver contract). Billing lives on orders, so
  * a counter ticket shows money and this one never does. Ungated beyond staff
- * like the rest of the register (H-20260724-initial-gear-policy-sizing, amended on H-20260724-staff-role-reach's row 2026-08-20):
+ * like the rest of the register (H-20260724-initial-gear-policy-sizing, H-20260724-staff-role-reach):
  * handing gear over is day work.
  */
 export async function RentalTicketSheet({

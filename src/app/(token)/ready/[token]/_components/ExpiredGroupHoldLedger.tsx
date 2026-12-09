@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ThreadShell } from "@/components/thread/ThreadShell";
-import { resolveExpiredGroupHoldOrganizer } from "@/db/booking-capabilities";
+import { resolveExpiredGroupHoldOrganizer } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { publicSchedulePath } from "@/lib/public-routes";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { PartyClaimPanel } from "./PartyClaimPanel";
 import { partyClaimSeats } from "./PartySection";
 

@@ -110,7 +110,7 @@ describe("ScheduleBuilder add panel: price, and options fetched on open", () => 
   });
 
   /**
-   * **The self-guided box goes away once a course is picked** (issue #1342).
+   * **The self-guided box goes away once a course is picked**.
    *
    * Self-guided means the divers go in unguided in buddy pairs; a certification
    * dive requires the instructor supervising. `insertTripInstance` refuses the

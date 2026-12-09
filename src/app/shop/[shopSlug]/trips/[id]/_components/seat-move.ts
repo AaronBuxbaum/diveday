@@ -1,8 +1,8 @@
-import { listSeatMoveTargets } from "@/db/bookings";
+import { listSeatMoveTargets } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { formatDateWithYear, formatTimeTz } from "@/lib/format";
-import { hasSailed } from "@/lib/trips";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { formatDateWithYear, formatTimeTz } from "@/lib/time/format";
+import { hasSailed } from "@/lib/trips/trips";
 import { moveSeatAction } from "../roster-seating-actions";
 import type { SeatMove } from "./roster-model";
 
@@ -26,7 +26,7 @@ export async function seatMoveFor(input: {
   const targets = await listSeatMoveTargets(input.db, input.shopId, input.tripId, input.now);
   if (targets.length === 0) return undefined;
   return {
-    action: moveSeatAction.bind(null, input.shopSlug, input.tripId),
+    action: moveSeatAction.bind(null, input.tripId),
     departed: hasSailed(input.startsAt, input.now),
     started: input.now.getTime() >= input.startsAt.getTime(),
     targets: wordSeatMoveTargets(targets, input.locale, input.timeZone),

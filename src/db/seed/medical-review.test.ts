@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowMs } from "@/lib/clock";
+import { bookings, people, trips, waiverRecords } from "@/db/schema";
+import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
-import { bookings, people, trips, waiverRecords } from "../schema";
 import { createDemoShop } from ".";
 import { HELD_DIVER_WAIVER_IDS, seedMedicalReview } from "./medical-review";
 
@@ -10,7 +10,7 @@ import { HELD_DIVER_WAIVER_IDS, seedMedicalReview } from "./medical-review";
 const DEMO_MEDICAL_REVIEW_DIVER = "Morgan Vale";
 const DEMO_MEDICAL_REVIEW_TRIP = "Afternoon Two-Tank — French Reef";
 
-import { getCurrentWaiverTemplate } from "../waivers";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 
 describe("seeded medical-review training scenario", () => {
   it("blocks one synthetic, future-trip diver without storing medical answers", async () => {
@@ -89,7 +89,7 @@ describe("seeded medical-review training scenario", () => {
  * signature log orders by `signedAt` then `id`, so with `defaultRandom()` ids
  * the two rows swapped on every re-seed, and `staff-waivers`,
  * `staff-waivers-record` and `waiver-materiality-choice` reported 8 changed
- * captures on pull requests that touched no rendering code (#1376). Nothing
+ * captures on pull requests that touched no rendering code. Nothing
  * failed: a visual difference never fails the build, so this cost a reviewer's
  * attention on every unrelated branch instead.
  *
@@ -128,7 +128,7 @@ describe("the held divers' waiver rows sort deterministically", () => {
   });
 
   /**
-   * The bug the first version of this fix shipped, caught in review on #1378.
+   * The bug the first version of this fix shipped.
    *
    * A literal primary key can exist once per database, and this seeder runs for
    * every shop — the per-visitor demo shops of ADR 20260724-per-visitor-demo-shops

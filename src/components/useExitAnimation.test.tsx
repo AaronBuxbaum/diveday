@@ -70,7 +70,7 @@ describe("useExitAnimation", () => {
     // the overlay actually existed. Anything that focuses content on `open`
     // in its own effect — the command palette's autofocus — ran in that gap
     // against an input that did not exist yet, which e2e caught and a plain
-    // render() would not have (issue #832 review). This asserts the DOM node
+    // render() would not have. This asserts the DOM node
     // itself is there, effects and all, immediately after the render that
     // flips `open` true — not after a subsequent `act()`/flush.
     render(<EntranceProbe open={true} />);

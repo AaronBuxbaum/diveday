@@ -5,34 +5,39 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
-import { issueAccountToken } from "@/db/account-tokens";
+import { issueAccountToken } from "@/db/accounts/account-tokens";
+import { getAuth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
-import { sendNotification } from "@/db/notifications";
+import { sendNotification } from "@/db/messages/notifications";
 import { parseForm } from "@/features/platform/form-parse";
 import { createFirstDay, parseFirstDayFields } from "@/features/shop-setup/first-day";
 import { createSignedUpShop, type ShopSignupOutcome } from "@/features/shop-setup/shop-signup";
 import { DEFAULT_DIVER_LOCALE, toDiverLocale } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { verifyAccountLinkPath } from "@/lib/account-tokens";
-import { getAuth } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
-import { isDemoAccountEmail } from "@/lib/demo-identity";
-import { log } from "@/lib/log";
-import { publicAppUrl } from "@/lib/notifications";
-import { onboardSchema } from "@/lib/onboarding";
-import { alertRecipient } from "@/lib/platform-mail";
-import { checkRateLimit, RATE_LIMIT_MESSAGE, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { verifyAccountLinkPath } from "@/lib/accounts/account-tokens";
+import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { log } from "@/lib/platform/log";
+import { alertRecipient } from "@/lib/platform/platform-mail";
+import {
+  checkRateLimit,
+  RATE_LIMIT_MESSAGE,
+  RATE_LIMITS,
+  rateLimitKey,
+} from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { onboardSchema } from "@/lib/shop-setup/onboarding";
 import {
   isSetupLinkTokenShape,
   SETUP_LINK_COOKIE,
   SETUP_LINK_COOKIE_MAX_AGE_S,
   SETUP_LINK_PARAM,
-} from "@/lib/setup-links";
+} from "@/lib/shop-setup/setup-links";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * The fields read before the schema is (issue #2233): the setup link, judged
+ * The fields read before the schema is: the setup link, judged
  * by its shape, the two first-day fields, judged by `parseFirstDayFields`, and
  * the ones a bounce echoes. `unknown`, because each of those judges takes
  * whatever a crafted post put in the box and is the one place that decides;
@@ -124,7 +129,7 @@ export async function onboardAction(formData: FormData) {
 
   if (!parsed.ok) {
     // `onboardSchema`'s `.min()`/`.regex()`/`.refine()` messages are codes,
-    // not sentences (src/lib/onboarding.ts) — Zod wants a message at
+    // not sentences (src/lib/shop-setup/onboarding.ts) — Zod wants a message at
     // schema-definition time, before any request-scoped locale is known.
     const firstError = parsed.messages[0] || "invalid_input";
     return await backToForm(firstError);

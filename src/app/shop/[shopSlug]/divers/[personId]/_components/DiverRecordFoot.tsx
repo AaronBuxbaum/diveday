@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { noticeForForm } from "@/lib/staff-notices";
+import { noticeForForm } from "@/lib/platform/staff-notices";
 import { ErasePersonalData } from "./ErasePersonalData";
 import { GuardianEmailErasure } from "./GuardianEmailErasure";
 import { MergeDiver } from "./MergeDiver";
@@ -57,7 +57,6 @@ export function DiverRecordFoot({
       {guardianEmails ? (
         <GuardianEmailErasure
           emails={guardianEmails}
-          shopSlug={shopSlug}
           personId={personId}
           locale={locale}
           status={noticeForForm(notice, "guardian-email")}
@@ -78,7 +77,6 @@ export function DiverRecordFoot({
       {canErase && removed ? (
         <ErasePersonalData
           diver={diver}
-          shopSlug={shopSlug}
           personId={personId}
           locale={locale}
           status={noticeForForm(notice, "erase")}

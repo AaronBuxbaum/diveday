@@ -1,11 +1,11 @@
 import { and, eq, gte } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { recordRollCall } from "../../db/manifests";
-import { bookings, cards, people, trips } from "../../db/schema/index";
-import { seatHeld } from "../../db/trips-queries";
-import { completeWaiver, issueWaiverRequest } from "../../db/waivers";
-import { HOUR_MS } from "../../lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
+import { recordRollCall } from "@/db/boarding/manifests";
+import type { AppDb } from "@/db/client";
+import { bookings, cards, people, trips } from "@/db/schema/index";
+import { seatHeld } from "@/db/trips/trips-queries";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
+import { HOUR_MS } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { anActiveStaffPerson } from "./active-staff";
 
 /**
@@ -15,7 +15,7 @@ import { anActiveStaffPerson } from "./active-staff";
  *
  * Today's departure card celebrated exactly here, on `boarded === booked`,
  * while the manifest reading the same departure correctly refused to close the
- * checkpoint (issue #789). Now it says the crew roll call is still open, in a
+ * checkpoint. Now it says the crew roll call is still open, in a
  * warning tone — and a warning nothing has ever photographed is a warning
  * nobody has ever looked at (AGENTS.md).
  *

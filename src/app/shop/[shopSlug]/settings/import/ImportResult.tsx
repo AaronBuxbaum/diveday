@@ -2,7 +2,7 @@ import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { ShopNotice } from "@/components/ui/outcome";
 import { fill, pluralForm } from "@/i18n/fill";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { ImportActionState } from "./actions";
 import type { ImportWizardCopy } from "./import-wizard-copy";
 
@@ -27,7 +27,7 @@ export function ImportResult({
         <p className="font-medium">
           {/* Two counts, so two pairs and a template holding only their
                   order — see the same shape on the departure board's boarding
-                  line (issue #778). */}
+                  line. */}
           {fill(copy.result.summary, {
             addedPart: fill(
               pluralForm(state.summary.peopleCreated, {
@@ -212,8 +212,7 @@ export function ImportResult({
         ) : null}
         {/* Counted here because the per-row warning lives in the preview,
                 and a shop importing four hundred rows will not catch twelve of
-                them there — then taps through, and until issue #1801 nothing
-                held the value at all. */}
+                them there before tapping through. */}
         {state.summary.sizesDeclined > 0 ? (
           <p className="mt-1 text-sm">
             {fill(

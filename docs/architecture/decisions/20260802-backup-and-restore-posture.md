@@ -21,7 +21,7 @@ failure rather than a total one.
 
 A seam for producing that copy already exists and is tested:
 `loadShopExportBundleInput(db, shopId, now)` (`src/db/export/index.ts`) → `buildExportBundle` →
-`zipExportBundle` (`src/lib/export.ts`), the machinery behind the staff CSV export. It reads inside
+`zipExportBundle` (`src/lib/records/export.ts`), the machinery behind the staff CSV export. It reads inside
 one `read only` / `repeatable read` transaction, so a bundle is a relationally consistent snapshot
 rather than a smear of per-statement reads.
 
@@ -47,7 +47,7 @@ Two layers, both documented in
 
 The export's two known holes are documented rather than silently inherited: credentials
 (`user_accounts`, `account_tokens`, calendar feed links) are deliberately excluded
-(`NOT_INCLUDED` in `src/lib/export.ts`), and `fetchExportPhotos` drops a photo that fails to fetch
+(`NOT_INCLUDED` in `src/lib/records/export.ts`), and `fetchExportPhotos` drops a photo that fails to fetch
 without any signal. Both are correct for a portability export and both are real gaps for disaster
 recovery, so the export is a *complement* to Neon PITR, never a replacement for it.
 

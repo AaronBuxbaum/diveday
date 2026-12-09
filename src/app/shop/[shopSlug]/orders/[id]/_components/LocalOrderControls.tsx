@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import type { Order } from "@/db/schema";
 import { ORDER_COLLECTION_KEYS } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { currencyFractionDigits } from "@/lib/money";
+import { currencyFractionDigits } from "@/lib/money/money";
 import { voidLocalOrderAction } from "../../local-order-actions";
 import { LocalReceiptForm } from "./LocalReceiptForm";
 

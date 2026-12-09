@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, trips } from "../../../db/schema/index";
-import { fileScopedShopContext } from "../../../test/db";
-import { listBoats } from "../../crew-and-boats/boats/store";
+import { boats, trips } from "@/db/schema/index";
+import { listBoats } from "@/features/crew-and-boats/boats/store";
+import { fileScopedShopContext } from "@/test/db";
 import { FIRST_BOAT_CAPACITY } from "./rules";
 import { createFirstDay, type FirstDayShop } from "./store";
 
@@ -56,6 +56,20 @@ describe("createFirstDay", () => {
     expect(trip?.startsAt.toISOString()).toBe("2026-09-02T11:30:00.000Z");
     // Four hours, the same run the schedule builder's blank form opens with.
     expect(trip?.endsAt.toISOString()).toBe("2026-09-02T15:30:00.000Z");
+  });
+
+  // desk-ops-01: the departure has no price and no site, so it must not be on sale.
+  it("keeps the departure off the public schedule until the shop prices it", async () => {
+    const { db, shop } = ctx;
+    const created = await createFirstDay(db, asFirstDayShop(shop), {
+      boatName: "Quiet Hull",
+      departure: "08:00",
+      now: new Date("2026-09-01T21:00:00Z"),
+    });
+    if (!created) throw new Error("createFirstDay refused a well-formed first day");
+    const [trip] = await db.select().from(trips).where(eq(trips.id, created.tripId));
+    expect(trip?.isPrivate).toBe(true);
+    expect(trip?.priceCents).toBeNull();
   });
 
   it("puts the departure on the shop's tomorrow, not the server's", async () => {

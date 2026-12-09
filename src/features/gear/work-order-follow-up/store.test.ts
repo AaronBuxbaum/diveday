@@ -1,42 +1,36 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { createGearItem } from "../../../db/gear";
+import type { AppDb } from "@/db/client";
+import { createGearItem } from "@/db/gear/gear";
 import {
   applyInvoicePaid,
   markOrderVoidedByInvoiceId,
   recordPaymentOnOpenOrder,
   refundOrder,
   voidCounterOrder,
-} from "../../../db/orders";
-import { markOrderPaidByInvoiceId } from "../../../db/orders.test-support";
-import {
-  customerGearItems,
-  customerGearNotices,
-  orders,
-  people,
-  shops,
-} from "../../../db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../../db/stripe-accounts";
-import { PAYMENT_CLAIM_STALE_AFTER_MS as CLAIM_MS } from "../../../lib/attempts";
-import { nowDate } from "../../../lib/clock";
-import type { Notification } from "../../../lib/notifications/index";
-import type { InvoicingProvider } from "../../../lib/payments/invoicing";
-import { fileScopedShopContext } from "../../../test/db";
-import { fakeCourtesy, fakeEmail, fakeSms } from "../../../test/fakes";
-import {
-  SEEDED_CAPTAIN_EMAIL,
-  SEEDED_OWNER_EMAIL,
-  seededStaffPersonId,
-} from "../../../test/staff-session";
-import { createDiver } from "../../people/divers/store";
+} from "@/db/money/orders";
+import { markOrderPaidByInvoiceId } from "@/db/money/orders.test-support";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { customerGearItems, customerGearNotices, orders, people, shops } from "@/db/schema/index";
 import {
   addCustomerGearItem,
   createWorkOrder,
   deleteCustomerGearItem,
   recordWorkOrder,
   setWorkOrderStatus,
-} from "../work-orders";
+} from "@/features/gear/work-orders";
+import { createDiver } from "@/features/people/divers/store";
+import type { Notification } from "@/lib/messages/notifications/index";
+import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
+import { PAYMENT_CLAIM_STALE_AFTER_MS as CLAIM_MS } from "@/lib/platform/attempts";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
+import {
+  SEEDED_CAPTAIN_EMAIL,
+  SEEDED_OWNER_EMAIL,
+  seededStaffPersonId,
+} from "@/test/staff-session";
 import {
   billWorkOrder,
   getWorkOrderBill,
@@ -706,8 +700,7 @@ describe("what Today asks about the bench", () => {
 
 /**
  * Money taken at the counter for a bench job or an invoice already sent
- * (fourth UX review, item 19; ADR 20261009-counter-payments, amended
- * 2026-10-14).
+ * (ADR 20261009-counter-payments).
  */
 describe("recording a payment taken at the counter", () => {
   it("records cash at pickup as the ticket's paid bill, by any staff, once", async () => {

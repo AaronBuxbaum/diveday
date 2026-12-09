@@ -1,7 +1,7 @@
-import { wipeOfflineMedicalAlerts } from "@/lib/offline-manifest-store";
-import { forgetReadyPageCopy } from "@/lib/ready-offline";
+import { forgetRevealedMedicalAlerts } from "@/features/boarding/medical-alert-reveal";
+import { wipeOfflineMedicalAlerts } from "@/features/boarding/offline";
+import { forgetReadyPageCopy } from "@/lib/boarding/ready-offline";
 import { forgetAllKeptTyped } from "./KeepTypedOnRefusal";
-import { forgetRevealedMedicalAlerts } from "./MedicalAlertReveal";
 import { forgetAllRecents } from "./search/palette-recents";
 import { announceSessionInvalidation } from "./session-invalidation";
 
@@ -13,7 +13,7 @@ const WIPE_WAIT_MS = 2_000;
  * N1): ⌘K's recents, any form kept for a refusal, the medical alerts
  * revealed in this visit, the medical alert words on every offline copy
  * (H-20261023-medical-alert-for-the amendment; the rest of each copy stays, queued roll call included),
- * and any diver's `/ready` page kept on this browser (issue #2693).
+ * and any diver's `/ready` page kept on this browser.
  * Run by both sign-out doors and by the sign-in page, where every ended
  * session lands (expiry, a disabled account, a sign-out elsewhere), so the
  * clear does not depend on somebody pressing Sign out.
@@ -35,7 +35,7 @@ export async function forgetThisDevice(): Promise<void> {
     Promise.all([
       // A browser with no IndexedDB has no copies.
       typeof indexedDB === "undefined" ? undefined : wipeOfflineMedicalAlerts().catch(() => {}),
-      // A diver's /ready page this browser kept (issue #2693): a shop tablet
+      // A diver's /ready page this browser kept: a shop tablet
       // that opened a diver's link keeps nothing of them past a sign-out.
       forgetReadyPageCopy(),
     ]),

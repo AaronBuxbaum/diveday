@@ -1,8 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking, tripCourseCrewCounts } from "@/db/bookings";
+import { createBooking, tripCourseCrewCounts } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { courseCrewCountsByTrip } from "@/db/course-crew-counts";
 import {
   bookings,
   courses,
@@ -11,16 +10,17 @@ import {
   staffCredentials,
   tripAssignments,
 } from "@/db/schema";
-import { createTrip } from "@/db/trips";
+import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
+import { createTrip } from "@/db/trips/trips";
+import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
+import { shopClock } from "@/features/day/shop-clock";
+import { getTripOverview } from "@/features/trips/trip-overview";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { HOUR_MS, nowMs } from "@/lib/clock";
-import { lastDayOfDeparture } from "@/lib/crew-roles";
-import { utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { HOUR_MS, nowMs } from "@/lib/time/clock";
+import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
-import { getStaffingView } from "../../crew-and-boats/staffing/store";
-import { getTripOverview } from "../../trips/trip-overview";
-import { shopClock } from "../shop-clock";
 import { getTodayWork } from "./index";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -28,7 +28,7 @@ import { getTodayWork } from "./index";
 const ctx = fileScopedShopContext();
 
 /**
- * Issue #1853: an expired instructor rating still counted toward the course
+ * An expired instructor rating still counted toward the course
  * supervision ratio, so the staffing line could say a course was supervised
  * when its only instructor was out of teaching status.
  *
@@ -448,7 +448,7 @@ describe("the surfaces that state the claim say why (issue #1853)", () => {
 });
 
 /**
- * Dive-domain review of #1853: a lapse is named only on the gap it opened.
+ * A lapse is named only on the gap it opened.
  * Somebody aboard holding a card that isn't current is not, by itself, why a
  * session has no instructor rostered — and the shop's own divemaster target,
  * on a fun dive, reads the same narrowed count.

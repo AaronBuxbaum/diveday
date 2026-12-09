@@ -1,6 +1,6 @@
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { toDiverLocale } from "./settings";
 import { type StaffMessages, staffMessagesFor } from "./staff-messages";
 

@@ -1,7 +1,7 @@
 import { bigint, boolean, doublePrecision, pgTable, text } from "drizzle-orm/pg-core";
 
 /**
- * One token bucket per abuse-control key (`src/lib/rate-limit.ts`). Shared by every
+ * One token bucket per abuse-control key (`src/lib/platform/rate-limit.ts`). Shared by every
  * serverless instance, so a limit holds across all of them. The key is already a hash
  * (`rateLimitKey`), never a raw email, IP or token, and a bucket belongs to no shop: it
  * counts a source, not a record. Idle rows are swept by `takeFromBucket`.

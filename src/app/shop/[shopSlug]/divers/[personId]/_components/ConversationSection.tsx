@@ -2,16 +2,16 @@ import {
   AssistConversationButton,
   type ConversationAssistAnswer,
 } from "@/components/assists/AssistConversationButton";
+import { AssistPaused } from "@/components/assists/AssistPaused";
 import { languageName } from "@/components/assists/language-name";
 import { TranslateReplyButton } from "@/components/assists/TranslateReplyButton";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { Field, FieldActions, textareaClassFor } from "@/components/ui/form";
 import { InsetGroup } from "@/components/ui/ledger";
-import type { ThreadEntry } from "@/db/inbound-messages";
+import type { ThreadEntry } from "@/db/messages/inbound-messages";
 import { diverTranslator } from "@/i18n/messages";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
 import {
   inboxMessageAnchor,
   REPLY_BODY_MAX_LENGTH,
@@ -20,7 +20,8 @@ import {
   type WhatsAppReopenMessage,
   whatsAppReopenSentAt,
   whatsAppReplyWindowOpen,
-} from "@/lib/inbox";
+} from "@/lib/messages/inbox";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { reopenWhatsAppAction, replyToDiverAction } from "../details-actions";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
@@ -68,7 +69,6 @@ export type ConversationAssist = {
 export function ConversationSection({
   entries,
   diverName,
-  shopSlug,
   personId,
   locale,
   timezone,
@@ -77,10 +77,10 @@ export function ConversationSection({
   t,
   status,
   assist,
+  assistPausedUntil,
 }: {
   entries: ThreadEntry[];
   diverName: string;
-  shopSlug: string;
   personId: string;
   locale: string;
   timezone: string;
@@ -95,6 +95,8 @@ export function ConversationSection({
   t: StaffTranslator;
   status?: DiverNotice;
   assist?: ConversationAssist;
+  /** The line under a disabled Draft while the month's AI allowance is spent. */
+  assistPausedUntil?: string;
 }) {
   if (entries.length === 0) return null;
 
@@ -222,8 +224,9 @@ export function ConversationSection({
         })}
         <div className="px-5 py-4 sm:px-6">
           {replyTo ? (
-            <form action={replyToDiverAction.bind(null, shopSlug, personId)} className="grid gap-3">
+            <form action={replyToDiverAction.bind(null, personId)} className="grid gap-3">
               <input type="hidden" name="messageId" value={replyTo.message.id} />
+              {assist ? <input type="hidden" name="assistDraft" defaultValue="" /> : null}
               <Field
                 label={t(
                   replyTo.message.channel === "whatsapp"
@@ -281,6 +284,11 @@ export function ConversationSection({
                       />
                     ) : null}
                   </>
+                ) : assistPausedUntil ? (
+                  <AssistPaused
+                    label={t("assistsFront.conversation.draft")}
+                    line={assistPausedUntil}
+                  />
                 ) : null}
               </div>
             </form>
@@ -298,10 +306,7 @@ export function ConversationSection({
                   })}
                 </p>
               ) : (
-                <form
-                  action={reopenWhatsAppAction.bind(null, shopSlug, personId)}
-                  className="grid gap-2"
-                >
+                <form action={reopenWhatsAppAction.bind(null, personId)} className="grid gap-2">
                   <input type="hidden" name="messageId" value={latest.message.id} />
                   <p className="text-sm text-muted">
                     {t("inbox.reply.windowClosed", { name: diverName })}

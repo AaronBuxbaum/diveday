@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { SECTION_TITLE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
 import { getDb } from "@/db/client";
-import type { PrintedMedicalAlerts } from "@/db/medical-alerts";
+import type { PrintedMedicalAlerts } from "@/db/safety/medical-alerts";
 import type { requireShopSurface } from "@/features/accounts/session";
 import { departureVessels } from "@/features/crew-and-boats/boats";
 import { stablePacket } from "@/features/trips/stable-packet";
@@ -11,8 +11,8 @@ import { getTripOverview } from "@/features/trips/trip-overview";
 import { readTripPaperIdentity } from "@/features/trips/trip-paper-identity";
 import { getTripPrepPage } from "@/features/trips/trip-prep";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { PACKET_PAPER } from "@/lib/print-sheets";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
+import { nowDate } from "@/lib/time/clock";
 import { ShopSheet, sheetAttribution } from "../../../../print/_components/ShopSheet";
 import {
   DeparturePaperIdentity,
@@ -87,7 +87,7 @@ export function PacketSheet({
 export type PacketSheets = (lead?: ReactNode) => ReactNode;
 
 /**
- * **One departure as two sheets** (issue #2745): the dive plan with the
+ * **One departure as two sheets**: the dive plan with the
  * manifest under it, for the boat, and the morning packing list, for the gear
  * room.
  *
@@ -125,7 +125,7 @@ async function composeTripPacket({
 
   // **Ids scoped to this departure.** The day's document holds one of these
   // per boat, and a repeated `aria-labelledby` target would point every
-  // heading at the first boat's (`src/lib/element-id.ts`).
+  // heading at the first boat's (`src/lib/trips/element-id.ts`).
   const idPrefix = tripId;
   const now = nowDate();
   const [vessels, manifest, prep] = await Promise.all([
@@ -166,7 +166,7 @@ async function composeTripPacket({
       <p className="mt-1 text-sm text-muted">
         {[
           // Out and due back: the return time is what an overdue-boat call
-          // is measured against (dock-operator review of #3724).
+          // is measured against.
           `${formatPaperDateTime(details.trip.startsAt, locale, shop.timezone)} – ${formatPaperDateTime(details.trip.endsAt, locale, shop.timezone)} · ${shop.timezone}`,
           vessel?.name,
         ]
@@ -288,7 +288,7 @@ async function composeTripPacket({
  * the identity moved under the reads (`changed`), or nothing when the
  * departure is gone (`missing`). Only a `stable` packet carries the departure's
  * facts, which is what "Print with medical alerts" asks before it writes the
- * trail (issue #3727).
+ * trail.
  */
 export type TripPacketResult =
   | { status: "missing" }

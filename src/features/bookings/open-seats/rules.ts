@@ -1,10 +1,10 @@
-import { calendarDateInTimezone, calendarDaysBetween } from "../../../lib/calendar-date";
-import { nowDate } from "../../../lib/clock";
-import { hasSailed } from "../../../lib/trips";
+import { calendarDateInTimezone, calendarDaysBetween } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { hasSailed } from "@/lib/trips/trips";
 
 /**
- * **What the shop already knows about the seats that never sold** (issue
- * #1207, delight report D47; ADR 20260904-reef-all-the-way-down, slice 16h).
+ * **What the shop already knows about the seats that never sold** (ADR
+ * 20260904-reef-all-the-way-down, slice 16h).
  *
  * A departure that sailed short is the one commercial question a dive shop
  * asks itself in the evening, and the app is holding every fact needed to
@@ -13,7 +13,7 @@ import { hasSailed } from "../../../lib/trips";
  * reading them together, so the answer lived in somebody's memory of the week.
  *
  * **Three boundaries, and they are the shape of this type.** It carries no
- * crew field, no rank and no rate: #1207's own boundary is that this is never
+ * crew field, no rank and no rate: the boundary is that this is never
  * a performance leaderboard, and the surest way to keep it one is to have
  * nothing here that could become one. And it states facts rather than advice —
  * there is no "try posting the deal earlier" clause, because a shop knows its
@@ -26,8 +26,8 @@ export type OpenSeatsDebrief = {
    * **Seats that never sold** — `capacity - booked`, where `booked` is every
    * non-cancelled booking. Always positive; a departure that filled is null.
    *
-   * Not "seats the boat sailed without", which this said until issue #1760.
-   * The two stopped agreeing when #1209 shipped the no-show counter: a
+   * Not "seats the boat sailed without".
+   * The two differ because of the no-show counter: a
    * staffer's confirm tap *is* the seat release (ADR
    * 20260911-the-confirm-tap-is-the-release), so on a twelve-seat boat with
    * ten sold and one no-show the boat sails with three empty seats while this
@@ -37,7 +37,7 @@ export type OpenSeatsDebrief = {
    * keeps.** Every other clause on the debrief asks about selling — when the
    * last booking came in, whether the last-minute deal went out, whether the
    * same trip filled before. A seat sold and then not turned up for is a
-   * different failure with a different remedy, and #1209's no-show release is
+   * different failure with a different remedy, and the no-show release is
    * where that one is already answered. `sailed` is on the row beside this
    * one (`src/features/day/today/closeout.ts`) for anything that does want the rail count.
    */
@@ -92,7 +92,7 @@ export type DepartureWithEmptySeats = {
 };
 
 /**
- * **A month's departures that left with empty seats** (issue #2424): how many
+ * **A month's departures that left with empty seats**: how many
  * departures and how many seats in all, and the departures themselves, the
  * emptiest first and then the earliest, so a shop sees where the money went.
  * Counts only; no crew, no rank and no rate, on the debrief's own boundary.

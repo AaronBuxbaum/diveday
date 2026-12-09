@@ -6,7 +6,7 @@ import { ConnectivityStatus, type ConnectivityStatusCopy } from "@/components/Co
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { scopedId } from "@/lib/element-id";
+import { scopedId } from "@/lib/trips/element-id";
 import type { SightingResult } from "../actions";
 import { SeenSaid, type SeenSaidCopy } from "./SeenSaid";
 
@@ -179,7 +179,7 @@ export function SeenGroup({
       <h2 id={headingId} className={SECTION_TITLE_CLASS}>
         {copy.heading}
       </h2>
-      {/* **Said before the tap, not only after it** (issue #1625). The surface
+      {/* **Said before the tap, not only after it**. The surface
           interval between two tanks is when a crew taps these chips and it is
           also when a boat has no bars, so the refusal below was arriving at the
           only moment the group is ever used. This warns first.

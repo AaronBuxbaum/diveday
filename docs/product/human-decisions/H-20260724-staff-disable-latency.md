@@ -9,7 +9,7 @@ The [codebase review](../../architecture/decisions/20260724-staff-session-and-ca
 
 ## Minimum outcome to record
 
-**Decided 2026-07-24: accept the existing default, no change.** `src/lib/auth.config.ts` already uses Auth.js's own default session lifetime (30-day `maxAge`, 1-day `updateAge`) with no override — a disabled/demoted staff member's session can keep stale roles for up to 30 days. The product owner confirmed this is an acceptable, non-aggressive tolerance; no `requireActiveStaffSession` recheck was added.
+**Decided 2026-07-24: accept the existing default, no change.** `src/lib/accounts/auth.config.ts` already uses Auth.js's own default session lifetime (30-day `maxAge`, 1-day `updateAge`) with no override — a disabled/demoted staff member's session can keep stale roles for up to 30 days. The product owner confirmed this is an acceptable, non-aggressive tolerance; no `requireActiveStaffSession` recheck was added.
 
 ## Unblocks / follow-up
 

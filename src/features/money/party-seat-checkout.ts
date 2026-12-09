@@ -1,14 +1,14 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { seatNotCancelled } from "@/db/trips";
-import { type StartCheckoutOutcome, startBookingCheckout } from "../../db/checkouts";
-import type { AppDb } from "../../db/client";
-import { bookings } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { type StartCheckoutOutcome, startBookingCheckout } from "@/db/money/checkouts";
+import { bookings } from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 type StartCheckoutInput = Parameters<typeof startBookingCheckout>[1];
 type StartCheckoutProvider = Parameters<typeof startBookingCheckout>[2];
 
 /**
- * **A party lead pays for one seat they added** (issue #2474): a hosted
+ * **A party lead pays for one seat they added**: a hosted
  * checkout for that seat only, started from the lead's bearer-token `/ready`
  * page. That page is shared by design, so this is the boundary that decides
  * whose seat may be charged, not the button.

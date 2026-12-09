@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { isValidElement } from "react";
 import { describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import { personRoles } from "@/db/schema";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { DiveDaySession } from "@/lib/auth";
-import type { Role } from "@/lib/authz";
-import { nowDate } from "@/lib/clock";
+import type { Role } from "@/lib/accounts/authz";
+import { nowDate } from "@/lib/time/clock";
 import { seededTestDb } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -20,11 +20,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const { auth } = (await import("@/lib/auth")) as unknown as {
+const { auth } = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const SafetyReportPage = (await import("./page")).default;
@@ -137,7 +137,7 @@ async function renderAs(viewerRoles: Role[], searchParams: { year?: string } = {
  * **The Safety page is on the Reports gate** (ADR 20261012-incident-reports):
  * owners and managers, re-read from the database. The e2e signs in only as
  * the owner (the demo shop has no manager login), so the manager is pinned
- * here. It is a destination of its own (#2398), so its heading is "Safety", not Money's.
+ * here. It is a destination of its own, so its heading is "Safety", not Money's.
  */
 describe("the Safety page", () => {
   it.each([["owner"], ["manager"]] as const)("opens for a %s", async (role) => {
@@ -202,7 +202,7 @@ describe("the Safety page", () => {
   );
 });
 
-/** The year the insurer renews on (fifth loop, item 33). */
+/** The year the insurer renews on. */
 describe("the Safety year", () => {
   it("reads the whole year under its own heading, with a way to print it", async () => {
     const year = String(nowDate().getUTCFullYear());

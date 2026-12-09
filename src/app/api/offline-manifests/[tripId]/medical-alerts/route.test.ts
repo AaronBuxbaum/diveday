@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
+import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { standingReleaseByBooking } from "@/db/medical-alerts";
-import { listTripReadiness } from "@/db/readiness";
+import { standingReleaseByBooking } from "@/db/safety/medical-alerts";
 import {
   activityEvents,
   people,
@@ -12,10 +13,9 @@ import {
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
-import type { DiveDaySession } from "@/lib/auth";
-import type { Role } from "@/lib/authz";
-import type { OfflineMedicalAlertsResponse } from "@/lib/offline-manifests";
-import { ROLL_CALL_CAUSAL_HEADERS } from "@/lib/roll-call-protocol";
+import type { Role } from "@/lib/accounts/authz";
+import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -25,10 +25,10 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
@@ -93,7 +93,7 @@ const call = (tripId: string, headers: Record<string, string> = {}) =>
   POST(
     new Request(`https://diveday.test/api/offline-manifests/${tripId}/medical-alerts`, {
       method: "POST",
-      headers: { ...ROLL_CALL_CAUSAL_HEADERS, ...headers },
+      headers: { ...ROLL_CALL_PROTOCOL_HEADERS, ...headers },
     }),
     { params: Promise.resolve({ tripId }) },
   );
@@ -204,7 +204,7 @@ describe("POST /api/offline-manifests/[tripId]/medical-alerts (H-20261023-medica
       new Request(`http://internal:3000/api/offline-manifests/${tripId}/medical-alerts`, {
         method: "POST",
         headers: {
-          ...ROLL_CALL_CAUSAL_HEADERS,
+          ...ROLL_CALL_PROTOCOL_HEADERS,
           Origin: "https://shop.example.test",
           "X-Forwarded-Host": "shop.example.test",
         },

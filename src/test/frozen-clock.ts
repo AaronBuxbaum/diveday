@@ -1,5 +1,5 @@
 /**
- * The single frozen instant unit tests pin `nowDate()` to (src/lib/clock.ts),
+ * The single frozen instant unit tests pin `nowDate()` to (src/lib/time/clock.ts),
  * matching the e2e fleet's approach (e2e/servers.ts). Test-worker processes
  * pick this up via vitest.config.ts's `test.env`; global-setup.ts sets it on
  * `process.env` directly because its own process — where the shared PGlite

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MAP_REACHABILITY_PROBES } from "@/lib/maps";
+import { MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
 import { MAP_GIVE_UP_MS, MapFrame } from "./MapFrame";
 
 // The map itself is Leaflet's; what is under test is when it may show.
@@ -10,7 +10,7 @@ vi.mock("./map/RouteFrameMap", () => ({
 }));
 
 /**
- * **A map that cannot load fails silently** (UX review 2026-10-10, item 20).
+ * **A map that cannot load fails silently**.
  * A tile layer paints whatever arrives, so it is the probe image that decides;
  * until it answers, the frame keeps its box and shows nothing.
  */

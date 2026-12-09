@@ -3,11 +3,11 @@ import {
   createCertification,
   reviewCertification,
   upsertTripRequirements,
-} from "../../../db/readiness";
-import { type DiveSpecialty, diveSites } from "../../../db/schema/index";
-import { getTripRoster, listStaff, listTripDives } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import type { fileScopedShopContext } from "../../db";
+} from "@/db/boarding/readiness";
+import { type DiveSpecialty, diveSites } from "@/db/schema/index";
+import { getTripRoster, listStaff, listTripDives } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import type { fileScopedShopContext } from "@/test/db";
 
 /**
  * **What the readiness tests share**: the seeded two-tank reef trip with its
@@ -25,7 +25,7 @@ export function readinessFixturesFor(ctx: ReturnType<typeof fileScopedShopContex
     if (!rosterEntry) throw new Error("demo booking missing");
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
-    // The staffer a card's hand delete and its Undo are written under (#3701).
+    // The staffer a card's hand delete and its Undo are written under.
     return { db, shop, reef, rosterEntry, staffId: staff.person.id };
   }
 

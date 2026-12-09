@@ -6,7 +6,7 @@ import {
   recordGearService,
   reserveGearUnit,
   setGearItemStatus,
-} from "../../../db/gear";
+} from "@/db/gear/gear";
 import {
   bookings,
   gearItems,
@@ -14,14 +14,14 @@ import {
   gearServiceEvents,
   rentalFitProfiles,
   shops,
-} from "../../../db/schema/index";
-import { listStaff, setTripCrew } from "../../../db/trips-crew";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { calendarDateInTimezone } from "../../../lib/calendar-date";
-import { nowDate } from "../../../lib/clock";
-import { tripReservationWindow } from "../../../lib/gear";
-import { fileScopedShopContext } from "../../../test/db";
-import { proposalKey } from "../../gear/gear-proposals";
+} from "@/db/schema/index";
+import { listStaff, setTripCrew } from "@/db/trips/trips-crew";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { proposalKey } from "@/features/gear/gear-proposals";
+import { tripReservationWindow } from "@/lib/gear/gear";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { getTripPrep, screenGearPicks } from "./store";
 
 /** A setup reservation: a hand pick whose staffer already said "Assign anyway". */
@@ -176,7 +176,7 @@ describe("getTripPrep", () => {
   });
 
   /**
-   * The proposals the Gear tab offers (UX audit 2026-10-07, item 9), read off
+   * The proposals the Gear tab offers, read off
    * the real demo shop: each one is a unit free for this window, in this kind,
    * never the same unit twice, and only ever for a piece somebody wants.
    */
@@ -207,9 +207,8 @@ describe("getTripPrep", () => {
    * tanks go on the boat.
    *
    * The roster is set here rather than read off the seed: the reef boat now
-   * carries the ordinary roster plus the assistant instructor in the water (UX
-   * audit 2026-10-07, item 4), and these tests are about who stays dry
-   * (issue #1851).
+   * carries the ordinary roster plus the assistant instructor in the water, and these tests are
+   * about who stays dry.
    */
   describe("only the crew who actually dive count toward the tanks", () => {
     it("reads the roster's jobs, not its standing roles", async () => {
@@ -270,7 +269,7 @@ describe("getTripPrep", () => {
     });
 
     /**
-     * **The job on this boat, not the card in the drawer** (issue #1851). A
+     * **The job on this boat, not the card in the drawer**. A
      * divemaster rostered as the captain or the deckhand drives the boat or
      * handles lines and stays dry; one rostered in the water needs a tank
      * whatever their standing roles say.
@@ -335,7 +334,7 @@ describe("getTripPrep", () => {
     });
 
     /**
-     * **The cart** (issue #1185, delight report D25). The counts the load-out
+     * **The cart**. The counts the load-out
      * line states, derived from the rows themselves so the line and the rows
      * cannot disagree — and absent entirely for a shop that hands nothing over.
      */
@@ -484,7 +483,7 @@ describe("getTripPrep", () => {
     });
 
     /**
-     * Issue #2208. A diver flagged **Needs staff fit** still needs a regulator,
+     * A diver flagged **Needs staff fit** still needs a regulator,
      * a mask, a computer: the Gear tab keeps a picker for every piece their fit
      * asks for, so the unit is reserved through the register rather than going
      * out on paper. Every piece is a person's call, so nothing is proposed, and
@@ -564,8 +563,9 @@ describe("getTripPrep", () => {
   });
 
   /**
-   * **A piece this booking already holds is not "no longer rented"** (issue
-   * #1811, H-20260916-rental-fit-describe-shop). The shop drops a kind from its catalog after a unit of it
+   * **A piece this booking already holds is not "no longer rented"**
+   * (H-20260916-rental-fit-describe-shop). The shop drops a kind from its catalog after a unit of
+   * it
    * was reserved to one diver: that diver's packing piece and fit line carry
    * no mark, and a diver on the same boat holding none still does.
    */

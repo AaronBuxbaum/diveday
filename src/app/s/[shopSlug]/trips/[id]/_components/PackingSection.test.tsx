@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEMO_SHOP_DESK } from "@/db/seed/shop-brand";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
-import { DRAFT_SYSTEM } from "@/lib/assists/inbox";
+import { DRAFT_SYSTEM } from "@/lib/ai/assists/inbox";
 import { PackingSection } from "./PackingSection";
 import type { Shop, Trip } from "./types";
 
@@ -133,7 +133,7 @@ describe("PackingSection — the dock-day rhythm's meeting point", () => {
 });
 
 /**
- * **No logbook for a student with nothing to log** (issue #2795). The shop's
+ * **No logbook for a student with nothing to log**. The shop's
  * own flag decides whether a logbook is suggested at all; on a try-dive session
  * it is left off for a student holding no certification. An Open Water student
  * keeps it: training dives are logged. Never decided by finding "Logbook" in
@@ -208,7 +208,7 @@ describe("PackingSection — the logbook line", () => {
   });
 });
 
-/** **"Bring" and "Provided" follow what the course fee includes** (issue #2796). */
+/** **"Bring" and "Provided" follow what the course fee includes**. */
 describe("PackingSection — a course's included gear", () => {
   function renderCourse(includedRentalKinds: string[], includedPersonalGear: string[] = []) {
     const trip = {

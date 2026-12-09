@@ -1,12 +1,12 @@
-import { HOUR_MS, nowMs } from "../../lib/clock";
-import type { DepthUnit } from "../../lib/depth-units";
-import { runtimeMode } from "../../lib/runtime-mode";
-import { AsyncTtlCache } from "../../lib/ttl-lru";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { AsyncTtlCache } from "@/lib/platform/ttl-lru";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { distanceKm as greatCircleKm } from "@/lib/sites/geo";
+import { HOUR_MS, nowMs } from "@/lib/time/clock";
 
 /**
  * **What a NOAA station id actually names, and whether it is anywhere near the
- * site that claims it** — ADR 20260907-noaa-tide-predictions, amended
- * 2026-09-10 (issue #1468).
+ * site that claims it** — ADR 20260907-noaa-tide-predictions.
  *
  * `tides.ts`'s `isTideStationId` is `/^\d{7}$/` and that is the whole of the
  * validation a station id has ever had. Every seven-digit id answers, and a
@@ -76,7 +76,6 @@ type StationsResponse = { stations?: unknown };
  */
 export const IMPLAUSIBLE_STATION_DISTANCE_KM = 40;
 
-const EARTH_MEAN_RADIUS_KM = 6371;
 const MILES_PER_KM = 0.621371;
 
 function stationUrl(stationId: string) {
@@ -193,21 +192,6 @@ export async function fetchTideStation(
   );
 }
 
-/** Great-circle kilometres between two points, mean earth radius. */
-export function stationDistanceKm(
-  a: { latitude: number; longitude: number },
-  b: { latitude: number; longitude: number },
-): number {
-  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
-  const lat1 = toRadians(a.latitude);
-  const lat2 = toRadians(b.latitude);
-  const deltaLat = lat2 - lat1;
-  const deltaLon = toRadians(b.longitude - a.longitude);
-  const h =
-    Math.sin(deltaLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2) ** 2;
-  return 2 * EARTH_MEAN_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
-}
-
 /**
  * A distance in the unit the shop already reads depth in, whole units.
  *
@@ -238,7 +222,7 @@ export function checkStationAgainstSite(
   if (!station || site.forecastLatitude === null || site.forecastLongitude === null) {
     return { distanceKm: null, far: false };
   }
-  const distanceKm = stationDistanceKm(station, {
+  const distanceKm = greatCircleKm(station, {
     latitude: site.forecastLatitude,
     longitude: site.forecastLongitude,
   });

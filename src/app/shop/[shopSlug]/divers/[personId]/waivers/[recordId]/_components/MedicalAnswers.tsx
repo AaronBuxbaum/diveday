@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
-import type { AnsweredMedicalQuestion } from "@/lib/medical";
+import type { AnsweredMedicalQuestion } from "@/lib/waivers/medical";
 import type { ShowMedicalAnswersResult } from "../actions";
 
 export type MedicalAnswersCopy = {
@@ -18,7 +18,7 @@ export type MedicalAnswersCopy = {
 };
 
 /**
- * **The questionnaire on a signed release, read on purpose** (issue #2157).
+ * **The questionnaire on a signed release, read on purpose**.
  *
  * At rest this is what every staff role already reads: the prompts that
  * flagged. An owner or manager gets "Show answers", whose action writes who

@@ -4,10 +4,10 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { getSignedWaiverPage } from "@/features/waivers/signed-waiver-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { PACKET_PAPER } from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 import { SheetDocument } from "../../../../../print/_components/SheetDocument";
 import { ShopSheet, sheetPrinted } from "../../../../../print/_components/ShopSheet";
 import { SignedWaiverPaper } from "../_components/SignedWaiverPaper";
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **A signed release, printed** (issue #4142): one sheet of the shop's paper,
+ * **A signed release, printed**: one sheet of the shop's paper,
  * run to as many pages as the release takes, for a shop that hands an insurer
  * or a diver the release on paper. It reads what the record's screen reads
  * (`getSignedWaiverPage`), with the same walls, and its door said Print, so

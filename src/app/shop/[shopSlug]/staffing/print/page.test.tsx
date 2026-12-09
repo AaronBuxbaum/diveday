@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { StaffingView } from "../../../../../features/crew-and-boats/staffing/store";
+import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
 
 const staffingView = vi.hoisted(() => vi.fn());
 const awayRead = vi.hoisted(() => vi.fn());
 
-// The week's one reader (issue #2757), assembled from the same two reads it
+// The week's one reader, assembled from the same two reads it
 // makes, so the roster still comes from the staffing view alone.
-vi.mock("../../../../../features/crew-and-boats/staffing/store", () => ({
+vi.mock("@/features/crew-and-boats/staffing/store", () => ({
   getStaffingPage: vi.fn(async () => ({
     view: await staffingView(),
     ...(await awayRead()),
@@ -16,14 +16,14 @@ vi.mock("../../../../../features/crew-and-boats/staffing/store", () => ({
   })),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("../../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
     throw new Error(`redirect ${to}`);
   }),
 }));
 
-const { requireShopSurface } = await import("../../../../../features/accounts/session");
+const { requireShopSurface } = await import("@/features/accounts/session");
 const { default: StaffingPrintPage } = await import("./page");
 
 const PERSON_ID = "22222222-2222-4222-8222-222222222222";
@@ -94,7 +94,7 @@ async function renderRota(week = "2026-10-26", person?: string) {
 }
 
 /**
- * **The crew rota is a sheet** (issue #2745, layer 2): the Crew screen's Print
+ * **The crew rota is a sheet** (layer 2): the Crew screen's Print
  * door lands here, and what comes out of the printer is this page's one
  * `PaperSheet`, with no control on it.
  */

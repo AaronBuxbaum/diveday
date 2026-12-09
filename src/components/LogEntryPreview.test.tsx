@@ -7,7 +7,7 @@ import { LogEntryPreview } from "./LogEntryPreview";
 afterEach(cleanup);
 
 /**
- * **A site the plan visits twice is named once** (third UX review, item 29):
+ * **A site the plan visits twice is named once**:
  * `/ready` read "Sites: Molasses Reef, Molasses Reef" for a two-tank on one
  * reef, where the public trip page said it once.
  */

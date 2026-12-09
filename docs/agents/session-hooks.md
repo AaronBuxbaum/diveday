@@ -29,8 +29,8 @@ what is currently wired.
 
 | Event | Script | What it does |
 | --- | --- | --- |
-| `SessionStart` (all sources) | `scripts/session-context.mjs` | at startup and resume, fetches `main` and `claude/*` once, then fast-forwards the checkout to `origin/main` when it is the main worktree, clean, detached or on `main`, and has nothing main lacks; prints the checkout's state, the doctor's two-line summary (`scripts/agent-doctor.mjs`, read after the fetch; it names any scheduled workflow whose last two runs on main failed, from one `gh api` read cached an hour in the git common dir by `scripts/scheduled-runs.mjs`, `DIVEDAY_SCHEDULED_RUNS=0` turns it off), "Merge drivers: not installed" when `scripts/merge-drivers.mjs install` could not write them and one line asking for a papercut ([papercuts.md](papercuts.md)) when a guard or hook fights the session; after a compaction, the reminders a summary drops; puts the pinned Node first on PATH when it is installed but not running; in a cloud container, installs dependencies when `node_modules/` is missing or older than the lockfile |
-| `UserPromptSubmit` | `scripts/session-context.mjs --prompt` | one line: branch, uncommitted count, unpushed count against the upstream, stack position, and the account's open pull requests (`gh api`, cached ten minutes in the git common dir; `DIVEDAY_OPEN_PULLS=0` turns it off), because one PR's CI runs at a time; on the first prompt of a session, the last session's hook refusals, and "write a papercut" with a ready `file-follow-up.mjs --papercut` command when one rule has refused three or more times this week and no papercut has its slug |
+| `SessionStart` (all sources) | `scripts/session-context.mjs` | at startup and resume, fetches `main` and `claude/*` once, then fast-forwards the checkout to `origin/main` when it is the main worktree, clean, detached or on `main`, and has nothing main lacks; prints the checkout's state, the doctor's two-line summary (`scripts/agent-doctor.mjs`, read after the fetch; it names any scheduled workflow whose last two runs on main failed, and the full report one waiting over a day on an approval, from one `gh api` read cached an hour in the git common dir by `scripts/scheduled-runs.mjs`, `DIVEDAY_SCHEDULED_RUNS=0` turns it off), "Merge drivers: not installed" when `scripts/merge-drivers.mjs install` could not write them and one line asking for a papercut issue ([papercuts.md](papercuts.md)) when a guard or hook fights the session; after a compaction, the reminders a summary drops; puts the pinned Node first on PATH when it is installed but not running; in a cloud container, installs dependencies when `node_modules/` is missing or older than the lockfile |
+| `UserPromptSubmit` | `scripts/session-context.mjs --prompt` | one line: branch, uncommitted count, unpushed count against the upstream, stack position, and the account's open pull requests (`gh api`, cached ten minutes in the git common dir; `DIVEDAY_OPEN_PULLS=0` turns it off), because one PR's CI runs at a time; on the first prompt of a session, the last session's hook refusals, and "write a papercut" with a ready `file-follow-up.mjs --papercut` command when one rule has refused three or more times this week (once a session; the command refuses a second open issue with the same title) |
 | `PreToolUse` on `Bash` | `scripts/guard-bash.mjs` | refuses eight command shapes, each naming the correct form; writes the quiet reporter into a focused test or e2e run |
 | `PreToolUse` on the GitHub MCP's pull request create/update | `scripts/guard-pr-body.mjs` | runs CI's `check-pr-body.mjs` over the body first and refuses one CI would refuse |
 | `PreToolUse` on `Read` | `scripts/guard-read.mjs` | refuses a generated artifact and a whole-file read of a large source file |
@@ -80,7 +80,7 @@ read "650 unpushed commits" on every prompt. A detached HEAD now says "detached 
 and counts nothing; a branch with no upstream yet is still counted against every remote, which is
 honest for a branch nobody has pushed. At startup and resume the hook also runs
 `git fetch --quiet --prune origin main claude/*` (20 s bound, skipped when `FETCH_HEAD` is under ten
-minutes old, `DIVEDAY_SESSION_FETCH=0` to opt out) before reading anything, so `verify:push`,
+minutes old, `DIVEDAY_SESSION_FETCH=0` to opt out) before reading anything, so `verify --push`,
 `check:closing-keywords` and the migration guard measure from a current base, and the
 `unpushed-work` hook below sees current remote refs. A failed fetch is said in the block.
 
@@ -111,7 +111,7 @@ refs (the stacked-prs skill's "Where am I in the stack"). **The doctor's summary
 **Refusals are counted.** Every guard and `Stop` hook that refuses appends one JSON line to the
 gitignored `.claude/.hook-log` (`scripts/hook-log.mjs`): when, which session, which hook, the
 first line of the reason. The first prompt of the next session reads it back as "N hook refusals
-last session (guard-bash 3, …): if one fought you, add a papercut", once, and writes a `noted`
+last session (guard-bash 3, …): if one fought you, file a papercut", once, and writes a `noted`
 line so it is not repeated. One papercut in 322 commits while twelve commit subjects were pure
 format or guard fix-ups is the measurement behind it: the papercuts rule fired on memory, and
 memory is what a session does not have about the session before.
@@ -182,8 +182,8 @@ refusal would cost a wasted call and a retry for a fix that is purely mechanical
 it leaves chains, pipes, background jobs and any run that already names a reporter as typed.
 
 There is no push guard. From 2026-10-12 to 2026-10-25 a `PreToolUse` hook refused a `git push`
-of a commit `pnpm verify:push` had not stamped; Aaron removed it on 2026-10-25 ("remove the push
-guard and the verify:push requirement"). A plain `git push` works, CI is the gate, and a red run
+of a commit `pnpm verify --push` had not stamped; Aaron removed it on 2026-10-25 ("remove the push
+guard and the verify --push requirement"). A plain `git push` works, CI is the gate, and a red run
 is fixed forward.
 
 ## `guard-pr-body.mjs` — the body CI reads, checked before it is sent
@@ -203,7 +203,7 @@ reviewed once), `.next/`, `playwright-report/`, `test-results/` — is never rea
 lookup goes through Grep, which is what "diagnosing a specific failure in that artifact" means. And
 a **whole-file read of a source file over 900 lines** without an `offset` or `limit`: the Read tool
 returns up to 2,000 lines when no range is given, so the 8,700-line schema file it was written for
-(until 2026-10-07 `src/db/schema.ts`, now a directory) cost roughly 25,000 tokens per open and
+(until 2026-10-07 one file, now the `src/db/schema/` directory) cost roughly 25,000 tokens per open and
 answered a question Grep answers in fifty. An explicit range is always allowed — a range is a
 decision, and the guard never second-guesses one. Markdown is exempt (a document is read to be read;
 it has no symbol to search for), and so is anything outside the repository, which is where

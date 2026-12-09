@@ -9,7 +9,7 @@ import { notificationProcessorColumns } from "@/test/notification-processor-cove
  * ADR 20260803-processor-erasure-obligations) fed from a list of source
  * columns someone thought to name — and that list was `orders` alone, while
  * `tips` and `booking_checkouts` carried session ids for a person the whole
- * time (issue #1621). That is the same failure mode as the keep-list above:
+ * time. That is the same failure mode as the keep-list above:
  * invisible until a person thinks of the table.
  *
  * **The net is cast by role, not by vendor.** It used to be
@@ -50,7 +50,7 @@ import { notificationProcessorColumns } from "@/test/notification-processor-cove
  * - `elsewhere` — an object at a system the ledger deliberately does not reach:
  *   a messaging provider, an accounting integration, the shop's previous
  *   software. Each entry says why, and what happens to the column instead;
- *   ADR 20260803-processor-erasure-obligations, "Widened 2026-10-17".
+ *   ADR 20260803-processor-erasure-obligations.
  * - `none` — the net's over-reach. Caught by a segment, not a handle.
  *
  * A `person` entry must also name the ledger target it raises, and that target

@@ -50,7 +50,7 @@ export const mediaDeletionKind = pgEnum("media_deletion_kind", [
    * (`imported_payment_history.receipt_document_url`). Queued only by diver
    * erasure: a receipt almost always renders the buyer's name, so an erased
    * diver whose receipt blob stays hosted is erased in the database and not in
-   * the bucket (issue #1607).
+   * the bucket.
    */
   "payment_receipt",
 ]);
@@ -146,7 +146,7 @@ export const mediaDeletionAttempts = pgTable(
  *   once the diver completes it, and Stripe exposes no delete for a session:
  *   `POST /v1/checkout/sessions/{id}/expire` closes it but rewrites neither
  *   field. Same shape as the invoice snapshot, therefore, and discharged the
- *   same way — a human attesting to the data-deletion request (issue #1621).
+ *   same way — a human attesting to the data-deletion request.
  */
 export const processorErasureTarget = pgEnum("processor_erasure_target", [
   "stripe_customer",
@@ -161,15 +161,15 @@ export const processorErasureStatus = pgEnum("processor_erasure_status", ["owed"
  * durable counterpart to `mediaDeletionAttempts` for records DiveDay does not
  * store itself (ADR 20260803-processor-erasure-obligations).
  *
- * Raised by `anonymizeDiver` (src/features/records/anonymize.ts) from all three tables that
+ * Raised by `anonymizeDiver` (src/features/records/anonymize/) from all three tables that
  * can hold a Stripe object standing for a person — `orders`, `tips` and
  * `booking_checkouts`. Orders contribute a `stripe_customer` row per distinct
  * `stripe_customer_id` and a `stripe_invoice_snapshot` row per distinct
  * `stripe_invoice_id`; the other two contribute a
  * `stripe_checkout_session_snapshot` row per session and a `stripe_customer`
- * row per session that actually minted one. Orders alone was the gap issue
- * #1621 closed: a diver who only ever tipped, or who paid through a checkout
- * that never became an order, left nothing in this ledger at all.
+ * row per session that actually minted one. Orders alone is not enough: a
+ * diver who only ever tipped, or who paid through a checkout
+ * that never became an order, would leave nothing in this ledger at all.
  *
  * The table does two jobs, and the `target` above says which applies:
  *
@@ -207,7 +207,7 @@ export const processorErasureObligations = pgTable(
     /**
      * The connected account the object lives on, snapshotted from the source
      * row's own `stripe_account_id` rather than re-derived from the shop at retry
-     * time — the same discipline `refundOrder` uses (src/db/orders.ts). A shop
+     * time — the same discipline `refundOrder` uses (src/db/money/orders/refund.ts). A shop
      * that disconnects and reconnects gets a *different* account id, and a
      * delete aimed at the current one would 404 forever against an object that
      * is still sitting on the old one.

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../../db/client";
-import { type PaymentEntrySeed, paymentEntries } from "../../../db/payments";
+import type { AppDb } from "@/db/client";
+import { type PaymentEntrySeed, paymentEntries } from "@/db/money/payments";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -19,8 +19,8 @@ import {
   trips,
   workOrderBills,
   workOrders,
-} from "../../../db/schema/index";
-import { fileScopedEmptyContext } from "../../../test/db";
+} from "@/db/schema/index";
+import { fileScopedEmptyContext } from "@/test/db";
 import { getMonthMoneyDetail } from "./store";
 
 /**
@@ -443,7 +443,7 @@ describe("what left the month's money", () => {
   });
 });
 
-// Issue #2674: counter money carries no tax of its own, and Reports says so.
+// Counter money carries no tax of its own, and Reports says so.
 describe("money taken at the counter, tax included", () => {
   it("counts cash and card-machine money paid in the month, and no invoice", async () => {
     const db = context.db;
@@ -477,7 +477,7 @@ describe("money taken at the counter, tax included", () => {
   });
 });
 
-// Issue #2305: the lines add up to every kind of money the month took in.
+// The lines add up to every kind of money the month took in.
 describe("money taken outside Stripe", () => {
   it("puts a staff cash mark on its departure's line, by the day it was marked", async () => {
     const db = context.db;

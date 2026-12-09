@@ -1,12 +1,12 @@
 import { canDrawRoute, DiveSiteMap } from "@/components/DiveSiteMap";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { GroupLabel } from "@/components/ui/group-label";
-import type { getDiveSiteBySlug } from "@/db/dive-sites";
+import type { getDiveSiteBySlug } from "@/db/sites/dive-sites";
 import type { MarineLifeCard } from "@/i18n/marine-life-labels";
 import { diverTranslator } from "@/i18n/messages";
-import { type DiveSiteLandmarkKind, parseDiveSiteLandmarks } from "@/lib/dive-site-landmarks";
-import { siteFit } from "@/lib/diver-planning";
-import { capturePhoto } from "@/lib/marine-life-tiles";
+import { type DiveSiteLandmarkKind, parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";
+import { siteFit } from "@/lib/sites/diver-planning";
+import { capturePhoto } from "@/lib/sites/marine-life-tiles";
 
 /** The site and reader-language field guide shared by the public site and trip views. */
 export type SiteBriefing = {
@@ -47,7 +47,7 @@ export function TripLookFor({ briefings, locale }: { briefings: SiteBriefing[]; 
         {cards.map((card) => (
           <li key={card.slug ?? card.name} className="flex min-w-0 gap-3">
             <StoredPhoto
-              // Capture-only rewrite; `src/lib/marine-life-tiles.ts`.
+              // Capture-only rewrite; `src/lib/sites/marine-life-tiles.ts`.
               src={capturePhoto(card.imageUrl, 48)}
               alt=""
               className="size-12 shrink-0 rounded-inset"
@@ -112,7 +112,7 @@ export function TripRoutes({ briefings, locale }: { briefings: SiteBriefing[]; l
 }
 
 /**
- * `siteFit` returns a tone, not prose (`src/lib/diver-planning.ts`) — this map
+ * `siteFit` returns a tone, not prose (`src/lib/sites/diver-planning.ts`) — this map
  * is where that tone becomes a word in the reader's own language. Spelled out
  * rather than built with a template literal so every key stays statically
  * visible to the message-key type checking.
@@ -198,7 +198,7 @@ export function siteNotePassagesFor(briefings: readonly SiteBriefing[]) {
  * tank, since a two-tank day on one mooring said all of this twice. The
  * passages carry no captions: "How the dive unfolds" over a sentence that
  * begins "Follow the coral ridge…" doubled every site's line count to caption
- * what the prose was about to say (the 2026-08-28 diver-views design review).
+ * what the prose was about to say.
  *
  * Renders nothing when no site on the day has anything written. Most shops
  * fill in a name and a depth range and stop, and a heading over one canned
@@ -263,8 +263,8 @@ export function TripSiteNotes({
                       photo is the content, so the photo is `alt=""`. */}
                   <ul
                     className={
-                      // Fewer than four is a list whatever the photos (visual
-                      // review 2026-10-24, B50): three in a two-up grid left
+                      // Fewer than four is a list whatever the photos: three in a two-up grid
+                      // left
                       // one large empty cell beside the last.
                       landmarks.length >= 4 && landmarks.some((landmark) => landmark.photoUrl)
                         ? "mt-2 grid gap-x-4 gap-y-5 sm:grid-cols-2"

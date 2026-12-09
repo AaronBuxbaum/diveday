@@ -2,14 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getDb } from "@/db/client";
-import { reserveGearUnit } from "@/db/gear";
-import { getShopById } from "@/db/shops";
-import { getTripWithBooked } from "@/db/trips";
-import { requireStaffSession } from "@/features/accounts/session";
+import { reserveGearUnit } from "@/db/gear/gear";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getTripWithBooked } from "@/db/trips/trips";
+import { defineAnswer } from "@/features/platform/server-action";
 import { screenGearPicks } from "@/features/trips/trip-prep";
-import { tripReservationWindow } from "@/lib/gear";
-import { shopPath } from "@/lib/staff-notices";
+import { tripReservationWindow } from "@/lib/gear/gear";
 
 /**
  * The most picks one confirm carries: a full liveaboard's divers times every
@@ -38,8 +36,7 @@ export type ConfirmProposalsResult =
   | { ok: false; reason: "invalid" };
 
 /**
- * **Every proposed unit on the Gear tab, confirmed in one tap** (UX audit
- * 2026-10-07, item 9).
+ * **Every proposed unit on the Gear tab, confirmed in one tap**.
  *
  * The client sends the picks the staffer was shown — what they confirmed is
  * what is reserved, never a fresh proposal computed behind their back — and
@@ -60,59 +57,62 @@ export type ConfirmProposalsResult =
  * by the write, or throws is counted as refused, and the page is revalidated
  * whatever happened, so the rows show what is really held.
  *
- * A cancelled departure reserves nothing, here as on the page (dive-domain
- * review 20260920).
+ * A cancelled departure reserves nothing, here as on the page.
  */
-export async function confirmProposedGearUnits(input: {
-  tripId: string;
-  picks: { bookingId: string; gearItemId: string }[];
-}): Promise<ConfirmProposalsResult> {
-  const session = await requireStaffSession();
-  const parsed = confirmSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, reason: "invalid" };
+export const confirmProposedGearUnits = defineAnswer({
+  gate: "staff",
+  // Typed for the page, read as untrusted: a batch that does not parse answers `invalid`.
+  bound: z.custom<z.input<typeof confirmSchema>>(),
+  run: async (ctx, _input, batch): Promise<ConfirmProposalsResult> => {
+    const session = ctx.session;
+    const parsed = confirmSchema.safeParse(batch);
+    if (!parsed.success) return { ok: false, reason: "invalid" };
 
-  const db = await getDb();
-  const [shop, trip] = await Promise.all([
-    getShopById(db, session.user.shopId),
-    getTripWithBooked(db, session.user.shopId, parsed.data.tripId),
-  ]);
-  if (!shop || !trip || trip.status === "cancelled") return { ok: false, reason: "invalid" };
+    const db = ctx.db;
+    const [shop, trip] = await Promise.all([
+      getShopById(db, session.user.shopId),
+      getTripWithBooked(db, session.user.shopId, parsed.data.tripId),
+    ]);
+    if (!shop || !trip || trip.status === "cancelled") return { ok: false, reason: "invalid" };
 
-  const window = tripReservationWindow(trip, shop.timezone);
-  let assigned = 0;
-  let refused = 0;
-  try {
-    // Every pick here is a proposal, so its care is re-read too: a unit that
-    // gained a lapsed clock or an open concern since the tab loaded is
-    // refused and its row left for a person (second dive-domain review).
-    const screened = await screenGearPicks(db, shop, parsed.data.tripId, parsed.data.picks, {
-      proposed: true,
-    });
-    refused += screened.refused;
-    // One at a time, in the order shown.
-    for (const pick of screened.kept) {
-      try {
-        const outcome = await reserveGearUnit(db, {
-          shopId: shop.id,
-          gearItemId: pick.gearItemId,
-          bookingId: pick.bookingId,
-          tripId: parsed.data.tripId,
-          reservedFrom: window.from,
-          reservedUntil: window.until,
-          // Held under the booking's lock to the write: a second tablet's
-          // "Assign all" cannot give this diver a second unit of the kind
-          // (issue #2215). Its refusal is counted like any other.
-          screen: { proposed: true },
-        });
-        if (outcome.ok) assigned += 1;
-        else refused += 1;
-      } catch {
-        // One pick's failure is that row's to show, not the other twenty's.
-        refused += 1;
+    const window = tripReservationWindow(trip, shop.timezone);
+    let assigned = 0;
+    let refused = 0;
+    try {
+      // Every pick here is a proposal, so its care is re-read too: a unit that
+      // gained a lapsed clock or an open concern since the tab loaded is
+      // refused and its row left for a person (second dive-domain review).
+      const screened = await screenGearPicks(db, shop, parsed.data.tripId, parsed.data.picks, {
+        proposed: true,
+      });
+      refused += screened.refused;
+      // One at a time, in the order shown.
+      for (const pick of screened.kept) {
+        try {
+          const outcome = await reserveGearUnit(db, {
+            shopId: shop.id,
+            gearItemId: pick.gearItemId,
+            bookingId: pick.bookingId,
+            tripId: parsed.data.tripId,
+            reservedFrom: window.from,
+            reservedUntil: window.until,
+            // Held under the booking's lock to the write: a second tablet's
+            // "Assign all" cannot give this diver a second unit of the kind
+            //. Its refusal is counted like any other.
+            screen: { proposed: true },
+          });
+          if (outcome.ok) assigned += 1;
+          else refused += 1;
+        } catch {
+          // One pick's failure is that row's to show, not the other twenty's.
+          refused += 1;
+        }
       }
+    } finally {
+      // Directly rather than through `ctx.revalidate`: a pick that throws past
+      // the loop still leaves the rows to show what is really held.
+      revalidatePath(ctx.path("trips", parsed.data.tripId, "prep"));
     }
-  } finally {
-    revalidatePath(shopPath(session.user.shopSlug, "trips", parsed.data.tripId, "prep"));
-  }
-  return { ok: true, assigned, refused };
-}
+    return { ok: true, assigned, refused };
+  },
+});

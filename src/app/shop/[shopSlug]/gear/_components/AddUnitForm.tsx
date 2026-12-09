@@ -13,8 +13,8 @@ import {
 import type { NoticeTone } from "@/components/ui/tone";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { GEAR_KIND_ORDER } from "@/lib/gear";
-import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/rentals";
+import { GEAR_KIND_ORDER } from "@/lib/gear/gear";
+import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { createGearItemAction } from "../actions";
 
 /**
@@ -71,7 +71,7 @@ export function AddUnitForm({
         </Field>
         {/* The action's own cap, which is the fit forms' cap
             (`RENTAL_FIT_TEXT_LIMITS.size`) because `keepRentalFitAction`
-            copies this value into `rental_fit_profiles` — issue #1754. */}
+            copies this value into `rental_fit_profiles`. */}
         <Field label={t("gear.form.size")} hint={t("gear.form.optionalHint")}>
           <input
             name="size"

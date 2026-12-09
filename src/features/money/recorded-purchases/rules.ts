@@ -1,4 +1,4 @@
-import { collectionShareCents } from "../../../lib/collection-money";
+import { collectionShareCents } from "@/lib/money/collection-money";
 
 type OriginalSplit = { taxCents: number; tipCents: number; passThroughCents: number };
 /**

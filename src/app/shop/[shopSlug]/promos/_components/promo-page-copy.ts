@@ -1,6 +1,6 @@
 import type { BadgeTone } from "@/components/ui/badge";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
-import type { PromoLedgerGroup } from "@/lib/promo-codes";
+import type { PromoLedgerGroup } from "@/lib/money/promo-codes";
 
 // A notice query param maps to a message key, never to a sentence — the words
 // come from the staff bundle at render time (docs ADR 20260730-staff-copy-localization).

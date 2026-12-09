@@ -18,7 +18,7 @@ compatibility path (H-20260815-no-legacy).
 ## Decision
 
 - **No trial.** `src/features/shop-setup/trial.ts` is deleted; it was never stored.
-- **Standing** (`src/lib/billing/standing.ts`) has five codes: `no_card`, `free_term`, `active`,
+- **Standing** (`src/lib/money/billing/standing.ts`) has five codes: `no_card`, `free_term`, `active`,
   `past_due`, `canceled`. `no_card` is the ordinary free state: it is in good standing and
   Settings > Billing draws no badge for it. A Stripe-side trial (Checkout's deferred first charge)
   reads as `free_term` while a granted term runs, otherwise `active`.

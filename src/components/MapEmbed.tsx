@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BASEMAP_CREDIT } from "@/lib/basemap";
+import { BASEMAP_CREDIT } from "@/lib/sites/basemap";
 import { MapFrame } from "./MapFrame";
 
 /**
@@ -34,7 +34,7 @@ export function MapEmbed({
   /** Overlays drawn over the map — the route SVG, a click surface. */
   children?: ReactNode;
 }) {
-  // `bg-surface-sunken` is the ground under the map (issue #2013): the tiles
+  // `bg-surface-sunken` is the ground under the map: the tiles
   // paint over it once loaded, and until then, or for good where the host is
   // blocked, the route still has a surface.
   return (

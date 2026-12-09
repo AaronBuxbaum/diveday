@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { endDiverSession, issueDiverSignIn, startDiverSession } from "@/db/diver-sign-in";
-import { createPerson } from "@/db/people";
+import { endDiverSession, issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
+import { createPerson } from "@/db/people/people";
 import { bookings, people } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { grantTripCredit, readTripCredit, redeemSignedInTripCredit } from "./store";

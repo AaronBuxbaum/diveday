@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Fast confidence for uncommitted work. Full CI remains the release gate.
+// `pnpm verify` (scripts/verify.mjs): fast confidence for uncommitted work. Full CI remains the gate.
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { affectedSpecs, durations, readSpecs, smokeTests } from "./e2e-affected.mjs";
+import { affectedSpecs, durations, readSpecs, render, smokeTests } from "./e2e-affected.mjs";
 import { gitReader } from "./stack-map.mjs";
 import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 import { sourceReaders, testPlan } from "./test-affected.mjs";
@@ -54,8 +54,12 @@ export function main(args = process.argv.slice(2)) {
       ...browser.deferred,
     ],
   };
+  if (args.includes("--plan")) {
+    console.log(render(selection, durations(ROOT)));
+    console.log(JSON.stringify({ ...receipt, plannedSteps: steps }, null, 2));
+    return;
+  }
   console.log(JSON.stringify({ ...receipt, plannedSteps: steps }, null, 2));
-  if (args.includes("--plan")) return;
   const directory = git(["rev-parse", "--git-path", "diveday-agent-verification"]);
   if (!directory) throw new Error("Cannot locate verification receipts directory");
   const out = path.resolve(ROOT, directory);
@@ -66,7 +70,7 @@ export function main(args = process.argv.slice(2)) {
   for (const step of steps) {
     if (worktreeIdentity(ROOT, git) !== identity)
       throw new Error("Working inputs changed; rerun verification");
-    console.log(`verify:agent: ${step.name}`);
+    console.log(`verify: ${step.name}`);
     const start = Date.now();
     const result = runBounded(step.command, step.args, {
       cwd: ROOT,
@@ -92,15 +96,6 @@ export function main(args = process.argv.slice(2)) {
   receipt.passed = true;
   save();
   console.log(
-    `verify:agent: selected checks passed for ${identity.slice(0, 12)}. NOT full CI; deferred checks are recorded in ${path.join(out, "result.json")}.`,
+    `verify: selected checks passed for ${identity.slice(0, 12)}. NOT full CI; deferred checks are recorded in ${path.join(out, "result.json")}.`,
   );
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    main();
-  } catch (error) {
-    console.error(`verify:agent: ${error.message}`);
-    process.exitCode = 1;
-  }
 }

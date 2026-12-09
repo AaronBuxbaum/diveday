@@ -1,10 +1,9 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { unsubscribeByToken } from "@/features/messages/unsubscribe";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+import { defineTokenAction, go, throttledLinkDoor } from "@/features/platform/token-action";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 
 /**
  * The one mutating step: `unsubscribeByToken` resolves the token to its one
@@ -14,14 +13,14 @@ import { clientIp } from "@/lib/request-ip";
  * fresh DB read, never from a caller-controlled query flag, so nothing here can
  * be forged into a false confirmation.
  */
-export async function confirmUnsubscribe(token: string) {
-  const ip = await clientIp();
-  if (
-    !(await checkRateLimit(rateLimitKey("unsubscribe-token", ip), RATE_LIMITS.accountTokenAction))
-      .allowed
-  ) {
-    redirect(`/unsubscribe/${token}?error=rate`);
-  }
-  await unsubscribeByToken(await getDb(), { token });
-  redirect(`/unsubscribe/${token}`);
-}
+export const confirmUnsubscribe = defineTokenAction({
+  door: throttledLinkDoor(
+    "unsubscribe-token",
+    RATE_LIMITS.accountTokenAction,
+    (token) => `/unsubscribe/${token}?error=rate`,
+  ),
+  run: async (token) => {
+    await unsubscribeByToken(await getDb(), { token });
+    return go(`/unsubscribe/${token}`);
+  },
+});

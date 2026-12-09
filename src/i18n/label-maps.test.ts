@@ -2,49 +2,49 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { MediaDeletionKind, PaymentOperationKind, WorkOrderLineKindValue } from "@/db/schema";
-import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/boat-safety";
-import type { CertificationCardRowState } from "@/lib/certification-cards";
-import type { DepthUnit } from "@/lib/depth-units";
-import { DESK_PAYMENTS } from "@/lib/desk-payment";
-import { DIVE_INTENTS } from "@/lib/dive-intent";
-import type { RentalItemKind } from "@/lib/dive-prep";
-import { DIVE_SITE_DIFFICULTIES } from "@/lib/dive-site-difficulty";
-import {
-  GEAR_ITEM_STATUSES,
-  type GearItemKind,
-  type GearReservationPhase,
-  type GearServiceKind,
-} from "@/lib/gear";
-import { GUARDIAN_RELATIONSHIPS } from "@/lib/guardian";
-import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/incident-reports";
-import type { RollCallLabel } from "@/lib/manifests";
-import { CARDINAL_DIRECTIONS, SEA_STATES, WIND_STATES } from "@/lib/marine-forecast";
-import { PLAN_CHANGE_REASONS } from "@/lib/plan-change";
-import {
-  BLOCKER_CATEGORY,
-  type ReadinessBlockerCode,
-  type ReadinessBlockerParams,
-} from "@/lib/readiness";
-import { REMINDER_ACTION_CODES } from "@/lib/readiness-summary";
-import { type RentableItemKind, SUIT_CHOICES } from "@/lib/rentals";
-import { ROLL_CALL_GAP_KINDS } from "@/lib/roll-call-gaps";
-import {
-  type ReviewModerationLineCode,
-  SHOP_ACTIVITY_KINDS,
-  type TripChangeLineCode,
-} from "@/lib/shop-activity";
-import type { TemperatureUnit } from "@/lib/temperature-units";
-import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/work-orders";
-import { stripComments } from "@/test/source";
-import { labelModuleSources, messageKeyMaps } from "../../scripts/label-map-source.mjs";
-import { boatWorkText } from "../features/crew-and-boats/boat-work/labels";
-import type { BoatWorkCode } from "../features/crew-and-boats/boat-work/rules";
+import { boatWorkText } from "@/features/crew-and-boats/boat-work/labels";
+import type { BoatWorkCode } from "@/features/crew-and-boats/boat-work/rules";
 import {
   DIVER_DIVE_INTENT_KEYS,
   DIVER_RE_ENTRY_KEYS,
   STAFF_RE_ENTRY_KEYS,
   staffDiveIntentLine,
-} from "../features/trips/dive-intent/labels";
+} from "@/features/trips/dive-intent/labels";
+import type { RollCallLabel } from "@/lib/boarding/manifests";
+import {
+  BLOCKER_CATEGORY,
+  type ReadinessBlockerCode,
+  type ReadinessBlockerParams,
+} from "@/lib/boarding/readiness";
+import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
+import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
+import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
+import {
+  GEAR_ITEM_STATUSES,
+  type GearItemKind,
+  type GearReservationPhase,
+  type GearServiceKind,
+} from "@/lib/gear/gear";
+import { type RentableItemKind, SUIT_CHOICES } from "@/lib/gear/rentals";
+import { WORK_ORDER_OUTCOMES, WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
+import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
+import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
+import { BOAT_PAPERS, MUST_CARRY_KIT_KINDS } from "@/lib/safety/boat-safety";
+import { INCIDENT_KINDS, INCIDENT_SEVERITIES } from "@/lib/safety/incident-reports";
+import {
+  type ReviewModerationLineCode,
+  SHOP_ACTIVITY_KINDS,
+  type TripChangeLineCode,
+} from "@/lib/shop-setup/shop-activity";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import { DIVE_SITE_DIFFICULTIES } from "@/lib/sites/dive-site-difficulty";
+import { SEA_STATES, WIND_STATES } from "@/lib/sites/marine-forecast";
+import type { TemperatureUnit } from "@/lib/sites/temperature-units";
+import { DIVE_INTENTS } from "@/lib/trips/dive-intent";
+import type { RentalItemKind } from "@/lib/trips/dive-prep";
+import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
+import { stripComments } from "@/test/source";
+import { labelModuleSources, messageKeyMaps } from "../../scripts/label-map-source.mjs";
 import { SHOP_ACTIVITY_KIND_KEYS, shopActivityLineText } from "./activity-labels";
 import { boatSafetyNoticeText } from "./boat-safety-labels";
 import {
@@ -57,7 +57,6 @@ import {
   closeoutDepartureDetailText,
   planChangeText,
 } from "./closeout-labels";
-import { compassText } from "./compass-labels";
 import { customerGearDueText, customerGearPieceText } from "./customer-gear-labels";
 import { DESK_PAYMENT_KEYS } from "./desk-payment-labels";
 import { diveSiteDifficultyLabel } from "./dive-site-labels";
@@ -75,6 +74,7 @@ import {
 import { INCIDENT_KIND_KEYS, INCIDENT_SEVERITY_KEYS } from "./incident-labels";
 import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { BUDDY_LABEL_MAP_CASES } from "./label-maps-buddy-test-fixtures";
+import { PLACE_LABEL_MAP_CASES, PLACE_SAME_IN_BOTH } from "./label-maps-place-test-fixtures";
 import { rollCallLabelText } from "./manifest-labels";
 import { diverTranslator } from "./messages";
 import {
@@ -150,7 +150,7 @@ import {
 } from "./work-order-labels";
 
 /**
- * **Every code-to-message-key map in this directory, rendered** (issue #1701).
+ * **Every code-to-message-key map in this directory, rendered**.
  *
  * A `Record<Code, StaffMessageKey>` proves every code has a valid key name.
  * It does not prove that the key a code is mapped **to** resolves to a
@@ -187,8 +187,7 @@ import {
  *
  * ## Every map, not most of them
  *
- * Every map in the directory has a row (issue #1756 retired the deferral list
- * that left three of `gear-labels.ts`'s four maps unproved). The scan at the
+ * Every map in the directory has a row, with no deferral list. The scan at the
  * bottom has no allowlist, and holds the table to the map count as well as the
  * names, so a row left behind by a deleted map fails too. A map keyed by
  * `string` is keyed on its closed source instead: `today-labels.ts`'s two
@@ -332,7 +331,7 @@ const TEMPERATURE_UNITS = everyCodeOf<TemperatureUnit>({ celsius: true, fahrenhe
 
 /**
  * **The two maps that were keyed by `string`, now keyed by their enum.** The
- * issue that folded these rows in (#1756) called deciding their codes the one
+ * issue that folded these rows in called deciding their codes the one
  * judgement call, because `Record<string, StaffMessageKey>` has no codes a
  * compiler can name and the keys of the literal only ever prove the rows
  * somebody already wrote. Both had a closed source of truth already — the
@@ -464,6 +463,7 @@ const CASES: readonly LabelMapCase[] = [
     ),
   },
   ...BUDDY_LABEL_MAP_CASES,
+  ...PLACE_LABEL_MAP_CASES,
   {
     module: "card-labels.ts",
     map: "CARD_STATUS_KEYS",
@@ -520,17 +520,6 @@ const CASES: readonly LabelMapCase[] = [
       planChangeText(staffTranslator(locale), locale, [
         { diveNumber: 1, siteName: "Blue Hole", reasonCode },
       ]),
-    ),
-  },
-  {
-    module: "compass-labels.ts",
-    map: "COMPASS_KEYS",
-    // Private, and the reason the module exists: five of the eight letters are
-    // the same in Spanish and three are not (O, SO, NO), so the table's
-    // es-ES assertion is the one that would have caught `.toUpperCase()`
-    // standing in for a lookup.
-    rows: codeRows(CARDINAL_DIRECTIONS, (locale, code) =>
-      compassText(staffTranslator(locale), code),
     ),
   },
   {
@@ -596,8 +585,7 @@ const CASES: readonly LabelMapCase[] = [
   {
     module: "incident-labels.ts",
     map: "INCIDENT_KIND_KEYS",
-    // `injury` reads "Injury or illness", and `fatality` is its own kind
-    // (dive-domain review 20261014).
+    // `injury` reads "Injury or illness", and `fatality` is its own kind.
     rows: codeRows(INCIDENT_KINDS, (locale, kind) =>
       staffTranslator(locale)(INCIDENT_KIND_KEYS[kind]),
     ),
@@ -1050,8 +1038,8 @@ function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[
  * these does have a Spanish form, this file says so in one failing line and the
  * fix is deleting the entry.
  *
- * **This list stays now that `check:locale` counts identical values too**
- * (issue #1757), because the two make different claims. That guard compares
+ * **This list stays now that `check:locale` counts identical values too**,
+ * because the two make different claims. That guard compares
  * two bundle *values*; this compares two *rendered* labels, and a resolver
  * sits between them — it interpolates, it translates a second code into a
  * placeholder, and `KIND_SOURCES` redirects half its codes into another
@@ -1087,14 +1075,7 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   ["DIVER_CERTIFICATION_AGENCY_KEYS.nss_cds", "agency acronym"],
   ["DIVER_CERTIFICATION_AGENCY_KEYS.nacd", "agency acronym"],
   ["DIVER_CERTIFICATION_AGENCY_KEYS.iantd", "agency acronym"],
-  // The five compass points Spanish spells with the same letter. The three it
-  // does not — O, SO, NO — are the whole reason `compass-labels.ts` exists, so
-  // they are deliberately absent from this list and asserted as different.
-  ["COMPASS_KEYS.n", "same letter on both compasses"],
-  ["COMPASS_KEYS.ne", "same letters on both compasses"],
-  ["COMPASS_KEYS.e", "same letter on both compasses"],
-  ["COMPASS_KEYS.se", "same letters on both compasses"],
-  ["COMPASS_KEYS.s", "same letter on both compasses"],
+  ...PLACE_SAME_IN_BOTH,
   // The gear register's brand and initialism, and the prep list's own copy of
   // the first — one word, resolved through two maps.
   ["KIND_SOURCES.gopro", "brand name"],
@@ -1112,7 +1093,7 @@ const SAME_IN_BOTH_LOCALES = new Map<string, string>([
   // Spanish word, and `es-ES/README.md` settled "Divemaster" untranslated the
   // way the certification ladder above is. The rung added beside them, on the
   // other hand, is genuinely translated — "Asistente de instructor" — so it is
-  // deliberately absent here and asserted as different (issue #1680).
+  // deliberately absent here and asserted as different.
   ["STAFF_ROLE_LABEL_KEYS.instructor", "the same word in both languages"],
   ["STAFF_ROLE_LABEL_KEYS.divemaster", "rating name, used untranslated"],
   // The diver's own chip for the same category *is* translated ("La sesión

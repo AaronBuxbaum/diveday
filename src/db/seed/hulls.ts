@@ -1,10 +1,10 @@
 import { and, asc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { boats, trips } from "../schema";
-import { liveTrip } from "../trips-live";
+import type { DbExecutor } from "@/db/client";
+import { boats, trips } from "@/db/schema";
+import { liveTrip } from "@/db/trips/trips-live";
 
 /**
- * **Every demo boat day sails on a hull** (market sheet 2026-10-22, item 2).
+ * **Every demo boat day sails on a hull**.
  * Reports' "By boat" counts only departures that named a boat, so with most
  * of the demo's departures on none it summed to $1,310 of an $8,686 month.
  * A shop's boat days go out on one of its boats; the seed scenarios that
@@ -14,7 +14,7 @@ import { liveTrip } from "../trips-live";
  * boat-mode departure with no hull takes the first of the fleet, by name, that
  * nothing else has out in its hours, in the order the departures sail. A
  * departure no hull is free for keeps none rather than putting one boat on
- * two departures at once (H-20260916-may-one-hull-carry, `src/db/trips-clashes.ts`).
+ * two departures at once (H-20260916-may-one-hull-carry, `src/db/trips/trips-clashes.ts`).
  */
 export async function seedHulls(db: DbExecutor, shopId: string): Promise<void> {
   const fleet = await liveFleet(db, shopId);
@@ -55,7 +55,7 @@ export async function seedHulls(db: DbExecutor, shopId: string): Promise<void> {
     assigned.push({ tripId: trip.id, boatId: hull.id });
   }
   if (assigned.length === 0) return;
-  // One statement for the board rather than one per departure (#4763).
+  // One statement for the board rather than one per departure.
   const hulls = sql.join(
     assigned.map((row) => sql`(${row.tripId}::uuid, ${row.boatId}::uuid)`),
     sql`, `,

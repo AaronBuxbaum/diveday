@@ -1,10 +1,10 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { reviewReplies, tripReviews } from "../../db/schema/index";
-import { recordShopActivity } from "../../db/shop-activity";
-import { nowDate } from "../../lib/clock";
-import { normalizeReviewReply } from "../../lib/reviews";
-import { isUuid } from "../../lib/uuid";
+import type { AppDb } from "@/db/client";
+import { recordShopActivity } from "@/db/day/shop-activity";
+import { reviewReplies, tripReviews } from "@/db/schema/index";
+import { normalizeReviewReply } from "@/lib/after-the-dive/reviews";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The shop's public reply under a review** (batch 4, K2; glossary "Review
@@ -125,21 +125,4 @@ export async function deleteReviewReply(
     write: { code: "review_reply_deleted", reviewId: input.reviewId },
   });
   return true;
-}
-
-/** The live reply under one review, for tests and the staff row. */
-export async function liveReviewReply(db: AppDb, shopId: string, reviewId: string) {
-  if (!isUuid(reviewId)) return null;
-  const [reply] = await db
-    .select({ body: reviewReplies.body, updatedAt: reviewReplies.updatedAt })
-    .from(reviewReplies)
-    .where(
-      and(
-        eq(reviewReplies.reviewId, reviewId),
-        eq(reviewReplies.shopId, shopId),
-        isNull(reviewReplies.deletedAt),
-      ),
-    )
-    .limit(1);
-  return reply ?? null;
 }

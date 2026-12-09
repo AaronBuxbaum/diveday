@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 /**
- * **Void asks before it posts** (layer 3 review, dive-domain run B, item 7).
+ * **Void asks before it posts** (layer 3 review, dive-domain run B).
  * In the More menu it sits one row under Refresh status, and a voided Stripe
  * invoice cannot be paid again, so a mis-tap after a refresh must not land.
  */

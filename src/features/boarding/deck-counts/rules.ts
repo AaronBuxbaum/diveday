@@ -1,5 +1,5 @@
 /**
- * **The deck count** (issue #4248): the number of heads a captain counted on
+ * **The deck count**: the number of heads a captain counted on
  * deck at one roll-call checkpoint, crew included, held against the people the
  * roll call has marked aboard there. A difference is a fact for a human to
  * look at, said calmly beside the head count. It never gates a departure and

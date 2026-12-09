@@ -1,9 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { RollCallResult } from "@/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton";
+import { type ExecutedDiveRefusal, upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import {
   addBuddyTeamMember,
   type BuddyTeamMemberInput,
@@ -13,92 +12,57 @@ import {
   formPartyTeams,
   planPartyTeams,
   removeBuddyTeamMember,
-} from "@/db/buddy-teams";
-import { getDb } from "@/db/client";
-import { type ExecutedDiveRefusal, upsertExecutedDive } from "@/db/executed-dives";
-import { recordCrewRollCall, recordRollCall } from "@/db/manifests";
-import { addInternalNote } from "@/db/operations";
-import { recordPreDepartureCheck } from "@/db/pre-departure-check";
-import {
-  deletePushSubscription,
-  isDeviceSubscribed,
-  isDeviceSubscribedAnywhere,
-  recordPushSubscription,
-} from "@/db/push-subscriptions";
-import { getShopById, shopHasFeatureOn } from "@/db/shops";
-import { markTripCaughtUp } from "@/db/trip-read-marks";
-import { requireShopSurface, requireStaffSession } from "@/features/accounts/session";
+} from "@/db/boarding/buddy-teams";
+import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
+import { recordPreDepartureCheck } from "@/db/boarding/pre-departure-check";
+import { addInternalNote } from "@/db/platform/operations";
+import { getShopById, shopHasFeatureOn } from "@/db/shop-setup/shops";
+import { markTripCaughtUp } from "@/db/trips/trip-read-marks";
 import { answerSnag, noteSnag } from "@/features/crew-and-boats/boat-snags";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { allValues, single } from "@/features/platform/form-parse";
+import {
+  type ActionContext,
+  defineAction,
+  defineAnswer,
+  land,
+} from "@/features/platform/server-action";
 import { deleteTripSighting, recordTripSighting } from "@/features/sites/trip-sightings";
 import { recordTripStage } from "@/features/trips/trip-stages";
-import { trackEvent } from "@/lib/analytics";
-import { nowDate } from "@/lib/clock";
-import { depthToMeters, MAX_ENTERED_DEPTH_METERS } from "@/lib/depth-units";
-import type { RollCallCheckpoint } from "@/lib/manifests";
-import { isAllowedPushEndpoint } from "@/lib/notifications/web-push";
-import { teamUpRefusal } from "@/lib/party-teams";
-import { PLAN_CHANGE_NOTE_MAX, PLAN_CHANGE_REASONS } from "@/lib/plan-change";
-import { SNAG_NOTE_MAX } from "@/lib/pre-departure-check";
-import { shopPath } from "@/lib/staff-notices";
-import { TRIP_STAGES } from "@/lib/trip-stages";
-import { UUID_SOURCE } from "@/lib/uuid";
-import { parseWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { teamUpRefusal } from "@/lib/boarding/party-teams";
+import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
+import { trackEvent } from "@/lib/platform/analytics";
+import { UUID_SOURCE } from "@/lib/platform/uuid";
+import { depthToMeters, MAX_ENTERED_DEPTH_METERS } from "@/lib/sites/depth-units";
+import { nowDate } from "@/lib/time/clock";
+import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
+import { PLAN_CHANGE_NOTE_MAX, PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
+import { TRIP_STAGES } from "@/lib/trips/trip-stages";
 import { formShowedSpecies } from "./_components/species-shown";
-import { type BuddySurface, buddyActLandsAt } from "./buddy-landing";
+import { buddyActLandsAt } from "./buddy-landing";
+import {
+  type ManifestActionContext,
+  manifestCheckpoint,
+  manifestSighting,
+  manifestTrip,
+} from "./manifest-bound";
 import { crewRollCallSchema, rollCallSchema } from "./roll-call-causal-fields";
 import { supersededOr } from "./roll-call-undo";
 
-/**
- * Actions bind one named context object so shop and trip ids cannot be silently
- * swapped at positional call sites. Database writes re-prove the subject's shop,
- * trip and checkpoint independently of the bound UI context.
+/*
+ * The manifest's writes, each a declaration bound to its departure (and
+ * checkpoint) through `./manifest-bound.ts`. The pipeline reads the session's
+ * shop, so every path below is that shop's; the writes re-prove the departure,
+ * the checkpoint and the subject against it.
  */
 
-/**
- * Where an action on this page is happening: whose shop's route to revalidate,
- * which departure, and — for everything that writes or lands at a checkpoint —
- * which checkpoint the staffer was working.
- */
-export type ManifestActionContext = {
-  shopSlug: string;
-  tripId: string;
-  checkpoint: RollCallCheckpoint;
-  /** Set when a buddy-team act comes from the trip page's Getting ready or Check-in. */
-  buddySurface?: BuddySurface;
-};
-
-/**
- * Private notes need no checkpoint of their own. They are booking-scoped staff
- * context, so they can be written before boarding and remain available on the
- * Guests roster and the live manifest.
- */
-export type ManifestTripContext = Omit<ManifestActionContext, "checkpoint">;
-
-/**
- * The manifest route these actions belong to. In the page this was
- * `back.split("?")[0]`, the same string, built once from the values the page
- * already had in scope; here it is rebuilt from the two bound arguments so
- * `revalidatePath` still names the route without its query.
- */
-function manifestPath({ shopSlug, tripId }: ManifestTripContext): string {
-  return shopPath(shopSlug, "trips", tripId, "manifest");
+/** The manifest route these actions revalidate. */
+function manifestPath({ path }: ActionContext, tripId: string): string {
+  return path("trips", tripId, "manifest");
 }
 
-/**
- * The staff session for an act on this manifest. The slug is bound into the
- * context by the page and steers every revalidation and redirect below, so a
- * context naming a shop that is not this session's is a 404
- * (`requireShopSurface`), the same as the page itself. Writes are scoped by
- * `session.user.shopId` either way.
- */
-async function manifestStaff(ctx: ManifestTripContext) {
-  return (await requireShopSurface(ctx.shopSlug)).session;
-}
-
-/** Where a buddy-team act lands: `buddyActLandsAt`. */
-function manifestBack(ctx: ManifestActionContext): string {
-  return buddyActLandsAt(ctx);
+/** Where a buddy-team act lands: `buddyActLandsAt`, under the session's shop. */
+function manifestBack(ctx: ActionContext, bound: ManifestActionContext): string {
+  return buddyActLandsAt({ ...bound, shopSlug: ctx.shopSlug });
 }
 
 const executedDiveSchema = z.object({
@@ -116,7 +80,7 @@ const executedDiveSchema = z.object({
   current: z.string().trim().max(120).optional(),
   // Bounded here, believed nowhere: `upsertExecutedDive` checks it against the
   // catalog *and* against the site's own field guide, since a constraint that
-  // lives in a `<select>` is a suggestion (issue #1190).
+  // lives in a `<select>` is a suggestion.
   observedSpeciesSlug: z.union([z.literal(""), z.string().trim().max(80)]).optional(),
   observedSpeciesEntries: z
     .array(z.object({ slug: z.string().max(80).nullable(), name: z.string().max(80).nullable() }))
@@ -124,7 +88,7 @@ const executedDiveSchema = z.object({
     .optional(),
   // Bounded here and refused again in the write: a note with no reason above it
   // is `upsertExecutedDive`'s own refusal, because the pairing is a domain rule
-  // and a `<select>` beside a `<textarea>` is a suggestion (issue #1184).
+  // and a `<select>` beside a `<textarea>` is a suggestion.
   planChangeReason: z.union([z.literal(""), z.enum(PLAN_CHANGE_REASONS)]).optional(),
   planChangeNote: z.string().trim().max(PLAN_CHANGE_NOTE_MAX).optional(),
 });
@@ -137,14 +101,14 @@ const executedDiveSchema = z.object({
  * nothing, was told nothing, and watched the form come back holding the last
  * saved row. The likeliest reading of that is "it saved" — and what is written
  * here is what `buildIncidentExport` later seals into a document an
- * investigator or a treating physician reads (issue #1018).
+ * investigator or a treating physician reads.
  */
 export type ExecutedDiveResult =
   | { status: "ok" }
   | { status: "error"; reason: ExecutedDiveRefusal | "invalid" | "invalid_time" | "wrong_dive" };
 
 /**
- * *Got it* — this staffer has read the catch-up strip (issues #1202, #1187).
+ * *Got it* — this staffer has read the catch-up strip.
  *
  * The whole act, and deliberately nothing more: it takes no form data, returns
  * nothing, and redirects nowhere. The strip is above the instrument on a
@@ -153,92 +117,100 @@ export type ExecutedDiveResult =
  * in the app.
  *
  * `markTripCaughtUp` re-proves the departure against the signed-in shop before
- * it writes, and the mark is keyed to `staff.user.personId` rather than
+ * it writes, and the mark is keyed to the session's person rather than
  * anything the client sent — a tap can only ever move the tapper's own mark.
  */
-export async function markTripCaughtUpAction(ctx: ManifestTripContext): Promise<void> {
-  const staff = await manifestStaff(ctx);
-  await markTripCaughtUp(await getDb(), {
-    shopId: staff.user.shopId,
-    tripId: ctx.tripId,
-    personId: staff.user.personId,
-    now: nowDate(),
-  });
-  revalidatePath(manifestPath(ctx));
-}
+export const markTripCaughtUpAction = defineAnswer({
+  gate: "staff",
+  bound: manifestTrip,
+  async run(ctx, _input, { tripId }): Promise<void> {
+    await markTripCaughtUp(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      personId: ctx.personId,
+      now: nowDate(),
+    });
+    ctx.revalidate(manifestPath(ctx, tripId));
+  },
+});
+
+const invalidDive = (): ExecutedDiveResult => ({ status: "error", reason: "invalid" });
 
 /** Record what actually happened after a dive, including an honest unknown. */
-export async function saveExecutedDiveAction(
-  ctx: ManifestActionContext,
-  _previous: ExecutedDiveResult | undefined,
-  formData: FormData,
-): Promise<ExecutedDiveResult> {
-  const staff = await manifestStaff(ctx);
-  const fields = Object.fromEntries(formData);
-  const rawSpecies = formData.getAll("observedSpeciesEntries");
-  let entries: unknown;
-  try {
-    entries = rawSpecies.length ? rawSpecies.map((entry) => JSON.parse(String(entry))) : [];
-  } catch {
-    return { status: "error", reason: "invalid" };
-  }
-  const parsed = executedDiveSchema.safeParse({ ...fields, observedSpeciesEntries: entries });
-  if (!parsed.success) return { status: "error", reason: "invalid" };
-  const checkpointDive = /^after_dive_(\d+)$/.exec(ctx.checkpoint)?.[1];
-  if (!checkpointDive || Number(checkpointDive) !== parsed.data.diveNumber) {
-    return { status: "error", reason: "wrong_dive" };
-  }
-  const shop = await getShopById(await getDb(), staff.user.shopId);
-  if (!shop) return { status: "error", reason: "invalid" };
-  const dateOrNull = (value: string | undefined) => {
-    if (!value) return null;
-    const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(value);
-    if (!match) return null;
-    const wall = parseWallTime(match[1], match[2]);
-    return wall ? wallTimeToUtc(wall, shop.timezone) : null;
-  };
-  const enteredAt = dateOrNull(parsed.data.enteredAt);
-  const exitedAt = dateOrNull(parsed.data.exitedAt);
-  if (parsed.data.enteredAt && !enteredAt) return { status: "error", reason: "invalid_time" };
-  if (parsed.data.exitedAt && !exitedAt) return { status: "error", reason: "invalid_time" };
-  const notRecorded = formData.getAll("notRecorded").map(String);
-  const maxDepthMeters =
-    notRecorded.includes("depth") || parsed.data.maxDepthMeters === ""
-      ? null
-      : depthToMeters(parsed.data.maxDepthMeters, parsed.data.depthUnit);
-  if (maxDepthMeters !== null && maxDepthMeters > MAX_ENTERED_DEPTH_METERS) {
-    return { status: "error", reason: "depth_out_of_range" };
-  }
-  const saved = await upsertExecutedDive(await getDb(), {
-    shopId: staff.user.shopId,
-    tripId: ctx.tripId,
-    diveNumber: parsed.data.diveNumber,
-    actualSiteId: parsed.data.actualSiteId || null,
-    enteredAt,
-    exitedAt,
-    maxDepthMeters,
-    observedConditions: {
-      visibility: parsed.data.visibility || null,
-      current: parsed.data.current || null,
-    },
-    notRecorded,
-    observedSpeciesSlug:
-      parsed.data.observedSpeciesSlug ||
-      parsed.data.observedSpeciesEntries?.find((entry) => entry.slug)?.slug ||
-      null,
-    observedSpeciesEntries: parsed.data.observedSpeciesEntries,
-    // A form that drew no species picker keeps the one logged before. Read off
-    // the form, not the switch: a form loaded with sightings on saves the
-    // species the crew picked even if the switch went off before Save.
-    keepObservedSpecies: !formShowedSpecies(formData),
-    planChangeReason: parsed.data.planChangeReason || null,
-    planChangeNote: parsed.data.planChangeNote || null,
-    recordedByPersonId: staff.user.personId,
-  });
-  if (!saved.ok) return { status: "error", reason: saved.reason };
-  revalidatePath(manifestPath(ctx));
-  return { status: "ok" };
-}
+export const saveExecutedDiveAction = defineAnswer({
+  gate: "staff",
+  bound: manifestCheckpoint,
+  takes: "state",
+  async run(ctx, _input, { tripId, checkpoint }): Promise<ExecutedDiveResult> {
+    // Each species chip posts one JSON entry, so this form is read off the
+    // posted entries rather than a field schema.
+    const formData = ctx.form;
+    const fields = Object.fromEntries(formData);
+    const rawSpecies = formData.getAll("observedSpeciesEntries");
+    let entries: unknown;
+    try {
+      entries = rawSpecies.length ? rawSpecies.map((entry) => JSON.parse(String(entry))) : [];
+    } catch {
+      return invalidDive();
+    }
+    const parsed = executedDiveSchema.safeParse({ ...fields, observedSpeciesEntries: entries });
+    if (!parsed.success) return invalidDive();
+    const checkpointDive = /^after_dive_(\d+)$/.exec(checkpoint)?.[1];
+    if (!checkpointDive || Number(checkpointDive) !== parsed.data.diveNumber) {
+      return { status: "error", reason: "wrong_dive" };
+    }
+    const shop = await getShopById(ctx.db, ctx.shopId);
+    if (!shop) return invalidDive();
+    const dateOrNull = (value: string | undefined) => {
+      if (!value) return null;
+      const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(value);
+      if (!match) return null;
+      const wall = parseWallTime(match[1], match[2]);
+      return wall ? wallTimeToUtc(wall, shop.timezone) : null;
+    };
+    const enteredAt = dateOrNull(parsed.data.enteredAt);
+    const exitedAt = dateOrNull(parsed.data.exitedAt);
+    if (parsed.data.enteredAt && !enteredAt) return { status: "error", reason: "invalid_time" };
+    if (parsed.data.exitedAt && !exitedAt) return { status: "error", reason: "invalid_time" };
+    const notRecorded = formData.getAll("notRecorded").map(String);
+    const maxDepthMeters =
+      notRecorded.includes("depth") || parsed.data.maxDepthMeters === ""
+        ? null
+        : depthToMeters(parsed.data.maxDepthMeters, parsed.data.depthUnit);
+    if (maxDepthMeters !== null && maxDepthMeters > MAX_ENTERED_DEPTH_METERS) {
+      return { status: "error", reason: "depth_out_of_range" };
+    }
+    const saved = await upsertExecutedDive(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      diveNumber: parsed.data.diveNumber,
+      actualSiteId: parsed.data.actualSiteId || null,
+      enteredAt,
+      exitedAt,
+      maxDepthMeters,
+      observedConditions: {
+        visibility: parsed.data.visibility || null,
+        current: parsed.data.current || null,
+      },
+      notRecorded,
+      observedSpeciesSlug:
+        parsed.data.observedSpeciesSlug ||
+        parsed.data.observedSpeciesEntries?.find((entry) => entry.slug)?.slug ||
+        null,
+      observedSpeciesEntries: parsed.data.observedSpeciesEntries,
+      // A form that drew no species picker keeps the one logged before. Read off
+      // the form, not the switch: a form loaded with sightings on saves the
+      // species the crew picked even if the switch went off before Save.
+      keepObservedSpecies: !formShowedSpecies(formData),
+      planChangeReason: parsed.data.planChangeReason || null,
+      planChangeNote: parsed.data.planChangeNote || null,
+      recordedByPersonId: ctx.personId,
+    });
+    if (!saved.ok) return { status: "error", reason: saved.reason };
+    ctx.revalidate(manifestPath(ctx, tripId));
+    return { status: "ok" };
+  },
+});
 
 /**
  * A species chip, tapped or taken back — the Seen group's two acts.
@@ -271,79 +243,58 @@ const recordSightingSchema = z
  */
 export type SightingResult = { status: "ok" } | { status: "error" } | { status: "switched_off" };
 
-/**
- * The site the taps attach to rides in the bound context rather than in the
- * form: the crew is looking at one dive's site, and a site id posted from the
- * client would be a second thing to re-prove on every tap. It is re-proved
- * against the signed-in shop inside the write regardless.
- */
-export type SightingActionContext = ManifestActionContext & { diveSiteId: string };
-
 /** One tap on a chip: the first writes the row, every later one adds to it. */
-export async function recordSightingAction(
-  ctx: SightingActionContext,
-  _previous: SightingResult | undefined,
-  formData: FormData,
-): Promise<SightingResult> {
-  const staff = await manifestStaff(ctx);
-  const parsed = recordSightingSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { status: "error" };
-  // Sightings switched off: the Seen group is gone, so a tap is a hand-built post.
-  if (!(await shopHasFeatureOn(await getDb(), staff.user.shopId, "sightings"))) {
-    return { status: "switched_off" };
-  }
-  const saved = await recordTripSighting(await getDb(), {
-    shopId: staff.user.shopId,
-    tripId: ctx.tripId,
-    diveSiteId: ctx.diveSiteId,
-    ...parsed.data,
-    recordedByPersonId: staff.user.personId,
-  });
-  if (!saved.ok) return { status: "error" };
-  revalidatePath(manifestPath(ctx));
-  return { status: "ok" };
-}
+export const recordSightingAction = defineAnswer({
+  gate: "staff",
+  bound: manifestSighting,
+  takes: "state",
+  input: recordSightingSchema,
+  invalid: (): SightingResult => ({ status: "error" }),
+  async run(ctx, input, { tripId, diveSiteId }): Promise<SightingResult> {
+    // Sightings switched off: the Seen group is gone, so a tap is a hand-built post.
+    if (!(await shopHasFeatureOn(ctx.db, ctx.shopId, "sightings"))) {
+      return { status: "switched_off" };
+    }
+    const saved = await recordTripSighting(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      diveSiteId,
+      ...input,
+      recordedByPersonId: ctx.personId,
+    });
+    if (!saved.ok) return { status: "error" };
+    ctx.revalidate(manifestPath(ctx, tripId));
+    return { status: "ok" };
+  },
+});
 
 /** A mis-tap, taken back. Soft, so the shop keeps the history. */
-export async function deleteSightingAction(
-  ctx: SightingActionContext,
-  _previous: SightingResult | undefined,
-  formData: FormData,
-): Promise<SightingResult> {
-  const staff = await manifestStaff(ctx);
-  const parsed = sightingSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { status: "error" };
-  if (!(await shopHasFeatureOn(await getDb(), staff.user.shopId, "sightings"))) {
-    return { status: "switched_off" };
-  }
-  const removed = await deleteTripSighting(await getDb(), {
-    shopId: staff.user.shopId,
-    tripId: ctx.tripId,
-    diveSiteId: ctx.diveSiteId,
-    speciesSlug: parsed.data.speciesSlug,
-    deletedByPersonId: staff.user.personId,
-  });
-  if (!removed) return { status: "error" };
-  revalidatePath(manifestPath(ctx));
-  return { status: "ok" };
-}
-
-/**
- * The endpoint is a URL the *browser* supplies that this server later POSTs to,
- * so it is validated against the known push services rather than merely parsed
- * — see `isAllowedPushEndpoint`. The key material is base64url and bounded;
- * both are opaque to us beyond that.
- */
-const pushEndpointSchema = z.string().refine(isAllowedPushEndpoint);
-const pushSubscriptionSchema = z.object({
-  endpoint: pushEndpointSchema,
-  p256dh: z.string().min(1).max(256),
-  auth: z.string().min(1).max(256),
+export const deleteSightingAction = defineAnswer({
+  gate: "staff",
+  bound: manifestSighting,
+  takes: "state",
+  input: sightingSchema,
+  invalid: (): SightingResult => ({ status: "error" }),
+  async run(ctx, { speciesSlug }, { tripId, diveSiteId }): Promise<SightingResult> {
+    if (!(await shopHasFeatureOn(ctx.db, ctx.shopId, "sightings"))) {
+      return { status: "switched_off" };
+    }
+    const removed = await deleteTripSighting(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      diveSiteId,
+      speciesSlug,
+      deletedByPersonId: ctx.personId,
+    });
+    if (!removed) return { status: "error" };
+    ctx.revalidate(manifestPath(ctx, tripId));
+    return { status: "ok" };
+  },
 });
 
 const privateNoteSchema = z.object({
-  bookingId: z.string().uuid(),
-  note: z.string().trim().min(1).max(1_000),
+  bookingId: single(z.string().uuid()),
+  note: single(z.string().trim().min(1).max(1_000)),
 });
 
 // The crew subject is a `people.id`, never a booking. The server re-proves the
@@ -356,7 +307,7 @@ const privateNoteSchema = z.object({
  * parallel fields a caller could pair up wrongly.
  *
  * Every rule about a member (same trip, active seat, assigned crew, not
- * already teamed) is re-proved server-side in `src/db/buddy-teams.ts`; this
+ * already teamed) is re-proved server-side in `src/db/boarding/buddy-teams.ts`; this
  * only checks the shape.
  */
 //
@@ -369,7 +320,7 @@ const privateNoteSchema = z.object({
 // name lookup keyed on the caller's spelling missed. The result was an
 // `ok: true` that wrote `[null, null]` into the append-only safety trail and
 // left this departure's incident export throwing forever, from any staff
-// account, by editing a checkbox value in devtools. `src/db/buddy-teams.ts`
+// account, by editing a checkbox value in devtools. `src/db/boarding/buddy-teams.ts`
 // now resolves names off the returned row rather than the caller's string, so
 // this is the outer of two layers, not the only one.
 const memberTokenSchema = z
@@ -384,12 +335,14 @@ function parseMemberToken(token: string): BuddyTeamMemberInput {
     : { kind: "crew", personId: normalised };
 }
 
-const formTeamSchema = z.object({ members: z.array(memberTokenSchema).min(2).max(40) });
-const teamMemberSchema = z.object({
-  teamId: z.string().uuid(),
-  member: memberTokenSchema,
+const formTeamSchema = z.object({
+  members: allValues().pipe(z.array(memberTokenSchema).min(2).max(40)),
 });
-const teamSchema = z.object({ teamId: z.string().uuid() });
+const teamMemberSchema = z.object({
+  teamId: single(z.string().uuid()),
+  member: single(memberTokenSchema),
+});
+const teamSchema = z.object({ teamId: single(z.string().uuid()) });
 
 /**
  * The one place a team refusal turns into a query param. Two refusals a
@@ -436,162 +389,105 @@ function buddyErrorCode(reason: BuddyTeamRefusal): string {
   return BUDDY_ERROR_CODE[reason];
 }
 
-// Web Push opt-in for this device (ADR 20260804-manifest-web-push). Both
-// actions re-derive the shop from the session rather than trusting anything
-// the client sent, so one shop's staff can never register or drop a
-// subscription against another's trip; `recordPushSubscription` additionally
-// refuses a trip that isn't theirs.
-export async function subscribePushAction(
-  tripId: string,
-  input: {
-    endpoint: string;
-    p256dh: string;
-    auth: string;
-  },
-): Promise<{ ok: boolean }> {
-  const staff = await requireStaffSession();
-  const parsed = pushSubscriptionSchema.safeParse(input);
-  if (!parsed.success) return { ok: false };
-  const outcome = await recordPushSubscription(await getDb(), {
-    shopId: staff.user.shopId,
-    tripId,
-    personId: staff.user.personId,
-    endpoint: parsed.data.endpoint,
-    p256dh: parsed.data.p256dh,
-    auth: parsed.data.auth,
-  });
-  return { ok: outcome.ok };
-}
+/** A roll-call tap that did not stick, for any reason the crew cannot act on. */
+const rollCallError = (): RollCallResult => ({ ok: false, reason: "error" });
 
-export async function unsubscribePushAction(
-  tripId: string,
-  endpoint: string,
-): Promise<{ ok: boolean; hasOtherTrips: boolean }> {
-  const staff = await requireStaffSession();
-  const parsed = pushEndpointSchema.safeParse(endpoint);
-  if (!parsed.success) return { ok: false, hasOtherTrips: false };
-  const outcome = await deletePushSubscription(
-    await getDb(),
-    staff.user.shopId,
-    tripId,
-    parsed.data,
-  );
-  return { ok: true, hasOtherTrips: outcome.hasOtherTrips };
-}
-
-// Read by the control on mount. The browser's own subscription object is
-// origin-wide, so only the server can say whether *this* trip is on.
-export async function isPushSubscribedAction(tripId: string, endpoint: string): Promise<boolean> {
-  const staff = await requireStaffSession();
-  const parsed = pushEndpointSchema.safeParse(endpoint);
-  if (!parsed.success) return false;
-  return isDeviceSubscribed(await getDb(), staff.user.shopId, tripId, parsed.data);
-}
-
-export async function isPushSubscribedAnywhereAction(endpoint: string): Promise<boolean> {
-  const staff = await requireStaffSession();
-  const parsed = pushEndpointSchema.safeParse(endpoint);
-  if (!parsed.success) return false;
-  return isDeviceSubscribedAnywhere(await getDb(), staff.user.shopId, parsed.data);
-}
-
-export async function rollCallAction(
-  ctx: ManifestActionContext,
-  _prev: RollCallResult,
-  formData: FormData,
-): Promise<RollCallResult> {
-  const { tripId, checkpoint } = ctx;
-  const staff = await manifestStaff(ctx);
-  const parsed = rollCallSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { ok: false, reason: "error" };
-  const occurredAt = parsed.data.observedAt ? new Date(parsed.data.observedAt) : nowDate();
-  let receipt: { eventId: string; observedAt?: string; status: typeof parsed.data.status };
-  // A throw or dropped connection returns the worded rollback rather than
-  // rejecting the action, which would silently revert the card on flaky Wi-Fi.
-  try {
-    const outcome = await recordRollCall(await getDb(), {
-      shopId: staff.user.shopId,
-      tripId,
-      bookingId: parsed.data.bookingId,
-      liveRecountProof: parsed.data.liveRecountProof,
-      recordedByPersonId: staff.user.personId,
-      status: parsed.data.status,
-      physicalPresenceOnly: parsed.data.physicalPresenceOnly,
-      occurredAt,
-      note: parsed.data.note,
-      retractsEventId: parsed.data.retractsEventId,
-      clientEventId: parsed.data.clientEventId,
-      observedEvidenceIds: parsed.data.observedEvidenceIds,
-      meetingDay: parsed.data.meetingDay,
-      reconcilesEvidence: parsed.data.reconcilesEvidence,
-      // Re-proved against this trip's own `plannedDives` inside the write's
-      // transaction (`invalid_checkpoint`).
-      checkpoint,
-    });
-    if (!outcome.ok) {
-      if (outcome.reason === "not_ready") {
-        await trackEvent({ name: "roll_call_blocked", checkpoint });
-        return { ok: false, reason: "not_ready" };
+export const rollCallAction = defineAnswer({
+  gate: "staff",
+  bound: manifestCheckpoint,
+  takes: "state",
+  input: rollCallSchema,
+  invalid: rollCallError,
+  async run(ctx, data, { tripId, checkpoint }): Promise<RollCallResult> {
+    const occurredAt = data.observedAt ? new Date(data.observedAt) : nowDate();
+    let receipt: { eventId: string; observedAt?: string; status: typeof data.status };
+    // A throw or dropped connection returns the worded rollback rather than
+    // rejecting the action, which would silently revert the card on flaky Wi-Fi.
+    try {
+      const outcome = await recordRollCall(ctx.db, {
+        shopId: ctx.shopId,
+        tripId,
+        bookingId: data.bookingId,
+        liveRecountProof: data.liveRecountProof,
+        recordedByPersonId: ctx.personId,
+        status: data.status,
+        physicalPresenceOnly: data.physicalPresenceOnly,
+        occurredAt,
+        note: data.note,
+        retractsEventId: data.retractsEventId,
+        clientEventId: data.clientEventId,
+        observedEvidenceIds: data.observedEvidenceIds,
+        meetingDay: data.meetingDay,
+        reconcilesEvidence: data.reconcilesEvidence,
+        // Re-proved against this trip's own `plannedDives` inside the write's
+        // transaction (`invalid_checkpoint`).
+        checkpoint,
+      });
+      if (!outcome.ok) {
+        if (outcome.reason === "not_ready") {
+          await trackEvent({ name: "roll_call_blocked", checkpoint });
+          return { ok: false, reason: "not_ready" };
+        }
+        if (outcome.reason === "boat_full") return { ok: false, reason: "boat_full" };
+        return supersededOr(manifestPath(ctx, tripId), outcome.reason);
       }
-      if (outcome.reason === "boat_full") return { ok: false, reason: "boat_full" };
-      return supersededOr(manifestPath(ctx), outcome.reason);
+      receipt = {
+        eventId: outcome.eventId,
+        status: data.status,
+        ...(!outcome.duplicate ? { observedAt: occurredAt.toISOString() } : {}),
+      };
+    } catch {
+      return rollCallError();
     }
-    receipt = {
-      eventId: outcome.eventId,
-      status: parsed.data.status,
-      ...(!outcome.duplicate ? { observedAt: occurredAt.toISOString() } : {}),
-    };
-  } catch {
-    return { ok: false, reason: "error" };
-  }
-  // Settle the card in place instead of a full-page redirect per tap.
-  revalidatePath(manifestPath(ctx));
-  return { ok: true, ...receipt };
-}
+    // Settle the card in place instead of a full-page redirect per tap.
+    ctx.revalidate(manifestPath(ctx, tripId));
+    return { ok: true, ...receipt };
+  },
+});
 
 const preDepartureCheckSchema = z.object({
-  checklistItemId: z.string().uuid(),
-  status: z.enum(["checked", "cleared"]),
+  checklistItemId: single(z.string().uuid()),
+  status: single(z.enum(["checked", "cleared"])),
 });
 
 /** The one refusal a staffer can act on; everything else reads as "try again". */
 export type PreDepartureCheckResult = { ok: true } | { ok: false; reason: "error" } | null;
 
+const tryAgain = (): { ok: false; reason: "error" } => ({ ok: false, reason: "error" });
+
 /**
  * Record one tap against one pre-departure checklist item (ADR
  * 20260824-pre-departure-safety-check). Checkpoint-independent — unlike
- * `rollCallAction`, this takes the trip-only context, because the check
+ * `rollCallAction`, this takes the trip-only binding, because the check
  * happens once before the boat leaves, not once per dive.
  */
-const tripStageSchema = z.object({ stage: z.enum(TRIP_STAGES) });
-
-export async function preDepartureCheckAction(
-  ctx: ManifestTripContext,
-  _prev: PreDepartureCheckResult,
-  formData: FormData,
-): Promise<PreDepartureCheckResult> {
-  const staff = await manifestStaff(ctx);
-  const parsed = preDepartureCheckSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { ok: false, reason: "error" };
-  try {
-    const outcome = await recordPreDepartureCheck(await getDb(), {
-      shopId: staff.user.shopId,
-      tripId: ctx.tripId,
-      checklistItemId: parsed.data.checklistItemId,
-      recordedByPersonId: staff.user.personId,
-      status: parsed.data.status,
-    });
-    if (!outcome.ok) return { ok: false, reason: "error" };
-  } catch {
-    return { ok: false, reason: "error" };
-  }
-  revalidatePath(manifestPath(ctx));
-  return { ok: true };
-}
+export const preDepartureCheckAction = defineAnswer({
+  gate: "staff",
+  bound: manifestTrip,
+  takes: "state",
+  input: preDepartureCheckSchema,
+  invalid: (): PreDepartureCheckResult => tryAgain(),
+  async run(ctx, input, { tripId }): Promise<PreDepartureCheckResult> {
+    try {
+      const outcome = await recordPreDepartureCheck(ctx.db, {
+        shopId: ctx.shopId,
+        tripId,
+        checklistItemId: input.checklistItemId,
+        recordedByPersonId: ctx.personId,
+        status: input.status,
+      });
+      if (!outcome.ok) return tryAgain();
+    } catch {
+      return tryAgain();
+    }
+    ctx.revalidate(manifestPath(ctx, tripId));
+    return { ok: true };
+  },
+});
 
 const noteSnagSchema = z.object({
-  checklistItemId: z.string().uuid(),
-  note: z.string().trim().min(1).max(SNAG_NOTE_MAX),
+  checklistItemId: single(z.string().uuid()),
+  note: single(z.string().trim().min(1).max(SNAG_NOTE_MAX)),
 });
 
 /**
@@ -601,65 +497,65 @@ const noteSnagSchema = z.object({
 export type SnagResult = { ok: true } | { ok: false; reason: "error" | "note_invalid" } | null;
 
 /**
- * **Note a problem** against one checklist line (fifth-loop ideas, item 1):
+ * **Note a problem** against one checklist line:
  * written on this departure's boat for its next crew to read. Informs, never
  * gates, like the tap beside it.
  */
-export async function noteSnagAction(
-  ctx: ManifestTripContext,
-  _prev: SnagResult,
-  formData: FormData,
-): Promise<SnagResult> {
-  const staff = await manifestStaff(ctx);
-  const parsed = noteSnagSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { ok: false, reason: "note_invalid" };
-  try {
-    const outcome = await noteSnag(await getDb(), {
-      shopId: staff.user.shopId,
-      tripId: ctx.tripId,
-      checklistItemId: parsed.data.checklistItemId,
-      personId: staff.user.personId,
-      note: parsed.data.note,
-    });
-    if (!outcome.ok) {
-      return { ok: false, reason: outcome.reason === "note_invalid" ? "note_invalid" : "error" };
+export const noteSnagAction = defineAnswer({
+  gate: "staff",
+  bound: manifestTrip,
+  takes: "state",
+  input: noteSnagSchema,
+  invalid: (): SnagResult => ({ ok: false, reason: "note_invalid" }),
+  async run(ctx, input, { tripId }): Promise<SnagResult> {
+    try {
+      const outcome = await noteSnag(ctx.db, {
+        shopId: ctx.shopId,
+        tripId,
+        checklistItemId: input.checklistItemId,
+        personId: ctx.personId,
+        note: input.note,
+      });
+      if (!outcome.ok) {
+        return { ok: false, reason: outcome.reason === "note_invalid" ? "note_invalid" : "error" };
+      }
+    } catch {
+      return tryAgain();
     }
-  } catch {
-    return { ok: false, reason: "error" };
-  }
-  revalidatePath(manifestPath(ctx));
-  return { ok: true };
-}
+    ctx.revalidate(manifestPath(ctx, tripId));
+    return { ok: true };
+  },
+});
 
 const answerSnagSchema = z.object({
-  snagId: z.string().uuid(),
-  answer: z.enum(["fixed", "still_there"]),
+  snagId: single(z.string().uuid()),
+  answer: single(z.enum(["fixed", "still_there"])),
 });
 
 /** The next crew's **Fixed** or **Still there** on a snag this boat carries. */
-export async function answerSnagAction(
-  ctx: ManifestTripContext,
-  _prev: SnagResult,
-  formData: FormData,
-): Promise<SnagResult> {
-  const staff = await manifestStaff(ctx);
-  const parsed = answerSnagSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { ok: false, reason: "error" };
-  try {
-    const outcome = await answerSnag(await getDb(), {
-      shopId: staff.user.shopId,
-      tripId: ctx.tripId,
-      snagId: parsed.data.snagId,
-      personId: staff.user.personId,
-      answer: parsed.data.answer,
-    });
-    if (!outcome.ok) return { ok: false, reason: "error" };
-  } catch {
-    return { ok: false, reason: "error" };
-  }
-  revalidatePath(manifestPath(ctx));
-  return { ok: true };
-}
+export const answerSnagAction = defineAnswer({
+  gate: "staff",
+  bound: manifestTrip,
+  takes: "state",
+  input: answerSnagSchema,
+  invalid: (): SnagResult => tryAgain(),
+  async run(ctx, input, { tripId }): Promise<SnagResult> {
+    try {
+      const outcome = await answerSnag(ctx.db, {
+        shopId: ctx.shopId,
+        tripId,
+        snagId: input.snagId,
+        personId: ctx.personId,
+        answer: input.answer,
+      });
+      if (!outcome.ok) return tryAgain();
+    } catch {
+      return tryAgain();
+    }
+    ctx.revalidate(manifestPath(ctx, tripId));
+    return { ok: true };
+  },
+});
 
 /**
  * **The crew says where the boat is** — ADR 20260904-reef-all-the-way-down,
@@ -682,30 +578,30 @@ export type TripStageResult =
   | { ok: false; reason: "error" }
   | null;
 
-export async function setTripStageAction(
-  ctx: ManifestTripContext,
-  _prev: TripStageResult,
-  formData: FormData,
-): Promise<TripStageResult> {
-  const staff = await manifestStaff(ctx);
-  const parsed = tripStageSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { ok: false, reason: "error" };
-  let rollCallOpen = false;
-  try {
-    const outcome = await recordTripStage(await getDb(), {
-      shopId: staff.user.shopId,
-      tripId: ctx.tripId,
-      stage: parsed.data.stage,
-      recordedByPersonId: staff.user.personId,
-    });
-    if (!outcome.ok) return { ok: false, reason: "error" };
-    rollCallOpen = outcome.rollCallOpen !== null;
-  } catch {
-    return { ok: false, reason: "error" };
-  }
-  revalidatePath(manifestPath(ctx));
-  return { ok: true, rollCallOpen };
-}
+export const setTripStageAction = defineAnswer({
+  gate: "staff",
+  bound: manifestTrip,
+  takes: "state",
+  input: z.object({ stage: single(z.enum(TRIP_STAGES)) }),
+  invalid: (): TripStageResult => tryAgain(),
+  async run(ctx, { stage }, { tripId }): Promise<TripStageResult> {
+    let rollCallOpen = false;
+    try {
+      const outcome = await recordTripStage(ctx.db, {
+        shopId: ctx.shopId,
+        tripId,
+        stage,
+        recordedByPersonId: ctx.personId,
+      });
+      if (!outcome.ok) return tryAgain();
+      rollCallOpen = outcome.rollCallOpen !== null;
+    } catch {
+      return tryAgain();
+    }
+    ctx.revalidate(manifestPath(ctx, tripId));
+    return { ok: true, rollCallOpen };
+  },
+});
 
 /**
  * Add the same booking-scoped private note used by the Guests roster. This is
@@ -713,22 +609,22 @@ export async function setTripStageAction(
  * for a diver before anybody has been marked boarded, and the note lands in
  * the existing audited `internal_notes` history immediately.
  */
-export async function addManifestPrivateNoteAction(
-  ctx: ManifestTripContext,
-  formData: FormData,
-): Promise<void> {
-  const staff = await manifestStaff(ctx);
-  const parsed = privateNoteSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return;
-  const saved = await addInternalNote(await getDb(), {
-    shopId: staff.user.shopId,
-    tripId: ctx.tripId,
-    bookingId: parsed.data.bookingId,
-    actorPersonId: staff.user.personId,
-    body: parsed.data.note,
-  });
-  if (saved) revalidatePath(manifestPath(ctx));
-}
+export const addManifestPrivateNoteAction = defineAnswer({
+  gate: "staff",
+  bound: manifestTrip,
+  input: privateNoteSchema,
+  invalid: () => undefined,
+  async run(ctx, input, { tripId }): Promise<void> {
+    const saved = await addInternalNote(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      bookingId: input.bookingId,
+      actorPersonId: ctx.personId,
+      body: input.note,
+    });
+    if (saved) ctx.revalidate(manifestPath(ctx, tripId));
+  },
+});
 
 /**
  * Record one crew member's own result at this checkpoint (DOM-H1, ADR
@@ -736,50 +632,59 @@ export async function addManifestPrivateNoteAction(
  * and the same append-only write a diver gets — the subject is a `people.id`
  * instead of a booking, and readiness never applies to crew.
  */
-export async function crewRollCallAction(
-  ctx: ManifestActionContext,
-  _prev: RollCallResult,
-  formData: FormData,
-): Promise<RollCallResult> {
-  const { tripId, checkpoint } = ctx;
-  const staff = await manifestStaff(ctx);
-  const parsed = crewRollCallSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { ok: false, reason: "error" };
-  const occurredAt = parsed.data.observedAt ? new Date(parsed.data.observedAt) : nowDate();
-  let receipt: { eventId: string; observedAt?: string; status: typeof parsed.data.status };
-  try {
-    const outcome = await recordCrewRollCall(await getDb(), {
-      shopId: staff.user.shopId,
-      tripId,
-      personId: parsed.data.personId,
-      liveRecountProof: parsed.data.liveRecountProof,
-      recordedByPersonId: staff.user.personId,
-      status: parsed.data.status,
-      occurredAt,
-      note: parsed.data.note,
-      retractsEventId: parsed.data.retractsEventId,
-      clientEventId: parsed.data.clientEventId,
-      observedEvidenceIds: parsed.data.observedEvidenceIds,
-      meetingDay: parsed.data.meetingDay,
-      reconcilesEvidence: parsed.data.reconcilesEvidence,
-      // Same re-proof the diver write runs: the checkpoint is checked against
-      // the trip row inside the transaction, never against anything posted.
-      checkpoint,
-    });
-    // Every other refusal reads the same on the boat: the tap did not stick.
-    // The distinctions (`crew_not_assigned`, `trip_unavailable`) are
-    // server-side codes, not something to explain to someone with wet hands.
-    if (!outcome.ok) return supersededOr(manifestPath(ctx), outcome.reason);
-    receipt = {
-      eventId: outcome.eventId,
-      status: parsed.data.status,
-      ...(!outcome.duplicate ? { observedAt: occurredAt.toISOString() } : {}),
-    };
-  } catch {
-    return { ok: false, reason: "error" };
-  }
-  revalidatePath(manifestPath(ctx));
-  return { ok: true, ...receipt };
+export const crewRollCallAction = defineAnswer({
+  gate: "staff",
+  bound: manifestCheckpoint,
+  takes: "state",
+  input: crewRollCallSchema,
+  invalid: rollCallError,
+  async run(ctx, data, { tripId, checkpoint }): Promise<RollCallResult> {
+    const occurredAt = data.observedAt ? new Date(data.observedAt) : nowDate();
+    let receipt: { eventId: string; observedAt?: string; status: typeof data.status };
+    try {
+      const outcome = await recordCrewRollCall(ctx.db, {
+        shopId: ctx.shopId,
+        tripId,
+        personId: data.personId,
+        liveRecountProof: data.liveRecountProof,
+        recordedByPersonId: ctx.personId,
+        status: data.status,
+        occurredAt,
+        note: data.note,
+        retractsEventId: data.retractsEventId,
+        clientEventId: data.clientEventId,
+        observedEvidenceIds: data.observedEvidenceIds,
+        meetingDay: data.meetingDay,
+        reconcilesEvidence: data.reconcilesEvidence,
+        // Same re-proof the diver write runs: the checkpoint is checked against
+        // the trip row inside the transaction, never against anything posted.
+        checkpoint,
+      });
+      // Every other refusal reads the same on the boat: the tap did not stick.
+      // The distinctions (`crew_not_assigned`, `trip_unavailable`) are
+      // server-side codes, not something to explain to someone with wet hands.
+      if (!outcome.ok) return supersededOr(manifestPath(ctx, tripId), outcome.reason);
+      receipt = {
+        eventId: outcome.eventId,
+        status: data.status,
+        ...(!outcome.duplicate ? { observedAt: occurredAt.toISOString() } : {}),
+      };
+    } catch {
+      return rollCallError();
+    }
+    ctx.revalidate(manifestPath(ctx, tripId));
+    return { ok: true, ...receipt };
+  },
+});
+
+/** A buddy-team act's refusal: back where it was made, with the worded reason. */
+function buddyRefusal(ctx: ActionContext, bound: ManifestActionContext, code: string) {
+  return land(`${manifestBack(ctx, bound)}&buddyError=${code}`);
+}
+
+/** A buddy-team act that stood: back where it was made, the manifest refreshed. */
+function buddyDone(ctx: ActionContext, bound: ManifestActionContext) {
+  return land(manifestBack(ctx, bound), undefined, { also: [manifestPath(ctx, bound.tripId)] });
 }
 
 /**
@@ -789,74 +694,78 @@ export async function crewRollCallAction(
  * has written every member row and the trail entry behind them. Every
  * refusal re-lands on this checkpoint with a worded reason.
  */
-export async function formBuddyTeamAction(ctx: ManifestActionContext, formData: FormData) {
-  const staff = await manifestStaff(ctx);
-  const { tripId } = ctx;
-  const back = manifestBack(ctx);
-  const parsed = formTeamSchema.safeParse({ members: formData.getAll("members") });
+export const formBuddyTeamAction = defineAction({
+  gate: "staff",
+  bound: manifestCheckpoint,
+  input: formTeamSchema,
   // Fewer than two ticked is the one shape error a staffer can act on, so it
   // gets the size wording rather than the generic one.
-  if (!parsed.success) redirect(`${back}&buddyError=few`);
-  const outcome = await formBuddyTeam(await getDb(), {
-    shopId: staff.user.shopId,
-    tripId,
-    members: parsed.data.members.map(parseMemberToken),
-    recordedByPersonId: staff.user.personId,
-  });
-  if (!outcome.ok) redirect(`${back}&buddyError=${buddyErrorCode(outcome.reason)}`);
-  revalidateAndRedirect(manifestPath(ctx), back);
-}
+  invalid: (ctx, _refused, bound) => buddyRefusal(ctx, bound, "few"),
+  async run(ctx, { members }, bound) {
+    const outcome = await formBuddyTeam(ctx.db, {
+      shopId: ctx.shopId,
+      tripId: bound.tripId,
+      members: members.map(parseMemberToken),
+      recordedByPersonId: ctx.personId,
+    });
+    if (!outcome.ok) return buddyRefusal(ctx, bound, buddyErrorCode(outcome.reason));
+    return buddyDone(ctx, bound);
+  },
+});
 
 /**
- * **"Team up each party"** (fifth-loop ideas, item 50): one team per party of
+ * **"Team up each party"**: one team per party of
  * two or three divers not yet on a team, each through `formBuddyTeam`, and a
  * party nobody has said is adult only when its box was ticked. The panel comes
  * back open with the teams on it to check.
  */
-export async function teamUpPartiesAction(ctx: ManifestActionContext, formData: FormData) {
-  const staff = await manifestStaff(ctx);
-  // Each ticked "18 or over" box names one party's exact seats (issue 2808);
-  // `formPartyTeams` matches them against its own plan, so a key naming
-  // anything else teams nothing.
-  const confirmedAdultParties = formData
-    .getAll("adultParty")
-    .flatMap((value) => (typeof value === "string" && value.length <= 4_000 ? [value] : []))
-    .slice(0, 200);
-  const db = await getDb();
-  const formed = await formPartyTeams(db, {
-    shopId: staff.user.shopId,
-    tripId: ctx.tripId,
-    recordedByPersonId: staff.user.personId,
-    confirmedAdultParties,
-  });
-  if (formed === "busy") redirect(`${manifestBack(ctx)}&buddyError=busy`);
-  // A tap that teamed nobody while a party waited on its tick says so.
-  const awaiting =
-    formed === 0
-      ? (await planPartyTeams(db, staff.user.shopId, ctx.tripId)).ageUnconfirmed.length
-      : 0;
-  const refusal = teamUpRefusal(formed, awaiting);
-  if (refusal) redirect(`${manifestBack(ctx)}&buddyError=${refusal}`);
-  revalidateAndRedirect(manifestPath(ctx), manifestBack(ctx));
-}
+export const teamUpPartiesAction = defineAction({
+  gate: "staff",
+  bound: manifestCheckpoint,
+  input: z.object({ adultParty: allValues() }),
+  async run(ctx, { adultParty }, bound) {
+    // Each ticked "18 or over" box names one party's exact seats;
+    // `formPartyTeams` matches them against its own plan, so a key naming
+    // anything else teams nothing.
+    const confirmedAdultParties = adultParty
+      .flatMap((value) => (typeof value === "string" && value.length <= 4_000 ? [value] : []))
+      .slice(0, 200);
+    const formed = await formPartyTeams(ctx.db, {
+      shopId: ctx.shopId,
+      tripId: bound.tripId,
+      recordedByPersonId: ctx.personId,
+      confirmedAdultParties,
+    });
+    if (formed === "busy") return buddyRefusal(ctx, bound, "busy");
+    // A tap that teamed nobody while a party waited on its tick says so.
+    const awaiting =
+      formed === 0
+        ? (await planPartyTeams(ctx.db, ctx.shopId, bound.tripId)).ageUnconfirmed.length
+        : 0;
+    const refusal = teamUpRefusal(formed, awaiting);
+    if (refusal) return buddyRefusal(ctx, bound, refusal);
+    return buddyDone(ctx, bound);
+  },
+});
 
 /** Add one more person to a team that already stands. */
-export async function addBuddyTeamMemberAction(ctx: ManifestActionContext, formData: FormData) {
-  const staff = await manifestStaff(ctx);
-  const { tripId } = ctx;
-  const back = manifestBack(ctx);
-  const parsed = teamMemberSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(`${back}&buddyError=generic`);
-  const outcome = await addBuddyTeamMember(await getDb(), {
-    shopId: staff.user.shopId,
-    tripId,
-    teamId: parsed.data.teamId,
-    member: parseMemberToken(parsed.data.member),
-    recordedByPersonId: staff.user.personId,
-  });
-  if (!outcome.ok) redirect(`${back}&buddyError=${buddyErrorCode(outcome.reason)}`);
-  revalidateAndRedirect(manifestPath(ctx), back);
-}
+export const addBuddyTeamMemberAction = defineAction({
+  gate: "staff",
+  bound: manifestCheckpoint,
+  input: teamMemberSchema,
+  invalid: (ctx, _refused, bound) => buddyRefusal(ctx, bound, "generic"),
+  async run(ctx, { teamId, member }, bound) {
+    const outcome = await addBuddyTeamMember(ctx.db, {
+      shopId: ctx.shopId,
+      tripId: bound.tripId,
+      teamId,
+      member: parseMemberToken(member),
+      recordedByPersonId: ctx.personId,
+    });
+    if (!outcome.ok) return buddyRefusal(ctx, bound, buddyErrorCode(outcome.reason));
+    return buddyDone(ctx, bound);
+  },
+});
 
 /**
  * Drop one person from a team that keeps standing. The server refuses a
@@ -864,36 +773,38 @@ export async function addBuddyTeamMemberAction(ctx: ManifestActionContext, formD
  * appears on teams of three or more — dissolving is its own act, with its
  * own entry on the trail.
  */
-export async function removeBuddyTeamMemberAction(ctx: ManifestActionContext, formData: FormData) {
-  const staff = await manifestStaff(ctx);
-  const { tripId } = ctx;
-  const back = manifestBack(ctx);
-  const parsed = teamMemberSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(`${back}&buddyError=generic`);
-  const outcome = await removeBuddyTeamMember(await getDb(), {
-    shopId: staff.user.shopId,
-    tripId,
-    teamId: parsed.data.teamId,
-    member: parseMemberToken(parsed.data.member),
-    recordedByPersonId: staff.user.personId,
-  });
-  if (!outcome.ok) redirect(`${back}&buddyError=${buddyErrorCode(outcome.reason)}`);
-  revalidateAndRedirect(manifestPath(ctx), back);
-}
+export const removeBuddyTeamMemberAction = defineAction({
+  gate: "staff",
+  bound: manifestCheckpoint,
+  input: teamMemberSchema,
+  invalid: (ctx, _refused, bound) => buddyRefusal(ctx, bound, "generic"),
+  async run(ctx, { teamId, member }, bound) {
+    const outcome = await removeBuddyTeamMember(ctx.db, {
+      shopId: ctx.shopId,
+      tripId: bound.tripId,
+      teamId,
+      member: parseMemberToken(member),
+      recordedByPersonId: ctx.personId,
+    });
+    if (!outcome.ok) return buddyRefusal(ctx, bound, buddyErrorCode(outcome.reason));
+    return buddyDone(ctx, bound);
+  },
+});
 
 /** Dissolve a team — the explicit act re-forming always goes through. */
-export async function dissolveBuddyTeamAction(ctx: ManifestActionContext, formData: FormData) {
-  const staff = await manifestStaff(ctx);
-  const { tripId } = ctx;
-  const back = manifestBack(ctx);
-  const parsed = teamSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(`${back}&buddyError=generic`);
-  const outcome = await dissolveBuddyTeam(await getDb(), {
-    shopId: staff.user.shopId,
-    tripId,
-    teamId: parsed.data.teamId,
-    recordedByPersonId: staff.user.personId,
-  });
-  if (!outcome.ok) redirect(`${back}&buddyError=generic`);
-  revalidateAndRedirect(manifestPath(ctx), back);
-}
+export const dissolveBuddyTeamAction = defineAction({
+  gate: "staff",
+  bound: manifestCheckpoint,
+  input: teamSchema,
+  invalid: (ctx, _refused, bound) => buddyRefusal(ctx, bound, "generic"),
+  async run(ctx, { teamId }, bound) {
+    const outcome = await dissolveBuddyTeam(ctx.db, {
+      shopId: ctx.shopId,
+      tripId: bound.tripId,
+      teamId,
+      recordedByPersonId: ctx.personId,
+    });
+    if (!outcome.ok) return buddyRefusal(ctx, bound, "generic");
+    return buddyDone(ctx, bound);
+  },
+});

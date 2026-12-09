@@ -1,16 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
-import type { personThread } from "@/db/inbound-messages";
-import type { listDiverRecordNotes, pagedDiverActivity } from "@/db/operations";
+import type { personThread } from "@/db/messages/inbound-messages";
+import type { listDiverRecordNotes, pagedDiverActivity } from "@/db/platform/operations";
 import type { personSentMessages } from "@/features/messages/person-sent-messages";
 import type { loadDiverGear } from "@/features/people/diver-record";
 import type { splitDiverStatus } from "@/features/people/diver-status";
 import type { LastKnownDive } from "@/features/people/last-dive";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import type { DiverNotice } from "@/lib/diver-notices";
-import { noticeForForm } from "@/lib/staff-notices";
+import type { DiverNotice } from "@/lib/people/diver-notices";
+import { noticeForForm } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { counterRentalFormPath } from "../../../gear/rentals/rental-form";
 import { ActivitySection } from "./ActivitySection";
 import { CertificationsGroup } from "./CertificationsGroup";
@@ -112,7 +112,6 @@ export function DiverFile({
       <LastDiveGroup
         diver={diver}
         known={lastDive}
-        shopSlug={shopSlug}
         personId={personId}
         today={calendarDateInTimezone(now, shop.timezone)}
         timezoneDay={(date) => calendarDateInTimezone(date, shop.timezone)}
@@ -123,7 +122,6 @@ export function DiverFile({
       />
       <DiverDetailsGroup
         diver={diver}
-        shopSlug={shopSlug}
         personId={personId}
         t={t}
         locale={locale}
@@ -143,7 +141,6 @@ export function DiverFile({
       <ConversationWithAssists
         entries={thread}
         diverName={diver.person.fullName}
-        shopSlug={shopSlug}
         personId={personId}
         locale={locale}
         timezone={shop.timezone}

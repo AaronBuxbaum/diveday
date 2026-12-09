@@ -1,10 +1,10 @@
 "use server";
 
-import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
+import { z } from "zod";
 import { importAssistFor } from "@/features/ai/file-assists";
+import { defineAnswer } from "@/features/platform/server-action";
 import { canPersonImportShopData } from "@/features/records/import";
-import { type ImportAssist, MAX_IMPORT_BYTES } from "@/lib/import";
+import { type ImportAssist, MAX_IMPORT_BYTES } from "@/lib/records/import";
 
 /**
  * **Map the columns the importer could not** (ADR 20261018-claude-assists; the
@@ -15,12 +15,18 @@ import { type ImportAssist, MAX_IMPORT_BYTES } from "@/lib/import";
  * before confirming, and the confirm re-reads it through its schema. Gated to
  * owner and manager, like the import itself.
  */
-export async function mapImportColumnsAction(csv: string): Promise<ImportAssist | null> {
-  if (typeof csv !== "string" || !csv.trim() || csv.length > MAX_IMPORT_BYTES) return null;
-  const session = await requireStaffSession();
-  const db = await getDb();
-  if (!(await canPersonImportShopData(db, session.user.shopId, session.user.personId))) {
-    return null;
-  }
-  return importAssistFor(db, { shopId: session.user.shopId, csv });
-}
+export const mapImportColumnsAction = defineAnswer({
+  gate: "staff",
+  takes: "args",
+  input: z.tuple([
+    z
+      .string()
+      .max(MAX_IMPORT_BYTES)
+      .refine((csv) => csv.trim() !== ""),
+  ]),
+  invalid: () => null,
+  run: async ({ db, shopId, personId }, [csv]): Promise<ImportAssist | null> => {
+    if (!(await canPersonImportShopData(db, shopId, personId))) return null;
+    return importAssistFor(db, { shopId, csv });
+  },
+});

@@ -7,9 +7,13 @@ import { medicalWarningChips, rollCallLabelText } from "@/i18n/manifest-labels";
 import { presenceText } from "@/i18n/presence-labels";
 import { readinessStatusText, readinessStatusTone } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { depthAdvisoryIn } from "@/lib/findings";
-import { formatDateTimeTz } from "@/lib/format";
-import { type RollCallCheckpoint, rollCallLabel, type TripManifest } from "@/lib/manifests";
+import { depthAdvisoryIn } from "@/lib/boarding/findings";
+import {
+  type RollCallCheckpoint,
+  rollCallLabel,
+  type TripManifest,
+} from "@/lib/boarding/manifests";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { DiverFacts, diverBlockerText } from "./DiverFacts";
 import type { DiverRowState } from "./diver-row-state";
 
@@ -32,7 +36,7 @@ export function DiverRowPrint({
   diver: TripManifest["divers"][number];
   /**
    * The diver's own words, only on a packet printed **with** the medical
-   * alerts (issue #2990), which recorded the print on their trail first.
+   * alerts, which recorded the print on their trail first.
    * Absent on every other print: the flag only.
    */
   printedAlert?: string;
@@ -72,9 +76,9 @@ export function DiverRowPrint({
           </Badge>
         )}
         {diver.checkedIn ? <Badge tone="neutral">{presenceText(t, "arrived")}</Badge> : null}
-        {/* The fact only (issue #2960) on the default print: the words stay
+        {/* The fact only on the default print: the words stay
           behind the tap and on the crew's offline copy. "Print with medical
-          alerts" puts them under the row instead (below, issue #2990). */}
+          alerts" puts them under the row instead (below). */}
         {diver.medicalAlert && !diver.identityWithheld && !printedAlert ? (
           // Two sentences, wider than a sheet's column: it wraps rather than clips.
           <span data-print-critical className="px-2 py-0.5">

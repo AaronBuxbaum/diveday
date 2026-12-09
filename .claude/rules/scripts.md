@@ -9,7 +9,7 @@ paths:
 
 The `pnpm check:repo` guards, the session hooks, the skills and reviewer agents, and CI. Each rule
 names what enforces it; the reasoning and incidents are in
-[docs/agents/repo-checks.md](../../docs/agents/repo-checks.md#the-scripts-rules).
+[docs/agents/repo-checks/rules-scripts.md](../../docs/agents/repo-checks/rules-scripts.md).
 
 - **Every subprocess is bounded**: `runBounded`/`readBounded` in `scripts/subprocess.mjs` with a
   ceiling from `SUBPROCESS_TIMEOUTS`; argument arrays, never a shell string built from a payload
@@ -30,8 +30,10 @@ names what enforces it; the reasoning and incidents are in
   reviewer agents and each feature area and concept `README.md`, hook and allowlist commands, and
   `.mcp.json` launches.
 - **Always-loaded context is budgeted** by `scripts/check-context-budget.mjs` (`AGENTS.md`,
-  `CLAUDE.md`, unscoped rules, model-visible skill and agent descriptions). The fix for red is to
-  move the long half into `docs/` or a scoped rule and leave a pointer.
+  `CLAUDE.md`, unscoped rules, model-visible skill and agent descriptions), and a `docs/agents/` page
+  may hold at most 300 lines. The fix for red is to move the long half into `docs/` or a scoped
+  rule, or split the page, and leave a pointer. A guard's write-up is its own
+  `docs/agents/repo-checks/<guard>.md`, which `check:repo` prints when the guard fails.
 - **A skill linked in from `.agents/skills/`** has its source there and an entry in
   `skills-lock.json`; adding or removing one touches all three.
 - **CI** (`.github/workflows/ci.yml`) runs the whole suites; read the CI-change-detection write-up

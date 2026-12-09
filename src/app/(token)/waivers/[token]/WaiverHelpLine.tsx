@@ -1,5 +1,5 @@
 import type { DiverTranslator } from "@/i18n/messages";
-import { telHref } from "@/lib/contact-links";
+import { telHref } from "@/lib/messages/contact-links";
 
 /**
  * The signing page's closing line: where to ask for help, linked to the shop's

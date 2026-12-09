@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import { medicalQuestionField, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { medicalQuestionField, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { MedicalQuestionnaireFields } from "./MedicalQuestionnaireFields";
 import { QuestionnaireProgress } from "./QuestionnaireProgress";
 import { WaiverPacing } from "./WaiverPacing";
@@ -106,7 +106,7 @@ describe("the count the server ships", () => {
     expect(html).toContain("2 of 3 done");
     expect(html).toContain(`${PRIMARY.length} of ${PRIMARY.length} answered`);
     // The attribute, not the word: a chosen pill's own classes name
-    // `input:checked` (#2170), and they are on every pill, answered or not.
+    // `input:checked`, and they are on every pill, answered or not.
     expect(html.match(/ checked=""/g) ?? []).toHaveLength(PRIMARY.length);
   });
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { tideWindowAt } from "../../lib/tides";
+import { tideWindowAt } from "@/lib/sites/tides";
 import {
   fetchTidePredictions,
   fixtureTidePredictions,

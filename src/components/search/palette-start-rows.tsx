@@ -1,5 +1,12 @@
-import type { RecentKind } from "@/lib/recent-refs";
-import type { DiverHit, GearHit, OrderHit, SearchResults, TripHit } from "../../lib/search-results";
+import type { RecentKind } from "@/lib/platform/recent-refs";
+import type {
+  DiverHit,
+  GearHit,
+  OrderHit,
+  SearchResults,
+  TripHit,
+  WorkOrderHit,
+} from "@/lib/platform/search-results";
 import type { CommandPaletteCopy, PaletteGroup, PaletteItem } from "./CommandPalette";
 import { PaletteGlyph } from "./PaletteGlyph";
 import type { StoredRecent } from "./palette-recents";
@@ -9,7 +16,7 @@ export type PaletteRecents = { stored: readonly StoredRecent[]; hits: SearchResu
 
 export const NO_RECENTS: PaletteRecents = { stored: [], hits: null };
 
-/** One of today's departures, for the palette's "Today" group (fifth loop, item 13). */
+/** One of today's departures, for the palette's "Today" group. */
 export type PaletteTodayBoat = { id: string; title: string; time: string };
 
 export const NO_TODAY_BOATS: readonly PaletteTodayBoat[] = [];
@@ -98,6 +105,15 @@ export const gearItem = (
     unit.detail ? `${gearStatuses[unit.status]} · ${unit.detail}` : gearStatuses[unit.status],
     `${root}/gear/${unit.id}`,
   );
+
+/** A bench ticket opens its page; it is found by number, not kept among the recents. */
+export const workOrderItem = (ticket: WorkOrderHit, root: string): PaletteItem => ({
+  key: `work-order:${ticket.id}`,
+  label: ticket.label,
+  detail: ticket.detail,
+  href: `${root}/gear/work-orders/${ticket.id}`,
+  icon: <PaletteGlyph name="gear" />,
+});
 
 const mapHit = <T,>(hit: T | undefined, toItem: (hit: T) => PaletteItem) =>
   hit ? toItem(hit) : null;

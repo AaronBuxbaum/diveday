@@ -32,7 +32,7 @@ describe("fictional demo staff portrait assets", () => {
 
 it("persists a unique staff photo for each demo cast member without changing public consent", async () => {
   const { seededShopContext } = await import("@/test/db");
-  const { listStaff } = await import("../trips");
+  const { listStaff } = await import("@/db/trips/trips");
   const { db, shop } = await seededShopContext();
   const staff = await listStaff(db, shop.id);
   const paths = staff.map((row) => row.person.staffPhotoPath);
@@ -47,7 +47,7 @@ it("persists a unique staff photo for each demo cast member without changing pub
 it("gives every seeded sign-in account a portrait in canonical and newly minted demos", async () => {
   const { seededShopContext } = await import("@/test/db");
   const { eq } = await import("drizzle-orm");
-  const { people, shops, userAccounts } = await import("../schema");
+  const { people, shops, userAccounts } = await import("@/db/schema");
   const { createDemoShop } = await import(".");
   const { db, shop } = await seededShopContext();
   const minted = await createDemoShop(db, { shape: "lean" });
@@ -74,7 +74,7 @@ it("gives every seeded sign-in account a portrait in canonical and newly minted 
 it("does not assign demo photos in a real shop", async () => {
   const { seededShopContext } = await import("@/test/db");
   const { eq } = await import("drizzle-orm");
-  const { people, shops } = await import("../schema");
+  const { people, shops } = await import("@/db/schema");
   const { seedStaffPortraits } = await import("./staff-portraits");
   const { db, shop } = await seededShopContext();
   await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
@@ -94,7 +94,7 @@ it("does not assign demo photos in a real shop", async () => {
 it("addresses seeded IDs across renames without assigning a namesake's portrait", async () => {
   const { seededShopContext } = await import("@/test/db");
   const { and, eq } = await import("drizzle-orm");
-  const { people } = await import("../schema");
+  const { people } = await import("@/db/schema");
   const { seedStaffPortraits, DEMO_STAFF_PORTRAIT_PATHS } = await import("./staff-portraits");
   const { db, shop } = await seededShopContext();
   const [castPerson] = await db
@@ -121,8 +121,8 @@ it("addresses seeded IDs across renames without assigning a namesake's portrait"
 it("preserves a photo already chosen for a demo cast member", async () => {
   const { seededShopContext } = await import("@/test/db");
   const { eq } = await import("drizzle-orm");
-  const { people } = await import("../schema");
-  const { listStaff } = await import("../trips");
+  const { people } = await import("@/db/schema");
+  const { listStaff } = await import("@/db/trips/trips");
   const { seedStaffPortraits } = await import("./staff-portraits");
   const { db, shop } = await seededShopContext();
   const person = (await listStaff(db, shop.id))[0].person;

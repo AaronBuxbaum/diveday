@@ -43,7 +43,7 @@ one readiness engine, multi-tenant to the core. Concretely shipped and working:
 
 - **The safety brainstorm is essentially complete.** Nearly every idea in the
   [Safety and Trust backlog](brainstorm-20261110.md#safety-and-trust) exists in code: the typed fail-closed
-  readiness result ([`src/lib/readiness.ts`](../../../src/lib/readiness.ts)), no-silent-disappearance +
+  readiness result ([`src/lib/boarding/readiness/`](../../../src/lib/boarding/readiness/index.ts)), no-silent-disappearance +
   two-phase roll call, an encrypted offline manifest snapshot with explicit freshness and idempotent
   reconciliation, immutable versioned waivers, verified-vs-claimed cert states, nitrox write-time
   gating, un-assignable out-of-service gear.

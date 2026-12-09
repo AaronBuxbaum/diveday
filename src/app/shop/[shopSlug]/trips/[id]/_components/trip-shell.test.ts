@@ -6,7 +6,7 @@ import { TRIP_SHELL_CLASS } from "./trip-shell";
 /**
  * **The shell every trip surface is worked in.** The packets used to print
  * inside it too (the day's packet wore it as its own `<main>`); since every
- * packet is a run of sheets (issue #2745) a sheet keeps its own margin, and
+ * packet is a run of sheets a sheet keeps its own margin, and
  * the shell only has to hold the tabs.
  */
 const SHOP = path.join(import.meta.dirname, "..", "..", "..");

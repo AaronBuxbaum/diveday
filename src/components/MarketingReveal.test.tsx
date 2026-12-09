@@ -28,8 +28,7 @@ afterEach(cleanup);
  * scroll-through — the thing that would trip the observer — had already swept an
  * unmarked page. `product-dark-vw-390`'s baseline became a hero, nine thousand
  * blank pixels and a footer, and because a pending section owns no animation,
- * `waitForEntranceAnimations` had nothing to commit and nothing to warn about
- * (issue #1910).
+ * `waitForEntranceAnimations` had nothing to commit and nothing to warn about.
  *
  * jsdom runs no IntersectionObserver and lays nothing out, so both are stubbed
  * here: what is under test is the *contract* — which elements are withheld, and
@@ -305,7 +304,7 @@ describe("the signal the camera waits on", () => {
   });
 
   /**
-   * **The landing page's flake (issue #3932).** `/` and the feature pages
+   * **The landing page's flake.** `/` and the feature pages
    * withhold their chapters through the `MarketingReveal` wrapper, not
    * `MarketingSectionMotion`, and the wrapper used to carry neither the marker
    * nor the stamp. So the camera read "nothing to decide" off a page that was

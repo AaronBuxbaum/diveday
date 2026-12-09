@@ -1,4 +1,4 @@
-import type { ParsedComputerDive } from "@/lib/computer-import";
+import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 
 type Seen = { localStart?: unknown; localDate?: unknown; startInstant?: unknown };
 

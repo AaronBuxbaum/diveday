@@ -2,7 +2,7 @@ import {
   type CalendarDate,
   calendarDateInTimezone,
   shiftCalendarDate,
-} from "../../../lib/calendar-date";
+} from "@/lib/time/calendar-date";
 
 /**
  * **The first day a new shop opens onto** — the one boat and one departure the
@@ -44,8 +44,8 @@ export const FIRST_DEPARTURE_HOURS = 4;
  * costs a shop thirty seconds in the boat register. There is only one safe
  * direction to guess in.
  *
- * **Nothing asks the shop to confirm it, and that is a decision** (owner,
- * 2026-09-10, issue #1632). The shop meets the number where it means
+ * **Nothing asks the shop to confirm it, and that is a decision**. The shop meets the number where
+ * it means
  * something: "6 seats" on its first departure, corrected in the boat register
  * in the thirty seconds named above. Because the guess can only ever be too
  * low, a prompt would buy the shop speed and never safety.

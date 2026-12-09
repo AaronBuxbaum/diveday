@@ -1,11 +1,11 @@
-import type { RollCallRecordedTone } from "@/lib/manifests";
+import type { RollCallRecordedTone } from "@/lib/boarding/manifests";
 
 /**
  * The person-row state tones — one vocabulary for the surfaces that render
  * "a person's line wearing its state" as a `border-l-4` left rule plus a
  * tinted fill. Two surfaces speak it, and they are the *boat's*: the
  * manifest's roll call (`trips/[id]/manifest/_components/`) and the offline
- * boat-mode manifest (`src/components/OfflineManifestView.tsx`). They are read
+ * boat-mode manifest (`src/features/boarding/offline-manifest/OfflineManifestView.tsx`). They are read
  * minutes apart by the same crew, often on two devices at once, so a colour
  * must mean the same thing on both, and this module is what keeps a retune on
  * one from silently leaving the other behind
@@ -16,7 +16,7 @@ import type { RollCallRecordedTone } from "@/lib/manifests";
  * may not reach) so it kept a copy, and the copy drifted into painting an
  * *awaiting* diver amber with a ring — the two marks this module reserves for
  * "left ashore" and "did not come back". The derivation now lives in
- * `src/lib/manifests.ts`, where every surface can reach it.
+ * `src/lib/boarding/manifests.ts`, where every surface can reach it.
  *
  * **The counter's map is gone, and its absence is the point.** The check-in
  * queue used to carry a third, quieter set of the same fills; slice 6h of ADR
@@ -48,7 +48,7 @@ import type { RollCallRecordedTone } from "@/lib/manifests";
  * everything: a ringed amber sitting beside a ringed red reads as the same
  * class of emergency at arm's length in glare, and it would make the most
  * closed row on the page louder than `awaiting`, which is the state that
- * still needs a human (dive-domain review 20260804).
+ * still needs a human.
  *
  * **Every roll-call row on both surfaces wears it, crew included.** The
  * offline crew list used to be a stack of cards with a map of its own, whose
@@ -74,7 +74,7 @@ export const ROLL_CALL_ROW_TONE = {
   /** Awaiting *and* blocked: readiness is the thing to fix before boarding. */
   blocked: "border-danger bg-danger-tint",
   // Pinned against the domain type so the two halves cannot drift: a recorded
-  // tone named in `src/lib/manifests.ts` with no fill here, or a fill renamed
+  // tone named in `src/lib/boarding/manifests.ts` with no fill here, or a fill renamed
   // here while a surface still asks for it, is a compile error rather than a
   // roll-call row that silently renders unstyled.
 } as const satisfies Record<RollCallRecordedTone | "awaiting" | "blocked", string>;
@@ -84,8 +84,8 @@ export const ROLL_CALL_ROW_TONE = {
  * blocks the diver where the row is being called. The live and offline rows
  * both read this, so they cannot disagree on it.
  *
- * Aboard over a block wears the blocked tone, not the boarded green (review
- * of #1840): the count calls it out as "blocked person aboard" in the danger
+ * Aboard over a block wears the blocked tone, not the boarded green: the count calls it out as
+ * "blocked person aboard" in the danger
  * the rows wear (`HeadCount`), and a calm green row under that line is the
  * row telling the captain the opposite. The mark in the row still draws
  * aboard; the fill is the exception, the circle the fact.

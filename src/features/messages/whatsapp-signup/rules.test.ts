@@ -261,7 +261,7 @@ describe("completeEmbeddedSignup", () => {
     });
   });
 
-  // Issue #2334: neither Meta's free-text message nor a thrown one comes back
+  // Neither Meta's free-text message nor a thrown one comes back
   // in the failure; the step, the status and Meta's code say what happened.
   it("keeps Meta's free-text message out of a failed step", async () => {
     const fetchImpl = fetchSequence({
@@ -305,7 +305,7 @@ describe("completeEmbeddedSignup", () => {
   });
 
   /**
-   * **Every Graph call is bounded** (issue #1769). Steps 2–4 run while a
+   * **Every Graph call is bounded**. Steps 2–4 run while a
    * database transaction holds a pooled connection, so a call Meta never
    * answers must not hold that connection forever.
    */
@@ -346,7 +346,7 @@ describe("completeEmbeddedSignup", () => {
 });
 
 /**
- * **The token has to reach the WABA it was posted with** (issue #1766). The
+ * **The token has to reach the WABA it was posted with**. The
  * WABA id is its own form field, so a valid code for one account must not let
  * a caller ask about another account's DiveDay holder.
  */

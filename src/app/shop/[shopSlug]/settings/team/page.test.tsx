@@ -3,15 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import type { StaffMember } from "@/features/accounts/staff-accounts";
 import { STAFF_MESSAGES } from "@/i18n/staff-messages";
-import type { DiveDaySession } from "@/lib/auth";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
 import { nextHeadersStub } from "@/test/next-headers";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import type { StaffMember } from "../../../../../features/accounts/staff-accounts";
 import { StaffIdentity } from "./_components/StaffIdentity";
 
 const ctx = fileScopedShopContext();
@@ -23,11 +23,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 const auth = authModule.auth;
@@ -156,7 +156,7 @@ describe("the page's section headings", () => {
 });
 
 /**
- * Both invite sends redirect with `send-limit` past the hourly cap (#2491).
+ * Both invite sends redirect with `send-limit` past the hourly cap.
  * The resend comes from a roster row and the invite from the form, so the
  * refusal is the page's banner: the one place both land in view.
  */

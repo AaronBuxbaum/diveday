@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { and, eq, gt, gte, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { nowDate } from "@/lib/clock";
+import type { AppDb } from "@/db/client";
+import { bookings, cards, people, trips } from "@/db/schema";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
-import type { AppDb } from "../client";
-import { bookings, cards, people, trips } from "../schema";
 
 /**
  * **A verified card names who checked it, and when** — across the whole seeded
@@ -16,7 +16,7 @@ import { bookings, cards, people, trips } from "../schema";
  * is `NOT NULL` besides. The *seed* never did — so every carded diver in the
  * demo read back as "Certified — reviewer not recorded" on the departure log,
  * which is the page a shop opens when something has gone wrong and the one
- * place the question is actually asked (issue #625).
+ * place the question is actually asked.
  *
  * That made the product look as though it did not capture the answer. It
  * captured it everywhere except in the data anybody ever looks at, which is
@@ -27,7 +27,7 @@ import { bookings, cards, people, trips } from "../schema";
  * scenario belongs to, and nothing about writing it would prompt anyone to
  * think about a reviewer.
  */
-// One ledger since issue #2722: every kind of card is checked at once.
+// One ledger: every kind of card is checked at once.
 const CARD_TABLES = [{ name: "cards", table: cards }] as const;
 
 /** Verified cards that are nobody's review to claim — see `review.ts`. */
@@ -55,7 +55,7 @@ describe("the seeded shop's verified cards", () => {
   });
 
   it("were checked before any boat a diver holding one has sailed on", async () => {
-    // UX review 2026-10-13, item 40: the dawn boat's departure log, the page a
+    // The dawn boat's departure log, the page a
     // shop hands an insurer, read "reviewed by Marcus Webb" fourteen hours
     // after the boat sailed, because every seeded review was stamped at the
     // moment the seed ran.

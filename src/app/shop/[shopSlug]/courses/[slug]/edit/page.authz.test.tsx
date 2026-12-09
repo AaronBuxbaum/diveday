@@ -50,30 +50,30 @@ vi.mock("./actions", () => ({
   setCourseVisibilityAction: vi.fn(),
 }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/course-codes", () => ({
+vi.mock("@/db/training/course-codes", () => ({
   courseCodeCounts: vi.fn(async () => ({ left: 0, handedOut: 0 })),
 }));
-vi.mock("@/db/course-forms", () => ({
+vi.mock("@/db/training/course-forms", () => ({
   listCourseForms: vi.fn(async () => []),
   listCourseFormRequirements: vi.fn(async () => []),
   listCourseFormAgeBounds: vi.fn(async () => new Map()),
   courseUpcomingEnrollment: vi.fn(async () => ({ students: 0, sessions: 0 })),
 }));
-vi.mock("../../../../../../features/training/courses/store", () => ({
+vi.mock("@/features/training/courses/store", () => ({
   getCourseBySlug: vi.fn(),
   courseIdsEverOnBoard: vi.fn(async () => new Set<string>()),
   getCourseTemplateUpdate: vi.fn(),
 }));
-vi.mock("@/db/authz", () => ({
+vi.mock("@/db/accounts/authz", () => ({
   canPersonEditCourseTemplates: vi.fn(),
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("../../../../../../features/accounts/session", () => ({
+vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(),
   requireStaffSession: vi.fn(),
 }));
-vi.mock("@/lib/storage/limits", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/storage/limits")>()),
+vi.mock("@/lib/platform/image-limits", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/platform/image-limits")>()),
   MAX_IMAGE_MB: 5,
   MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION: 8,
 }));
@@ -85,14 +85,12 @@ vi.mock("@/i18n/staff-messages", () => ({
     }),
 }));
 
-const { canPersonEditCourseTemplates } = await import("@/db/authz");
+const { canPersonEditCourseTemplates } = await import("@/db/accounts/authz");
 const { getCourseBySlug, getCourseTemplateUpdate } = await import(
-  "../../../../../../features/training/courses/store"
+  "@/features/training/courses/store"
 );
 const { setCourseVisibilityAction } = await import("./actions");
-const { requireShopSurface, requireStaffSession } = await import(
-  "../../../../../../features/accounts/session"
-);
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { default: EditCoursePage } = await import("./page");
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
@@ -217,6 +215,9 @@ describe("the course editor's visibility toggle", () => {
     expect(action).toBeTruthy();
 
     await action?.();
-    expect(setCourseVisibilityAction).toHaveBeenCalledWith("open-water-diver", COURSE_ID);
+    expect(setCourseVisibilityAction).toHaveBeenCalledWith({
+      slug: "open-water-diver",
+      courseId: COURSE_ID,
+    });
   });
 });

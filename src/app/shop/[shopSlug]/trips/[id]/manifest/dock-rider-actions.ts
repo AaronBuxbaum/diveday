@@ -1,24 +1,19 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
-import { requireStaffSession } from "@/features/accounts/session";
 import {
   addDockRider,
   type DockRiderOwes,
   type DockRiderRefusal,
 } from "@/features/boarding/dock-rider";
-import { blankAsAbsent, parseForm, single } from "@/features/platform/form-parse";
-import { diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
-import { shopPath } from "@/lib/staff-notices";
+import { blankAsAbsent, single } from "@/features/platform/form-parse";
+import { defineAnswer } from "@/features/platform/server-action";
+import { diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
 
 /**
- * The Boat tab's "Add a rider" (batch 4, D6). Its own file so the manifest's
- * shared actions stay as they are; the whole consequence path is
- * `addDockRider` (`src/features/boarding/dock-rider.ts`). The shop comes off the session,
- * never the form, and so does the slug the paths are revalidated under.
+ * The Boat tab's "Add a rider". The whole consequence path is `addDockRider`
+ * (`src/features/boarding/dock-rider.ts`). The shop comes off the session,
+ * never the form, and so does every path revalidated.
  */
 
 export type DockRiderState =
@@ -34,33 +29,29 @@ const dockRiderSchema = z.object({
   participantType: single(z.enum(["rider", "snorkeler"]), "rider"),
 });
 
-export async function addDockRiderAction(
-  tripId: string,
-  _previous: DockRiderState | undefined,
-  formData: FormData,
-): Promise<DockRiderState> {
-  const session = await requireStaffSession();
-  if (!z.uuid().safeParse(tripId).success) return { status: "refused", reason: "invalid" };
-  const parsed = parseForm(dockRiderSchema, formData);
-  if (!parsed.ok) return { status: "refused", reason: "invalid" };
-  const db = await getDb();
-  const result = await addDockRider(db, {
-    shopId: session.user.shopId,
-    tripId,
-    actorPersonId: session.user.personId,
-    ...parsed.data,
-  });
-  if (!result.ok) return { status: "refused", reason: result.reason };
-  const shop = await getShopById(db, session.user.shopId);
-  if (shop) {
-    revalidatePath(shopPath(shop.slug, "trips", tripId, "manifest"));
-    revalidatePath(shopPath(shop.slug, "trips", tripId));
-  }
-  return {
-    status: "added",
-    bookingId: result.bookingId,
-    name: parsed.data.fullName,
-    owes: result.owes,
-    waiverPath: result.waiverPath,
-  };
-}
+export const addDockRiderAction = defineAnswer({
+  gate: "staff",
+  bound: z.string(),
+  takes: "state",
+  input: dockRiderSchema,
+  invalid: (): DockRiderState => ({ status: "refused", reason: "invalid" }),
+  async run(ctx, input, tripId): Promise<DockRiderState> {
+    if (!z.uuid().safeParse(tripId).success) return { status: "refused", reason: "invalid" };
+    const result = await addDockRider(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      actorPersonId: ctx.personId,
+      ...input,
+    });
+    if (!result.ok) return { status: "refused", reason: result.reason };
+    ctx.revalidate(ctx.path("trips", tripId, "manifest"));
+    ctx.revalidate(ctx.path("trips", tripId));
+    return {
+      status: "added",
+      bookingId: result.bookingId,
+      name: input.fullName,
+      owes: result.owes,
+      waiverPath: result.waiverPath,
+    };
+  },
+});

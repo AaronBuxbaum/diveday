@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
-import type { DbExecutor } from "../../db/client";
-import { boats, bookings, people, trips } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { boats, bookings, people, trips } from "@/db/schema/index";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 /**
  * **The seat a paper pass is printed from** (ADR 20260908-one-hand, decision 6,
@@ -25,7 +25,7 @@ import { boats, bookings, people, trips } from "../../db/schema/index";
 export type PassBooking = {
   bookingId: string;
   diverName: string;
-  /** The language the diver reads, first-hand (`people.locale`), or null: the pass prints in it (item 49). */
+  /** The language the diver reads, first-hand (`people.locale`), or null: the pass prints in it. */
   diverLocale: string | null;
   tripId: string;
   tripTitle: string;
@@ -33,7 +33,7 @@ export type PassBooking = {
   boatName: string | null;
   meetingPointLabel: string | null;
   meetingPointAddress: string | null;
-  /** The two finding-the-place notes the trip page shows (ux review 2026-10-11, item 27). */
+  /** The two finding-the-place notes the trip page shows. */
   arrivalLandmark: string | null;
   arrivalParkingNote: string | null;
   /** The departure is a course session: its pass suggests no logbook, the pass reads no cards. */

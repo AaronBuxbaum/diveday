@@ -1,6 +1,5 @@
 /// <reference lib="webworker" />
-import { MANIFEST_SYNC_TAG } from "@/lib/background-flush";
-import { nowMs } from "@/lib/clock";
+
 import {
   beginOfflineTenantVerificationRound,
   listOfflineManifests,
@@ -8,26 +7,28 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
   wipeOfflineMedicalAlerts,
-} from "@/lib/offline-manifest-store";
+} from "@/features/boarding/offline";
+import { MANIFEST_SYNC_TAG } from "@/lib/boarding/background-flush";
 import {
-  fetchOfflineManifestShopSlug,
+  fetchOfflineManifestIdentity,
   OFFLINE_FALLBACK_PARAM,
   OFFLINE_MANIFEST_SHELL_VERSION,
+  OFFLINE_MANIFEST_SIGN_IN_PATH,
   type OfflineFallbackReason,
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
   offlineManifestShopSlug,
   offlineManifestViewerPersonId,
   offlineNetworkWorkCount,
-} from "@/lib/offline-manifests";
-import { ROLL_CALL_CAUSAL_HEADERS } from "@/lib/roll-call-protocol";
+} from "@/lib/boarding/offline-manifests";
+import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { nowMs } from "@/lib/time/clock";
 import { cacheOfflineShell as cacheShell } from "./offline-shell-cache";
 import {
   beginReadyPageRequest,
   forgetReadyPage,
   isReadyScope,
   observeReadyPageClock,
-  purgeLegacyReadyCopies,
   type ReadyPageRequest,
   readyPageFallback,
   readyPagePath,
@@ -41,7 +42,7 @@ import {
  * `public/manifest-sw.js`). It used to be hand-written static JavaScript that
  * could import nothing, and that one limitation is what forced every
  * background capability to stop at "wake a page and let it do the work". It
- * now imports the real `offline-manifest-store`, so a snapshot written here is
+ * now imports the real offline store (`@/features/boarding/offline`), so a snapshot written here is
  * written by the *same* implementation the page uses — one encrypted format,
  * one AAD, one lock — rather than a hand-kept copy of it.
  *
@@ -51,7 +52,7 @@ import {
  * returns (`sync`, below). Neither was possible before; the worker could only
  * show a notification and hope somebody opened the app.
  *
- * Bump `OFFLINE_MANIFEST_SHELL_VERSION` in src/lib/offline-manifests.ts when a
+ * Bump `OFFLINE_MANIFEST_SHELL_VERSION` in src/lib/boarding/offline-manifests.ts when a
  * deploy changes this shell. The cache key and the version sent to pages both
  * derive from that one value, while encrypted manifest records keep their own
  * independent version.
@@ -81,15 +82,14 @@ function immutableAsset(response: Response): boolean {
     .map((directive) => directive.trim());
   return directives.includes("immutable") && !directives.includes("no-store");
 }
-// Matches the live, authenticated roll-call page this shell backs up —
-// never any other /shop route — so a captain who reloads mid-departure with
-// no signal lands on their saved device copy instead of the browser's own
-// offline error, without this worker reaching beyond the manifest.
+// Matches the live, authenticated roll-call page this shell backs up, so a
+// captain who reloads mid-departure with no signal (or on a link that never
+// answers) lands on their saved copy of that departure, checkpoint and all.
 const LIVE_MANIFEST_PATTERN = /^\/shop\/[^/]+\/trips\/([^/]+)\/manifest(?:\/.*)?$/;
 // The counter, and only the counter — the second authenticated page this shell
 // backs up (ADR 20260907-the-counter-survives-offline). The counter is a
 // departure's Trip page, whose roster carries the desk's taps once arrivals
-// open (owner, 2026-10-05), so a staffer who reloads it with no signal lands on
+// open, so a staffer who reloads it with no signal lands on
 // the saved copy of that departure rather than the browser's offline error;
 // the departure is the path segment, so the redirect carries it across as
 // `?trip=`. The tab itself and nothing under it: the walk-in flow beneath this
@@ -109,7 +109,7 @@ const NAVIGATION_TIMEOUT_MS = 4_000;
 
 /**
  * How long a push waits on the roll-call flush and the board refresh before
- * it shows the captain's notification anyway (issue #2981). The same four
+ * it shows the captain's notification anyway. The same four
  * seconds as a navigation: a push event a browser lets run for well under a
  * minute, and an alert that comes late is worth more than one that never does.
  */
@@ -121,16 +121,14 @@ const PUSH_REFRESH_TIMEOUT_MS = 4_000;
  * `NAVIGATION_TIMEOUT_MS` passes without an answer. `saved` is told which of
  * the two it was, so the copy can say why it is on screen.
  *
- * By default, with nothing saved to show, it keeps waiting for the network
- * rather than trading a slow page for an error page. The readiness route opts
- * into a browser error at the deadline because it has no safe substitute.
- * `live` receives the abort signal, so a request given up on is stopped, and
- * work chained inside `live` never runs for a response nobody shows.
+ * With nothing saved to show, it keeps waiting for the network rather than
+ * trading a slow page for an error page. `live` receives the abort signal, so
+ * a request given up on is stopped, and work chained inside `live` never runs
+ * for a response nobody shows.
  */
 async function networkFirst(
   live: (signal: AbortSignal) => Promise<Response>,
   saved: (why: OfflineFallbackReason) => Promise<Response | null | undefined>,
-  options: { noSavedCopyOnSlow: "wait" | "error" } = { noSavedCopyOnSlow: "wait" },
 ): Promise<Response> {
   const controller = new AbortController();
   const network = live(controller.signal);
@@ -149,22 +147,24 @@ async function networkFirst(
     clearTimeout(timer);
   }
   const copy = await saved("slow");
-  if (!copy) {
-    if (options.noSavedCopyOnSlow === "error") {
-      // The readiness page has no safe substitute when its saved copy is
-      // absent. Give the network the same four-second grace period, then
-      // finish this navigation instead of leaving it pending indefinitely.
-      controller.abort();
-      network.catch(() => undefined);
-      return Response.error();
-    }
-    // Staff pages may still be loading over a slow connection; preserve that
-    // behavior when the device has no offline shell to show.
-    return network.catch(() => Response.error());
-  }
+  if (!copy) return network.catch(() => Response.error());
   controller.abort();
   network.catch(() => undefined);
   return copy;
+}
+
+/**
+ * Network only, with the saved boats when the request fails outright: a desk
+ * page under `/shop` may take its time, and a slow one is still worth waiting
+ * for, but a phone with no signal at all gets the boats it saved instead of
+ * the browser's offline error.
+ */
+async function networkOrSavedBoats(request: Request): Promise<Response> {
+  try {
+    return await fetch(request);
+  } catch {
+    return (await offlineShellRedirect("failed")) ?? Response.error();
+  }
 }
 
 /**
@@ -236,7 +236,6 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     Promise.allSettled([
       self.clients.claim(),
-      purgeLegacyReadyCopies(caches),
       caches
         .keys()
         .then((keys) =>
@@ -286,8 +285,8 @@ self.addEventListener("message", (event) => {
     return;
   }
   if (event.data?.type === "FORGET_READY_PAGE") {
-    // **The cancelled landing asks** (issue #2979, security review finding
-    // 1). A self-cancel is a server action whose redirect a hydrated page
+    // **The cancelled landing asks**. A self-cancel is a server action whose
+    // redirect a hydrated page
     // follows without a navigation, so the fetch listener below never sees
     // the `?cancelled=` load; the cancelled card asks here instead. Only the
     // page that asked, by its own path, so one booking cannot drop another's.
@@ -316,7 +315,7 @@ self.addEventListener("message", (event) => {
     // quota, a dropped fetch) and the caller needs to know.
     const port = event.ports[0];
     // The diver's `/ready/` registration keeps their page and nothing else, as
-    // its install already does (issue #2693): no staff shell from there.
+    // its install already does: no staff shell from there.
     if (inReadyScope()) {
       port?.postMessage({ ok: false });
       return;
@@ -377,7 +376,7 @@ async function refreshSavedManifests(): Promise<void> {
       // is worthless without the staff session, and a silent 401 here would
       // look identical to "nothing to save".
       credentials: "same-origin",
-      headers: { ...ROLL_CALL_CAUSAL_HEADERS, accept: "application/json" },
+      headers: { ...ROLL_CALL_PROTOCOL_HEADERS, accept: "application/json" },
     });
     if (!response.ok) return;
     // `payloads`, not `manifests`. The route answers `{ shop, payloads }`;
@@ -397,7 +396,7 @@ async function refreshSavedManifests(): Promise<void> {
     // page open, which is the whole reason this function exists — writes shop
     // B's entire 48-hour board in beside shop A's resident records on a shared
     // boat tablet, and nothing on the device ever removes them (security
-    // review, 2026-08-06). No tenant, no round: saving without a purge is the
+    // review). No tenant, no round: saving without a purge is the
     // cross-tenant failure this sequence exists to prevent.
     const shopSlug = offlineManifestShopSlug(body);
     if (!shopSlug) return;
@@ -486,7 +485,7 @@ self.addEventListener("push", (event) => {
       // stayed exactly as stale as it was.
       //
       // **Both halves race a deadline, the notification never waits past it**
-      // (issue #2981). On a dead link a fetch neither answers nor fails, and a
+      //. On a dead link a fetch neither answers nor fails, and a
       // notification queued behind it never showed: the captain got no alert
       // at all. The work is not dropped at the deadline; it runs on behind
       // the notification, and this event waits for it below.
@@ -572,7 +571,7 @@ async function flushPendingRollCall(): Promise<void> {
   // on these anyway; the filter is here so "is there anything to flush?" is
   // answered before "who are we?", not after.
   // Through the shared count rather than a list of arrays spelled out here:
-  // the counter's queue joined the envelope on 2026-09-07, and a flush that
+  // a flush that
   // could not see one of the three would leave that evidence sitting on the
   // device until the purge that cannot see it either deletes the record.
   const pending = envelopes.filter((envelope) => offlineNetworkWorkCount(envelope) > 0);
@@ -582,14 +581,31 @@ async function flushPendingRollCall(): Promise<void> {
   // anything is submitted — the same rule and the same reason
   // `OfflineManifestView.reconcileList` applies on the page side, and it
   // belongs here at least as much, because here there is nobody to tell when
-  // it goes wrong (security review, 2026-08-06).
+  // it goes wrong.
   //
   // A shop can still change between this identity read and the sync request.
   // Pass the verified slug as a comparison fence; the route checks it against
   // its authenticated session and refuses a changed tenant as one failed batch,
   // leaving every event pending for the original shop to retry.
   const tenantRound = await beginOfflineTenantVerificationRound();
-  const shopSlug = await fetchOfflineManifestShopSlug();
+  const identity = await fetchOfflineManifestIdentity();
+  if (identity && "signedOut" in identity) {
+    // The staff session ended: no retry sends these until someone signs in,
+    // so say that (mobile-dock-04). One tag, never renotified, so a retry
+    // replaces it quietly. The words come from the server in the reader's
+    // language; with none, the browser keeps the tag and the page says it.
+    if (identity.words) {
+      await self.registration
+        .showNotification(identity.words.title, {
+          body: identity.words.body,
+          tag: "offline-sign-in",
+          data: { url: OFFLINE_MANIFEST_SIGN_IN_PATH },
+        })
+        .catch(() => undefined);
+    }
+    throw new Error("manifest sync needs a sign-in");
+  }
+  const shopSlug = identity && "shopSlug" in identity ? identity.shopSlug : null;
   if (!shopSlug) {
     // Offline, signed out, a 404, a body of the wrong shape: reconcile
     // *nothing* rather than guess. Thrown rather than returned so the browser
@@ -665,7 +681,7 @@ self.addEventListener("fetch", (event) => {
     if (url.searchParams.has("cancelled")) {
       // The diver just cancelled this seat (`cancelMyBookingAction`): the copy
       // goes with it (security review of layer 8, D2), **before** the network
-      // is asked, and this load never falls back to it (issue #2979). A slow
+      // is asked, and this load never falls back to it. A slow
       // answer is waited for and a failed one is the browser's own offline
       // error: the pre-cancel page, links and all, is never what a cancel
       // lands on.
@@ -699,7 +715,6 @@ self.addEventListener("fetch", (event) => {
           );
         },
         () => clockObserved.then(() => readyPageFallback(caches, path, nowMs())),
-        { noSavedCopyOnSlow: "error" },
       ),
     );
     return;
@@ -733,9 +748,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (event.request.mode === "navigate" && url.pathname === "/") {
-    // The root path only — never a wildcard fallback for every failed
-    // navigation (see ADR 20260726-shopwide-offline-manifest-priming). A
-    // captain typing "dive.day" with no signal lands on whatever this
+    // A captain typing "dive.day" with no signal lands on whatever this
     // device already has saved instead of the browser's own offline error;
     // online, "/" is untouched and still the marketing home page.
     event.respondWith(
@@ -786,18 +799,21 @@ self.addEventListener("fetch", (event) => {
     }
   }
 
+  if (
+    event.request.mode === "navigate" &&
+    (url.pathname === "/shop" || url.pathname.startsWith("/shop/"))
+  ) {
+    // The installed app's start address (`src/app/manifest.ts`) and every
+    // other staff page: opened at sea with no signal, the phone shows the
+    // boats it saved rather than the browser's offline error.
+    event.respondWith(networkOrSavedBoats(event.request));
+    return;
+  }
+
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
       caches.match(event.request).then(async (cached) => {
         if (cached && immutableAsset(cached)) return cached;
-        // Older workers cached mutable development chunks. Ignore and remove
-        // those copies so a dependency update cannot mix two runtimes.
-        if (cached) {
-          await caches
-            .open(CACHE_NAME)
-            .then((cache) => cache.delete(event.request))
-            .catch(() => {});
-        }
         const response = await fetch(event.request);
         if (response.ok && immutableAsset(response)) {
           // Cache storage is best effort: quota must not break an online page.

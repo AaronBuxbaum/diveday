@@ -1,12 +1,12 @@
 import { and, count, eq, gte, isNull, lt, sql } from "drizzle-orm";
-import type { DbExecutor } from "../../db/client";
-import { demoEntries, type SetupRequest, setupRequests } from "../../db/schema/index";
-import type { PricingPlan } from "../../lib/billing/pricing-plans";
-import { nowDate } from "../../lib/clock";
-import type { DemoRoleId } from "../../lib/demo-roles";
-import type { SourceCount } from "../../lib/founder-metrics";
-import type { FunnelSource } from "../../lib/funnel";
-import type { SetupRequestInput } from "../../lib/setup-requests";
+import type { DbExecutor } from "@/db/client";
+import { demoEntries, type SetupRequest, setupRequests } from "@/db/schema/index";
+import type { DemoRoleId } from "@/lib/demo/demo-roles";
+import type { PricingPlan } from "@/lib/money/billing/pricing-plans";
+import type { SourceCount } from "@/lib/reports/founder-metrics";
+import type { FunnelSource } from "@/lib/reports/funnel";
+import type { SetupRequestInput } from "@/lib/shop-setup/setup-requests";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The funnel's two committed conversions, as rows DiveDay owns (ADR
@@ -156,20 +156,24 @@ export async function deleteSetupRequestsByEmail(db: DbExecutor, email: string):
 
 /**
  * The same erasure by phone number, for a person who gave one and asks by it.
- * The form stores the number as typed, so both sides are compared with only
- * their digits (and a leading `+`) kept: "+1 (305) 555-0100" and
- * "+13055550100" are one number.
+ * The form stores the number as typed and no country, so both sides are
+ * compared by their digits alone, and one side may carry a calling code (one
+ * to three digits) the other left off: "305 555 0100" and "+1 (305) 555-0100"
+ * are one number. A fragment under seven digits matches nothing.
  */
 export async function deleteSetupRequestsByPhone(db: DbExecutor, phone: string): Promise<number> {
-  const digits = normalizePhone(phone);
-  if (digits.replace("+", "").length === 0) return 0;
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < MIN_PHONE_DIGITS) return 0;
+  const stored = sql`regexp_replace(${setupRequests.phone}, '[^0-9]', '', 'g')`;
   const gone = await db
     .delete(setupRequests)
-    .where(eq(sql`regexp_replace(${setupRequests.phone}, '[^0-9+]', '', 'g')`, digits))
+    .where(
+      sql`${stored} = ${digits}
+        or (length(${stored}) - ${digits.length} between 1 and 3 and right(${stored}, ${digits.length}) = ${digits})
+        or (${digits.length} - length(${stored}) between 1 and 3 and length(${stored}) >= ${MIN_PHONE_DIGITS} and right(${digits}, length(${stored})) = ${stored})`,
+    )
     .returning({ id: setupRequests.id });
   return gone.length;
 }
 
-function normalizePhone(phone: string): string {
-  return phone.replace(/[^0-9+]/g, "");
-}
+const MIN_PHONE_DIGITS = 7;

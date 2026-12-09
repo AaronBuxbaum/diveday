@@ -6,12 +6,12 @@ import {
   SPECIALTY_KEYS,
 } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { ReadinessBlocker } from "@/lib/readiness";
+import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 
 /**
  * The blockers that mean the diver does not hold a card the trip asks for, as
  * opposed to one the shop has not looked at yet. Any of them makes the row say
- * "Not certified for this trip" and nothing more (Aaron, 2026-10-23): three
+ * "Not certified for this trip" and nothing more: three
  * run-on sentences under one row was a paragraph a staffer had to parse to
  * learn one fact. The reasons stay one tap away, behind the group's door.
  */
@@ -46,7 +46,7 @@ export type TripNeedsLine = { text: string; notHeld: boolean };
  * One short line per requirement the diver does not meet, for the list behind
  * the door. A card that is only waiting for a look keeps its own full sentence,
  * because that sentence is its fix, and is not drawn in danger ink: it is a
- * verify task, not a missing card (dive-domain review, 2026-10-23).
+ * verify task, not a missing card.
  */
 export function tripNeedsLines(
   t: StaffTranslator,
@@ -119,8 +119,8 @@ export function TripNeedsRow({ t, lines }: { t: StaffTranslator; lines: TripNeed
 
 /**
  * The same list on the status ledger, folded: the ledger row says "Not
- * certified for this trip" and its fix, and the reasons open under it on a tap
- * (Aaron, 2026-10-23). A level the diver is below lands here rather than in
+ * certified for this trip" and its fix, and the reasons open under it on a tap.
+ * A level the diver is below lands here rather than in
  * the file, because its fix is a different seat.
  */
 export function TripNeedsDisclosure({ t, lines }: { t: StaffTranslator; lines: TripNeedsLine[] }) {

@@ -5,7 +5,7 @@ import { AfterState } from "./AfterState";
 import { props } from "./after-state-test-fixtures";
 import { AFTER_STATE_TEST_IDS } from "./after-state-test-ids";
 
-// The logbook sheet is drawn under the screen for the printer (issue #2745) and
+// The logbook sheet is drawn under the screen for the printer and
 // carries the same facts, so a screen assertion leaves it out; it has its own tests.
 vi.mock("./DiveRecordSheet", () => ({ DiveRecordSheet: () => null }));
 
@@ -35,7 +35,7 @@ vi.mock("./DiveRecordSheet", () => ({ DiveRecordSheet: () => null }));
 afterEach(cleanup);
 
 /**
- * **"Earliest flight"** (issue #1425; lead-in reworded by #1433). One sentence,
+ * **"Earliest flight"** (lead-in reworded by #1433). One sentence,
  * two spellings — the clock started at the last recorded exit, or at the day's
  * scheduled end — and nothing at all when the record could not say. It informs
  * and gates nothing, so it is a paragraph rather than a status panel. These
@@ -102,7 +102,7 @@ describe("the fly-safe line", () => {
    * Two divers who did the identical thing today read different numbers when
    * one of them dived here yesterday, and a recap of *today* shows the cause
    * nowhere. Standing on the dock comparing phones, the difference has to
-   * explain itself or both of them discount it (issue #1439).
+   * explain itself or both of them discount it.
    *
    * The planned-dives route is the same problem pointed the other way, and the
    * card cannot answer it either: **this page carries no dive count at all**
@@ -138,11 +138,10 @@ describe("the fly-safe line", () => {
 });
 
 /**
- * **The field guide says what a place may hold, never what this dive held**
- * (issue #1192, D32).
+ * **The field guide says what a place may hold, never what this dive held**.
  *
  * The drawer is future-tense and site-scoped by construction, and the framing
- * is the whole safety property. A sighting *is* recorded now (D30, #1190) — and
+ * is the whole safety property. A sighting *is* recorded now — and
  * it is a separate field, separately labelled, on a different part of the page,
  * for exactly that reason: the moment the two share a source, a shop's standing
  * claim about a reef starts reading as somebody's report of a day. The cases
@@ -155,7 +154,7 @@ describe("the field guide", () => {
   });
 
   /**
-   * **The boundary of D30** (issue #1190): a species is on this card because a
+   * **The boundary of D30**: a species is on this card because a
    * crew member wrote it down, never because the reef is known for it.
    *
    * The two lists draw from one catalog and read almost identically, which is
@@ -385,7 +384,7 @@ describe("one primary at rest", () => {
   });
 
   /**
-   * **No review gating** (issue #2095). Google's review policy forbids
+   * **No review gating**. Google's review policy forbids
    * offering the public review link only to divers who rated well, so the door
    * opens after any submitted rating, one star as much as five.
    */
@@ -477,7 +476,7 @@ describe("a shop that switched reviews off", () => {
 });
 
 /**
- * **The course variant sits before the ask** (issues #1196, #1205). The review
+ * **The course variant sits before the ask**. The review
  * is this page's single primary in every variant, and a course session's own
  * paragraph must not displace it.
  */
@@ -505,7 +504,7 @@ describe("a course session's recap", () => {
 });
 
 /**
- * **Bring a buddy: the control is the affordance** (2026-09-17 design review).
+ * **Bring a buddy: the control is the affordance**.
  *
  * The link used to print in full, mono, under a "Your link" caption — the
  * loudest thing in a block of prose and the one thing nobody reads. It reaches
@@ -569,12 +568,12 @@ describe("the doors stay quiet", () => {
 });
 
 /**
- * **The private pulse sits beside the review, never inside it** (D40, issue
- * #1200). A private field inside a public form is a trap: the diver has no way
+ * **The private pulse sits beside the review, never inside it**. A private field inside a public
+ * form is a trap: the diver has no way
  * to tell which half of what they typed the shop will publish. The nesting
  * assertion below is the whole of that rule.
  *
- * **And it is shut at rest** (2026-09-17 design review). It stood open at the
+ * **And it is shut at rest**. It stood open at the
  * review's own weight — five chips, a box and a send button under five stars, a
  * box and a send button — so one page asked one question twice and the diver
  * did the triage. It is the first quiet door now, and opens on arrival only
@@ -668,8 +667,7 @@ describe("the private pulse", () => {
 });
 
 /**
- * **One next dive, one reason, and nothing when there is no pick** (D35, issue
- * #1195).
+ * **One next dive, one reason, and nothing when there is no pick**.
  */
 describe("the next dive", () => {
   const pick = {
@@ -764,7 +762,7 @@ describe("the next dive", () => {
 });
 
 /**
- * **Never a seat they already hold** (fifth-loop ideas, item 37). The held
+ * **Never a seat they already hold**. The held
  * seat stands where the next-dive card would, and the footer's "next on the
  * board" fact stands down so the page names one departure, not two.
  */
@@ -790,7 +788,7 @@ describe("a diver already booked on a later boat", () => {
   });
 });
 
-/** One quiet "what's next" row (issue #4328), and nothing when the shop sells neither. */
+/** One quiet "what's next" row, and nothing when the shop sells neither. */
 describe("the what's-next row", () => {
   it("draws the one course or package it is handed, as a link", () => {
     render(
@@ -834,8 +832,8 @@ describe("the photo door", () => {
 });
 
 /**
- * **"Stop sharing" sits on the diver's own shared photos and nowhere else**
- * (issue #2806): never on a photo another diver shared, and never on one of
+ * **"Stop sharing" sits on the diver's own shared photos and nowhere else**:
+ * never on a photo another diver shared, and never on one of
  * the diver's own that only they can see.
  */
 describe("stopping sharing a photo", () => {

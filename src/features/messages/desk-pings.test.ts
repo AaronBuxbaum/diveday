@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { markInboundAnswered, recordInboundMessage } from "../../db/inbound-messages";
-import { people, personRoles, shops, userAccounts } from "../../db/schema/index";
-import { AFTER_HOURS_PING_INTERVAL_MS } from "../../lib/desk-hours";
-import type { Notification, NotificationProvider } from "../../lib/notifications/index";
-import { fileScopedShopContext } from "../../test/db";
+import { markInboundAnswered, recordInboundMessage } from "@/db/messages/inbound-messages";
+import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import { AFTER_HOURS_PING_INTERVAL_MS } from "@/lib/messages/desk-hours";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { fileScopedShopContext } from "@/test/db";
 import {
   countWaitingSince,
   pingDeskAfterHours,
@@ -16,8 +16,8 @@ import {
 } from "./desk-pings";
 
 /**
- * **The desk is pinged when divers write in after hours** (D4, Aaron
- * 2026-10-09): the shop's own hours decide "after", the staffer's own answer
+ * **The desk is pinged when divers write in after hours**: the shop's own hours decide "after", the
+ * staffer's own answer
  * (or their role's) decides who, and the batching clock keeps it to one email
  * per person per interval, naming how many divers are waiting and nothing they
  * said.
@@ -235,7 +235,7 @@ describe("pingDeskAfterHours", () => {
   });
 
   /**
-   * **The count is no wider than the trigger** (#2311). The ping fires only on
+   * **The count is no wider than the trigger**. The ping fires only on
    * mail whose sender SES vouched for and did not flag as spam, so "3 divers
    * waiting" must not count a spoofed or junk message that could never have
    * pinged on its own.
@@ -269,7 +269,7 @@ describe("pingDeskAfterHours", () => {
 });
 
 /**
- * **The trailing ping** (#2311). The batching clock keeps it to one email per
+ * **The trailing ping**. The batching clock keeps it to one email per
  * staffer per half hour, which used to mean a message landing inside that
  * half hour, with nothing after it, waited until morning. The hourly sweep
  * sends one catch-up once the clock has run out, if anything that arrived
@@ -371,8 +371,8 @@ describe("sendTrailingDeskPings", () => {
   });
 
   /**
-   * **Another shop's mail never pages this shop's staff** (security review
-   * of #2311). The sweep's "owed" test correlates a staffer's clock with
+   * **Another shop's mail never pages this shop's staff**. The sweep's "owed" test correlates a
+   * staffer's clock with
    * messages; if it ever lost the shop, a diver writing to shop B would
    * page shop A's owner. And the reverse still holds: A's own late message
    * pings A.

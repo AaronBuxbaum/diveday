@@ -7,10 +7,6 @@ import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
 import type { DiverMessageKey } from "@/i18n/messages";
-import { includedGearList, includesScubaUnitOnly } from "@/i18n/packing-labels";
-import type { CoursePersonalGear } from "@/lib/course-personal-gear";
-import { formatMoneyCents } from "@/lib/format";
-import type { ShopCurrency } from "@/lib/money";
 import {
   chargedRentalKinds,
   defaultSuitChoice,
@@ -24,34 +20,20 @@ import {
   SUIT_KINDS,
   type SuitChoice,
   suitFlags,
-} from "@/lib/rentals";
+} from "@/lib/gear/rentals";
+import type { ShopCurrency } from "@/lib/money/money";
+import { formatMoneyCents } from "@/lib/time/format";
+import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
 import { GearSourceChoice, useGearSource } from "./GearSourceChoice";
+import { CourseGearLine, GearStatus } from "./RentalFitParts";
+import {
+  ItemPrice,
+  RENTABLE_ITEM_HINT_KEYS,
+  RENTABLE_ITEM_LABEL_KEYS,
+  widestItemPrice,
+} from "./RentalItemPrices";
 import { RentalSizeFields } from "./RentalSizeFields";
 import type { RentalFit } from "./types";
-
-/**
- * `src/lib/rentals.ts` returns item codes, never rendered words (see the
- * domain-strings-common notes on a domain function rendered on both a staff
- * and a diver page) — `SettingsPage.tsx`/`RentalFit.tsx` resolve the same
- * codes against the staff bundle (`src/i18n/rental-labels.ts`). This is the
- * diver-facing counterpart, kept local rather than shared with that staff
- * resolver so a diver's client bundle never pulls in the staff bundle.
- */
-export const RENTABLE_ITEM_LABEL_KEYS: Record<RentableItemKind, DiverMessageKey> = {
-  bcd: "rental.itemLabels.bcd",
-  regulator: "rental.itemLabels.regulator",
-  wetsuit: "rental.itemLabels.wetsuit",
-  mask: "rental.itemLabels.mask",
-  fins: "rental.itemLabels.fins",
-  weights: "rental.itemLabels.weights",
-  dive_computer: "rental.itemLabels.diveComputer",
-  gopro: "rental.itemLabels.gopro",
-  drysuit: "rental.itemLabels.drysuit",
-  hood: "rental.itemLabels.hood",
-  gloves: "rental.itemLabels.gloves",
-  torch: "rental.itemLabels.torch",
-  smb: "rental.itemLabels.smb",
-};
 
 /**
  * Plain-language definitions for the items this checklist is most likely to
@@ -63,7 +45,7 @@ export const RENTABLE_ITEM_LABEL_KEYS: Record<RentableItemKind, DiverMessageKey>
  * The drysuit is here for a different reason from the two acronyms: it is the
  * one tick that silently answers a second question. The packing list gives a
  * drysuit renter no boots line at all, because a rental drysuit usually has
- * its boots vulcanised on (`src/lib/dive-prep.ts`'s `rentedItems`), and a
+ * its boots vulcanised on (`src/lib/trips/dive-prep.ts`'s `rentedItems`), and a
  * diver who packs their own boots against a suit that already has them, or
  * turns up expecting to be handed a pair, finds out at the dock. Saying it on
  * the tick is the only place a diver ever reads it.
@@ -82,82 +64,6 @@ const SUIT_CHOICE_KIND: Record<SuitChoice, RentableItemKind | null> = {
   own_drysuit: null,
   rents_drysuit: "drysuit",
 };
-
-export const RENTABLE_ITEM_HINT_KEYS: Partial<Record<RentableItemKind, DiverMessageKey>> = {
-  bcd: "rental.jargonHints.bcd",
-  regulator: "rental.jargonHints.regulator",
-  drysuit: "rental.jargonHints.drysuit",
-};
-
-/**
- * The widest price among the items on offer, by length: the width every
- * item's price keeps (`ItemPrice`). One currency formats each price the same
- * way, so in tabular figures the longest string is the widest one.
- */
-export function widestItemPrice(
-  offered: readonly { kind: RentableItemKind }[],
-  pricing: RentalPricing,
-  currency: ShopCurrency,
-  locale: string,
-): string {
-  let widest = "";
-  for (const { kind } of offered) {
-    const cents = pricing.perItemCents[kind];
-    if (cents === undefined) continue;
-    const price = formatMoneyCents(cents, currency, locale);
-    if (price.length > widest.length) widest = price;
-  }
-  return widest;
-}
-
-/**
- * An item's price at the end of its pill, as wide as the widest price in the
- * list.
- *
- * The info marker sits before the price, so the price's width decides where
- * the marker stands. Tabular figures make prices of one length one width:
- * "$15.00" against "$35.00" in proportional ones walked it 2px down the
- * column (K-476). A shorter price also holds an invisible copy of the widest
- * one in the same grid cell and ends on the cell's edge, so "$8.00" against
- * "$35.00" does not walk it a whole figure either (K-476 review).
- */
-export function ItemPrice({ price, widest }: { price: string; widest: string }) {
-  return (
-    <span className="grid text-end text-muted tabular-nums">
-      {price.length < widest.length ? (
-        <span aria-hidden="true" className="invisible col-start-1 row-start-1">
-          {widest}
-        </span>
-      ) : null}
-      <span className="col-start-1 row-start-1">{price}</span>
-    </span>
-  );
-}
-
-/**
- * A course whose fee includes gear asks its sizes with no price (fifth-loop
- * ideas item 16, issue #2796). The scuba unit alone keeps the yes/no's own
- * sentence; any other set is named.
- */
-function CourseGearLine({
-  included,
-  personal,
-}: {
-  included: readonly RentableItemKind[];
-  personal: readonly CoursePersonalGear[];
-}) {
-  const t = useTranslations();
-  const locale = useLocale();
-  return (
-    <p className="mt-4 text-base text-foreground">
-      {includesScubaUnitOnly(included, personal)
-        ? t("rental.courseGearIncluded")
-        : t("rental.courseGearIncludedKinds", {
-            items: includedGearList(included, (key) => t(key), locale, personal),
-          })}
-    </p>
-  );
-}
 
 /**
  * The diver's rental-fit capture — the action of `/ready`'s "Gear and setup"
@@ -193,8 +99,7 @@ export function RentalFitForm({
    * The course this departure teaches, or null on an ordinary charter — read
    * for whether it may run on enriched air (`nitroxAvailableOn`), the same gate
    * the booking page's gear fields use, and which rental kinds its fee
-   * includes, whose sizes are asked with no price (fifth-loop ideas item 16,
-   * issue #2796).
+   * includes, whose sizes are asked with no price.
    */
   course: {
     nitroxCompatible: boolean;
@@ -213,12 +118,12 @@ export function RentalFitForm({
   /**
    * The page is offering a nitrox card disclosure in the certification
    * checklist above this row. That, and only that, is what hides the request
-   * box below (issue 627) — so a departure gating on nothing, which renders no
+   * box below — so a departure gating on nothing, which renders no
    * certification row and therefore no card disclosure, keeps its box rather
    * than leaving a diver who wants enriched air nowhere to say so.
    *
    * **A decision, not a rule to re-derive.** The rule behind it is
-   * `nitroxCardWanted` (src/lib/rentals.ts), evaluated once by the page; this
+   * `nitroxCardWanted` (src/lib/gear/rentals.ts), evaluated once by the page; this
    * component deliberately keeps no copy of it, so what is hidden here and what
    * is offered there cannot drift into disagreeing about whether a card is
    * wanted.
@@ -247,7 +152,7 @@ export function RentalFitForm({
   // The suit is one choice of four rather than two of the ticks (H-20260916-rental-fit-describe-shop): a
   // diver dives one suit, and has to be able to say a drysuit is their own.
   // The stored choice stays on offer after the shop drops that suit, so a save
-  // does not quietly rewrite the diver's answer (issue #1755).
+  // does not quietly rewrite the diver's answer.
   const storedSuit = defaultSuitChoice(rentalFit, rentalItems);
   const suitOptions = offeredSuitChoices(rentalItems, storedSuit);
   const [suit, setSuit] = useState<SuitChoice>(storedSuit);
@@ -261,7 +166,7 @@ export function RentalFitForm({
         ticked
           // On a course with gear in its fee, a student with no fit on file
           // starts from what the fee includes: nothing they would pay for is
-          // assumed (issue #2796).
+          // assumed.
           .filter(
             (item) =>
               rentalFit?.[item.field] ?? (includesGear ? fee.has(item.kind) : item.defaultRented),
@@ -295,7 +200,7 @@ export function RentalFitForm({
   const [nitroxRequested, setNitroxRequested] = useState(wantsNitrox);
   /**
    * Asking for enriched air starts with the card, not with this box — and until
-   * that card exists there is no box at all (issue 627). This used to render
+   * that card exists there is no box at all. This used to render
    * disabled under a line pointing at the certification checklist above; a
    * control a diver cannot use is a question they then have to work out the
    * answer to, so the section simply is not here until the card that makes it
@@ -327,9 +232,8 @@ export function RentalFitForm({
     // recorded" light at the same volume as a medical referral one row up.
     <div className="text-left">
       {/* The gear status. Lit once the sizes are in; until then it is the
-          live region alone, read to a screen reader and drawn as nothing
-          (visual review 2026-10-24, B25): the gray banner with two gray icons
-          stood over the form saying what the form itself asks. */}
+          live region alone, read to a screen reader and drawn as nothing:
+          a banner over the form would say what the form itself asks. */}
       <GearStatus rented={rentedKinds.size} confirmed={isConfirmed} />
 
       {saved ? (
@@ -460,7 +364,7 @@ export function RentalFitForm({
             {/* A course with gear in its fee prices each piece it leaves out
                 beside the piece, and adds no total: the fee is the headline. */}
             {showPricing && !includesGear && quote.subtotalCents > 0 ? (
-              // One line (visual review 2026-10-24, B25): the set price the
+              // One line: the set price the
               // diver pays, said as the set price, with no struck-through
               // list price and no green savings line. The set-price math is
               // unchanged (H-20260724-initial-gear-policy-sizing).
@@ -485,7 +389,7 @@ export function RentalFitForm({
         {/* No "what is nitrox?" hint here any more: this section is only
             reachable by a diver who has already filed a nitrox card, and the
             explanation now sits where a diver first meets the word — the "Add
-            your nitrox card" disclosure in the certification row (issue 627).
+            your nitrox card" disclosure in the certification row.
             The booking page, where nitrox genuinely can be a first encounter,
             keeps its own (BookingGearFields.tsx). */}
         {nitroxOffered && !nitroxHidden ? (
@@ -534,16 +438,15 @@ export function RentalFitForm({
             else setFinSize(value);
           }}
         />
-        {/* "Anything else the crew should know?" was the last field of this
-            form until issue 627; it is its own question on `/ready` now, with
+        {/* "Anything else the crew should know?" is its own question
+            on `/ready`, with
             its own save. A free-text note is not a rental fit — it outlives the
             sizes, and burying it under them meant a diver had to open the gear
             form to say "titanium hip, I run heavy". */}
         <div>
           <SubmitButton
             pendingLabel={t("rental.savingFit")}
-            // The gear step's one action, as every step's is (visual review
-            // 2026-10-24, B26).
+            // The gear step's one action, as every step's is.
             className={buttonClass({ variant: "primary" })}
           >
             {t("rental.saveFit")}
@@ -551,130 +454,5 @@ export function RentalFitForm({
         </div>
       </form>
     </div>
-  );
-}
-
-/**
- * The quote figure, with the piece-by-piece price struck through whenever the
- * shop's set price beat it (H-20260724-initial-gear-policy-sizing/HD-9). A diver who ticks the whole kit was
- * already being charged the cheaper of the two — the discount just never
- * appeared anywhere, so the total read as if nothing had been taken off.
- *
- * `<s>` alone announces nothing, so the struck figure carries a visually
- * hidden label saying what it is; the price that actually applies stays the
- * one in the sentence.
- */
-export function RentalQuoteAmount({
-  /** Already interpolated with the discounted price — the figure that applies. */
-  totalLabel,
-  /** Interpolated `rental.beforeDiscountLabel`, read only by assistive tech. */
-  beforeDiscountLabel,
-  /** The piece-by-piece figure, pre-formatted; omitted when no discount applied. */
-  struckPrice,
-}: {
-  totalLabel: string;
-  beforeDiscountLabel: string;
-  struckPrice: string | null;
-}) {
-  return (
-    <>
-      {struckPrice ? (
-        <s className="mr-1.5 font-normal text-muted">
-          <span className="sr-only">{beforeDiscountLabel} </span>
-          {struckPrice}
-        </s>
-      ) : null}
-      <span className="font-medium">{totalLabel}</span>
-    </>
-  );
-}
-
-/**
- * The gear status. Lit once the sizes are in; until then it is the live region alone, read to a
- * screen reader and drawn as nothing (visual review 2026-10-24, B25): the gray banner with two
- * gray icons stood over the form saying what the form itself asks.
- */
-function GearStatus({ rented, confirmed }: { rented: number; confirmed: boolean }) {
-  const t = useTranslations();
-  return (
-    <div
-      data-testid="gear-status-indicator"
-      role="status"
-      aria-live="polite"
-      className={
-        confirmed
-          ? "flex items-center gap-4 rounded-inset border border-success/30 bg-success/5 p-4 transition-all"
-          : "sr-only"
-      }
-    >
-      {confirmed ? (
-        <div className="flex gap-2">
-          <BcdIcon active label={t("rental.bcdIconLabel")} />
-          <FinIcon active label={t("rental.finIconLabel")} />
-        </div>
-      ) : null}
-      <div>
-        <p
-          className={`text-sm font-semibold transition-colors ${
-            confirmed ? "text-success" : "text-muted"
-          }`}
-        >
-          {rented === 0
-            ? t("rental.ownGear")
-            : confirmed
-              ? t("rental.matched")
-              : t("rental.selectSizes")}
-        </p>
-        <p className="text-xs text-muted mt-0.5">
-          {rented === 0
-            ? t("rental.noCharge")
-            : confirmed
-              ? t("rental.sizesLocked")
-              : t("rental.addSizes")}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function BcdIcon({ active, label }: { active: boolean; label: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={`w-9 h-9 transition-all ${active ? "text-success" : "text-muted opacity-30"}`}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <title>{label}</title>
-      <path d="M5 3h4l1 6-1 5H5V3z" />
-      <path d="M19 3h-4l-1 6 1 5h4V3z" />
-      <path d="M9 5h6" />
-      <path d="M9 11h6" />
-      <rect x="11" y="4" width="2" height="15" rx="1" />
-      <path d="M7 3v3c0 .5-.5 1-1.5 1H5" />
-    </svg>
-  );
-}
-
-function FinIcon({ active, label }: { active: boolean; label: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={`w-9 h-9 transition-all ${active ? "text-success" : "text-muted opacity-30"}`}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <title>{label}</title>
-      <path d="M5 4s1 4 0 9L3 20h4l1-7c-1-5 1-9 1-9H5z" />
-      <path d="M15 4s1 4 0 9l-2 7h4l1-7c-1-5 1-9 1-9h-3z" />
-    </svg>
   );
 }

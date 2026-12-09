@@ -61,7 +61,7 @@ describe("EmbedCredit", () => {
   });
 
   /**
-   * One credit line, "Bookings by DiveDay" (visual review 2026-10-24, B33):
+   * One credit line, "Bookings by DiveDay":
    * the frames say what the shopfront footer says. The footer draws its own
    * line in the page's chrome; every frame (an `embed` path, or the embed
    * footer) draws it through this component.

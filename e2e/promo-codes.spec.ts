@@ -369,7 +369,7 @@ test.describe("as owner", () => {
     // so a Stripe outage can never cost a diver their seat
     // (docs ADR 20260721-checkout-at-booking). The seat is what's asserted;
     // the discount arithmetic is Stripe's and is unit-tested in
-    // src/lib/promo-codes.ts (`discountedAmountCents`).
+    // src/lib/money/promo-codes.ts (`discountedAmountCents`).
     await expect(page.getByRole("heading", { name: /You’ve got a seat, Promo/ })).toBeVisible();
     await expect(page.getByText("That code isn’t active.")).toHaveCount(0);
   });

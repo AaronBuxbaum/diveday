@@ -4,17 +4,17 @@ import { ThreadShell } from "@/components/thread/ThreadShell";
 import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
 import { ShopNotice } from "@/components/ui/outcome";
 import type { AppDb } from "@/db/client";
-import { medicalAlertPrefill } from "@/db/medical-alerts";
+import { medicalAlertPrefill } from "@/db/safety/medical-alerts";
 import type { WaiverDraft, waiverRecords } from "@/db/schema";
-import type { getShopById } from "@/db/shops";
-import { getWaiverSignerOnFile, getWaiverTripHeader } from "@/db/waiver-signing";
-import { getEmergencyContactForBearer, getEmergencyContactForPerson } from "@/db/waivers";
+import type { getShopById } from "@/db/shop-setup/shops";
+import { getWaiverSignerOnFile, getWaiverTripHeader } from "@/db/waivers/waiver-signing";
+import { getEmergencyContactForBearer, getEmergencyContactForPerson } from "@/db/waivers/waivers";
 import type { DiverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
-import { formatDateTimeTz, formatTimeTz } from "@/lib/format";
-import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
-import { questionnaireForJurisdiction } from "@/lib/medical";
+import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz, formatTimeTz } from "@/lib/time/format";
+import { questionnaireForJurisdiction } from "@/lib/waivers/medical";
 import { CounterAutosave } from "./CounterAutosave";
 import { EmergencyContactSection } from "./EmergencyContactSection";
 import { GuardianCard } from "./GuardianCard";
@@ -44,8 +44,8 @@ export type WaiverFormSearch = {
 };
 
 /**
- * **The release, the medical questions and the signature: one form, two doors**
- * (issue #2743). The waiver link (`/waivers/<token>`) and the diver's own
+ * **The release, the medical questions and the signature: one form, two doors**.
+ * The waiver link (`/waivers/<token>`) and the diver's own
  * thread (`/ready/<token>/waiver`) render exactly this, bound to their own
  * actions, so the words, the step rail and the typed-name standard (ADR
  * 20260827-the-divers-thread, decision 5) cannot drift between them.
@@ -71,8 +71,8 @@ export async function waiverSigningForm({
   db: AppDb;
   record: typeof waiverRecords.$inferSelect;
   /**
-   * What the door this form was opened through saved, and only that door
-   * (issue #4130): never a draft typed through another link or the thread.
+   * What the door this form was opened through saved, and only that door:
+   * never a draft typed through another link or the thread.
    */
   draft: WaiverDraft | null;
   shop: NonNullable<Awaited<ReturnType<typeof getShopById>>>;
@@ -97,7 +97,7 @@ export async function waiverSigningForm({
   /** The thread's way back to its checklist; none on the waiver link. */
   backHref?: string;
   /**
-   * A counter code (issue #3985): when it closes, and the draft save each
+   * A counter code: when it closes, and the draft save each
    * step makes. It replaces "Save and finish later" with the time left.
    */
   counter?: {
@@ -151,7 +151,7 @@ export async function waiverSigningForm({
   const questionnaire = questionnaireForJurisdiction(shop.jurisdiction);
   const { draftResponses, primaryQuestionCount, draftAnsweredFields, draftFollowUpsRemaining } =
     medicalDraftState(questionnaire, prefillMedical ? (draft?.medicalAnswers ?? null) : null);
-  // The trip this waiver is for (task 42) — named on the page itself so the
+  // The trip this waiver is for — named on the page itself so the
   // diver can verify what they're signing for, rather than trusting a link
   // that names only the shop.
   const tripHeader = recordBookingId
@@ -295,7 +295,7 @@ export async function waiverSigningForm({
           />
 
           {/* Right after the questionnaire, its own heading, optional, and
-              not a step on the rail (issue #2960). */}
+              not a step on the rail. */}
           <MedicalAlertSection
             prefill={await medicalAlertPrefill(db, record, prefillMedical ? draft : null)}
             minorName={guardianRequired ? (signerOnFile?.fullName ?? null) : null}

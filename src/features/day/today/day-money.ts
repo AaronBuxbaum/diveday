@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/query-helpers";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   CREW_THANKS_DAYS,
   type CrewThanksLine,
@@ -12,8 +12,8 @@ import {
   tipsByDeparture,
 } from "@/features/after-the-dive/crew-tips";
 import { getMonthlyReport, summarizeMonth } from "@/features/reports/reporting";
-import { nowDate } from "@/lib/clock";
-import { shiftInstantByCalendarDays, shopMonthBounds, utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { shiftInstantByCalendarDays, shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import { type DayTakings, dayTakings } from "./closeout";
 
 /**
@@ -24,15 +24,15 @@ import { type DayTakings, dayTakings } from "./closeout";
 export type CrewReading = {
   tipsCents: number;
   month: (CrewMonth & { month: number }) | null;
-  /** The newest thank-yous divers left this reader, under their reviews (loop 5, row 6). */
+  /** The newest thank-yous divers left this reader, under their reviews. */
   thanks: CrewThanksLine[];
 };
 
 /**
  * **The Today page's money reads**, in one round trip of the second wave.
  *
- * **What today made** — the evening's one money reading (issue #1930; ADR
- * 20260919-one-idea, decision I · Tide: "money is what the day made").
+ * **What today made** — the evening's one money reading (ADR 20260919-one-idea, decision I · Tide:
+ * "money is what the day made").
  * `DayTakings.tsx` carries the placement and its decision.
  *
  * **The month's own derivation, over the day's bounds.** `getMonthlyReport`
@@ -48,12 +48,12 @@ export type CrewReading = {
  * causes the query that would produce it, and the ordinary morning render
  * pays nothing for it. The evening's tips split by boat ride the same gate.
  *
- * **Tips, seen from the boat** (UX review 2026-10-11, item 18): what the
+ * **Tips, seen from the boat**: what the
  * divers left on the boats this reader crewed over the last seven shop days.
  * It is the reader's own and needs no money gate: it is their boats, and
  * nothing else.
  *
- * **The reader's month on the boats** (fifth-loop ideas, item 51): the
+ * **The reader's month on the boats**: the
  * departures they crewed this shop month that are back, with their dives and
  * hours (`crewMonth`). Their own, like the tips, so no gate. Not money, but
  * the same one-line-under-the-spine reading, so it rides this round trip.

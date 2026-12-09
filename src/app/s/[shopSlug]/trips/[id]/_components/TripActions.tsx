@@ -69,9 +69,8 @@ export function TripActions({
 
   return (
     // Two quiet text links inside the hero, not a row of buttons under it (ADR
-    // 20260827-the-divers-thread, decision 2). They were `buttonClass` ghosts
-    // until 2026-08-28, which still read as controls: a button-shaped thing
-    // sitting between the price and the one primary action competes with it
+    // 20260827-the-divers-thread, decision 2): a button-shaped thing sitting between the price
+    // and the one primary action competes with it
     // however light its fill is. A convenience gets link weight.
     <fieldset className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
       <legend className="sr-only">{t("planAndShare")}</legend>
@@ -93,8 +92,8 @@ export function TripActions({
       </span>
       {/* No "Get directions" here. A door to a maps app, sitting in the
           plan-and-share row before a diver has booked anything, was a third
-          button competing with the one that matters on this page. Removed
-          2026-08-13 at the product owner's call; the shop's own address and
+          button competing with the one that matters on this page. The
+          shop's own address and
           map live on the thread, where a diver who has a seat reads them. */}
       <button type="button" onClick={shareTrip} className={QUIET_LINK_CLASS}>
         {label}

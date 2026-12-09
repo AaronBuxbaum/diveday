@@ -15,7 +15,7 @@ import { Switch } from "./ui/Switch";
  * to turn it off. Vibration is a real problem for some people with tremor or
  * vestibular conditions, and `prefers-reduced-motion` does not reach it: that
  * media query is about animation, so the app's motion kill-switch in
- * `globals.css` cannot do this job (issue #817).
+ * `globals.css` cannot do this job.
  *
  * **Absent where the capability is.** No iPhone implements `navigator.vibrate`
  * at any version, so on one this renders nothing rather than offering a switch

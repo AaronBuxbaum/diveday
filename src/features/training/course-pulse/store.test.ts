@@ -8,12 +8,12 @@ import {
   tripAssignments,
   trips,
   userAccounts,
-} from "../../../db/schema/index";
-import { getTripRoster, listStaff } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { getTripWithBooked } from "../../../db/trips-record";
-import { nowDate } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+} from "@/db/schema/index";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { getTripWithBooked } from "@/db/trips/trips-record";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { getCoursePulse, recordCourseTeachingNote } from "./store";
 
 const ctx = fileScopedShopContext();

@@ -8,11 +8,15 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { getPastDay, pastDayStationNotes } from "@/features/day/today";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone, formatCalendarDate, isShopDayParam } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatWeekday } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
-import { shopDaysBounds } from "@/lib/zoned";
+import { shopPath } from "@/lib/platform/staff-notices";
+import {
+  calendarDateInTimezone,
+  formatCalendarDate,
+  isShopDayParam,
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatWeekday } from "@/lib/time/format";
+import { shopDaysBounds } from "@/lib/time/zoned";
 import { ClosingStation } from "../../../_components/today/ClosingStation";
 
 // The staff family's contract (ADR 20260804-instant-navigation): this
@@ -24,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **A past day, read-only** (issue #2662): "how did Saturday go". The day's
+ * **A past day, read-only**: "how did Saturday go". The day's
  * departures as the home's evening closed them — the same `getDayCloseout`
  * over that date, the same settled stations — and nothing to do on any of
  * them: no recap editor, no takings, no tomorrow. Under Schedule, beside the

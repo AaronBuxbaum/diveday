@@ -5,9 +5,9 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { menuRowClass } from "@/components/ui/menu";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, formatTimeTz } from "@/lib/format";
-import { tripPacketPath } from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
+import { tripPacketPath } from "@/lib/platform/print-sheets";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatShortDate, formatTimeTz } from "@/lib/time/format";
 import { startIncidentReportAction } from "../incidents/actions";
 import { TripPageHeader } from "./TripPageHeader";
 
@@ -139,7 +139,7 @@ export function TripHeader({
               {t("trips.clock.activity")}
             </MenuLink>
             {reportIncident ? (
-              <form action={startIncidentReportAction.bind(null, shopSlug, tripId)}>
+              <form action={startIncidentReportAction.bind(null, { tripId })}>
                 <SubmitButton pendingLabel={t("words.busy.opening")} className={row}>
                   {t("trips.clock.reportIncident")}
                 </SubmitButton>

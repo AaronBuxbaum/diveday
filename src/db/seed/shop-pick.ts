@@ -1,12 +1,12 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { courses, shops } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { courses, shops } from "@/db/schema";
 
 /** The course the demo shop features: the first-timer's door, the one a diver is most likely to want. */
 const PICKED_COURSE_TITLE = "Discover Scuba Diving";
 
 /**
- * **The demo shop's pick** (#4928): it features Discover Scuba Diving above the schedule.
+ * **The demo shop's pick**: it features Discover Scuba Diving above the schedule.
  *
  * A course, not one departure, because the page reads a pick back through the live, still-ahead
  * scope: a departure id would lapse the day it sailed, and a reset gives every trip and course a

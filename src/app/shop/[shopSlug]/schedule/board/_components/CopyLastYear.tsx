@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { copyLastYearWeekAction } from "../copy-week-actions";
 
-/** What the week carries about the same week a year before (fifth loop, item 30). */
+/** What the week carries about the same week a year before. */
 export type LastYearWeekView = {
   /** "Same week last year: 54 of 80"; null until the shop has that week. */
   lastYearTally?: string | null;
@@ -30,17 +30,15 @@ export function LastYearTally({ text }: { text: string | null | undefined }) {
  */
 export function CopyLastYear({
   copy,
-  shopSlug,
 }: {
   /** Null for a reader who does not build the board, or a week with nothing to offer. */
   copy: LastYearWeekView["copyLastYear"];
-  shopSlug: string;
 }) {
   if (!copy) return null;
   return (
     <form
       data-week-copy-last-year=""
-      action={copyLastYearWeekAction.bind(null, shopSlug)}
+      action={copyLastYearWeekAction}
       className="flex flex-wrap items-center gap-x-3 gap-y-2 px-2 pt-6 text-sm"
     >
       <input type="hidden" name="weekStart" value={copy.weekStart} />

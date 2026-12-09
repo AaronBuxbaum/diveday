@@ -6,13 +6,13 @@ import type { DiveSiteFitTone, DiveSpecialty } from "@/db/schema";
 import { MAX_PLANNING_NOTE_LENGTH, planningNoteIsFresh } from "@/features/sites/dive-site-memory";
 import type { TideStationEcho } from "@/features/sites/tide-stations";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { DepthUnit } from "@/lib/depth-units";
-import type { DiveSiteDifficulty } from "@/lib/dive-site-difficulty";
-import type { DiveSiteLandmark } from "@/lib/dive-site-landmarks";
-import { DEFAULT_ROUTE_ZOOM, type RoutePoint } from "@/lib/dive-site-route";
-import { formatDateWithYear } from "@/lib/format";
-import type { CertificationLevel } from "@/lib/readiness";
-import type { TidePreference } from "@/lib/tides";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
+import type { DepthUnit } from "@/lib/sites/depth-units";
+import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
+import type { DiveSiteLandmark } from "@/lib/sites/dive-site-landmarks";
+import { DEFAULT_ROUTE_ZOOM, type RoutePoint } from "@/lib/sites/dive-site-route";
+import type { TidePreference } from "@/lib/sites/tides";
+import { formatDateWithYear } from "@/lib/time/format";
 import { ClosedEditorSection, OpenEditorSection } from "./EditorSections";
 import {
   type FieldGuideCatalogEntry,
@@ -43,7 +43,7 @@ export type SiteFieldValues = {
   forecastLatitude: number | null;
   forecastLongitude: number | null;
   tideStationId: string | null;
-  /** Whether the shop has already said it meant that station (issue #1731). */
+  /** Whether the shop has already said it meant that station. */
   tideStationConfirmed: boolean;
   tidePreference: TidePreference;
   locationName: string | null;
@@ -75,7 +75,7 @@ export type SiteFieldValues = {
   minimumCertificationLevel: CertificationLevel | null;
   requiredSpecialties: DiveSpecialty[];
   requiresNitrox: boolean;
-  /** The shop's own staff-only note about running this site (issue #1204). */
+  /** The shop's own staff-only note about running this site. */
   planningNote: string | null;
   /** When it was written, so the editor can say whether it is still on the site list. */
   planningNoteAt: Date | null;
@@ -97,9 +97,9 @@ type SectionParts = {
  * so a refused submit re-renders nothing here and every value the staffer typed
  * survives.
  *
- * **Three sections open, the rest closed behind their names** (visual review
- * 2026-10-24, A11, after ADR 20260827-the-shops-shelves' long-form editor
- * pattern). The sections a briefing is edited for stand open on hairlines; the
+ * **Three sections open, the rest closed behind their names** (after ADR
+ * 20260827-the-shops-shelves' long-form editor pattern). The sections a briefing is edited for
+ * stand open on hairlines; the
  * others are one list of disclosures under them, each closed and named, so the
  * page is the length of what a staffer came to change. A closed section's
  * controls stay in the form and post with Save. The sentence beside Save names
@@ -136,7 +136,7 @@ export function SiteFields({
   values?: SiteFieldValues;
   /**
    * What NOAA calls the station this site already carries, looked up in the
-   * page's render (issue #1468). `null` or absent renders nothing at all —
+   * page's render. `null` or absent renders nothing at all —
    * a blank field, a station NOAA does not know, a lookup that timed out and
    * the new-site form are one case here, and the case is silence.
    */
@@ -166,7 +166,7 @@ export function SiteFields({
   fieldGuideOn?: boolean;
   /**
    * Set, as the sentence saying why, when the reader may not change the level,
-   * specialties, nitrox or max depth (issue #3706): those controls show the
+   * specialties, nitrox or max depth: those controls show the
    * stored values read-only and post them back unchanged.
    */
 }) {
@@ -282,8 +282,8 @@ export function SiteFields({
       body: <SiteDiveFields {...{ t, depthUnit, values }} />,
     },
 
-    // **What the shop wants to remember about running this site** (issue
-    // #1204) — the one box on this form no diver ever reads. The line above it
+    // **What the shop wants to remember about running this site**, the one box on this form no
+    // diver ever reads. The line above it
     // exists only once there is a note: it says when it was written, and
     // whether it has dropped off the site list, which is the only thing about
     // the note the editor cannot show on its own.

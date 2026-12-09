@@ -11,7 +11,7 @@ import { MarketingFooterFallback } from "@/components/MarketingFooter";
  * Bars specifically, and nothing interactive: a fallback holds *shape*, never
  * interaction. A fallback that rendered the real document in a default locale
  * would throw away anything the reader did to it when the localized body landed
- * (ADR 20260804-instant-navigation's 2026-08-14 amendment).
+ * (ADR 20260804-instant-navigation).
  *
  * The bars stand in the document's own boxes (`<LegalDocument pending>`), so the
  * streamed page lands where they stood. What is this page's own is how far its

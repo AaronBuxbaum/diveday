@@ -7,7 +7,7 @@
 
 DiveDay has read a signed release as a fact about a **person and a shop** since
 [20260721-waiver-sign-once](20260721-waiver-sign-once.md) put the diver's id on the record: `effectiveWaiverForBooking`
-(`src/lib/waivers.ts`) clears any booking a diver holds here from the one current signature, and
+(`src/lib/waivers/waivers.ts`) clears any booking a diver holds here from the one current signature, and
 `shopWaiverStanding` answers "has this person signed?" with no booking in the question at all. The
 diver record's Waiver stat card renders exactly that answer.
 
@@ -86,6 +86,6 @@ field. There is no booking id in that form to substitute.
   `waiver_records.booking_id` comment in `src/db/schema.ts` both now name two null-producing paths
   instead of one.
 - **The integrity seal is unaffected.** `bookingId` is already inside both hashed field sets
-  (`src/lib/waiver-integrity.ts`) as a nullable value, exactly as imported records rely on.
+  (`src/lib/waivers/waiver-integrity.ts`) as a nullable value, exactly as imported records rely on.
 - **Every `recordInPersonWaiver` call site names its subject.** Three call sites and the writer's
   own tests changed shape; nothing about the record they produce did.

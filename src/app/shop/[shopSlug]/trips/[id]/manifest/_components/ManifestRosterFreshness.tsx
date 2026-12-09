@@ -15,7 +15,7 @@ import {
   sessionInvalidationGeneration,
   subscribeSessionInvalidation,
 } from "@/components/session-invalidation";
-import { nowMs } from "@/lib/clock";
+import { nowMs } from "@/lib/time/clock";
 import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
 
 const CONFIRMATION_MS = 5 * 60 * 1000;

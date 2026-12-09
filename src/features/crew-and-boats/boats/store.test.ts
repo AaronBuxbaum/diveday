@@ -1,9 +1,9 @@
 import { and, asc, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips } from "../../../db/schema/index";
-import { setShopDivingOptions } from "../../../db/shops.test-support";
-import { createTrip } from "../../../db/trips-create";
-import { fileScopedShopContext } from "../../../test/db";
+import { trips } from "@/db/schema/index";
+import { setShopDivingOptions } from "@/db/shop-setup/shops.test-support";
+import { createTrip } from "@/db/trips/trips-create";
+import { fileScopedShopContext } from "@/test/db";
 import {
   countBoatsWithoutRadioIdentity,
   countDeparturesByBoat,
@@ -64,8 +64,8 @@ describe("boats database operations", () => {
    * This used to assert the opposite — that the departure's `boat_id` went
    * `null` — because `deleteBoat` was a real delete and `trips.boat_id` is
    * `onDelete: "set null"`. That behaviour was the bug, not the contract: it
-   * erased which vessel sailed on every past departure the hull had carried
-   * (issue #680). The assertion is inverted deliberately.
+   * erased which vessel sailed on every past departure the hull had carried.
+   * The assertion is inverted deliberately.
    */
   it("deletes a boat and leaves the departures it carried naming it", async () => {
     const { db, shop } = ctx;
@@ -117,7 +117,7 @@ describe("boats database operations", () => {
 });
 
 /**
- * **Deleting a hull must not erase which vessel sailed** (issue #680).
+ * **Deleting a hull must not erase which vessel sailed**.
  *
  * `deleteBoat` was a real `db.delete()`, and `trips.boat_id` is
  * `onDelete: "set null"` — so it did not fail loudly the way a foreign key
@@ -185,7 +185,7 @@ describe("deleting a boat", () => {
     for (const row of rows) {
       await db.update(trips).set({ boatId: boat.id }).where(eq(trips.id, row.id));
     }
-    // One read for the whole fleet (code review 2026-10-13b, item 36): the
+    // One read for the whole fleet: the
     // settings page used to count one hull at a time.
     const counts = await countDeparturesByBoat(db, shop.id);
     expect(counts.get(boat.id)).toBe(rows.length);
@@ -215,7 +215,7 @@ describe("deleting a boat", () => {
 });
 
 /**
- * **The certificate check and the save are one transaction** (H-20261009-certificate-caps-seats, #2324):
+ * **The certificate check and the save are one transaction** (H-20261009-certificate-caps-seats):
  * the fleet row's save decides against the departures it has locked, and
  * writes nothing when it refuses.
  */
@@ -264,7 +264,7 @@ describe("editBoatWithinCertificate", () => {
     return boat;
   }
 
-  // #2302: total persons, crew included, beside the passenger limit.
+  // Total persons, crew included, beside the passenger limit.
   it("saves a total-persons limit and the certificate's own expiry", async () => {
     const { db, shop } = ctx;
     const boat = await createBoat(db, shop.id, "Persons Hull", 6);
@@ -309,7 +309,7 @@ describe("editBoatWithinCertificate", () => {
   });
 
   // Dive-domain review D2: more seats than persons is a typo at save. The
-  // sale is untouched (Aaron, 2026-10-13); only the boat row is refused.
+  // sale is untouched; only the boat row is refused.
   it("refuses saving more seats than total persons, and keeps the boat as it was", async () => {
     const { db, shop } = ctx;
     const boat = await createBoat(db, shop.id, "Spanish Hull", 6);
@@ -499,7 +499,7 @@ describe("the boat a departure sails on, for its emergency card (fourth review, 
   });
 });
 
-// Loop 5, row 5: a hull in the yard is one window and a reason, saved with the
+// A hull in the yard is one window and a reason, saved with the
 // papers and refused by the table when it is half a window.
 describe("a boat's out-of-service window", () => {
   it("saves the window and its reason with the papers, and clears them", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBearerToken } from "@/lib/bearer-tokens";
+import { createBearerToken } from "@/lib/accounts/bearer-tokens";
 import { feedPath, feedSubscribeUrl, tokenFromFeedSegment } from "./feed-token";
 
 describe("feed tokens", () => {

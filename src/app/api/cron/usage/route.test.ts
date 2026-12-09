@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { UsageSample } from "@/lib/cost-guardrails";
+import type { UsageSample } from "@/lib/platform/cost-guardrails";
 
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../features/platform/usage/collect", () => ({ collectUsageSamples: vi.fn() }));
-vi.mock("../../../../features/platform/usage-alert-ledger", () => ({
+vi.mock("@/features/platform/usage/collect", () => ({ collectUsageSamples: vi.fn() }));
+vi.mock("@/features/platform/usage-alert-ledger", () => ({
   claimUsageAlert: vi.fn(),
   releaseUsageAlert: vi.fn(),
 }));
-vi.mock("@/lib/notifications", () => ({ notify: vi.fn() }));
+vi.mock("@/lib/messages/notifications", () => ({ notify: vi.fn() }));
 // The routes report only where a DSN is configured; the suite runs without one.
-vi.mock("../../../../features/platform/sentry-dsn", () => ({
+vi.mock("@/features/platform/sentry-dsn", () => ({
   SENTRY_DSN: "https://key@sentry.invalid/1",
 }));
 vi.mock("@sentry/nextjs", () => ({
@@ -22,11 +22,11 @@ vi.mock("@sentry/nextjs", () => ({
 }));
 
 const { getDb } = await import("@/db/client");
-const { collectUsageSamples } = await import("../../../../features/platform/usage/collect");
+const { collectUsageSamples } = await import("@/features/platform/usage/collect");
 const { claimUsageAlert, releaseUsageAlert } = await import(
-  "../../../../features/platform/usage-alert-ledger"
+  "@/features/platform/usage-alert-ledger"
 );
-const { notify } = await import("@/lib/notifications");
+const { notify } = await import("@/lib/messages/notifications");
 const Sentry = await import("@sentry/nextjs");
 const { GET } = await import("./route");
 

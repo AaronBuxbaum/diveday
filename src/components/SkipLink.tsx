@@ -12,7 +12,7 @@
  * shop's public chrome) and a page with a destination better than its main
  * landmark a third (`"page"`: the manifest's roll call). Every one of them
  * used to reach the focus trail, so the first two Tabs on every staff page
- * were the same link (UX audit 2026-10-07, item 29). `globals.css` now hides
+ * were the same link. `globals.css` now hides
  * every level below the deepest one present, by `:has()`, so the link a
  * keyboard user meets first is the one that skips the most.
  */

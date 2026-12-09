@@ -89,12 +89,12 @@ loses the lead entirely.
 1. **[M] Make course sessions on the schedule link to their course page.** In
    `src/app/shop/[shopSlug]/schedule/page.tsx`, the "Course session · {title}" line renders as
    plain text. Wrap the course title in a `Link` to `/shop/[shopSlug]/courses/[slug]` (the slug
-   is available on the trip's course relation; check `src/db/trips.ts` for the query shape). Keep
+   is available on the trip's course relation; check `src/db/trips/trips.ts` for the query shape). Keep
    the existing visual style, add a hover/focus underline. Verify: from the public schedule,
    signed out, you can tap through to the course page. Add a line to the e2e schedule spec.
    **Done — this PR.**
 2. **[L] Open the public course catalog.** Make `/shop/[shopSlug]/courses` (index) publicly
-   viewable for active courses: extend `isPublicShopRoute` in `src/lib/auth.config.ts` and split
+   viewable for active courses: extend `isPublicShopRoute` in `src/lib/accounts/auth.config.ts` and split
    the page's staff editor affordances behind the session check, the way the schedule page
    already does. This touches the public-route allowlist → **needs a `security-reviewer` pass**
    per AGENTS.md. Verify: signed-out visit renders active courses only; editor controls absent;
@@ -138,7 +138,7 @@ loses the lead entirely.
     and that a shop-B staff session viewing shop A's page gets `staffView === false`; POST
     directly to `visibilityAction`/`setPathVisibilityAction`/`createPathAction`/`savePathAction`/
     `deletePathAction` with no session and with a wrong-shop session; extend
-    `src/lib/auth.config.test.ts` with explicit `false` cases for the editor/new routes alongside
+    `src/lib/accounts/auth.config.test.ts` with explicit `false` cases for the editor/new routes alongside
     the new `true` cases; and run `pnpm check:copy`/`check:domain-strings` plus `pnpm visual` for
     the new public surfaces.
 4. **[S] Stop lying about prerequisite refusals.** In
@@ -178,7 +178,7 @@ loses the lead entirely.
 7. **[M] Capture the inquiry lead server-side.** `CourseInquiry.tsx` builds a `mailto:` and never
    collects the diver's address. Add optional email/phone fields and a server action that records
    the inquiry (a small `course_inquiries` table — see the `schema-change` skill) and notifies the
-   shop via the existing `src/lib/notifications/` adapter, keeping the `mailto:` as a fallback.
+   shop via the existing `src/lib/messages/notifications/` adapter, keeping the `mailto:` as a fallback.
    Happy-path + failure-path tests per AGENTS.md.
    **Done — this PR.**
 8. **[S] Make the experience dropdown required.** In `CourseInquiry.tsx` the experience level
@@ -217,7 +217,7 @@ soften it. If the trip is full, the sticky mobile CTA disappears entirely instea
    **Done — this PR.** `PublicShopChrome.tsx` (new), mounted from the shop layout.
 10. **[M] Synchronize calendar and list.** In `schedule/page.tsx`, pass the selected month into
     the trip-list query so the list follows the calendar, or scroll-link the list to the chosen
-    day. Read `src/db/trips.ts` for the paged query; add a unit test for the month-filtered
+    day. Read `src/db/trips/trips.ts` for the paged query; add a unit test for the month-filtered
     variant. This is the single most confusing behavior on the page.
     **Done** — the core month-bound fix already shipped in an earlier commit this session
     (`5c82a84`, predates this PR's doc tracking); this PR builds further schedule fixes on top.
@@ -252,7 +252,7 @@ soften it. If the trip is full, the sticky mobile CTA disappears entirely instea
     **Done — this PR.**
 17. **[M] Add "previous page" to schedule pagination**, or replace jump-to-start with true
     bidirectional keyset paging in `schedule/page.tsx` (`pagedUpcomingTripsWithCounts` in
-    `src/db/trips.ts` needs a backward cursor).
+    `src/db/trips/trips.ts` needs a backward cursor).
     **Done — this PR.** `src/lib/schedule-pagination.ts` (new) implements the backward cursor.
 18. **[S] Show a running party total.** In `BookingSections.tsx`, when party size > 1 render
     "3 divers × $120 = $360" above the submit button. Locale-aware formatting.
@@ -264,7 +264,7 @@ soften it. If the trip is full, the sticky mobile CTA disappears entirely instea
 20. **[S] Fix the promo-code silent failure.** An invalid promo simply doesn't discount
     (`actions.ts` treats it as no-op) and the diver finds out on the Stripe page. Validate on
     submit and return a field-level "That code isn't active" error, reusing the redeemability
-    predicate in `src/lib/promo-codes.ts` / `src/db/shop-promos.ts`.
+    predicate in `src/lib/money/promo-codes.ts` / `src/db/money/shop-promos.ts`.
     **Done — this PR.**
 
 ---
@@ -277,7 +277,7 @@ Books herself plus two kids, 9 and 11, for a Discover Scuba session, on a phone.
 addresses for children or type her own three times, with autofill deliberately disabled for
 divers 2–6 (`BookingPartyFields.tsx`, `autoComplete="off"`). Party size caps at 6 with no "bigger
 group? call us" escape. Course minimum age is displayed only on the course page — never on the
-trip/booking page — and is **not enforced for public bookings** (`src/db/bookings.ts` gates
+trip/booking page — and is **not enforced for public bookings** (`src/db/bookings/bookings/` gates
 `course_min_age` on `req.actor !== "public"`), so she can pay for an 8-year-old on a 12+ course
 and discover it at the dock.
 
@@ -288,7 +288,7 @@ and discover it at the dock.
     (`schedule/[id]/actions.ts`), allow "use the lead booker's email" per member (checkbox that
     disables the field) or make additional-member email optional; server-side, fall back to the
     lead's contact for notifications. Check the booking transaction's duplicate-email guard in
-    `src/db/bookings.ts` first (its tests are the contract) — dedupe logic must not collapse
+    `src/db/bookings/bookings/` first (its tests are the contract) — dedupe logic must not collapse
     two members sharing an email into "already booked." Failure-path tests required.
     **Done — this PR.**
 22. **[S] Re-enable autofill for extra party members.** Remove the `autoComplete="off"` overrides
@@ -296,7 +296,7 @@ and discover it at the dock.
     it was off if a reason surfaces in git blame.
     **Done — this PR.**
 23. **[M] Enforce and surface course minimum age for public bookings.** Safety-adjacent: in
-    `src/db/bookings.ts`, evaluate `course_min_age` for public actors too (collect birth year or
+    `src/db/bookings/bookings/`, evaluate `course_min_age` for public actors too (collect birth year or
     an "all divers meet the minimum age of {n}" attestation checkbox in the booking form), and
     render the course's `minimumAge` on the trip page for course sessions. Needs
     `dive-domain-expert` review per AGENTS.md (cert/admission gating). Begin with a failing
@@ -341,7 +341,7 @@ and discover it at the dock.
 26. **[S] Replace the gift-detection regex with a course flag.** "Giving this dive as a gift?"
     triggers off `/discover scuba|try scuba/i` on the course title
     (`BookingSections.tsx`) — English-only. Add an `isIntroCourse`-style boolean to the course
-    content shape (`src/lib/courses.ts`, editor checkbox in `courses/[slug]/edit`) and use it.
+    content shape (`src/lib/training/courses.ts`, editor checkbox in `courses/[slug]/edit`) and use it.
     **Done — PR #273.**
 
 ---
@@ -389,22 +389,22 @@ German diver, browser in de-DE, gets es-ES or en-US. Reads carefully; idioms and
 pages erode trust fast — especially around money, medicine, and legal text.
 
 **What she hits today.** Only `en-US` and `es-ES` exist. The **RSTC medical questionnaire and the
-default waiver body are hardcoded English** (`src/lib/medical.ts`, `src/lib/waivers.ts`) inside
+default waiver body are hardcoded English** (`src/lib/waivers/medical.ts`, `src/lib/waivers/waivers.ts`) inside
 an otherwise fully translated Spanish page — the highest-stakes untranslated text in the product
 (sign-off pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit per AGENTS.md, but the gap deserves a visible interim note). The
 capacity pill on four surfaces returns raw English from the domain layer (`capacityLabel()` in
-`src/lib/trips.ts` — "1 spot left"), while a correctly pluralized `fallback.spotsLeft` key sits
+`src/lib/trips/trips.ts` — "1 spot left"), while a correctly pluralized `fallback.spotsLeft` key sits
 unused. Booking validation errors are hardcoded English in the server action
 (`schedule/[id]/actions.ts`: "Enter a name.", "Enter a valid email address." …). Currency is
 hardcoded USD across checkout, format defaults, and tip presets. Sentences are assembled from
 fragments in JSX ("Need help?" + link + suffix), which breaks word order in translation. Client
 validation in `ImageFileInput.tsx` is English on a localized page. Stripe line descriptions are
-built in English in the domain layer (`src/db/checkouts.ts`, `src/lib/courses.ts`).
+built in English in the domain layer (`src/db/money/checkouts/`, `src/lib/training/courses.ts`).
 
 ### Tasks
 
 31. **[S] Localize the capacity pill.** Replace `capacityLabel()`'s English strings
-    (`src/lib/trips.ts`) with a code return (`{ kind: "full" | "left", remaining }`) and move
+    (`src/lib/trips/trips.ts`) with a code return (`{ kind: "full" | "left", remaining }`) and move
     wording into `diver.json`/`staff.json` (the plural-ready `fallback.spotsLeft` pattern already
     exists). Domain layer returns codes, not sentences — this is the ADR
     20260731-domain-layer-copy-leaks pattern; run `pnpm check:domain-strings --write` to bank
@@ -428,14 +428,14 @@ built in English in the domain layer (`src/db/checkouts.ts`, `src/lib/courses.ts
     waiver footer's `href="/"` to the shop's contact while there.
     **Done — PR #272.**
 35. **[L] Localize money end-to-end.** Add `currency` to `shops` (schema-change skill), thread it
-    through `formatMoneyCents` (`src/lib/format.ts` defaults `"usd"`), checkout creation
-    (`src/db/checkouts.ts`), tip presets (`recap/[token]/page.tsx` — `TIP_PRESETS_USD`), and
+    through `formatMoneyCents` (`src/lib/time/format.ts` defaults `"usd"`), checkout creation
+    (`src/db/money/checkouts/`), tip presets (`recap/[token]/page.tsx` — `TIP_PRESETS_USD`), and
     course fee display. Stripe owns conversion arithmetic. This is a prerequisite for any
     non-US shop; needs an ADR note and careful test coverage of the payments path.
     **Deferred (Ingrid session, PR #272).** Cross-surface schema + payments-path change; scoped
     out of the i18n backlog pass to keep that PR reviewable. Needs its own ADR-led change.
 36. **[S] Move Stripe line descriptions out of the domain layer.** `` `Deposit — ${title}` `` in
-    `src/db/checkouts.ts` and `` `${course.title} — instruction` `` in `src/lib/courses.ts` are
+    `src/db/money/checkouts/` and `` `${course.title} — instruction` `` in `src/lib/training/courses.ts` are
     English sentences from `src/db`/`src/lib`. Return structured parts and compose the localized
     label at the call boundary.
     **Deferred (Ingrid session, PR #272).** Depends on task 35 landing currency handling first,
@@ -472,7 +472,7 @@ built in English in the domain layer (`src/db/checkouts.ts`, `src/lib/courses.ts
     pages with an English voice. Thread `requestLocale()` into the root layout's `lang`
     attribute. Probably the highest-impact one-line i18n fix in the app.
     **Done — PR #272.**
-126. **[S] Localize the calendar week start.** `ScheduleCalendar.tsx` + `src/lib/calendar.ts`
+126. **[S] Localize the calendar week start.** `ScheduleCalendar.tsx` + `src/lib/time/calendar.ts`
     hardcode Sunday-first; Spanish/German calendars are Monday-first. Use
     `Intl.Locale.prototype.getWeekInfo()` with a Sunday fallback.
     **Done — PR #272.**
@@ -483,7 +483,7 @@ built in English in the domain layer (`src/db/checkouts.ts`, `src/lib/courses.ts
     the literal "version" on the waiver page. Fix the strings first; extending the scanner to
     function bodies is a follow-up worth its own task.
     **Done — PR #272.**
-128. **[M] Per-recipient notification language.** `src/lib/notifications/index.ts` picks the
+128. **[M] Per-recipient notification language.** `src/lib/messages/notifications/index.ts` picks the
     *shop's* locale for every email — a German diver at a Cozumel shop gets Spanish
     confirmations. Add an optional locale on the person (captured from the booking request's
     negotiated locale) and prefer it. Schema-change skill; tests on the notification path.
@@ -533,7 +533,7 @@ no site photos — the night-before *email* is richer than the page it links to.
     having made zero conscious choices — a real liability hole, not just a UX one; real shops
     treat this the same as the paper form, where a blank or ambiguous answer isn't accepted. The
     paper RSTC/PADI-style form does list Yes before No per line, so reordering is correct, not
-    just assumed. One addition: every question here is referral-flagged (`src/lib/medical.ts`),
+    just assumed. One addition: every question here is referral-flagged (`src/lib/waivers/medical.ts`),
     so when "Yes" is selected there's currently no path to add detail about a managed condition —
     any "tell us more" field added for that must stay purely informational for the shop's
     follow-up and must never read as a self-clearance override; the physician-review requirement
@@ -576,7 +576,7 @@ no site photos — the night-before *email* is richer than the page it links to.
     `/verify` which has the same no-link dead end).
     **Done — this PR.**
 46. **[S] Put the dock-call time on /ready.** `dockCallMinutes` renders "be at the dock by
-    7:30am" in the day-before email (`src/lib/notifications/email.ts`) but never on
+    7:30am" in the day-before email (`src/lib/messages/notifications/email.ts`) but never on
     `ready/[token]/page.tsx`. Compute the same line and show it under the trip header.
     **Done — this PR.**
 47. **[M] Bring anticipation to /ready.** Add the dive-site peek (photos, depth, difficulty —
@@ -709,7 +709,7 @@ covers the fully empty queue).
     **Done — this PR.**
 65. **[M] Let payment rows act in place.** `payment_due` rows send Dana to the roster. Add a
     "copy payment link" / "resend invoice" inline action on the Today row, reusing the
-    invoicing path in `src/lib/payments/`. (Scope check: if invoicing isn't wired for that
+    invoicing path in `src/lib/money/payments/`. (Scope check: if invoicing isn't wired for that
     booking type, fall back to the current navigation — never a dead button.)
     **Done — this PR.** `PaymentActionControl.tsx` (new).
 66. **[S] Give Today a scannable count.** `summarizeDay` is prose; add "{n} items" chips to the
@@ -738,7 +738,7 @@ bullets silently truncate at three. The roster's per-diver cards are ~200px tall
 67. **[L] Build a fast walk-in flow.** Add a "Walk-in" action on the Check-in page (and the
     command palette) that: picks today's departure, searches existing people, or takes
     name-only for a new diver (email optional at the counter — the crew can collect it later;
-    check what `src/db/bookings.ts` minimally requires and relax the form, not the
+    check what `src/db/bookings/bookings/` minimally requires and relax the form, not the
     transaction). Books as staff actor with counter payment deferred. This is the single
     highest-friction common task on the staff side. E2e spec required (booking flow).
     **Done** — shipped in an earlier commit this session (`5c82a84`, security-reviewer reviewed,
@@ -791,7 +791,7 @@ note on the next tap (never cleared). The offline manager's "Saved …" timestam
     only renders when `ready || !isDeparture`; after any numbered dive, roll call is a pure
     headcount regardless of saved readiness. Don't let the ported celebration/haptics code add a
     readiness check to post-dive checkpoints or hide "Board" for unready divers anywhere but
-    departure. (2) `canRecordOfflineStatus` (`src/lib/offline-manifests.ts`) is the real
+    departure. (2) `canRecordOfflineStatus` (`src/lib/boarding/offline-manifests.ts`) is the real
     enforcement, independent of the UI — it refuses a `"boarded"` event unless the saved
     readiness snapshot says `"ready"`; `"not_boarded"` is always allowed, and it does **not**
     vary by checkpoint the way the UI's `isDeparture` logic does. Add an explicit failure-path
@@ -919,7 +919,7 @@ adjacent "Preview" link discards every unsaved edit without warning.
     **Done — this PR.** `src/components/Copyable.tsx` (new, generalized).
 88. **[S] Retry/delete for failed promos.** A `failed` Stripe promo shows a badge and nothing
     else. Add a "Try again" action (re-run creation) and allow deleting `failed`/`pending`
-    codes (`promos/actions.ts`, `src/db/shop-promos.ts`).
+    codes (`promos/actions.ts`, `src/db/money/shop-promos.ts`).
     **Done — this PR.**
 89. **[S] Label promo datetimes with the shop timezone.** Add "times are in {shop timezone}"
     hint under the `datetime-local` inputs in `promos/page.tsx`, matching how the list
@@ -965,14 +965,14 @@ best asset — is sold as a blind button with no preview of what's inside.
     links. Check the mobile nav variant too.
     **Done — this PR.**
 94. **[S] Fix the stale competitor list in all three places.** Generate the list from
-    `src/lib/migration-guides.ts` (the registry) instead of hand-written copy in
+    `src/lib/public-site/migration-guides.ts` (the registry) instead of hand-written copy in
     `diver.json:switching` link text, `switching/page.tsx` meta description, and the pricing
     FAQ answer — so a new guide can never be omitted again.
     **Done — already resolved before PR #274** (all three spots were already generated from
     `MIGRATION_GUIDES` when checked; no diff needed).
 95. **[S] Reconcile the imported-cards claim.** Pricing FAQ says cards arrive "as claims for
     staff to verify"; the import code and guides say "verified and flagged imported"
-    (`src/lib/import.ts`). Fix the FAQ to match the code.
+    (`src/lib/records/import/`). Fix the FAQ to match the code.
     **Done — already resolved before PR #274** (no "claims to verify" wording found anywhere
     in the codebase; the pricing FAQ has no dedicated imported-cards question and the claim
     doesn't appear elsewhere — no diff needed).
@@ -1008,7 +1008,7 @@ best asset — is sold as a blind button with no preview of what's inside.
     trial length.
     **Done — PR #274.**
 101. **[M] Answer the migration fears in the guides.** Add a short "Cutover without drama"
-    section to each switching guide (`src/lib/migration-guides.ts` + the shared template):
+    section to each switching guide (`src/lib/public-site/migration-guides.ts` + the shared template):
     run both systems in parallel, switch in the off-season, what to do on a bad import
     (re-import updates in place — verify against `src/features/records/import/store.ts` behavior first and
     document what's actually true), and a rough time estimate per step. Conversion-sensitive:
@@ -1023,7 +1023,7 @@ best asset — is sold as a blind button with no preview of what's inside.
     (`demo.roles.*`); surface them on the landing page as a role-picker under the demo CTA
     ("Enter as: Owner · Front desk · Captain…") wiring each to `enterDemoAction`. Turns a
     blind button into a menu.
-    **Done — this PR.** `src/lib/demo-roles.ts` extracted so the landing page and the demo
+    **Done — this PR.** `src/lib/demo/demo-roles.ts` extracted so the landing page and the demo
     banner share one source of role metadata. Conversion-reviewer pass still outstanding.
 104. **[S] Add canonicals + OpenGraph to the switching pages.** `/switching` and every
     `/switching/[competitor]` page lack canonical and OG metadata — these are the pages that
@@ -1187,7 +1187,7 @@ confirmation, no logo, and no unsubscribe link on the marketing-adjacent templat
     so crew can install the roll call to a home screen. Small file, big boat win.
     **Done — PR #274.**
 122. **[M] Wrap emails in a proper document.** One shared wrapper in
-    `src/lib/notifications/` (doctype, `<html lang>`, viewport meta, max-width container,
+    `src/lib/messages/notifications/` (doctype, `<html lang>`, viewport meta, max-width container,
     plain-text-adjacent styling), replace the packing block's Tailwind-blue `#3b82f6` with
     the brand token value, add the shop name as a text header and an unsubscribe link on
     last-minute-deal / waitlist / recap templates. Keep deliverability-safe simplicity —
@@ -1242,8 +1242,8 @@ delete*, *reconciliation*, *coupon* — internal, rename.
 
 **Caveat overload:** the import contract ("cards land verified and flagged imported, one-tap
 confirm, specialty waits on the confirm, medical answers never reconstructed") is restated in
-**~19 places** across `diver.json`, `staff.json`, `src/lib/import.ts`, and
-`src/lib/migration-guides.ts` — including the same 82-word paragraph twice in one file, on
+**~19 places** across `diver.json`, `staff.json`, `src/lib/records/import/`, and
+`src/lib/public-site/migration-guides.ts` — including the same 82-word paragraph twice in one file, on
 pages that also render the honesty table saying it a third time. Reassurances that raise the
 fear they answer: "nothing here is private to anyone but you" (×2), "so you're never left
 without one," three separate "nothing is ever quietly…" constructions on marketing pages.
@@ -1256,7 +1256,7 @@ the import wizard shows ~313 words of preamble before a file is chosen; the expo
 ### Tasks
 
 130. **[M] One canonical import contract.** Trim every `IMPORT_HONESTY_TABLE` row
-    (`src/lib/import.ts`) to ≤25 words with a one-line summary (move the 119/125-word rows'
+    (`src/lib/records/import/`) to ≤25 words with a one-line summary (move the 119/125-word rows'
     nuance behind the table's existing detail affordance or cut it), then delete the ~18
     restatements across `diver.json` (switching pages ×5, FAQ), `staff.json` (import wizard
     ×3, settings), and `migration-guides.ts` (×4), replacing each with one short sentence
@@ -1310,7 +1310,7 @@ the import wizard shows ~313 words of preamble before a file is chosen; the expo
     email bundle) as the register to match.
     **Done — PR #269.**
 138. **[S] Dedupe the coexist blocks.** FareHarbor's and Rezdy's `coexist.runsInDiveDay`
-    items in `src/lib/migration-guides.ts` differ only by competitor name in 4 of 6 items —
+    items in `src/lib/public-site/migration-guides.ts` differ only by competitor name in 4 of 6 items —
     extract the shared items into the registry's shared template so the two guides can't
     drift.
     **Done — PR #269.**
@@ -1408,7 +1408,7 @@ direction.
 147. **[M] Reconcile wait list and last-minute list.** Make the deal send offer wait-listed
     divers first (they hold "a place in line" the deal can currently sell out from under),
     and cross-reference the two diver forms ("Want any-trip deal alerts instead?"). Read
-    `src/features/money/trip-promos.ts` + waitlist logic in `src/db/bookings.ts` first; tests on the
+    `src/features/money/trip-promos.ts` + waitlist logic in `src/db/bookings/bookings/` first; tests on the
     ordering.
     **Done — PR #270.**
 148. **[S] One page listing every live discount.** Add a read-only "Trip deals" section to
@@ -1429,11 +1429,11 @@ direction.
     each compute "no instructor" differently (only the trip page knows PADI ratios).
     Extract one helper in `src/lib/` consumed by all three, with the ratio logic; unit
     tests move with it.
-    **Done — UXP session, 2026-07-31.** Extracted to `src/lib/course-ratios.ts`.
+    **Done — UXP session, 2026-07-31.** Extracted to `src/lib/training/course-ratios.ts`.
 152. **[S] Shared flash-notice helper.** ~11 files re-implement the `?notice=` →
     `{tone, copy}` map with tone drift for the same outcomes. One `noticeFromParam` helper
     + shared banner component.
-    **Done — UXP session, 2026-07-31.** `src/lib/staff-notices.ts` + `StaffNoticeBanner`;
+    **Done — UXP session, 2026-07-31.** `src/lib/platform/staff-notices.ts` + `StaffNoticeBanner`;
     migrated the files that fit the common shape.
 153. **[L] Split the schedule route.** `/schedule` becomes the public, canonical,
     embeddable page (calendar, list, reviews, last-minute form); the staff builder + KPI

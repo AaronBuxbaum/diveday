@@ -1,16 +1,20 @@
 import { cookies } from "next/headers";
-import type { DbExecutor } from "@/db/client";
 import {
   type DiverSession,
   endDiverSession,
   issueDiverSignIn,
   readDiverSession,
-} from "@/db/diver-sign-in";
-import { sendNotification } from "@/db/notifications";
-import { DIVER_SESSION_TTL_MS } from "@/lib/capabilities";
-import { type NotificationProvider, publicAppUrl, recipientLocale } from "@/lib/notifications";
-import { diverSignInLinkPath, publicSchedulePath } from "@/lib/public-routes";
-import { runtimeMode } from "@/lib/runtime-mode";
+} from "@/db/accounts/diver-sign-in";
+import type { DbExecutor } from "@/db/client";
+import { sendNotification } from "@/db/messages/notifications";
+import { DIVER_SESSION_TTL_MS } from "@/lib/accounts/capabilities";
+import {
+  type NotificationProvider,
+  publicAppUrl,
+  recipientLocale,
+} from "@/lib/messages/notifications";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { diverSignInLinkPath, publicSchedulePath } from "@/lib/public-site/public-routes";
 
 /**
  * **A diver's own sign-in** (ADR 20261125-diver-sign-in): the emailed link, the

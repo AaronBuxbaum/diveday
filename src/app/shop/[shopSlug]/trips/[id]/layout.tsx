@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 import { RehearsalBanner } from "./_components/RehearsalBanner";
 import { TRIP_SHELL_CLASS } from "./_components/trip-shell";
 

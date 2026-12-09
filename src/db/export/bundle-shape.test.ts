@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fileScopedShopContext } from "@/test/db";
-import { GLOBAL_SEQ_TABLES } from "../../test/substrate-fixtures/db/export-table-classification.test-support";
+import { GLOBAL_SEQ_TABLES } from "@/test/substrate-fixtures/db/export-table-classification.test-support";
 import { loadShopExportBundleInput } from ".";
 
 // The bundle's shape guards: split from index.test.ts, which holds the column decisions.
@@ -24,7 +24,7 @@ describe("export bundle shape", () => {
     // in step, and nothing above notices when they don't: the column test reads
     // only `header`, so adding a name there without its value passes both
     // assertions while shifting every later cell one column left. That is not a
-    // hypothetical — `crew_public_consent_at` did exactly this (issue #1181),
+    // hypothetical — `crew_public_consent_at` did exactly this,
     // and the only thing that caught it was two unrelated tests that happened
     // to read `people.csv` by header index. A shop's CSV would have carried
     // every date one column off, silently, into whatever it was imported to.

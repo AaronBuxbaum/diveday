@@ -1,19 +1,19 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { issueAccountToken } from "../../db/account-tokens";
-import type { AppDb } from "../../db/client";
-import { issuePersonCourtesyEmailUnsubscribeToken } from "../../db/courtesy-email";
-import { issueDiverSignIn } from "../../db/diver-sign-in";
-import { issueInterestUnsubscribeToken } from "../../db/interests";
-import { issueMagicSignIn } from "../../db/magic-sign-in";
-import { interests, people, setupRequests, shops, userAccounts } from "../../db/schema/index";
-import { PREVIEW_TTL_MS } from "../../features/demo/demo-preview/rules";
-import { issuePreview } from "../../features/demo/demo-preview/store";
-import { issueSetupLink } from "../../features/shop-setup/setup-links";
-import { issueShopContactEmailConfirmation } from "../../features/shop-setup/shop-contact-email";
-import { DEFAULT_DIVER_LOCALE } from "../../i18n/settings";
-import { setupLinkPath } from "../../lib/setup-links";
-import { holdOnboardFixture } from "../onboard-fixture";
+import { issueAccountToken } from "@/db/accounts/account-tokens";
+import { issueDiverSignIn } from "@/db/accounts/diver-sign-in";
+import { issueMagicSignIn } from "@/db/accounts/magic-sign-in";
+import { issueInterestUnsubscribeToken } from "@/db/bookings/interests";
+import type { AppDb } from "@/db/client";
+import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
+import { interests, people, setupRequests, shops, userAccounts } from "@/db/schema/index";
+import { PREVIEW_TTL_MS } from "@/features/demo/demo-preview/rules";
+import { issuePreview } from "@/features/demo/demo-preview/store";
+import { issueSetupLink } from "@/features/shop-setup/setup-links";
+import { issueShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
+import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { setupLinkPath } from "@/lib/shop-setup/setup-links";
+import { holdOnboardFixture } from "@/test/onboard-fixture";
 import { FactRefused } from "./refusal";
 
 /**
@@ -52,7 +52,7 @@ export async function mintAnAccountToken(db: AppDb, args: z.output<typeof accoun
     .from(userAccounts)
     .where(eq(userAccounts.email, args.email.toLowerCase()))
     .limit(1);
-  // The one refusal (issue #2751): no separate "no such account" answer.
+  // The one refusal: no separate "no such account" answer.
   if (!account) throw new FactRefused("not_available", 404);
   const issued = await issueAccountToken(db, {
     userAccountId: account.id,
@@ -63,7 +63,7 @@ export async function mintAnAccountToken(db: AppDb, args: z.output<typeof accoun
 
 /**
  * **The shop's front-desk address confirmation** (`contactEmailConfirmation`)
- * for `/confirm-contact/[token]` (issue #1288), issued for the address the shop
+ * for `/confirm-contact/[token]`, issued for the address the shop
  * holds now.
  */
 export async function mintAContactEmailConfirmation(db: AppDb, shopId: string) {
@@ -206,11 +206,13 @@ export async function buildADemoPreview(
       site: null,
       brandColor: null,
       tagline: null,
+      description: null,
       locality: null,
       region: null,
       position: null,
       departureTimes: [],
       boatNames: [],
+      logoUrl: null,
     },
     builtAt,
   );

@@ -37,7 +37,7 @@ The **hooks** in `.claude/settings.json` are the mechanical half of the rules an
 | `backlog-routine` | Working the `ready-for-agent` queue unattended — one ticket at a time, each built as the next layer of one running stack |
 | `stacked-prs` | Cutting a branch or opening a PR while another of yours is still open — the default shape, related work or not — plus dependent chains (schema → db reader → surface), cascading rebase, bottom-up merge |
 | `marketing-page` | Writing or editing public marketing pages (`/`, `/product`, `/pricing`, `/onboard`, `/switching/*`) — copy, positioning, SEO metadata, claims, pricing display |
-| `switching-pages` | Adding or editing a competitive switching guide (`/switching`, `/switching/[competitor]`, `/switching/spreadsheet`) — new incumbent, coexist-led channel guide, or edits to `src/lib/migration-guides.ts` |
+| `switching-pages` | Adding or editing a competitive switching guide (`/switching`, `/switching/[competitor]`, `/switching/spreadsheet`) — new incumbent, coexist-led channel guide, or edits to `src/lib/public-site/migration-guides.ts` |
 | `expand-content` | Covering a new dive area, or adding sites or species to the starting content — sourced denominator, templates, species copy and vetted photos, to 80% coverage |
 | `commercial-outreach` | Drafting go-to-market collateral for a stakeholder conversation — the design-partner one-pager, case-study interview prep, DEMA/media pitch notes, or other prep material referenced by `docs/product/rollout.md` and `docs/product/stakeholders/commercial-and-industry.md` |
 
@@ -55,7 +55,7 @@ Each request below has one skill; the descriptions are written so no two match t
 | Writing, gather raw fragments (step 1) | `writing-fragments` |
 | Writing, shape the pile paragraph by paragraph (step 2, the user argues each block) | `writing-shape` |
 | Writing, walk the pile as a journey of beats (step 2, the user picks among next beats) | `writing-beats` |
-| A `/switching/*` guide or `src/lib/migration-guides.ts` | `switching-pages` |
+| A `/switching/*` guide or `src/lib/public-site/migration-guides.ts` | `switching-pages` |
 | Any other public marketing page | `marketing-page` |
 | `loading.tsx`, `instant`, layouts, redirects, `blocking-prerender-*` | `instant-navigation` |
 | A glossary or domain term | `domain-modeling` |

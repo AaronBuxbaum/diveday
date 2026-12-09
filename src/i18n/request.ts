@@ -1,5 +1,5 @@
 import { cookies, headers } from "next/headers";
-import { EMBED_LOCALE_HEADER } from "@/lib/embed-routes";
+import { EMBED_LOCALE_HEADER } from "@/lib/public-site/embed-routes";
 import { type LanguageFallback, languageEndonym, languageNameIn } from "./language-labels";
 import { LOCALE_COOKIE } from "./locale-cookie";
 import { diverTranslator } from "./messages";
@@ -56,7 +56,7 @@ export async function requestReaderUnits(locale: DiverLocale): Promise<ReaderUni
  * carried nothing DiveDay speaks — never the shop's fallback.
  *
  * Only for *recording* a person's language (`recordDiverOwnLocale` in
- * src/db/people.ts, docs ADR 20260731-per-person-notification-locale). For
+ * src/db/people/people.ts, docs ADR 20260731-per-person-notification-locale). For
  * rendering, use `requestLocale`: a page must always have words, and the shop's
  * default is the right answer there.
  *

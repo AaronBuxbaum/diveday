@@ -1,6 +1,6 @@
 # Rate-limiting runbook
 
-`src/lib/rate-limit.ts` is the shared per-source abuse-control seam for every
+`src/lib/platform/rate-limit.ts` is the shared per-source abuse-control seam for every
 public write boundary named in CR-013 — onboarding, sign-in, recap photo
 uploads, wait-list joins, bookings, and every action behind a booking
 capability token (readiness, waiver, schedule-confirmation) — plus everything
@@ -13,7 +13,7 @@ paragraph, is the list.
 
 Every policy below is written as `` `RATE_LIMITS.name` (capacity/window) ``.
 Those figures are **checked against the code** by a guard in
-`src/lib/rate-limit.test.ts`: a number edited here without editing
+`src/lib/platform/rate-limit.test.ts`: a number edited here without editing
 `RATE_LIMITS`, a number edited there without editing this table, or a policy
 added to `RATE_LIMITS` and never documented here, all fail `pnpm check`. Do not
 paraphrase a figure into prose — write it in that exact form or the guard
@@ -23,10 +23,11 @@ cannot see it.
 | --- | --- | --- | --- |
 | Onboarding (account + shop creation) | `src/app/onboard/actions.ts` | IP | `RATE_LIMITS.onboard` (5/hour) |
 | "Get set up" request (the public set-up form; ADR 20261007-setup-request-form) | `src/app/get-set-up/actions.ts` | IP, checked first; then every IP together, checked only after the honeypot and validation pass | `RATE_LIMITS.setupRequestByIp` (5/hour) + `RATE_LIMITS.setupRequestGlobal` (30/hour). The global bucket is only a first filter; the real cap is `SETUP_REQUESTS_PER_HOUR` (30), counted in `setup_requests` over the last hour before each insert, so it holds across instances |
+| A trip leader's group list (`/groups`, `/join/[token]`, the leader's page; glossary "Group list") | `src/app/groups/actions.ts`, `src/app/(token)/join/[token]/actions.ts`, `src/app/(token)/group/[token]/actions.ts` | IP to start a list or join one; the list to nudge its divers or send it to the boat | `RATE_LIMITS.groupListStartByIp` (5/hour), `RATE_LIMITS.groupListJoinByIp` (30/hour), `RATE_LIMITS.groupListNudgeByList` (3/day), `RATE_LIMITS.groupListBoatSendByList` (10/hour). A list also holds at most 60 divers (`GROUP_LIST_MAX_DIVERS`), and each diver gets at most one nudge a day |
 | "Try the live demo" (mints a seeded demo shop) | `src/app/actions/demo.ts` | IP | `RATE_LIMITS.demoCreate` (10/hour) |
 | Marking a browser as the founder's, so its demos send no alert | `src/app/api/demo/quiet/route.ts` | IP | `RATE_LIMITS.demoQuiet` (10/hour) |
 | The demo banner's role switch | `src/app/actions/demo.ts` `switchDemoRoleAction` | IP, checked before the slug is looked up | `RATE_LIMITS.demoSwitch` (30/hour); a staff role also needs a session in that shop or the signed demo seat (`src/features/demo/demo-seat.ts`) |
-| Sign-in | `src/lib/auth.ts` `authorize()` | IP **and** attempted email | `RATE_LIMITS.signInByIp` (60/15min) + `RATE_LIMITS.signInByEmail` (8/15min). The IP bucket is spent by every attempt, so a shop's wifi at opening time (password, then second factor, two tries each) has room for the whole crew. The email bucket is for guessing: a right password and a second-factor sign-in return their try (`refundRateLimit`), so only failures count against it |
+| Sign-in | `src/db/accounts/auth.ts` `authorize()` | IP **and** attempted email | `RATE_LIMITS.signInByIp` (60/15min) + `RATE_LIMITS.signInByEmail` (8/15min). The IP bucket is spent by every attempt, so a shop's wifi at opening time (password, then second factor, two tries each) has room for the whole crew. The email bucket is for guessing: a right password and a second-factor sign-in return their try (`refundRateLimit`), so only failures count against it |
 | Password-reset request | `src/app/forgot-password/actions.ts` | IP **and** requested email, checked concurrently | `RATE_LIMITS.passwordResetRequestByIp` (30/hour) + `RATE_LIMITS.passwordResetRequestByEmail` (3/15min) |
 | "Can't find your link?" request | `src/app/s/[shopSlug]/actions.ts` `requestFindMyBookingAction` (IP) + `src/features/bookings/find-my-booking.ts` `sendFindMyBookingLinks` (email) | IP, checked synchronously; requested email, checked only once at least one matching booking actually needs a fresh mint | `RATE_LIMITS.findMyBookingByIp` (30/hour) + `RATE_LIMITS.findMyBookingByEmail` (3/15min) |
 | Account-token actions (verify, reset submit, invite accept, unsubscribe confirm) | `src/app/(token)/verify/[token]/actions.ts`, `reset-password/[token]/actions.ts`, `invite/[token]/actions.ts`, `unsubscribe/[token]/actions.ts` | IP, checked before the token is looked up | `RATE_LIMITS.accountTokenAction` (20/hour) |
@@ -42,7 +43,7 @@ cannot see it.
 | Booking-confirmation actions (rental fit, pay, "sign your waiver now") | same file, `confirmContextFor` | IP, checked before token verification | `RATE_LIMITS.capabilityAction` (60/hour) |
 | Last-minute-list join | `src/app/s/[shopSlug]/actions.ts` | IP, **and** the address any certification claim is *about* | `RATE_LIMITS.lastMinuteListJoin` (10/hour) + `RATE_LIMITS.declarationByPerson` (5/hour) |
 | Buying a dive package online | `src/app/s/[shopSlug]/packages/actions.ts` | IP **and** the shop plus the email typed | `RATE_LIMITS.packagePurchaseByIp` (10/hour) + `RATE_LIMITS.packagePurchaseByEmail` (5/hour) |
-| Course inquiry | `src/app/s/[shopSlug]/courses/[slug]/actions.ts` | IP | `RATE_LIMITS.courseInquiry` (10/hour) |
+| Course inquiry | `src/app/actions/inquiry.ts` | IP | `RATE_LIMITS.courseInquiry` (10/hour) |
 | Course inquiry's acknowledgment to the diver | `src/app/actions/inquiry.ts` | recipient address, across every shop | `RATE_LIMITS.courseInquiryAck` (2/day) — drops the send, never the request |
 | Self-registration (the counter QR) | `src/app/s/[shopSlug]/register/actions.ts` | IP | `RATE_LIMITS.selfRegisterByIp` (10/hour) |
 | Self-registration (the counter QR) | `src/app/s/[shopSlug]/register/actions.ts` | shop | `RATE_LIMITS.selfRegisterByShop` (120/hour) |
@@ -60,7 +61,7 @@ cannot see it.
 | Waiver open/draft/complete and the doctor's page, signed in the diver's thread (issue #2743) | `src/app/(token)/ready/[token]/waiver-actions.ts` | IP (the readiness bucket `contextFor` spends), then the doctor's per-diver buckets as on the waiver link | `RATE_LIMITS.capabilityAction` (60/hour) + the doctor rows below |
 | Emailing a fresh waiver link from a dead one | `src/app/(token)/waivers/[token]/actions.ts` | IP, **and** the booking whose inbox receives it | `RATE_LIMITS.capabilityAction` (60/hour) + `RATE_LIMITS.waiverLinkResendByBooking` (5/hour) |
 | Unlocking the answers on the doctor's page with a date of birth | `src/app/(token)/waivers/[token]/doctor/doctor-core.ts` | IP, **and** the diver (the held release's person), the second **failing closed** on a store error; no ceiling on the record, so a diver who spends the budget waits minutes, never the rest of the hold | `RATE_LIMITS.capabilityAction` (60/hour) + `RATE_LIMITS.doctorAnswersByPerson` (5/15min) |
-| Sending the signed doctor's form from the doctor's page | `src/app/(token)/waivers/[token]/doctor/actions.ts` `sendDoctorFormAction` | IP, **and** the diver (the held release's person), the second **failing closed**; plus one form per release (`attachDiverMedicalForm` refuses a second) | `RATE_LIMITS.capabilityAction` (60/hour) + `RATE_LIMITS.doctorFormByPerson` (10/hour) |
+| Sending the signed doctor's form from the doctor's page | `src/app/(token)/ready/[token]/waiver-actions.ts` `sendDoctorFormAction` | IP, **and** the diver (the held release's person), the second **failing closed**; plus one form per release (`attachDiverMedicalForm` refuses a second) | `RATE_LIMITS.capabilityAction` (60/hour) + `RATE_LIMITS.doctorFormByPerson` (10/hour) |
 | Adding a seat from the readiness link | `src/app/(token)/ready/[token]/booking-actions.ts` `addSeatFromReady` | IP, **and** the booking the seats join (spent only once the page has decided the lead may add one) | `RATE_LIMITS.booking` (30/hour) + `RATE_LIMITS.readyAddSeatByBooking` (10/hour) — the link is shared by design, so the booking bucket stops one link sprayed from many addresses from filling the boat |
 | Emailing a fresh trip-prep link from a dead one | `src/app/(token)/ready/[token]/booking-actions.ts` | IP, **and** the booking whose inbox receives it | `RATE_LIMITS.capabilityAction` (60/hour) + `RATE_LIMITS.readinessLinkResendByBooking` (5/hour) |
 | Opening one of the diver's other days from "Your days" on `/ready` | `src/app/(token)/ready/[token]/your-days-actions.ts` | IP; it mails nothing (#4059) | `RATE_LIMITS.capabilityAction` (60/hour) |
@@ -91,7 +92,7 @@ Five notes the table can't carry:
   where that per-inbox invariant can't be enforced.
 - **`declarationByPerson` is keyed by the diver written *to*, never by whoever
   submitted the form**, and it is spent by both public joins through one helper,
-  `declarationWithinPersonBudget` (`src/lib/dive-declaration.ts`). Both forms
+  `declarationWithinPersonBudget` (`src/lib/certifications/dive-declaration.ts`). Both forms
   take a name, an email and a rung from an anonymous page and hand them to
   `recordSelfDeclaredCards`, which resolves the person by address; a per-IP
   bucket cannot see a rotating set of submitters, so without this anyone who
@@ -103,7 +104,7 @@ Five notes the table can't carry:
   never be turned away because somebody else sprayed the address they typed, and
   a dropped claim is what a malformed one already gets. A join that answered
   nothing spends nothing. What bounds the severity underneath it is
-  `src/db/self-declared-cards.ts`'s anti-displacement rule, which refuses to
+  `src/db/certifications/self-declared-cards.ts`'s anti-displacement rule, which refuses to
   write beside or over any real evidence the shop holds — this is the net for
   divers the shop knows nothing about.
 - **`addressLookup` is a spend bound, not a security boundary.** The action is
@@ -186,7 +187,7 @@ that code, not a sentence).
 
 ## How the limiter works
 
-Token bucket (`src/lib/rate-limit.ts`): each key gets a burst allowance
+Token bucket (`src/lib/platform/rate-limit.ts`): each key gets a burst allowance
 (`capacity`) that refills continuously (`refillPerMs`), not a fixed window —
 a legitimate user who used their burst a minute ago already has a little
 budget back, rather than waiting for a hard window edge. `checkRateLimit` is
@@ -262,7 +263,7 @@ everyone, so the key is rarely the question.
 
 ## Adjusting a limit
 
-Change the relevant entry in `RATE_LIMITS` (`src/lib/rate-limit.ts`) —
+Change the relevant entry in `RATE_LIMITS` (`src/lib/platform/rate-limit.ts`) —
 every policy is defined in that one object so the numbers stay reviewable in
 a single diff. There is no separate config file or environment variable for
 the thresholds themselves. **Update the table above in the same change**: the

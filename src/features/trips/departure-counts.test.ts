@@ -1,20 +1,20 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { listDepartureBoardedByTrip, listUnaccountedForByTrip } from "@/db/boarding/manifests";
+import { listTripsReadiness } from "@/db/boarding/readiness";
+import { bookings as bookingsTable, trips as tripsTable } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listDepartureBoardedByTrip, listUnaccountedForByTrip } from "../../db/manifests";
-import { listTripsReadiness } from "../../db/readiness";
-import { bookings as bookingsTable, trips as tripsTable } from "../../db/schema/index";
-import { nowMs } from "../../lib/clock";
-import type { ReadinessResult } from "../../lib/readiness";
-import { fileScopedShopContext } from "../../test/db";
-import { HOUR, returnedTrip } from "../../test/substrate-fixtures/db/roll-call-test-fixtures";
+import type { ReadinessResult } from "@/lib/boarding/readiness";
+import { nowMs } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { HOUR, returnedTrip } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { departureCounts } from "./departure-counts";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
 /**
- * **One departure's head count** (issue #2785). A safety read, so the cases are
+ * **One departure's head count**. A safety read, so the cases are
  * the ones that could send a diver home in the count while they are still in
  * the water (a missing diver, one nobody has named yet, a retracted word), and
  * the ones that could invent a diver (a no-show, a cancelled seat, a diver who

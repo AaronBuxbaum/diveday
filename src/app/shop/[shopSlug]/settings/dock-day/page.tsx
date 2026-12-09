@@ -7,8 +7,8 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { canPersonManageShopSettings, getDockDayPage } from "@/features/boarding/dock-day-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { DeskPayment } from "@/lib/desk-payment";
-import { noticeFromParam } from "@/lib/staff-notices";
+import type { DeskPayment } from "@/lib/money/desk-payment";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
 import {
   CrewLeadFields,
   DockDayFields,
@@ -37,12 +37,12 @@ export const metadata: Metadata = { title: "Dock-day rhythm — DiveDay" };
  * beneath, with the sites whose own bottom time overrides the shop-wide one;
  * then the crew's lead time, the turnaround and how divers pay at the desk.
  *
- * **One form, one Save** (visual review 2026-10-24, A01; Aaron 2026-10-23):
+ * **One form, one Save**:
  * the four sections were four forms with four Saves. They are headed groups of
  * one form now, and the Save rides the bottom edge (`StickyFormActions`, as
  * Features does) with the outcome beside it (`saveDockDayAction`).
  *
- * A row on the settings hub until #1854: a form this long is a page wearing a
+ * Its own page: a form this long is a page wearing a
  * disclosure, so the hub lists it as a door and this is what the door opens.
  * The action answers here with a plain `?notice=` (`sub-page-notices.ts`).
  */
@@ -103,7 +103,7 @@ export default async function DockDaySettingsPage({
           </GroupLabel>
           <TurnaroundFields shop={shop} t={t} />
         </section>
-        {/* How divers pay at the desk (fifth-loop ideas, item 21): one sentence
+        {/* How divers pay at the desk: one sentence
             after every "due at the shop", so a visitor brings cash or a card. */}
         <section aria-labelledby="dock-day-desk" className="space-y-3">
           <GroupLabel as="h2" id="dock-day-desk">

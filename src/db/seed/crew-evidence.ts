@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import type { DbExecutor } from "../client";
-import { staffCredentials } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { staffCredentials } from "@/db/schema";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import type { SeedRollCallEvidenceInput } from "./roll-call-evidence";
 
 /** Attach explicitly fictional credential facts to newly authored demo fixtures only. */

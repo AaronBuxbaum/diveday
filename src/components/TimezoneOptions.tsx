@@ -4,7 +4,7 @@ import {
   curatedTimeZones,
   timeZoneOptionText,
   timezoneOptionGroups,
-} from "@/lib/timezones";
+} from "@/lib/time/timezones";
 
 /** The zones a shortcut group already offers above the full list. */
 const pinned = new Set(curatedTimeZones());

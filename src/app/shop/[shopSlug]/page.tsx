@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { Suspense } from "react";
 import { DayHeader } from "@/app/shop/[shopSlug]/_components/day/DayHeader";
@@ -10,15 +9,14 @@ import {
   type EveningReading,
   type SpineDraft,
 } from "@/app/shop/[shopSlug]/_components/today/DaySpine";
-import { FirstRunChecklist } from "@/app/shop/[shopSlug]/_components/today/FirstRunChecklist";
 import { FlySafeFollowUps } from "@/app/shop/[shopSlug]/_components/today/FlySafeFollowUps";
-import { firstRunChecklistCopy } from "@/app/shop/[shopSlug]/_components/today/first-run-copy";
 import { HomeScreenInstallSlot } from "@/app/shop/[shopSlug]/_components/today/HomeScreenInstallSlot";
 import { QuietDay } from "@/app/shop/[shopSlug]/_components/today/QuietDay";
 import { ReleaseStillSample } from "@/app/shop/[shopSlug]/_components/today/ReleaseStillSample";
 import { recapEditorsFor } from "@/app/shop/[shopSlug]/_components/today/recap-editors";
 import { TodayCatchUpSlot } from "@/app/shop/[shopSlug]/_components/today/TodayCatchUp";
 import { TodayFirstBookable } from "@/app/shop/[shopSlug]/_components/today/TodayFirstBookable";
+import { TodayFirstRun } from "@/app/shop/[shopSlug]/_components/today/TodayFirstRun";
 import { TodayHeaderNotes } from "@/app/shop/[shopSlug]/_components/today/TodayHeaderNotes";
 import { TodayNoticeStack } from "@/app/shop/[shopSlug]/_components/today/TodayNoticeStack";
 import { TodayOrientation } from "@/app/shop/[shopSlug]/_components/today/TodayOrientation";
@@ -30,14 +28,13 @@ import { YourSessions } from "@/app/shop/[shopSlug]/_components/today/YourSessio
 import { YourWeek } from "@/app/shop/[shopSlug]/_components/today/YourWeek";
 import { FlashParams } from "@/components/FlashParams";
 import type { NoticeTone } from "@/components/ui/tone";
-import type { ConfirmRentalFitOutcome } from "@/db/rental-fit";
-import { requireStaffSession } from "@/features/accounts/session";
+import type { ConfirmRentalFitOutcome } from "@/db/gear/rental-fit";
+import { requireShopSurface, type ShopSurface } from "@/features/accounts/session";
 import {
   assembleDaySpine,
   canAcceptPayments,
   daySummaryBlocked,
   factOfScaleFor,
-  getHomeShop,
   getShopHome,
   readNeedsYou,
   spineIsQuiet,
@@ -47,15 +44,15 @@ import { requestLocale } from "@/i18n/request";
 import { sendLimitWords } from "@/i18n/shared-sentences";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { daySpineSummaryText } from "@/i18n/today-labels";
-import { trackEvent } from "@/lib/analytics";
-import { nowDate } from "@/lib/clock";
-import { FORM_DRAFT_RESUME_SUFFIX } from "@/lib/form-drafts";
-import { formatMonthDay, formatTime, formatWeekday } from "@/lib/format";
-import { publicAppUrl } from "@/lib/notifications";
-import { reportRenderQueries } from "@/lib/observability/query-timing";
-import { publicSchedulePath } from "@/lib/public-routes";
-import { type NoticeCodeOf, noticeFromParam } from "@/lib/staff-notices";
-import { utcToWallTime } from "@/lib/zoned";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { trackEvent } from "@/lib/platform/analytics";
+import { FORM_DRAFT_RESUME_SUFFIX } from "@/lib/platform/form-drafts";
+import { reportRenderQueries } from "@/lib/platform/observability/query-timing";
+import { type NoticeCodeOf, noticeFromParam } from "@/lib/platform/staff-notices";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
+import { nowDate } from "@/lib/time/clock";
+import { formatMonthDay, formatTime, formatWeekday } from "@/lib/time/format";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { AUTH_NOTICES } from "./_components/auth-notices";
 import { CallPanelSlot } from "./_components/call/CallPanelSlot";
 
@@ -81,9 +78,7 @@ type FitKeepRefusalCode = NoticeCodeOf<Exclude<ConfirmRentalFitOutcome, "saved">
 type EveningNoticeMap = Record<string, EveningNotice> & Record<FitKeepRefusalCode, EveningNotice>;
 
 /**
- * The evening's own `?notice=` codes, re-homed here when `/close-out` folded into this page
- * (H-20260827-close-out-remain-own). Every code is unchanged — a bookmark carrying one still lands on the right words,
- * because the 308 keeps the query and this page answers it. The refusals are why this is a tone
+ * The evening's own `?notice=` codes (H-20260827-close-out-remain-own). The refusals are why this is a tone
  * table rather than a bare key map: `invalid` is a recap send that failed, a crew photo this
  * departure cannot take, or a fit-keep whose reservation the desk could not re-prove, and
  * `unknown-person` is a fit-keep aimed at a person id that is not this shop's — each has an entry,
@@ -130,7 +125,7 @@ export const metadata: Metadata = {
  * The ADR rejected a view (or phase) control outright: the clock already
  * knows. A `?view=` therefore no longer selects anything and is not read here
  * — a request carrying one is redirected to the bare home by `src/proxy.ts`,
- * while `?call=1` opens the Add a booking panel above the day (#2737).
+ * while `?call=1` opens the Add a booking panel above the day.
  */
 export default async function ShopPage({
   params,
@@ -148,8 +143,11 @@ export default async function ShopPage({
     q?: string;
   }>;
 }) {
-  const [session, { shopSlug }, { created, series, reset, email, notice, noted, q }] =
-    await Promise.all([requireStaffSession(), params, searchParams]);
+  const [{ shopSlug }, { created, series, reset, email, notice, noted, q }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const { session, db, shop } = await requireShopSurface(shopSlug);
   const seriesCount = series ? Number.parseInt(series, 10) : 0;
 
   return (
@@ -161,6 +159,8 @@ export default async function ShopPage({
       <Suspense fallback={<TodaySkeleton />}>
         <TodayBody
           session={session}
+          db={db}
+          shop={shop}
           shopSlug={shopSlug}
           created={created}
           seriesCount={seriesCount}
@@ -177,6 +177,8 @@ export default async function ShopPage({
 
 async function TodayBody({
   session,
+  db,
+  shop,
   shopSlug,
   created,
   seriesCount,
@@ -186,7 +188,9 @@ async function TodayBody({
   noted,
   arrivalQuery,
 }: {
-  session: Awaited<ReturnType<typeof requireStaffSession>>;
+  session: ShopSurface["session"];
+  db: ShopSurface["db"];
+  shop: ShopSurface["shop"];
   shopSlug: string;
   created?: string;
   seriesCount: number;
@@ -198,31 +202,12 @@ async function TodayBody({
   /** What the desk typed into the arrival lookup; `""` for none. */
   arrivalQuery: string;
 }) {
-  const { db, shop } = await getHomeShop(session.user.shopId);
-  const locale = await requestLocale(shop?.defaultLocale);
-  // A session pointing at a shop row that is gone is a page that does not
-  // exist, not a blank 200. Settled on `notFound()` app-wide alongside
-  // `requireShopSurface` (src/features/accounts/session.ts); this body cannot use that helper
-  // itself because it runs inside the page's `<Suspense>` boundary, with the
-  // session already resolved above it.
-  if (!shop) notFound();
-  // **And the slug has to be this shop's own.** Every other staff page asks
-  // `requireShopSurface` for both halves — the session's shop exists, and the
-  // URL names it — and this one only ever asked the first, because the staff
-  // shell above it asked the second. That shell is now an App Shell (issue
-  // 1446): its refusal streams beside this body rather than resolving above
-  // it, so a page that relies on it is relying on a race. The consequence is
-  // not a cross-tenant read — `getShopById` reads the *session's* shop, so the
-  // rows are the reader's own — it is this console rendering under another
-  // shop's slug, with all fifteen of its links built from that slug. Refusing
-  // is the same answer `requireShopSurface` gives, spelled out here because
-  // the helper cannot run inside this boundary.
-  if (shop.slug !== shopSlug) notFound();
+  const locale = await requestLocale(shop.defaultLocale);
   reportRenderQueries("/shop/[shopSlug]", after);
   const t = staffTranslator(locale);
   // `Object.hasOwn`, not `AUTH_NOTICES[notice]`: `notice` is an attacker-supplied
   // query param, and a bare lookup resolves `?notice=constructor` off the
-  // prototype (src/lib/staff-notices.ts).
+  // prototype (src/lib/platform/staff-notices.ts).
   const authNoticeKey = noticeFromParam(notice, AUTH_NOTICES);
 
   const now = nowDate();
@@ -280,11 +265,14 @@ async function TodayBody({
     (a, b) => a.startsAt.getTime() - b.startsAt.getTime(),
   );
   const firstBoatEver = eveningClose.allHome && !sailedBefore;
-  // **First run is "never had a departure", not "none coming up"**: `nextDeparture` is null on
-  // any day nothing sails (`src/features/day/today/today-reader.ts`), so it is only the cheap prefilter and the count
-  // decides. A demo shop is excluded (issue #806): it arrives with every step done, and its count
-  // is never read. The release step outlives first run (`ReleaseStillSample`, item 21).
+  // **The setup checklist stands until every step is done or the owner hides it** (desk-ops-01):
+  // a shop that typed a boat at sign-up has a departure on its first morning and everything else
+  // still to do. A demo shop is excluded. The release step outlives the checklist
+  // (`ReleaseStillSample`, item 21).
   const showFirstRunChecklist = firstRun !== null;
+  // **The first morning proper**: the checklist and no departure at all, so there is no day to
+  // summarize, no first booking and no fact of scale, and the header says the shop is live.
+  const firstMorning = showFirstRunChecklist && shopTripCount === 0;
   // The desk group's one presence-derived row (ADR 20260827-first-light,
   // decision 6): the shop has departures, cannot take money online, and has
   // never taken an order at all. Two bounded reads, and only for a shop past
@@ -298,7 +286,7 @@ async function TodayBody({
     paymentsRowCandidate && !canAcceptPayments(paymentsAccount) && !hasEverTakenAnOrder;
   // **The shop's first booking, while it is still the only one** (ADR 20260827-first-light,
   // decision 6). Skipped in first run (no departures, no bookings) and on a seeded demo board.
-  const firstBooking = showFirstRunChecklist ? null : firstBookingRead;
+  const firstBooking = firstMorning ? null : firstBookingRead;
   // **One fact of scale, on the day it is true** (ADR
   // 20260904-reef-all-the-way-down, decision 2, Budget rule 3). A read, never
   // a cache: nothing is stored and nothing is acknowledged, so the sentence
@@ -306,9 +294,7 @@ async function TodayBody({
   // reason as the line above — it has no departures to count. The demo shop
   // keeps it: its board is seeded but its divers are real rows, and a count is
   // not a claim about a first.
-  const factOfScale = showFirstRunChecklist
-    ? null
-    : factOfScaleFor({ seasonStart: season, ...scale });
+  const factOfScale = firstMorning ? null : factOfScaleFor({ seasonStart: season, ...scale });
   // The first departure ever landing on the board is the moment this shop
   // became bookable — and the moment the setup ledger above leaves the page.
   // Exactly then, the created notice grows into a share card so the link worth
@@ -339,7 +325,7 @@ async function TodayBody({
   const blockedToday = work.departures.reduce((sum, departure) => sum + departure.blocked, 0);
   const urgentJobs = actions.filter((action) => action.urgency === "now").length;
   after(() => trackEvent({ name: "blockers_surfaced", count: blockedToday, urgent: urgentJobs }));
-  // **One reading of Needs you for every role** (UX review 2026-10-10, item 2):
+  // **One reading of Needs you for every role**:
   // the sentence under the date counts the rows of the reader's own list about
   // the boat it names, and the spine is handed the same reading for its count
   // and its all-clear line.
@@ -352,7 +338,7 @@ async function TodayBody({
     blocked: blockedFigures.blocked,
     now,
   });
-  const daySummaryText = showFirstRunChecklist
+  const daySummaryText = firstMorning
     ? null
     : daySpineSummaryText(t, {
         // The day's boats, not the queue's: a day whose work is all done still
@@ -397,7 +383,7 @@ async function TodayBody({
   return (
     <>
       <DayHeader
-        summaryHref={!showFirstRunChecklist && needsYou.count > 0 ? "#needs-you" : undefined}
+        summaryHref={!firstMorning && needsYou.count > 0 ? "#needs-you" : undefined}
         weekday={formatWeekday(now, locale, shop.timezone)}
         date={formatMonthDay(
           utcToWallTime(now, shop.timezone).month,
@@ -405,7 +391,7 @@ async function TodayBody({
           locale,
         )}
         summary={
-          showFirstRunChecklist
+          firstMorning
             ? t("shopHome.firstRun.pageTitle")
             : quietDay
               ? t("shopHome.spine.quietSentence")
@@ -536,16 +522,11 @@ async function TodayBody({
             // the spine because the five persisted facts behind it are this
             // page's reads; the spine only decides where the group sits.
             firstRun: firstRun ? (
-              <FirstRunChecklist
-                shopSlug={shopSlug}
-                // No APP_HOST (local dev, some tests) means no origin for an absolute
-                // URL: `publicScheduleUrl` falls back to the path rather than crash.
+              <TodayFirstRun
+                {...{ firstRun, shop, shopSlug, t }}
+                // No APP_HOST (local dev, some tests): the path rather than a crash.
                 scheduleUrl={publicScheduleUrl}
-                {...firstRun.steps}
-                copy={firstRunChecklistCopy(t, shop, {
-                  diveSiteCount: firstRun.steps.diveSiteCount,
-                  doneCount: firstRun.doneCount,
-                })}
+                roles={session.user.roles}
               />
             ) : null,
           }}
@@ -553,8 +534,7 @@ async function TodayBody({
       )}
 
       {/* **"Your week"**: the reader's next three departures, on any day, quiet or not, at a
-          shop that plans its crew in DiveDay. Any role with an assignment (fourth review, item
-          14), minus the sessions "Your sessions" already lists; nothing for nobody rostered. */}
+          shop that plans its crew in DiveDay. Any role with an assignment, minus the sessions "Your sessions" already lists; nothing for nobody rostered. */}
       {shop.crewScheduleEnabled ? (
         <Suspense fallback={null}>
           <YourWeek

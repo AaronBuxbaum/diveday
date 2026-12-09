@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { log } from "../../../lib/log";
-import { keyLivemode } from "../../../lib/payments/payment-sources";
-import { stripeAnsweredStatus, stripeRequest } from "../../../lib/payments/stripe-client";
-import { logStripeRequestThrew } from "../../../lib/payments/stripe-request-log";
+import { keyLivemode } from "@/lib/money/payments/payment-sources";
+import { fromStripeAmountOrNull } from "@/lib/money/payments/stripe-amounts";
+import { stripeAnsweredStatus, stripeRequest } from "@/lib/money/payments/stripe-client";
+import { logStripeRequestThrew } from "@/lib/money/payments/stripe-request-log";
+import { log } from "@/lib/platform/log";
 
 /**
  * **What one Stripe payout carried**, asked of Stripe once, when the payout is
@@ -13,7 +14,7 @@ import { logStripeRequestThrew } from "../../../lib/payments/stripe-request-log"
  * balance transactions (`GET /v1/balance_transactions?payout=…`), and two facts
  * an owner reconciling a bank statement wants come off that list: the span of
  * days the payout covers ("covering Sep 27 to Oct 1") and Stripe's fees on it.
- * The webhook asks once, after it has answered (`after()`, issue #2464), and
+ * The webhook asks once, after it has answered (`after()`), and
  * stores the answer; Reports and the Orders index only ever read the stored
  * row, so no page waits on Stripe.
  *
@@ -72,6 +73,8 @@ const balanceTransactionPageSchema = z.object({
       type: z.string().min(1),
       created: z.number().int(),
       fee: z.number().int(),
+      // The unit `fee` counts in (src/lib/money/payments/stripe-amounts.ts).
+      currency: z.string().min(3).max(3).nullable().optional(),
     }),
   ),
   has_more: z.boolean(),
@@ -79,13 +82,16 @@ const balanceTransactionPageSchema = z.object({
 
 type Span = { earliest: number | null; latest: number | null; feeCents: number };
 
-function addTransaction(span: Span, transaction: { type: string; created: number; fee: number }) {
+function addTransaction(
+  span: Span,
+  transaction: { type: string; created: number; fee: number; currency?: string | null },
+) {
   if (PAYOUT_MOVEMENT_TYPES.has(transaction.type)) return;
   span.earliest =
     span.earliest === null ? transaction.created : Math.min(span.earliest, transaction.created);
   span.latest =
     span.latest === null ? transaction.created : Math.max(span.latest, transaction.created);
-  span.feeCents += transaction.fee;
+  span.feeCents += fromStripeAmountOrNull(transaction.fee, transaction.currency) ?? 0;
 }
 
 function summarized(span: Span): PayoutSummary {
@@ -145,7 +151,11 @@ export function stripePayoutSummaryLookup(
     // A payout has one balance transaction; a list that says there is more
     // is not the shape this reads, so it records no fee rather than a part.
     if (parsed.data.has_more || parsed.data.data.length === 0) return { status: "unavailable" };
-    const feeCents = parsed.data.data.reduce((sum, transaction) => sum + transaction.fee, 0);
+    const feeCents = parsed.data.data.reduce(
+      (sum, transaction) =>
+        sum + (fromStripeAmountOrNull(transaction.fee, transaction.currency) ?? 0),
+      0,
+    );
     return { status: "summarized", coveredFrom: null, coveredTo: null, feeCents };
   }
 

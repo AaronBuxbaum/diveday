@@ -1,6 +1,6 @@
-import { createBookingParty } from "@/db/bookings";
-import { getTripManifest, recordRollCall } from "@/db/manifests";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
+import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { seededShopContext } from "@/test/db";
 
 const RAE = { fullName: "Rae Recap", email: "recap-rae@example.com" };
@@ -30,7 +30,7 @@ export async function recapFixtureContext(
   const bookingId = party.bookings[0].bookingId;
   // **The morning after**, so the cases below are about the four-hour pause
   // and nothing else. A recap is also held outside the shop's own civil hours
-  // (`src/lib/send-window.ts`, issue #697) — the reef boat ties up at 6 PM, so
+  // (`src/lib/messages/send-window.ts`) — the reef boat ties up at 6 PM, so
   // its recap comes due at 11 PM and is held until morning. That rule has its
   // own cases at the bottom of this file; mixing it into every delay assertion
   // would test two things at once. Fifteen hours after the boat ties up is

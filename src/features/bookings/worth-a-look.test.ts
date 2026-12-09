@@ -94,7 +94,7 @@ describe("worthALook", () => {
       { tripId: "easy", reason: "gentler" },
     ]);
     // There is deliberately no code for "harder": the moment this comparator
-    // can push a diver up a grade it has stopped being guidance (#1161).
+    // can push a diver up a grade it has stopped being guidance.
     const easy = subject({ difficultyLevel: "beginner" });
     expect(look(easy, [candidate("hard", { difficultyLevel: "advanced" })])).toEqual([]);
     // A site the shop has not rated is never guessed at, in either direction.
@@ -190,7 +190,7 @@ describe("worthALook", () => {
 });
 
 /**
- * **Never a boat the reader cannot board** (fourth UX review, item 10). The
+ * **Never a boat the reader cannot board**. The
  * Open Water morning boat offered "Thu 8:00 AM Deep Wreck Charter … Also a
  * morning boat.", which needs Advanced and nitrox; the Discover Scuba session
  * offered a two-tank reef a first-timer cannot get on. A suggestion may ask no

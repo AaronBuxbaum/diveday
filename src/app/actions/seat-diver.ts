@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { busyOnLockWait } from "@/db/lock-bounds";
+import { busyOnLockWait } from "@/db/platform/lock-bounds";
 import { requireShopSurface } from "@/features/accounts/session";
 import { partyReachedParam } from "@/features/bookings/party-reached";
 import {
@@ -21,13 +21,17 @@ import {
   single,
 } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { PARTICIPANT_TYPES, type ParticipantType } from "@/lib/participant-types";
-import { blankableDiverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
-import { PARTY_FIRST_ROW, PARTY_NEW_PERSON, readParty } from "@/lib/seat-party-form";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
-import { signTripAdmissionGate } from "@/lib/trip-admission-gate";
-import { uuidParam } from "@/lib/uuid";
+import { PARTICIPANT_TYPES, type ParticipantType } from "@/lib/bookings/participant-types";
+import { PARTY_FIRST_ROW, PARTY_NEW_PERSON, readParty } from "@/lib/bookings/seat-party-form";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
+import { signTripAdmissionGate } from "@/lib/bookings/trip-admission-gate";
+import {
+  blankableDiverEmailSchema,
+  diverNameSchema,
+  diverPhoneSchema,
+} from "@/lib/people/person-fields";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 import {
   SEAT_BUSY_NOTICE,
   SEAT_SURFACES,
@@ -58,7 +62,7 @@ const existingDiverSchema = z.object({
   personId: single(z.uuid()),
   /**
    * Present only on the candidate forms of the "is this the same diver?"
-   * prompt (issue #1556). A literal rather than a boolean because a form field
+   * prompt. A literal rather than a boolean because a form field
    * is a string and absence is the ordinary case: every other door submits
    * nothing here, and nothing must read as "this was a real pick".
    */
@@ -89,7 +93,7 @@ const landingFields = z.object({
 /** `""` is what an untouched optional input submits, so it reads as absent. */
 const newDiverSchema = z.object({
   tripId: single(z.uuid()),
-  // Shared diver person-field bounds (src/lib/person-fields.ts).
+  // Shared diver person-field bounds (src/lib/people/person-fields.ts).
   fullName: single(diverNameSchema),
   email: blankAsAbsent(blankableDiverEmailSchema),
   phone: blankAsAbsent(diverPhoneSchema),
@@ -199,9 +203,9 @@ async function seat(
   actor: { shopId: string; personId: string },
   participantType?: ParticipantType,
   requestId?: string | null,
-): Promise<void> {
+): Promise<never> {
   // A seat transaction waits five seconds for a held departure and then gives
-  // up with `55P03` (`src/db/lock-bounds.ts`). That is a busy boat, not a
+  // up with `55P03` (`src/db/platform/lock-bounds.ts`). That is a busy boat, not a
   // fault: the staffer reads "tap again" on the page they were on, rather than
   // a crash page with the diver still at the counter. Anything else still
   // throws. The redirect is outside the `try`, since `redirect` throws too.
@@ -251,10 +255,9 @@ async function seat(
   //
   // A **held seat** first: `createBooking` attached this booking to an existing
   // person on something short of proof, so the boarding gate refuses it until
-  // someone confirms the identity (H-20260724-one-person-per-email, issue #1556). "Added" hid that, and
+  // someone confirms the identity (H-20260724-one-person-per-email). "Added" hid that, and
   // the staffer met it on the next tap — `checkInBooking` refusing `not_ready`
   // with the diver at the counter and the confirm control on the trip roster
-  // (`dive-domain-expert`, 2026-09-11).
   //
   // Then a waiver that was issued but never mailed — no address on file, no
   // provider, a bounced test recipient — which leaves work at the desk, so the
@@ -268,8 +271,8 @@ async function seat(
   // `showsPersonDetail`) — the link the waiver notice sends a staffer to fetch
   // is one of the things the confirm releases.
   //
-  // Last, a seat whose confirmation went out says so (fourth
-  // UX review, item 3): "Diver added. Their confirmation is on its way."
+  // Last, a seat whose confirmation went out says so:
+  // "Diver added. Their confirmation is on its way."
   const notice =
     owesWork ??
     (result.confirmation === "sent" ? door.seatedConfirmationSentNotice : door.seatedNotice);
@@ -309,7 +312,7 @@ export async function seatExistingDiverAction(
     landing,
     // A tap on the name prompt carries the name it was guessing from through to
     // the booking, which is what decides whether the seat may quietly inherit
-    // this person's certifications and waiver (issue #1556). A missing query
+    // this person's certifications and waiver. A missing query
     // stays an empty string rather than dropping the field: it reads as
     // disagreement there, and the blocker is the safe side of this.
     {
@@ -329,7 +332,11 @@ export async function seatExistingDiverAction(
  * Seat a diver typed in by hand — a genuine first-timer, or someone tracked in
  * another system. A name is enough; the email and phone can be collected later.
  */
-export async function seatNewDiverAction(doorId: SeatDoorId, shopSlug: string, formData: FormData) {
+export async function seatNewDiverAction(
+  doorId: SeatDoorId,
+  shopSlug: string,
+  formData: FormData,
+): Promise<never> {
   const surface = surfaceFor(doorId);
   const session = (await requireShopSurface(shopSlug)).session;
   const parsed = parseForm(newDiverSchema, formData);
@@ -372,7 +379,7 @@ export async function seatNewDiverAction(doorId: SeatDoorId, shopSlug: string, f
     }
   }
 
-  await seat(
+  return seat(
     surface,
     landing,
     { fullName: parsed.data.fullName, email, phone: parsed.data.phone },
@@ -383,7 +390,7 @@ export async function seatNewDiverAction(doorId: SeatDoorId, shopSlug: string, f
 }
 
 /**
- * **A family or group, seated in one pass** (fifth loop, item 9): the form's
+ * **A family or group, seated in one pass**: the form's
  * own fields are the first person and each party row one more, booked
  * together on the departure or not at all (`seatParty`). Each row says what
  * that person is coming as, and an "Under 18" (the first person's too) may
@@ -391,12 +398,12 @@ export async function seatNewDiverAction(doorId: SeatDoorId, shopSlug: string, f
  *
  * **Nobody here is seated on a guess.** A name that reads like somebody on
  * file brings the form back naming that row (`onFile-<row>`), and the page
- * lists its candidates the way the single add's prompt does (H-20260724-one-person-per-email, issue
- * #1556). The staffer then settles each such row on its own: "Use the record
+ * lists its candidates the way the single add's prompt does (H-20260724-one-person-per-email). The
+ * staffer then settles each such row on its own: "Use the record
  * on file" (that record's id) or "New person". A row settled either way is not
  * asked about again; one still unsettled is.
  */
-export async function seatPartyAction(shopSlug: string, formData: FormData) {
+export async function seatPartyAction(shopSlug: string, formData: FormData): Promise<never> {
   const door = surfaceFor("departure");
   const session = (await requireShopSurface(shopSlug)).session;
   const parsed = parseForm(newDiverSchema, formData);

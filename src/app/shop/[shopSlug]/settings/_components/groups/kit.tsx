@@ -5,7 +5,7 @@ import { noticeRole } from "@/components/ui/tone";
 import type { requireShopSurface } from "@/features/accounts/session";
 import type { ConnectionState } from "@/features/shop-setup/connections";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import type { NoticeMessage } from "@/lib/staff-notices";
+import type { NoticeMessage } from "@/lib/platform/staff-notices";
 import { SETTINGS_GROUPS, type SectionId } from "../../settings-groups";
 
 /**
@@ -93,7 +93,7 @@ export function SectionNotice({
   );
 }
 
-/** The one state word, from `connectionState` (src/features/shop-setup/connections/rules.ts, issue #2741). */
+/** The one state word, from `connectionState` (src/features/shop-setup/connections/rules.ts). */
 export const CONNECTION_STATE_KEYS: Record<ConnectionState, StaffMessageKey> = {
   notConnected: "settings.main.connections.state.notConnected",
   connected: "settings.main.connections.state.connected",

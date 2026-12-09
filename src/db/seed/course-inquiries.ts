@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
-import { interests, people } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { interests, people } from "@/db/schema";
+import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, dateAt } from "./clock";
 
 /**
@@ -9,8 +9,8 @@ import { at, dateAt } from "./clock";
  * pile actually has, which is not "three rows that all look the same".
  *
  * The point of seeding them is the `person_id` column and its three states
- * (ADR 20260802-diver-data-erasure, and the DATA-H1 residue the 2026-08-02
- * review left open). It is resolved at capture time by **exact email match**
+ * (ADR 20260802-diver-data-erasure). It is resolved at capture time by
+ * **exact email match**
  * against a live diver of this shop, never fuzzily and never from a phone
  * number, and it is never back-filled. So an interest can be:
  *
@@ -27,7 +27,7 @@ import { at, dateAt } from "./clock";
  * under it on every demo (DATA-A10).
  *
  * The rows are written directly rather than through `askForDate`
- * (src/db/interests.ts) because that helper takes the app's `AppDb` and
+ * (src/db/bookings/interests.ts) because that helper takes the app's `AppDb` and
  * the seed runs on a plain executor. The matching rule is reproduced here on
  * exactly one row, by looking the diver up by the address the seed itself gave
  * them — never by re-implementing the fuzzy version the helper deliberately

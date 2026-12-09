@@ -64,8 +64,8 @@ import {
   plain,
   refusal,
 } from "../src/content/photo-rules";
-import { MARINE_LIFE_CATALOG } from "../src/db/marine-life-catalog";
-import { MARINE_LIFE_TILE_WIDTHS } from "../src/lib/marine-life-tiles";
+import { MARINE_LIFE_CATALOG } from "../src/lib/sites/marine-life-catalog";
+import { MARINE_LIFE_TILE_WIDTHS } from "../src/lib/sites/marine-life-tiles";
 
 const ROOT = process.cwd();
 const PUBLIC = path.join(ROOT, "public");
@@ -258,7 +258,7 @@ function subjectFor(id: string, flags: Flags = {}): Subject {
     if (!entry && flags.scientific && slug) {
       return { kind, id, slug, scientificName: flags.scientific };
     }
-    if (!entry) throw new Error(`${id}: no such species in src/db/marine-life-catalog.ts`);
+    if (!entry) throw new Error(`${id}: no such species in src/lib/sites/marine-life-catalog.ts`);
     return { kind, id, slug: entry.slug, scientificName: entry.scientificName };
   }
   if (kind === "site") {

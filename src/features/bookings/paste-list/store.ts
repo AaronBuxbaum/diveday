@@ -1,15 +1,19 @@
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { busyOnLockWait } from "@/db/lock-bounds";
+import { busyOnLockWait } from "@/db/platform/lock-bounds";
 import { people, personRoles, shops } from "@/db/schema";
+import {
+  type SeatDiverChannel,
+  type SeatDiverRefusal,
+  seatDiver,
+} from "@/features/bookings/seat-diver";
 import { findSimilarDivers } from "@/features/people/divers";
-import { personNamesMatch } from "@/lib/person-name";
-import { phoneForStorage } from "@/lib/phone";
-import { type SeatDiverChannel, type SeatDiverRefusal, seatDiver } from "../seat-diver";
+import { personNamesMatch } from "@/lib/people/person-name";
+import { phoneForStorage } from "@/lib/people/phone";
 import type { PastedPerson } from "./read";
 
 /**
- * **Seating a pasted trip list** ("Try it Saturday", item 1): who on the
+ * **Seating a pasted trip list** ("Try it Saturday"): who on the
  * list is already on file, and then everybody seated, each on a booking of
  * their own.
  *
@@ -137,7 +141,7 @@ export type PastedSeatOutcome =
  * A chosen record must be one the preview could have offered for that row,
  * re-read here: a posted id never names somebody the staffer was not shown.
  * A record picked by its name alone carries the typed name, so the booking
- * holds the seat when the names disagree (issue #1556), as the counter's
+ * holds the seat when the names disagree, as the counter's
  * name prompt does; one picked by its own email or number lands released, as
  * a search pick does.
  */

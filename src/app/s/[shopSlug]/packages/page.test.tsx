@@ -4,14 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 
 /**
- * **A shop with nothing on sale answers the URL** (UX review 2026-10-10, item
- * 18). `/s/<shop>/packages` used to be a 404 whenever no package was on sale,
+ * **A shop with nothing on sale answers the URL**. `/s/<shop>/packages` used to be a 404 whenever
+ * no package was on sale,
  * so a link a diver was sent, or one that just sold out, read as broken.
  */
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("../../../../features/platform/shops-cached", () => ({
+vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async (slug: string) =>
     slug === "blue-mantis"
       ? {
@@ -23,15 +23,21 @@ vi.mock("../../../../features/platform/shops-cached", () => ({
           currency: "usd",
           searchListingOptOutAt: null,
           divePackagesEnabled: true,
+          contactEmail: "hello@bluemantis.example",
+          contactPhone: null,
         }
       : slug === "no-packages"
         ? { id: "shop-2", slug: "no-packages", defaultLocale: "en-US", divePackagesEnabled: false }
         : null,
   ),
 }));
-vi.mock("@/db/dive-packages", () => ({
+vi.mock("@/db/money/dive-packages", () => ({
   listPackagesOnSale: vi.fn(async () => []),
   singleDivePriceOnSale: vi.fn(async () => null),
+}));
+vi.mock("@/db/money/stripe-accounts", () => ({
+  shopStripeAccountForRender: vi.fn(async () => ({ id: "acct" })),
+  canAcceptPayments: vi.fn((account: unknown) => account !== null),
 }));
 vi.mock("@/i18n/request", () => ({
   requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
@@ -39,7 +45,8 @@ vi.mock("@/i18n/request", () => ({
 
 vi.mock("./actions", () => ({ buyPackageAction: vi.fn() }));
 
-const { listPackagesOnSale, singleDivePriceOnSale } = await import("@/db/dive-packages");
+const { listPackagesOnSale, singleDivePriceOnSale } = await import("@/db/money/dive-packages");
+const { shopStripeAccountForRender } = await import("@/db/money/stripe-accounts");
 const { default: PublicPackagesPage } = await import("./page");
 
 afterEach(cleanup);
@@ -68,7 +75,7 @@ describe("the public packages page with nothing on sale", () => {
 });
 
 /**
- * **The page says what a package is** (third UX review, item 28): what it is
+ * **The page says what a package is**: what it is
  * under the title, whether courses count, and whether it runs out, said either
  * way. "Fun dives only" left a diver to guess what it excluded.
  */
@@ -141,7 +148,7 @@ describe("the public packages page with a package on sale", () => {
   });
 
   /**
-   * **A package says what it saves** (issue #4388), computed from what the
+   * **A package says what it saves**, computed from what the
    * shop's own departures charge a tank and never typed; with nothing to
    * compare against, or nothing saved, it says nothing.
    */
@@ -172,5 +179,43 @@ describe("the public packages page with a package on sale", () => {
 
     expect(screen.getByText("$80 a dive")).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("Saves");
+  });
+});
+
+/**
+ * **No Buy form the shop cannot take money for** (diver-public-05): without a
+ * connected account, the packages read as a price list and the diver is told
+ * how to buy one, before they type anything.
+ */
+describe("the public packages page when the shop cannot take a card online", () => {
+  const card = {
+    id: "pkg-1",
+    name: "Five-dive card",
+    priceCents: 40_000,
+    diveCount: 5,
+    scope: "fun_dives",
+    validUntil: null,
+  };
+
+  it("lists the packages with a way to ask, and no form", async () => {
+    vi.mocked(shopStripeAccountForRender).mockResolvedValueOnce(null);
+    vi.mocked(listPackagesOnSale).mockResolvedValueOnce([card] as never);
+    render(await PublicPackagesPage({ params: Promise.resolve({ shopSlug: "blue-mantis" }) }));
+
+    expect(screen.getByText("Five-dive card")).toBeInTheDocument();
+    expect(screen.getByText("$400")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Buy/ })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(document.body.textContent).toContain("Blue Mantis Divers sells these directly for now");
+    expect(screen.getByRole("link", { name: "hello@bluemantis.example" })).toHaveAttribute(
+      "href",
+      "mailto:hello@bluemantis.example",
+    );
+  });
+
+  it("offers the Buy form when the shop can take a card", async () => {
+    vi.mocked(listPackagesOnSale).mockResolvedValueOnce([card] as never);
+    render(await PublicPackagesPage({ params: Promise.resolve({ shopSlug: "blue-mantis" }) }));
+    expect(screen.getByRole("button", { name: "Buy for $400" })).toBeInTheDocument();
   });
 });

@@ -104,7 +104,7 @@ test("the public trip page names the crew who agreed, by first name only", async
   // the filter doing its work rather than a person who was simply never
   // rostered. (The roster-level form — everybody assigned who said yes is
   // named, everybody assigned who did not is absent — is pinned as an
-  // equality in `src/db/crew-public-consent.test.ts`.)
+  // equality in `src/db/trips/crew-public-consent.test.ts`.)
   await expect(list).toContainText("Keiko");
   await expect(list).not.toContainText("Sal");
 

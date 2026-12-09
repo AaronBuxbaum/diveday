@@ -11,8 +11,8 @@ import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field } from "@/components/ui/form";
 import { ShopNotice } from "@/components/ui/outcome";
 import { noticeRole } from "@/components/ui/tone";
+import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
 import { getDb } from "@/db/client";
-import { getTripRequirements, getTripSiteRequirement } from "@/db/readiness";
 import {
   type DeadClaimCause,
   type DeadClaimShop,
@@ -21,9 +21,9 @@ import {
 import { type DiverMessageKey, type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { tripRequirementList } from "@/i18n/readiness-labels";
 import { requestLocale } from "@/i18n/request";
-import { formatShortDate, formatTimeRangeTz } from "@/lib/format";
-import { unionRequirements } from "@/lib/requirement";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { formatShortDate, formatTimeRangeTz } from "@/lib/time/format";
+import { unionRequirements } from "@/lib/waivers/requirement";
 import { claimSeatAction } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {

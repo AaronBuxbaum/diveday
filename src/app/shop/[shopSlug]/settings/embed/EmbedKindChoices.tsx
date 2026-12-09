@@ -1,5 +1,5 @@
 import { SummaryCaret } from "@/components/ui/disclosure";
-import type { EmbedKind } from "@/lib/embed-snippets";
+import type { EmbedKind } from "@/lib/public-site/embed-snippets";
 import type { EmbedGeneratorCopy } from "./EmbedGenerator";
 
 /** Common formats lead; every supplied format remains in the same native radio group. */

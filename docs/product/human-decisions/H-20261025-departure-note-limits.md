@@ -35,6 +35,6 @@ Keep the defaults. Restricting the sender to the day weather call's roles is a o
 
 ## Unblocks / follow-up
 
-Nothing waits on it: the defaults are live. A change is a gate or a constant (`src/lib/departure-notes.ts`).
+Nothing waits on it: the defaults are live. A change is a gate or a constant (`src/lib/trips/departure-notes.ts`).
 
 Part of the [human decision log](README.md#decision-register).

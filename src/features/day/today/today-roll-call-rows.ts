@@ -1,4 +1,4 @@
-import type { BoatClash, CrewClash } from "@/db/trips";
+import type { BoatClash, CrewClash } from "@/db/trips/trips";
 import { urgencyFor } from "@/features/day/today-urgency";
 import {
   boatClashDetailText,
@@ -10,8 +10,8 @@ import {
   rollCallAlertedText,
   rollCallGapDetailText,
 } from "@/i18n/today-labels";
-import { formatDateTimeTz } from "@/lib/format";
-import { ROLL_CALL_GAP_KINDS } from "@/lib/roll-call-gaps";
+import { ROLL_CALL_GAP_KINDS } from "@/lib/boarding/roll-call-gaps";
+import { formatDateTimeTz } from "@/lib/time/format";
 import {
   blockedDiverActions,
   crewClashPhase,
@@ -33,7 +33,7 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
   const boatNameOf = (trip: ClockTrip) =>
     trip.boatId ? ctx.wave.boatNames.get(trip.boatId) : null;
   // Blocked divers aboard a boat that has left the horizon but is not back
-  // (issue #2064). Only the boarded ones, and only as `blocked_aboard` rows:
+  //. Only the boarded ones, and only as `blocked_aboard` rows:
   // an ashore blocker on a boat that has gone is noise.
   for (const trip of boatsOut.out) {
     const label = `${trip.title} · ${at(trip.startsAt, timeZone, locale)}`;
@@ -75,7 +75,7 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
   // on most trips is a warning nobody reads.
   for (const gap of rollCallGaps) {
     const checkpoint = gap.diveNumber >= 1 ? `after_dive_${gap.diveNumber}` : "departure";
-    // A course raises one row per meeting day (#2557): the day keeps the ids
+    // A course raises one row per meeting day: the day keeps the ids
     // apart, and a one-day trip's id is the same as before.
     const day = (gap.dayNumber ?? 1) > 1 ? `:day${gap.dayNumber}` : "";
     actions.push({
@@ -94,7 +94,7 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
         label: `${gap.title} · ${formatDateTimeTz(gap.endsAt, locale, timeZone)}`,
       },
       aboutDeparture: true,
-      // The owners were alerted (batch 6, item 6), and the shore contact too
+      // The owners were alerted, and the shore contact too
       // (H-20261014-stale-roll-call-recipients; dive-domain re-review #7): said on the row the alert was
       // about, with its time in the shop's zone, so whoever opens Today knows
       // who has heard and when.
@@ -125,8 +125,8 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
     });
   }
 
-  // **Crew rostered on two departures at once** (H-20260916-may-one-hull-carry, issues #1776 and
-  // #1814). A clash is the one crew fault invisible on both boats — each shows
+  // **Crew rostered on two departures at once** (H-20260916-may-one-hull-carry).
+  // A clash is the one crew fault invisible on both boats — each shows
   // a full crew list — so Today says it, on each of the two departures, in one
   // of two rows decided per leg by `crewClashPhase`:
   //
@@ -135,10 +135,10 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
   // - `crew_clash_sailed` while it is out: the question from ashore is who is
   //   actually aboard, so it points at the roll call.
   //
-  // Information, never a gate (#1345).
+  // Information, never a gate.
   //
-  // **A missing diver always leads the sailed row** (dive-domain-expert review,
-  // 2026-10-06). Needs you ranks tone first (`sortStationRows`), and every
+  // **A missing diver always leads the sailed row**. Needs you ranks tone
+  // first (`sortStationRows`), and every
   // after-dive roll-call row is danger where this row is a warning. The row is
   // also dated no earlier than the latest open after-dive count, so the
   // ordering holds on dates alone, should a tone ever move.
@@ -178,7 +178,7 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
     }
     standings.set(trip.id, { ahead, out });
   }
-  // **Say each clash once** (issue #2211), as the staffing week does through
+  // **Say each clash once**, as the staffing week does through
   // `sayEachClashOnce`: one person on two boats is one fact, and its row sits
   // on the earlier departure, naming the other. The later one drops a clash
   // only when the earlier one is saying it, so a partner outside this queue
@@ -248,8 +248,8 @@ export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext):
 }
 
 /**
- * **One hull on two departures at once** (H-20260916-may-one-hull-carry, issue #2135), said once like
- * the crew clash (issue #2211): the row sits on the earlier departure and
+ * **One hull on two departures at once** (H-20260916-may-one-hull-carry), said once like
+ * the crew clash: the row sits on the earlier departure and
  * names the other. A side goes quiet when its own leg has sailed
  * (`boatClashesByTrip`), so the later departure keeps the row whenever the
  * earlier one is not saying it. Information only; nothing is gated.
@@ -259,7 +259,7 @@ export function pushBoatClashRows(actions: TodayAction[], ctx: TodayRowsContext)
   const { departures, boatClashes } = ctx.wave.crewClashState;
   const boatNameOf = (trip: ClockTrip) =>
     trip.boatId ? ctx.wave.boatNames.get(trip.boatId) : null;
-  // Same-minute departures by title, then id (issue #2788), as the spine
+  // Same-minute departures by title, then id, as the spine
   // orders their stations: an id-only tiebreak hung the row on a different
   // boat each seed.
   const ordered = [...departures].sort(

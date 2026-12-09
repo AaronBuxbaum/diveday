@@ -1,9 +1,9 @@
-import type { RollCallRowState } from "@/lib/manifests";
+import type { RollCallRowState } from "@/lib/boarding/manifests";
 
 export type PersonStatusTone = "danger" | "success" | "warning" | "neutral";
 
 /**
- * The ink a person sheet's status line wears (visual review 2026-10-24, B08):
+ * The ink a person sheet's status line wears:
  * the same four-way reading the chip it replaces had, so a person not back
  * aboard still reads in danger and an unmarked one stays plain.
  */

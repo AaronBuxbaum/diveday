@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOUR_MS } from "../../../lib/clock";
+import { HOUR_MS } from "@/lib/time/clock";
 import { thinBoatDealOpen, thinBoatNeed } from "./rules";
 
 const NOW = new Date("2026-10-16T12:00:00Z");

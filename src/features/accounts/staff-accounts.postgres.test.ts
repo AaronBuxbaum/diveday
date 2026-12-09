@@ -1,13 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { people, personRoles, shops } from "../../db/schema/index";
-import type { Role } from "../../lib/authz";
-import { describePostgres, postgresTestDb } from "../../test/postgres";
+import { people, personRoles, shops } from "@/db/schema/index";
+import type { Role } from "@/lib/accounts/authz";
+import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { setStaffRoles } from "./staff-accounts";
 
 /**
- * **Staff role saves under real concurrency** (issue #4595). `setStaffRoles` takes the shop row
+ * **Staff role saves under real concurrency**. `setStaffRoles` takes the shop row
  * lock before it reads anything, so the baseline comparison and the last-owner check both run
  * with the other writer already committed. PGlite runs one session and never blocks, so only a
  * real server exercises it. The assertions are on the outcome, never on who won.

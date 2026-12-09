@@ -2,11 +2,11 @@ import type { ComponentProps } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
-import { ROOM_HOTEL_MAX, ROOM_NUMBER_MAX } from "@/db/orders";
+import { ROOM_HOTEL_MAX, ROOM_NUMBER_MAX } from "@/db/money/orders";
 import type { OrderCollection } from "@/db/schema";
 import { ORDER_COLLECTION_KEYS, paidAtCounterLine } from "@/i18n/order-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@/lib/time/format";
 import {
   holdCounterPaymentAction,
   recordRoomChargeAction,
@@ -65,10 +65,10 @@ export function VoidCounterOrderForm({ orderId, t }: { orderId: string; t: Staff
 }
 
 /**
- * **Record payment: cash / card machine / room** on an open invoice (fourth UX
- * review, item 19). Cash and the card machine are one tap each, held eight
- * seconds with Undo before anything is recorded (issue #3030, H-20260906-diveday-fill-already-knows;
- * `CounterPaymentHold`). A room charge (fifth-loop ideas, item 57) opens to
+ * **Record payment: cash / card machine / room** on an open invoice. Cash and the card machine are
+ * one tap each, held eight
+ * seconds with Undo before anything is recorded (H-20260906-diveday-fill-already-knows,
+ * `CounterPaymentHold`). A room charge opens to
  * ask which room, and which hotel where the shop serves more than one, and
  * records on its confirm.
  */

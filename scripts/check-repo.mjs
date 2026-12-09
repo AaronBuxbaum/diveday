@@ -13,11 +13,11 @@
 // `--list` prints that index (every guard and rule test, the sentence it holds, its holder).
 
 import { spawn } from "node:child_process";
-import { appendFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { checkRepoRecord, checkRepoSummary } from "./repo-check-report.mjs";
+import { checkRepoRecord, checkRepoSummary, guardDocLine } from "./repo-check-report.mjs";
 import { GUARDS, renderRegistry, rulesRegistry } from "./rules-registry.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -96,6 +96,8 @@ for (const result of results) {
     console.error(`== ${header}: FAILED (exit ${result.code}) ==`);
     if (result.stdout) console.error(result.stdout);
     if (result.stderr) console.error(result.stderr);
+    const why = guardDocLine(result.label, (doc) => existsSync(path.join(__dirname, "..", doc)));
+    if (why) console.error(why);
   }
 }
 

@@ -30,7 +30,7 @@ describe("course forms QR", () => {
       )
       .mockResolvedValueOnce({ ok: true, qr: "data:image/png;base64,Qg==" });
     render(
-      <CourseFormsQrProvider action={action} copy={copy}>
+      <CourseFormsQrProvider action={action} seat={{ tripId: "t" }} copy={copy}>
         <CourseFormsQrButton bookingId="a" name="Ada" />
         <CourseFormsQrButton bookingId="b" name="Bea" />
       </CourseFormsQrProvider>,
@@ -57,6 +57,7 @@ describe("course forms QR", () => {
     render(
       <CourseFormsQrProvider
         action={action}
+        seat={{ tripId: "t" }}
         copy={{
           ...copy,
           guardianCheck: "Is a guardian here?",
@@ -70,10 +71,14 @@ describe("course forms QR", () => {
     await act(async () => {});
     expect(screen.getByRole("dialog")).toHaveTextContent("Is a guardian here?");
     expect(screen.queryByRole("img")).toBeNull();
-    expect(action).toHaveBeenLastCalledWith("m", undefined);
+    expect(action).toHaveBeenLastCalledWith({
+      tripId: "t",
+      bookingId: "m",
+      guardianPresent: undefined,
+    });
     fireEvent.click(screen.getByRole("button", { name: "Yes, show the code" }));
     await act(async () => {});
-    expect(action).toHaveBeenLastCalledWith("m", true);
+    expect(action).toHaveBeenLastCalledWith({ tripId: "t", bookingId: "m", guardianPresent: true });
     expect(screen.getByRole("img")).toHaveAttribute("src", "data:image/png;base64,Qg==");
   });
 });

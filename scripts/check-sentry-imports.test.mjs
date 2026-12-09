@@ -34,7 +34,7 @@ describe("check-sentry-imports", () => {
       "src/app/global-error.tsx":
         'export function report(e: unknown) {\n  import("@sentry/nextjs").then(({ captureException }) => captureException(e));\n}\n',
       "src/app/api/cron/x/route.test.ts": 'import * as Sentry from "@sentry/nextjs";\n',
-      "src/lib/rate-limit.ts": 'import * as Sentry from "@sentry/nextjs";\n',
+      "src/lib/platform/rate-limit.ts": 'import * as Sentry from "@sentry/nextjs";\n',
     });
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("no route under src/app imports the Sentry SDK statically");

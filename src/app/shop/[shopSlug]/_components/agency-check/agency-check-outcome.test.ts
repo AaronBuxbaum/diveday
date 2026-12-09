@@ -5,10 +5,13 @@ import {
   agencyCheckEvidence,
   agencyCheckFailure,
   agencyCheckForm,
+  agencyCheckLink,
   agencyCheckMatchedText,
+  agencyCheckMissedName,
   agencyCheckOutcome,
   agencyCheckOutcomeText,
   agencyCheckSendsToAgency,
+  PADI_SIGN_IN_URL,
 } from "./agency-check-outcome";
 
 const COPY = {
@@ -40,6 +43,16 @@ const COPY = {
   notFoundOnPage: "notFoundOnPage {name}",
   noAnswer: "noAnswer",
   signedOut: "signedOut",
+  signIn: "signIn",
+  noAccess: "noAccess",
+  extensionReloaded: "extensionReloaded",
+  missing: { birth_date: "missingBirthDate", card_number: "missingCardNumber" },
+  anotherSpelling: "anotherSpelling",
+  givenName: "givenName",
+  familyName: "familyName",
+  checkAgain: "checkAgain",
+  lastChecked: "lastChecked {when} {name}",
+  lastCheckedNoName: "lastChecked {when}",
   invalid: "invalid",
   undo: "Undo",
   undoPending: "Undoing…",
@@ -193,7 +206,7 @@ describe("agencyCheckForm", () => {
   });
 });
 
-/** A nitrox or specialty card's check (issue #2592) words "not this certification", never "not at this level". */
+/** A nitrox or specialty card's check words "not this certification", never "not at this level". */
 describe("a nitrox or specialty card's check", () => {
   it("says the diver is there and the certification is not", () => {
     const result = {
@@ -213,5 +226,37 @@ describe("a nitrox or specialty card's check", () => {
       "nitrox",
     );
     expect(agencyCheckForm("card-1", "page").has("cardType")).toBe(false);
+  });
+});
+
+describe("a check the browser stopped", () => {
+  /** extension-certs-04, -07: the browser's state, said as the browser's, never the agency's page. */
+  it("says Chrome keeps the extension off the site, and that it was updated", () => {
+    expect(agencyCheckFailure("no_access")).toBe("no_access");
+    expect(agencyCheckFailure("extension_reloaded")).toBe("extension_reloaded");
+    expect(agencyCheckOutcomeText(null, "no_access", COPY, "Lena Ortiz")).toBe("noAccess");
+    expect(agencyCheckOutcomeText(null, "extension_reloaded", COPY, "Lena Ortiz")).toBe(
+      "extensionReloaded",
+    );
+    expect(agencyCheckOutcome(null, "extension_reloaded")).toBe("extension_reloaded");
+    expect(agencyCheckOutcome(null, "no_access")).toBe("no_access");
+  });
+
+  /** extension-certs-08: "Sign in to PADI" goes where PADI signs a staffer in. */
+  it("links a signed-out check to PADI's sign-in, and every other one to the agency", () => {
+    const agency = { href: "https://www.naui.org/x", label: "Check with NAUI" };
+    expect(agencyCheckLink("signed_out", agency, COPY)).toEqual({
+      href: PADI_SIGN_IN_URL,
+      label: "signIn",
+    });
+    expect(agencyCheckLink("page", agency, COPY)).toEqual(agency);
+    expect(agencyCheckLink(null, agency, COPY)).toEqual(agency);
+  });
+
+  it("offers another spelling only when the page did not find this name", () => {
+    expect(agencyCheckMissedName({ ok: true, verdict: "no_record" })).toBe(true);
+    expect(agencyCheckMissedName({ ok: true, verdict: "namesake" })).toBe(true);
+    expect(agencyCheckMissedName({ ok: true, verdict: "several_records" })).toBe(false);
+    expect(agencyCheckMissedName(null)).toBe(false);
   });
 });

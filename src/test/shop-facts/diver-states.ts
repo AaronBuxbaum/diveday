@@ -1,14 +1,14 @@
 import { and, asc, desc, eq, gte, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
-import type { AppDb } from "../../db/client";
-import { askAnytime } from "../../db/interests";
-import { bookings, people, rentalFitProfiles, trips } from "../../db/schema/index";
-import { liveTrip, seatNotCancelled } from "../../db/trips";
-import { handoffHref } from "../../features/bookings/booking-handoff/rules";
-import { issueBookingHandoff } from "../../features/bookings/booking-handoff/store";
-import { DAY_MS } from "../../lib/clock";
-import { diveDeclarationSchema, toDiveDeclaration } from "../../lib/dive-declaration";
-import { publicTripPath } from "../../lib/public-routes";
+import { askAnytime } from "@/db/bookings/interests";
+import type { AppDb } from "@/db/client";
+import { bookings, people, rentalFitProfiles, trips } from "@/db/schema/index";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { handoffHref } from "@/features/bookings/booking-handoff/rules";
+import { issueBookingHandoff } from "@/features/bookings/booking-handoff/store";
+import { diveDeclarationSchema, toDiveDeclaration } from "@/lib/certifications/dive-declaration";
+import { publicTripPath } from "@/lib/public-site/public-routes";
+import { DAY_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
 
 /** One of the shop's live people, by email, or the refusal that names who is missing. */
@@ -199,9 +199,9 @@ export const pinAddedDateArgs = z.object({ fullName: z.string().trim().min(1).ma
 
 /**
  * **The shop's live records of one name, added at the app's clock**
- * (`pinAddedDate`, issue #2297), so a capture that prints a record's "Added"
+ * (`pinAddedDate`), so a capture that prints a record's "Added"
  * date stops changing every day. A Drizzle insert stamps `created_at` from the
- * app clock (`appNowTimestamp`, issue #2538), but the seed's own rows were
+ * app clock (`appNowTimestamp`), but the seed's own rows were
  * stamped when the e2e database was built, and the merge preview prints one of
  * each.
  */

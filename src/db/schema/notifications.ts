@@ -12,12 +12,11 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { HeldSendPayload } from "@/lib/held-sends";
-import { ONCE_ONLY_LIVE_PREDICATE } from "@/lib/once-only-delivery-kinds";
+import type { HeldSendPayload } from "@/lib/messages/held-sends";
+import { ONCE_ONLY_LIVE_PREDICATE } from "@/lib/messages/once-only-delivery-kinds";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
-import { trips } from "./trips";
 
 /**
  * Outbound and inbound messaging: deliveries, the send queue, rate limits,
@@ -29,7 +28,7 @@ import { trips } from "./trips";
 
 /**
  * A one-time bearer link that proves a shop controls the front-desk address it
- * typed into settings (issue #1288). Minted on every save that changes
+ * typed into settings. Minted on every save that changes
  * `shops.contact_email` and on a "resend" tap; the link goes to that address
  * and nowhere else, so opening it is the proof. Same lifecycle as
  * the account tokens rather than the never-expiring unsubscribe tokens: a fresh
@@ -66,11 +65,11 @@ export const notificationKind = pgEnum("notification_kind", [
   "booking_handoff",
   // The diver's own rescue for a trip-prep link that aged out: they ask from
   // the dead page, and a replacement goes to the address already on the
-  // booking (issue #850). Tracked like every other per-booking message so a
+  // booking. Tracked like every other per-booking message so a
   // shop can see that one was sent and whether it landed.
   "readiness_link",
   // Scheduled pre-trip reminders; one delivery row per booking per cadence
-  // (src/lib/reminders.ts) means each cadence sends at most once.
+  // (src/lib/messages/reminders.ts) means each cadence sends at most once.
   "trip_reminder_7d",
   "trip_reminder_24h",
   // The post-trip recap message — sent once per booking no earlier than four
@@ -82,7 +81,7 @@ export const notificationKind = pgEnum("notification_kind", [
   "trip_blowout",
   // "This one did not fill." Sent per booking when the minimum-head-count
   // sweep cancels a departure whose deadline passed while it was still short
-  // (src/lib/minimum-seats.ts). Tracked per booking like every other trip
+  // (src/lib/trips/minimum-seats.ts). Tracked per booking like every other trip
   // message, so a shop can see who was told.
   "trip_minimum_not_met",
   // One seat canceled, by the diver or the shop, with what happened to the
@@ -90,7 +89,7 @@ export const notificationKind = pgEnum("notification_kind", [
   // shop can see the diver was told.
   "booking_cancelled",
   // The departure moved: old time, new time, where to go if that moved too
-  // (src/db/trip-rescheduled.ts, ux review 2026-10-11 item 1). Tracked per
+  // (src/db/trips/trip-rescheduled.ts). Tracked per
   // booking, by whichever channel carried it, so the roster can show who
   // heard.
   "trip_rescheduled",
@@ -100,6 +99,13 @@ export const notificationKind = pgEnum("notification_kind", [
   // counter QR instead of "Waiver sent".
   "seat_text",
 ]);
+
+/**
+ * Which channel carried a delivery row's message (notifications-14). A courtesy
+ * text rides beside its email as a row of its own, so an SMS receipt has a
+ * message id to land on and the diver file shows both.
+ */
+export const notificationChannel = pgEnum("notification_channel", ["email", "sms", "whatsapp"]);
 
 export const notificationDeliveryStatus = pgEnum("notification_delivery_status", [
   "sent",
@@ -134,9 +140,9 @@ export const notificationProviderStatus = pgEnum("notification_provider_status",
 ]);
 
 /**
- * One row per send the shop made about a booking (issue #2728): the attempt
+ * One row per send the shop made about a booking: the attempt
  * trail is the rows, and "the latest status" of a booking's message is its
- * newest row for that kind (`latestDeliveryOnly`, `src/db/latest-delivery.ts`).
+ * newest row for that kind (`latestDeliveryOnly`, `src/db/messages/latest-delivery.ts`).
  * The once-only kinds (`ONCE_ONLY_DELIVERY_KINDS`) are the exception: a partial
  * unique index keeps each to one row per booking, and a retry updates it.
  */
@@ -151,6 +157,7 @@ export const notificationDeliveries = pgTable(
       .notNull()
       .references(() => bookings.id),
     kind: notificationKind("kind").notNull(),
+    channel: notificationChannel("channel").notNull().default("email"),
     status: notificationDeliveryStatus("status").notNull(),
     providerMessageId: text("provider_message_id"),
     /** Provider-reported outcome; null on a fresh send until the provider reports. */
@@ -174,7 +181,7 @@ export const notificationDeliveries = pgTable(
   },
   (table) => [
     uniqueIndex("notification_deliveries_once_only_unique")
-      .on(table.bookingId, table.kind)
+      .on(table.bookingId, table.kind, table.channel)
       .where(sql.raw(ONCE_ONLY_LIVE_PREDICATE)),
     // Every "latest row for this booking and kind" read walks this.
     index("notification_deliveries_booking_kind_attempted_idx").on(
@@ -219,7 +226,7 @@ export const emailBounces = pgTable(
     bounceType: text("bounce_type"),
     /** SES's `bounceSubType`, such as `General`, `NoEmail` or `MailboxFull`. */
     bounceSubType: text("bounce_sub_type"),
-    /** The SMTP codes from the diagnostic (`550 5.1.1`), never its free text (issue #2531). */
+    /** The SMTP codes from the diagnostic (`550 5.1.1`), never its free text. */
     smtpStatus: text("smtp_status"),
     /** The complaint's feedback type (`abuse`), when the mailbox provider gave one. */
     complaintType: text("complaint_type"),
@@ -268,7 +275,7 @@ export const notificationSendQueue = pgTable(
       .references(() => shops.id),
     idempotencyKey: text("idempotency_key").notNull().unique(),
     /**
-     * The queued notification, **sealed** (`src/lib/secret-box.ts`), never
+     * The queued notification, **sealed** (`src/lib/platform/secret-box.ts`), never
      * plaintext — the same promise
      * `shop_whatsapp_accounts.access_token_sealed` makes, and for the same
      * reason. Half the notification kinds carry a capability URL in a field
@@ -278,7 +285,7 @@ export const notificationSendQueue = pgTable(
      * only as a SHA-256 digest, so an unsealed payload here would be the one
      * place a backup, a replica or a support query hands its reader working
      * credentials — for a mailbox, a password reset, a staff invite or a
-     * signed waiver (issue #1297).
+     * signed waiver.
      *
      * Null once a row is finished (`sent`, or `failed` by a path that clears
      * it). Two `failed` paths keep it on purpose, see the handles note below. A
@@ -287,8 +294,8 @@ export const notificationSendQueue = pgTable(
     payloadSealed: text("payload_sealed"),
     /**
      * Six auxiliary columns, lifted out of the payload because it is sealed and
-     * no `->>` can reach inside it (issue #1297). Legal erasure matches on them:
-     * `scrub` (src/features/records/anonymize.ts) drops a person's queued mail by
+     * no `->>` can reach inside it. Legal erasure matches on them:
+     * `scrub` (src/features/records/anonymize/) drops a person's queued mail by
      * `recipient_email`, `subject_email` and `booking_id`, and the merge sweep by
      * `recipient_person_id`. As typed columns those matches cannot silently miss
      * a row whose payload shape drifted. All nullable, because a kind may carry
@@ -296,47 +303,7 @@ export const notificationSendQueue = pgTable(
      * erasure is rare enough that a sequential scan of one shop's queue is the
      * right cost.
      *
-     * `recipient_person_id` and `recipient_trip_id` are the person and trip the
-     * row was bound to when queued; the drain checks them against the payload
-     * before it sends.
-     *
-     * None is a new disclosure: each is an address or number this tenant already
-     * stores in a plaintext column (`people`, `shops`, `interests`). The payload
-     * held raw bearer tokens that exist nowhere else un-hashed.
-     *
-     * **Cleared on finish, kept while a row is parked.** The finished writes
-     * (`sent`, `failed` with `switched_off`, `opted_out`, `stale_recipient`,
-     * `missing_payload` or `retry_subject_unbound`, and the park that spends a
-     * row's last recovery attempt) null the payload and all six columns, so a
-     * done row holds no personal data and the 90-day prune can take it
-     * (`RETENTION_DAYS.notification_send_queue`). `retry_subject_unbound` means
-     * the row's binding no longer matches its payload; the drain refuses to
-     * infer identity, and nothing re-offers the code, so it is finished too
-     * (issue #3312).
-     *
-     * One `failed` path keeps them: `sealed_payload_unreadable` is parked for a
-     * restored key. The drain re-offers it on each daily pass until
-     * `recovery_attempts` reaches `UNREADABLE_RETRY_MAX_ATTEMPTS`
-     * (`drainableStatus`, issue #1340). The final park clears everything.
-     *
-     * `booking_id` deliberately carries no foreign key: it is a match handle
-     * for a sweep, not a relationship, and a real reference would make an
-     * erasure's delete order depend on this queue.
-     *
-     * **`subject_email` and `subject_phone` are the person the message is
-     * *about***, when that is not the person it is addressed to, and null when
-     * the two are the same. Most kinds are like that. Two are not:
-     * `interest_received` mails the shop's front desk about a diver who used the
-     * public composer, with their name, address, phone and message; and the
-     * `new_account` operator alert mails DiveDay about a shop owner.
-     *
-     * Two handles, not one, because an interest may carry a phone number and no
-     * address. The phone match has the same accepted over-reach as the
-     * date-interest phone sweep.
-     *
-     * Both are written from `notificationSubjectEmail`/`notificationSubjectPhone`
-     * (`src/lib/notifications/kinds.ts`). `kinds.test.ts` fails on a kind that
-     * declares a contact handle either function has forgotten.
+     * Why, at length: `docs/engineering/code-notes/db-schema-notifications.md`, "recipientEmail".
      */
     recipientEmail: text("recipient_email"),
     subjectEmail: text("subject_email"),
@@ -345,10 +312,10 @@ export const notificationSendQueue = pgTable(
     recipientPersonId: uuid("recipient_person_id"),
     recipientTripId: uuid("recipient_trip_id"),
     /**
-     * **A held send** (issue #2730, ADR 20260906-before-you-ask decision 2):
+     * **A held send** (ADR 20260906-before-you-ask decision 2):
      * a send that has been tapped and not yet left, the row the eight-second
      * Undo takes back. Ids only, never a name or an address
-     * (`src/lib/held-sends.ts`): the executor joins those when the hold
+     * (`src/lib/messages/held-sends.ts`): the executor joins those when the hold
      * drains, so nothing sealed is stored for it and an erasure needs no sweep
      * of it. `next_attempt_at` is when the hold drains.
      *
@@ -369,7 +336,7 @@ export const notificationSendQueue = pgTable(
     /**
      * The subset of those passes that found the payload unreadable and parked
      * the row again — a counter of its own, because two different bounds used
-     * to read `attempts` and they meant different things by it (issue #1719).
+     * to read `attempts` and they meant different things by it.
      *
      * The fortnight a parked row waits for a restored key is counted here; the
      * three daily passes an ordinary provider failure is retried for are
@@ -456,23 +423,7 @@ export const inboundKeywordIntent = pgEnum("inbound_keyword_intent", [
  * 20260907-two-way-inbox). Every DiveDay message used to be one-way; divers
  * replied anyway and the reply landed in a mailbox nobody read at the counter.
  *
- * Attribution is by address: the receiving route resolves the shop first (the
- * reply-to token for email, the WhatsApp Business Account for WhatsApp) and
- * only then matches `from_address` to a person **inside that shop** — email
- * against `people.email`, a phone against the digits of `people.phone`. No
- * match leaves `person_id` null and the row reads as an unknown sender; it
- * is never guessed across shops.
- *
- * `provider_message_id` is unique per channel, which is what makes a redelivered
- * webhook a no-op rather than a duplicate row. `in_reply_to_delivery_id` is set
- * when a header names the outbound message (email `In-Reply-To`) and that
- * message was one of the tracked kinds; it goes null, not missing, when the
- * delivery trail is pruned.
- *
- * Soft-deleted like everything else (ADR 20260820-every-delete-is-soft): the
- * word on screen is Delete, the row stays. `answered_at` is the inbox's one
- * state — a reply from the record sets it, so does a staffer saying it was
- * handled by phone.
+ * Why, at length: `docs/engineering/code-notes/db-schema-notifications.md`, "inboundMessages".
  */
 export const inboundMessages = pgTable(
   "inbound_messages",
@@ -523,7 +474,7 @@ export const inboundMessages = pgTable(
      */
     bookingId: uuid("booking_id").references(() => bookings.id),
     /**
-     * Whether the channel vouched for `from_address` (#2311): WhatsApp
+     * Whether the channel vouched for `from_address`: WhatsApp
      * always, email only when SES's DMARC or aligned SPF check passed — the
      * same answer that decides whether the message may be matched to a diver
      * (`recordInboundMessage`). Stored so the after-hours ping's count reads
@@ -532,7 +483,7 @@ export const inboundMessages = pgTable(
      */
     senderAuthenticated: boolean("sender_authenticated").notNull().default(false),
     /**
-     * SES did not pass it as not-spam (#2311): FAIL, GRAY, PROCESSING_FAILED
+     * SES did not pass it as not-spam: FAIL, GRAY, PROCESSING_FAILED
      * or no verdict at all. Filed anyway — a diver's reply from hotel Wi-Fi
      * trips it often enough that dropping it would lose real answers — but it
      * never pages a staffer and is never counted as a diver waiting. False on
@@ -543,7 +494,7 @@ export const inboundMessages = pgTable(
      * **What Claude read in it** (ADR 20261018-claude-assists; inbox-sort and
      * translate): stored once so a page view never asks again. All five are
      * null until the assist has run, and stay null on a shop with assists
-     * dark. `assist_intent` is an `InboxIntent` code (`src/lib/assists/inbox.ts`)
+     * dark. `assist_intent` is an `InboxIntent` code (`src/lib/ai/assists/inbox.ts`)
      * and only orders and labels the row: a cancellation still goes through
      * the reply-keyword confirm (ADR 20260909-reply-keywords), never this.
      * `assist_language` is the message's language as a two- or three-letter
@@ -566,7 +517,7 @@ export const inboundMessages = pgTable(
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list (fourth review, row 31).
+    // `people-fk-indexes.test.ts` holds the list.
     index("inbound_messages_person_id_idx").on(table.personId),
     uniqueIndex("inbound_messages_channel_provider_message_unique").on(
       table.channel,
@@ -642,7 +593,7 @@ export const staffReplies = pgTable(
     // Leads on the person column so deleting a person (a demo shop's cascade,
     // `discardUnusedBuyer`) probes this foreign key by index, not by scanning
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
-    // `people-fk-indexes.test.ts` holds the list (fourth review, row 31).
+    // `people-fk-indexes.test.ts` holds the list.
     index("staff_replies_person_id_idx").on(table.personId),
     index("staff_replies_shop_person_sent_idx").on(table.shopId, table.personId, table.sentAt),
     index("staff_replies_inbound_message_idx").on(table.inboundMessageId),
@@ -671,8 +622,8 @@ export const shopWhatsappAccounts = pgTable(
       .references(() => shops.id),
     /**
      * Meta's id for the sending number — the path segment of the Cloud API send
-     * endpoint, and **the tenant key for everything inbound** (H-20260916-may-dive-chain-share, issue
-     * #1767). Meta names it in `value.metadata.phone_number_id` on every
+     * endpoint, and **the tenant key for everything inbound** (H-20260916-may-dive-chain-share).
+     * Meta names it in `value.metadata.phone_number_id` on every
      * webhook change, and `shopIdForWhatsAppEvent` turns it into the shop whose
      * bookings a reply keyword acts on. The unique index below is why that
      * resolution has one answer.
@@ -691,7 +642,7 @@ export const shopWhatsappAccounts = pgTable(
      */
     wabaId: text("waba_id"),
     /**
-     * The shop's Meta access token, sealed with AES-256-GCM (`src/lib/secret-box.ts`)
+     * The shop's Meta access token, sealed with AES-256-GCM (`src/lib/platform/secret-box.ts`)
      * — never plaintext. This column is the reason `SECRET_ENCRYPTION_KEY` exists:
      * a token here can send messages as the shop's business, so a database dump
      * must not be enough to use it.
@@ -750,15 +701,11 @@ export const smsOptOuts = pgTable("sms_opt_outs", {
 });
 
 /**
- * One row per device that opted in to Web Push for one trip's roll call — the
- * third refresh trigger, for a phone that is asleep and can therefore serve
- * neither the SSE stream nor the interval (ADR 20260804-manifest-web-push).
- *
- * Per-trip by design, not per-shop: the subscription expires with the trip it
- * names, which is why there is no separate expiry job for the common case.
- * The departure window is deliberately *not* denormalized here — it is read
- * from the live trip row at send time (`pushIsLive`, src/lib/departure-clock.ts), because a copy
- * taken at subscribe time could not follow a trip that moved.
+ * **One row per device per shop that turned on staff alerts** (ADR
+ * 20260804-manifest-web-push, amended by 20261204-staff-alerts-follow-the-person).
+ * The device follows every departure its person crews (`trip_assignments`), and
+ * an owner's follows every departure; that set is derived at send time, never
+ * stored, so a roster change moves the alerts with it.
  *
  * `endpoint`, `p256dh` and `auth` together are a device credential: anyone
  * holding them can push to that device. They are never returned to a client
@@ -771,14 +718,11 @@ export const pushSubscriptions = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id")
-      .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
-    /** The staff member who opted this device in, so a leaver's devices can be dropped. */
+    /** The staff member this device belongs to: whose departures it follows. */
     personId: uuid("person_id")
       .notNull()
       .references(() => people.id, { onDelete: "cascade" }),
-    /** The push service's URL for this device. Unique: re-subscribing updates in place. */
+    /** The push service's URL for this device. Re-subscribing updates in place. */
     endpoint: text("endpoint").notNull(),
     p256dh: text("p256dh").notNull(),
     auth: text("auth").notNull(),
@@ -787,18 +731,19 @@ export const pushSubscriptions = pgTable(
      * would not survive a serverless invocation. Null until the first push.
      */
     lastPushedAt: timestamp("last_pushed_at", { withTimezone: true }),
+    /**
+     * When the device last said it still wants alerts (the switch, on every
+     * page that shows it). Retention counts from here, so a phone in use keeps
+     * its alerts and one put in a drawer stops being pushed.
+     */
+    confirmedAt: appNowTimestamp("confirmed_at").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
-    // A device has at most one subscription per trip, and re-subscribing (the
-    // browser can rotate an endpoint at any time) upserts rather than piling up
-    // rows that would each push the same phone.
-    uniqueIndex("push_subscriptions_endpoint_trip_unique").on(table.endpoint, table.tripId),
-    // The send path's only read: this trip's subscribers, filtered on the
-    // coalescing window.
-    index("push_subscriptions_trip_pushed_idx").on(table.tripId, table.lastPushedAt),
-    // Retention prunes by age, across shops.
-    index("push_subscriptions_created_at_idx").on(table.createdAt),
+    uniqueIndex("push_subscriptions_shop_endpoint_unique").on(table.shopId, table.endpoint),
+    // The send path reads a shop's devices by person (crew and owners).
+    index("push_subscriptions_shop_person_idx").on(table.shopId, table.personId),
+    index("push_subscriptions_confirmed_at_idx").on(table.confirmedAt),
   ],
 );
 

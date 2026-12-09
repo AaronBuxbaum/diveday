@@ -15,7 +15,7 @@ const root = path.resolve("/repo");
 
 describe("which edits are worth a Biome pass", () => {
   it("takes the source files Biome parses, relative or absolute", () => {
-    for (const file of ["src/lib/clock.ts", "src/app/page.tsx", "scripts/check-repo.mjs"]) {
+    for (const file of ["src/lib/time/clock.ts", "src/app/page.tsx", "scripts/check-repo.mjs"]) {
       expect(shouldFormat(file, root), file).toBe(true);
     }
     expect(shouldFormat(path.join(root, "src/app/globals.css"), root)).toBe(true);

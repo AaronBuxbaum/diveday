@@ -5,8 +5,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
  * **The foot of every rental ticket**, shared by the trip slip
  * (`trips/[id]/prep?diver=`) and the counter ticket
  * (`gear/rentals/[ticketId]`): the shop's own rental terms when it has written
- * any, then "Received by", printed-name and date lines (Aaron, 2026-10-08; ADR
- * 20260815-minimal-gear-register, amended 2026-10-08).
+ * any, then "Received by", printed-name and date lines (ADR 20260815-minimal-gear-register).
  *
  * **A receipt for gear, never a waiver.** The signature says the person took
  * these units and agrees to nothing DiveDay wrote. The terms are the shop's
@@ -29,8 +28,7 @@ export function RentalTicketReceipt({ terms, t }: { terms: string | null; t: Sta
         </>
       ) : null}
       {/* Three blanks to write on, the widest for the signature. One row
-          whatever the screen width: the ticket is a sheet of paper (issue
-          #2745), as wide on a phone as on the printer, never a reflowed page. */}
+          whatever the screen width: the ticket is a sheet of paper, as wide on a phone as on the printer, never a reflowed page. */}
       <div className="mt-10 grid grid-cols-[2fr_2fr_1fr] gap-8">
         <WriteOnLine label={t("gear.ticket.receivedBy")} />
         <WriteOnLine label={t("gear.ticket.printedName")} />

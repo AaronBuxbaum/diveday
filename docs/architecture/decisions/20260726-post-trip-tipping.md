@@ -16,7 +16,7 @@ merchant-of-record model bookings use.
 ## Decision
 
 - **A tip is a full 100%-to-shop Stripe Checkout, same merchant-of-record model as a booking payment,
-  no platform fee.** `startTipCheckout` (`src/db/tips.ts`) creates a hosted Checkout session on the
+  no platform fee.** `startTipCheckout` (`src/db/money/tips.ts`) creates a hosted Checkout session on the
   shop's own connected account via the existing `CheckoutProvider` seam — the same interface
   `startBookingCheckout` uses. DiveDay never touches the money; a tip is exactly as much "the shop's"
   as a card payment at the counter would be.
@@ -30,7 +30,7 @@ merchant-of-record model bookings use.
   booking-payment gate or sends a party receipt; the check constraint `booking_checkouts_tip_shape`
   forbids a tip any deposit, promo, discount, tax or pass-through fee; and
   `scripts/check-checkout-purpose.mjs` fails any query on the checkout tables that names neither
-  `fareCheckout()` nor `tipCheckout()` (`src/db/checkout-purpose.ts`) nor says why it reads both.
+  `fareCheckout()` nor `tipCheckout()` (`src/db/money/checkout-purpose.ts`) nor says why it reads both.
   One session-id space, one webhook path, no fallback.
 - **A bounded free-form field: three presets plus an "Other" amount, both clamped to $1–$500
   (`MIN_TIP_CENTS`/`MAX_TIP_CENTS`).** The recap page offers three preset amounts (`$5`/`$10`/`$20`)
@@ -44,7 +44,7 @@ merchant-of-record model bookings use.
   takes only a `bookingId` and looks up `shopId` from that booking's own row — the same "never trust a
   client-supplied tenant id" rule the booking-capability system already follows, since the recap
   flow's only credential is a signed token that resolves to a `bookingId` (`verifyRecapToken`).
-- **Rate-limited per booking, like the recap photo upload.** `tipStart` (`src/lib/rate-limit.ts`) caps
+- **Rate-limited per booking, like the recap photo upload.** `tipStart` (`src/lib/platform/rate-limit.ts`) caps
   attempts per booking — a public, token-auth endpoint that creates real Stripe Checkout sessions needs
   its own abuse control, independent of the shop's own rate limits.
 - **A `no_show` booking gets no recap at all, tip included (Codex finding — supersedes this ADR's
@@ -93,7 +93,7 @@ merchant-of-record model bookings use.
 ## Addendum (issue #3835): a tip's refunds and disputes do not depend on delivery order
 
 Stripe promises no webhook order, so a tip's `refunded_cents` (what came back by a refund, plus what a
-lost dispute took, capped at the tip) is written to give one answer in any order (`src/db/tip-reversals.ts`).
+lost dispute took, capped at the tip) is written to give one answer in any order (`src/db/money/tip-reversals.ts`).
 
 - A refund event recomputes the figure from Stripe's running total plus the tip's lost disputes, so a
   dispute recorded before a delayed refund event leaves both counted.
@@ -103,7 +103,7 @@ lost dispute took, capped at the tip) is written to give one answer in any order
 - **Not done, and unconfirmed:** whether Stripe lowers `amount_refunded` on a charge when a refund
   fails. Nothing here relies on it either way (the failure reverses the stored figure by the failed
   amount, and older totals are ignored), but a Stripe test-mode run should settle it.
-- Fares keep the same guard (`refundedTotalNetOfLaterFailures`, `src/db/refunds.ts`): an order's or
+- Fares keep the same guard (`refundedTotalNetOfLaterFailures`, `src/db/money/refunds/external.ts`): an order's or
   a checkout's refund event counts Stripe's running total less each refund failure recorded after
   the event's own instant (an order's read under its lock), so a refund event delivered after its
   failure puts nothing back. A fare failure delivered before its refund is written down too, with the

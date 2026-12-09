@@ -15,8 +15,8 @@
  * on one response are *intersected* rather than overridden, so splitting it
  * across both layers would produce a policy neither file states (ADR
  * 20260824-content-security-policy). This docblock used to end "A full
- * script/style-src CSP is a follow-up, not this pass" — that follow-up was
- * issue #718.
+ * script/style-src CSP is a follow-up, not this pass" — that follow-up is
+ * `content-security-policy.ts`.
  */
 
 export type ConfigHeader = { key: string; value: string };
@@ -63,15 +63,15 @@ export const TOKEN_ROUTE_PREFIXES = [
   "invite",
   "unsubscribe",
   "calendar",
-  // Added 2026-08-14: this list said it was in parity with
-  // CAPABILITY_ROUTE_PREFIXES and had been missing `claim` since that route was
+  // This list must stay in parity with
+  // CAPABILITY_ROUTE_PREFIXES; missing `claim` once went unnoticed after that route was
   // built, so `/claim/<token>` fell back to `strict-origin-when-cross-origin`
   // and handed the **full URL, token included**, to the next page as
   // `document.referrer`. A seat-claim token is identity takeover for that seat,
   // and any third-party script on the destination page reads the referrer by
   // default. Found by a security review of the advertising-tag rule.
   "claim",
-  // The shop contact-email confirmation link (issue #1288): possession proves
+  // The shop contact-email confirmation link: possession proves
   // the shop controls the address that becomes Reply-To, so the token must not
   // leave in a referrer either.
   "confirm-contact",
@@ -81,6 +81,15 @@ export const TOKEN_ROUTE_PREFIXES = [
   // A diver's own sign-in link (ADR 20261125-diver-sign-in): spending it opens
   // a session as that diver, so the token must not leave in a referrer.
   "diver-sign-in",
+  // A boat's printed tag and the shop's dock board display: each token reads
+  // that boat's or that shop's day, so it must not leave in a referrer.
+  "b",
+  "board",
+  // A trip leader's group list: each link opens one group's names and answers.
+  "group",
+  "join",
+  "answers",
+  "boat-list",
 ];
 
 export function securityHeaderRules(): ConfigHeaderRule[] {

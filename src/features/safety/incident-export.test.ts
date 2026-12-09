@@ -1,28 +1,28 @@
 import { desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import {
-  addIncidentAddendum,
-  fileIncidentReport,
-  recordIncidentDraft,
-  startIncidentReport,
-} from "../../db/incident-reports";
-import { getTripManifest, recordCrewRollCall, recordRollCall } from "../../db/manifests";
+import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import {
   createChecklistItem,
   deleteChecklistItem,
   listChecklistItems,
   recordPreDepartureCheck,
-} from "../../db/pre-departure-check";
-import { createCertification, reviewCertification } from "../../db/readiness";
-import { activityEvents, shops, waiverRecords, waiverTemplates } from "../../db/schema/index";
-import { createTrip, getTripRoster, listStaff } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { completeWaiver, issueWaiverRequest } from "../../db/waivers";
-import { nowDate } from "../../lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
-import { WAIVER_SIGNATURE_VALIDITY_MS } from "../../lib/waivers";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/boarding/pre-departure-check";
+import { createCertification, reviewCertification } from "@/db/boarding/readiness";
+import {
+  addIncidentAddendum,
+  fileIncidentReport,
+  recordIncidentDraft,
+  startIncidentReport,
+} from "@/db/safety/incident-reports";
+import { activityEvents, shops, waiverRecords, waiverTemplates } from "@/db/schema/index";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
+import { nowDate } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
+import { fileScopedShopContext } from "@/test/db";
 import { getIncidentExport } from "./incident-export";
 
 const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);
@@ -268,11 +268,11 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
   });
 
   /**
-   * The gate lives here as well as on the route (src/lib/authz.ts,
+   * The gate lives here as well as on the route (src/lib/accounts/authz.ts,
    * `canExportIncidentRecord`). The document names whoever generated it, so
    * "the route forgot to check" cannot be the only thing standing between a
    * captain and a departure's whole evidentiary record — and read-only-looking
-   * helpers acquire callers (security review 20260804).
+   * helpers acquire callers.
    */
   it("refuses to assemble the document for anyone but an owner", async () => {
     const { db, shop, reef, staff, nonOwner } = await exportContext();
@@ -318,12 +318,12 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
 
 /**
  * **A seat changed after the boat was due out, and the reports the shop
- * holds** (safety sheet 2026-10-15, items 5 and 7), read from the records
+ * holds**, read from the records
  * every other surface writes.
  */
 describe("the departure log's roster changes and incident reports", () => {
   it("states a waiver link as it stood when the boat was due out, whenever the log is printed", async () => {
-    // Domain re-review 2026-10-16, item 3: a link that lapsed between two
+    // A link that lapsed between two
     // printings changed the version-2 code under unchanged records.
     const { db, shop, reef, staff } = await exportContext();
     const minutes = (n: number) => new Date(reef.startsAt.getTime() + n * 60_000);
@@ -372,7 +372,7 @@ describe("the departure log's roster changes and incident reports", () => {
   });
 
   /**
-   * **A log names the release that stood when the boat left** (issue #3002).
+   * **A log names the release that stood when the boat left**.
    * The diver signed before the departure, then re-signed after it, once the
    * shop had changed its release: the log printed later must still name the
    * first signature, against the terms that stood, and never the one dated
@@ -456,8 +456,8 @@ describe("the departure log's roster changes and incident reports", () => {
   });
 
   /**
-   * **A late boat reads each seat when that diver boarded** (domain review of
-   * #3002). The boat was due at the start and cast off 25 minutes late; the
+   * **A late boat reads each seat when that diver boarded**. The boat was due at the start and cast
+   * off 25 minutes late; the
    * diver signed at the dock ten minutes after the start and was marked aboard
    * at 25. The log must not show her boarding unsigned.
    */
@@ -525,8 +525,7 @@ describe("the departure log's roster changes and incident reports", () => {
         occurredAt: minutes(20),
       },
       // A line written before every roster line named its subject by record
-      // carries a name erasure cannot reach, so it is not printed (security
-      // review 2026-10-16, F1).
+      // carries a name erasure cannot reach, so it is not printed.
       {
         shopId: shop.id,
         tripId: reef.id,

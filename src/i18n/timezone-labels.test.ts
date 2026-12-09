@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { timeZoneLabel } from "./timezone-labels";
 
-// The same two Key Largo departures src/lib/format.test.ts uses: one either
+// The same two Key Largo departures src/lib/time/format.test.ts uses: one either
 // side of the daylight-saving boundary, both 07:30 on the shop's wall clock.
 const summerDeparture = new Date("2026-07-15T11:30:00Z");
 const winterDeparture = new Date("2026-01-15T12:30:00Z");

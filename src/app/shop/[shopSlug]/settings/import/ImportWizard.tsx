@@ -7,9 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
-import { importAssistSample } from "@/lib/assists/import-mapping";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { importAssistSample } from "@/lib/ai/assists/import-mapping";
 import {
   type ImportAssist,
   type ImportField,
@@ -17,8 +15,10 @@ import {
   type ManualImportMapping,
   type PreparedImport,
   prepareContactImport,
-} from "@/lib/import";
-import { importRecoveryCsv, manualImportColumns } from "@/lib/import-manual-mapping";
+} from "@/lib/records/import";
+import { importRecoveryCsv, manualImportColumns } from "@/lib/records/import-manual-mapping";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   type ImportActionState,
   importContactsAction,

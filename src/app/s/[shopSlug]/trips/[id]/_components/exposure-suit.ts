@@ -1,8 +1,8 @@
 import type { DiverMessageKey } from "@/i18n/messages";
-import type { ExposureSuit } from "@/lib/diver-planning";
+import type { ExposureSuit } from "@/lib/sites/diver-planning";
 
 /**
- * `exposureSuitFor` returns a band code (src/lib/diver-planning.ts); this is
+ * `exposureSuitFor` returns a band code (src/lib/sites/diver-planning.ts); this is
  * where each one becomes the sentence a diver reads. Thicknesses are written in
  * millimetres in every locale because that is how neoprene is sold everywhere,
  * including the markets that read feet and Fahrenheit.

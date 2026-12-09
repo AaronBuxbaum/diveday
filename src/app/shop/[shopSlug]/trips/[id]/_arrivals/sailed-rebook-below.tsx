@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import type { AppDb } from "@/db/client";
 import { type SailedRollCall, sailedRebooking } from "@/features/bookings/sailed-rebooking";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatWeekdayTime } from "@/lib/format";
+import { formatWeekdayTime } from "@/lib/time/format";
 import { offerAnotherDayAction } from "./actions";
 import { SailedRebookLine } from "./SailedRebookLine";
 import { sailedRebookCopy } from "./salvage-copy";
 
 /**
  * Each seat's rebooking line on a finished departure's record, keyed by
- * booking id (fifth-loop ideas, item 4); `sailedRebooking` decides who gets
+ * booking id; `sailedRebooking` decides who gets
  * one and when, and this only words it.
  */
 export async function sailedRebookBelow(input: {
@@ -32,7 +32,7 @@ export async function sailedRebookBelow(input: {
     rollCall: input.rollCall,
     homeAt: input.homeAt,
   });
-  const offerAction = offerAnotherDayAction.bind(null, shopSlug, tripId);
+  const offerAction = offerAnotherDayAction.bind(null, tripId);
   const below = new Map<string, ReactNode>();
   for (const [bookingId, row] of rows) {
     below.set(

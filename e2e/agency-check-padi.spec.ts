@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { installExtensionStandIn } from "./extension-stand-in";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   addReturningGuest,
@@ -40,16 +41,8 @@ const PADI_CHECKS_OFF =
  * shows the link alone, and turns it back on in Settings.
  */
 async function installFakeExtension(page: Page, mode: Mode) {
+  await installExtensionStandIn(page);
   await page.addInitScript((answer) => {
-    const announce = () => {
-      document.documentElement.setAttribute("data-diveday-cert-check", "1.6.0");
-      window.dispatchEvent(new Event("diveday-cert-check-ready"));
-    };
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", announce);
-    } else {
-      announce();
-    }
     const counted = window as unknown as { __padiLookups: number };
     counted.__padiLookups = 0;
     window.addEventListener("message", (event) => {
@@ -179,9 +172,8 @@ test.describe("at the seeded demo, which runs the PADI checks", () => {
       cards.getByText("Sign in to the PADI Pros’ Site first, then check again."),
     ).toBeVisible();
     await expect(cards.getByText("Couldn’t read PADI’s page.")).toHaveCount(0);
-    await expect(
-      cards.getByRole("link", { name: "Check with PADI (member sign-in)" }),
-    ).toBeVisible();
+    // The failure points at its cause: the PADI sign-in, one tap away.
+    await expect(cards.getByRole("link", { name: "Sign in to PADI", exact: true })).toBeVisible();
     await expect(cards.getByRole("button", { name: "Check with PADI" })).toBeEnabled();
     await expect(page.getByText("PADI shows this certification. Marked certified.")).toHaveCount(0);
   });

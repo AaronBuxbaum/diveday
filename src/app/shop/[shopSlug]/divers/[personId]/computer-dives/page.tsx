@@ -5,7 +5,7 @@ import { requireShopSurface } from "@/features/accounts/session";
 import { historyComputerDives } from "@/features/after-the-dive/computer-dives";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 import { ComputerDives } from "./ComputerDives";
 
 export const instant = true;

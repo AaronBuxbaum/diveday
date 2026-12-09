@@ -2,10 +2,10 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { recordDiverOwnLocale } from "@/db/people";
+import { recordDiverOwnLocale } from "@/db/people/people";
 import type { MedicalAnswers, waiverRecords } from "@/db/schema";
-import { getShopById } from "@/db/shops";
-import { getWaiverSignerOnFile } from "@/db/waiver-signing";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getWaiverSignerOnFile } from "@/db/waivers/waiver-signing";
 import {
   completeWaiver,
   getWaiverForToken,
@@ -13,27 +13,35 @@ import {
   recordWaiverDraft,
   refuseSignedElsewhere,
   type WaiverKey,
-} from "@/db/waivers";
+} from "@/db/waivers/waivers";
 import { formValue, parseForm } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { go, type TokenLanding } from "@/features/platform/token-action";
 import { sendGuardianReleaseCopy } from "@/features/waivers/waiver-guardian-copy";
 import { requestFirstHandLocale } from "@/i18n/request";
-import { trackEvent } from "@/lib/analytics";
-import { nowDate } from "@/lib/clock";
 import {
   type EmergencyContactSubmission,
   emergencyContactSchema,
   readEmergencyContact,
-} from "@/lib/contact";
-import { GUARDIAN_RELATIONSHIPS, guardianSignatureRequired, signingDate } from "@/lib/guardian";
-import type { MedicalQuestionnaire } from "@/lib/medical";
+} from "@/lib/messages/contact";
+import {
+  GUARDIAN_RELATIONSHIPS,
+  guardianSignatureRequired,
+  signingDate,
+} from "@/lib/people/guardian";
+import { trackEvent } from "@/lib/platform/analytics";
+import { MEDICAL_ALERT_FIELD, readMedicalAlert } from "@/lib/safety/medical-alert";
+import { nowDate } from "@/lib/time/clock";
+import type { MedicalQuestionnaire } from "@/lib/waivers/medical";
 import {
   medicalQuestionField,
   questionnaireForJurisdiction,
   readMedicalAnswers,
-} from "@/lib/medical";
-import { MEDICAL_ALERT_FIELD, readMedicalAlert } from "@/lib/medical-alert";
-import { buildShopAnswers, type ShopQuestion, shopAnswerField } from "@/lib/waiver-questions";
+} from "@/lib/waivers/medical";
+import {
+  buildShopAnswers,
+  type ShopQuestion,
+  shopAnswerField,
+} from "@/lib/waivers/waiver-questions";
 import { WAIVER_FIELD_ERROR, type WaiverInvalidField } from "./waiver-fields";
 
 /**
@@ -42,7 +50,7 @@ import { WAIVER_FIELD_ERROR, type WaiverInvalidField } from "./waiver-fields";
  * Two doors open the same form: the waiver link itself (`/waivers/<token>`,
  * for a release with no seat, a counter tablet, a party lead signing a
  * child's seat, or a link staff sent), and the diver's own readiness link
- * (`/ready/<token>/waiver`, issue #2743), where the release is the thread's
+ * (`/ready/<token>/waiver`), where the release is the thread's
  * Sign step and no second link exists. A door is the record it reaches
  * (`WaiverKey`) and the page it lands back on; each door's server actions
  * rate-limit and authorize, then call these.
@@ -119,8 +127,8 @@ const completeGuardianSchema = z.object({
   guardianName: z.string().trim().min(2).max(120),
   guardianRelationship: z.enum(GUARDIAN_RELATIONSHIPS),
   /**
-   * **Optional, and the one thing it is for is a copy of what was signed**
-   * (issue #1453, owner decision 2026-09-10). It was required, and nothing ever
+   * **Optional, and the one thing it is for is a copy of what was signed**.
+   * It was required, and nothing ever
    * sent to it — so a grandparent at a counter with no email was refused
    * outright while a third party's address sat on a signed release with no
    * reader. Blank is now accepted; a typed address that is not one is still
@@ -305,7 +313,7 @@ const medicalAnswerFields = z.object({}).catchall(formValue());
 /**
  * This form's questionnaire answers.
  *
- * The rule itself lives in `src/lib/medical.ts` — it is the one function that
+ * The rule itself lives in `src/lib/waivers/medical.ts` — it is the one function that
  * decides what enters a signed medical record, it is written by three callers
  * that have to agree, and it had no test while it was a private helper here.
  * This is the `FormData` adapter over it.
@@ -341,19 +349,21 @@ type DraftOutcome =
   | { status: "invalid"; field: ReturnType<typeof firstInvalidWaiverField> }
   | { status: "unavailable" };
 
-export async function saveWaiverDraftThrough(door: SigningDoor, formData: FormData) {
+export async function saveWaiverDraftThrough(
+  door: SigningDoor,
+  formData: FormData,
+): Promise<TokenLanding> {
   const outcome = await recordDraftFrom(door.key, formData);
-  if (outcome.status === "invalid") redirect(refusedSubmitPath(door.path, outcome.field));
+  if (outcome.status === "invalid") return go(refusedSubmitPath(door.path, outcome.field));
   if (outcome.status === "saved" && outcome.refusedContact)
-    redirect(refusedSubmitPath(door.path, outcome.refusedContact));
-  revalidateAndRedirect(
-    door.path,
-    `${door.path}${outcome.status === "saved" ? "?saved=1" : "?error=unavailable"}`,
-  );
+    return go(refusedSubmitPath(door.path, outcome.refusedContact));
+  return go(`${door.path}${outcome.status === "saved" ? "?saved=1" : "?error=unavailable"}`, {
+    revalidate: [door.path],
+  });
 }
 
 /**
- * **The draft, saved on each step** (issue #3985): the same write as "Save
+ * **The draft, saved on each step**: the same write as "Save
  * and finish later", with no navigation, so what a slow signer on a counter
  * code typed is on the record when the half hour runs out. A partial step is the
  * point, so a field the form would refuse is simply not saved yet.
@@ -429,7 +439,7 @@ async function recordDraftFrom(key: WaiverKey, formData: FormData): Promise<Draf
  * form was painted, so the page can say this submit's answers were not saved
  * rather than look like their signature: a counter link's own release
  * (attacker review S1), or a release another door signed first, which puts a
- * line on the diver's trail for the desk (issue #4044). Every other reason is
+ * line on the diver's trail for the desk. Every other reason is
  * `unavailable`.
  */
 async function closedRefusal(key: WaiverKey): Promise<"signed" | "unavailable"> {
@@ -457,7 +467,7 @@ export async function completeWaiverThrough(
   const shopAnswers = readFormShopAnswers(formData, shopQuestions);
   const refusedShop = refusedShopQuestion(shopQuestions, shopAnswers);
   // Refused only for its shape (too long, a control character), never for
-  // what it says: the alert informs the crew and gates nothing (issue #2960).
+  // what it says: the alert informs the crew and gates nothing.
   const medicalAlert = readFormMedicalAlert(formData);
   const refusedAlert: WaiverInvalidField | undefined =
     medicalAlert !== undefined && !readMedicalAlert(medicalAlert).ok ? "medicalAlert" : undefined;
@@ -573,7 +583,7 @@ export async function completeWaiverThrough(
     // A counter link's release signed since this form was painted: the
     // receipt says these answers were not saved (attacker review S1).
     if (outcome.reason === "already_signed") redirect(`${door.path}?error=signed`);
-    // Another door signed it first (issue #4044): the same "not saved" words,
+    // Another door signed it first: the same "not saved" words,
     // and the trail line is already written.
     if (outcome.reason === "signed_elsewhere") redirect(`${door.path}?error=signed`);
     // The writer's own refusal of a shop answer, past the check above (the
@@ -595,7 +605,7 @@ export async function completeWaiverThrough(
       redirect(refusedSubmitPath(door.path, "guardianName"));
     }
     // A minor's release on a door the desk never vouched a guardian for
-    // (issue #4003): the staff show a fresh code with the guardian there.
+    //: the staff show a fresh code with the guardian there.
     if (outcome.reason === "guardian_at_counter") redirect(`${door.path}?error=guardian`);
     // Past the schema above, the one way a guardian section is not a
     // signature is a guardian who typed the diver's own name.
@@ -613,7 +623,7 @@ export async function completeWaiverThrough(
     locale: await requestFirstHandLocale(),
   });
   await trackEvent({ name: "waiver_signed" });
-  // **The guardian's copy** (issue #1453). Deferred past the response for the
+  // **The guardian's copy**. Deferred past the response for the
   // same reason every other courtesy send is: the family is watching for
   // their signed state, and a stalled provider must never stand between them
   // and it. No-ops for an adult's release and for a family who gave no

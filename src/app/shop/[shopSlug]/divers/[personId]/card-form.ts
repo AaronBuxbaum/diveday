@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { formValue, readForm, text } from "@/features/platform/form-parse";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * Every field the card forms post, each read as `FormData.get` read it: the
@@ -11,14 +11,17 @@ export const cardForm = z.object({
   card: text(),
   cardType: formValue(),
   certificationId: text(),
+  firstName: formValue(),
   identifier: formValue(),
   intent: formValue(),
+  lastName: formValue(),
   pageText: formValue(),
   refresh: formValue(),
   reviewedAt: formValue(),
   sightedAgency: formValue(),
   sightedIdentifier: formValue(),
   sightedLevel: formValue(),
+  version: formValue(),
 });
 
 /**

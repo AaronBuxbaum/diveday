@@ -1,7 +1,7 @@
 import { MINTED_DEMO_BRAND_COLOR } from "../src/db/seed/identifiers";
 import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
 import { diverTranslator } from "../src/i18n/messages";
-import { deriveBrandTheme, deriveDarkBrandTheme } from "../src/lib/brand";
+import { deriveBrandTheme, deriveDarkBrandTheme } from "../src/lib/shop-setup/brand";
 import { expect, test } from "./fixtures";
 
 /**

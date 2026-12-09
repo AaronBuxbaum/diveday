@@ -150,7 +150,7 @@ describe("which files are guarded", () => {
   it("guards application and feature source, tests aside", () => {
     expect(guardsFile("src/app/s/[shopSlug]/page.tsx")).toBe(true);
     expect(guardsFile("src/features/reports/weekly-digest/digest.ts")).toBe(true);
-    expect(guardsFile("src/lib/catch-up.ts")).toBe(true);
+    expect(guardsFile("src/lib/day/catch-up.ts")).toBe(true);
     expect(guardsFile("src/features/day/today-catch-up.ts")).toBe(true);
     expect(guardsFile("src/features/day/today-catch-up.test.ts")).toBe(false);
     expect(guardsFile("src/features/reports/weekly-digest/digest.test.ts")).toBe(false);

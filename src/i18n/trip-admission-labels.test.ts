@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TripAdmissionRefusal } from "@/lib/trip-admission";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { levelShort, NO_NITROX, noLevel, noSpecialty } from "@/test/admission-refusals";
 import { diverTranslator } from "./messages";
 import {
@@ -141,7 +141,7 @@ describe("tripRequirementList — what the trip asks of anybody", () => {
 });
 
 /**
- * The list-row form of the same gate (issue #695). Its whole job is to be
+ * The list-row form of the same gate. Its whole job is to be
  * shorter than its sibling above while saying the same thing, so the two are
  * asserted against each other rather than against a hand-copied string.
  */

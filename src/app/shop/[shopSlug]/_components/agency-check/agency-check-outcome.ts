@@ -1,7 +1,11 @@
 import type { AgencyCheckResult } from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
 import { fill } from "@/i18n/fill";
-import type { AgencyCheckOutcome } from "@/lib/agency-check-queue";
-import type { ExtensionFailureReason } from "@/lib/cert-check-extension";
+import type { AgencyCheckLast } from "@/lib/certifications/agency-check";
+import type { AgencyCheckOutcome } from "@/lib/certifications/agency-check-queue";
+import {
+  type ExtensionFailureReason,
+  extensionVersion,
+} from "@/lib/certifications/cert-check-extension";
 import type { AgencyCheckCopy } from "./agency-check-copy";
 
 /**
@@ -20,6 +24,10 @@ import type { AgencyCheckCopy } from "./agency-check-copy";
  *   page. The staffer is told to sign in first.
  * - `transport`: DiveDay's own server did not answer. The card may or may not
  *   have been written, so the staffer is told to reload and see.
+ * - `no_access`: Chrome keeps the extension off the agency's site. The
+ *   staffer is told where to turn it on.
+ * - `extension_reloaded`: Chrome updated or removed the extension while this
+ *   page stayed open. The staffer is told to reload the page.
  *
  * For all but the last nothing was judged and nothing was written; all but
  * `signed_out` and `transport` send the page's shape to DiveDay's log
@@ -33,6 +41,8 @@ export type AgencyCheckFailure =
   | "unsupported"
   | "signed_out"
   | "transport"
+  | "no_access"
+  | "extension_reloaded"
   | null;
 
 /** The extension's failure reason, as this check reads it. */
@@ -42,11 +52,29 @@ export function agencyCheckFailure(reason: ExtensionFailureReason): AgencyCheckF
     reason === "captcha" ||
     reason === "page_changed" ||
     reason === "manual_opened" ||
-    reason === "unsupported"
+    reason === "unsupported" ||
+    reason === "no_access" ||
+    reason === "extension_reloaded"
   ) {
     return reason;
   }
   return "page";
+}
+
+/** Where PADI's Pros' Site signs a staffer in: the link beside "Sign in to the PADI Pros' Site first". */
+export const PADI_SIGN_IN_URL = "https://pro.padi.com/";
+
+/**
+ * The link under a check's sentence, whatever it came to (extension-certs-08):
+ * the agency's own page, or, when the staffer must sign in first, the page
+ * that signs them in.
+ */
+export function agencyCheckLink(
+  failure: AgencyCheckFailure,
+  agencyLink: { href: string; label: string },
+  copy: Pick<AgencyCheckCopy, "signIn">,
+): { href: string; label: string } {
+  return failure === "signed_out" ? { href: PADI_SIGN_IN_URL, label: copy.signIn } : agencyLink;
 }
 
 /**
@@ -113,6 +141,8 @@ export function agencyCheckOutcomeText(
   if (failure === "manual_opened") return copy.manualOpened;
   if (failure === "unsupported") return copy.unsupported;
   if (failure === "transport") return copy.noAnswer;
+  if (failure === "no_access") return copy.noAccess;
+  if (failure === "extension_reloaded") return copy.extensionReloaded;
   if (failure) return copy.unreadable;
   if (!result) return null;
   if (!result.ok) return result.reason === "not-undoable" ? copy.undoFailed : copy.invalid;
@@ -160,13 +190,59 @@ export function agencyCheckAnswered(result: AgencyCheckResult): boolean {
 export function agencyCheckForm(
   certificationId: string,
   pageText: string,
-  options: { refreshLater?: boolean; cardType?: "nitrox" | "specialty" } = {},
+  options: {
+    refreshLater?: boolean;
+    cardType?: "nitrox" | "specialty";
+    /** The names the lookup typed, when not the record's first and last word (extension-certs-10). */
+    names?: { firstName: string; lastName: string };
+  } = {},
 ): FormData {
   const formData = new FormData();
   formData.set("certificationId", certificationId);
-  // Which table the card is in; absent for a level card (issue #2592).
+  // Which table the card is in; absent for a level card.
   if (options.cardType) formData.set("cardType", options.cardType);
   formData.set("pageText", pageText);
   if (options.refreshLater) formData.set("refresh", "later");
+  if (options.names) {
+    formData.set("firstName", options.names.firstName);
+    formData.set("lastName", options.names.lastName);
+  }
+  // Which copy of the extension read the page, for the verdict's log line.
+  const version = extensionVersion();
+  if (version) formData.set("version", version);
   return formData;
+}
+
+/**
+ * Whether a verdict leaves room for another spelling of the diver's name: the
+ * agency found nobody by it, someone by it with other details, or a page
+ * without them on it (extension-certs-10).
+ */
+export function agencyCheckMissedName(result: AgencyCheckResult): boolean {
+  return (
+    result?.ok === true &&
+    (result.verdict === "no_record" ||
+      result.verdict === "namesake" ||
+      result.verdict === "unreadable")
+  );
+}
+
+/**
+ * **A card's last check, short of a match** (extension-certs-12): who ran it
+ * and when, then what it came to, in the words the check said at the time.
+ * `when` is the time already written in the shop's zone; `name` the diver.
+ */
+export function agencyCheckLastText(
+  last: AgencyCheckLast,
+  when: string,
+  copy: AgencyCheckCopy,
+  name: string,
+): string {
+  const who = last.byName
+    ? fill(copy.lastChecked, { when, name: last.byName })
+    : fill(copy.lastCheckedNoName, { when });
+  // The page's words are never kept, so a verdict that showed them says its sentence alone.
+  const result = { ok: true, verdict: last.verdict, evidence: "" } as AgencyCheckResult;
+  const said = agencyCheckOutcomeText(result, null, copy, name);
+  return said ? `${who} ${said}` : who;
 }

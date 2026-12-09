@@ -35,8 +35,8 @@ function renderPane(bench?: typeof BENCH) {
 }
 
 /**
- * **Pull it to the bench, only on a concern and never by default** (issue
- * #2205). The fast answers ask nothing more; the concern offers one unticked
+ * **Pull it to the bench, only on a concern and never by default**. The fast answers ask nothing
+ * more; the concern offers one unticked
  * box per unit, so a scratched mask does not take the regulator off the wall.
  */
 describe("GearReturnPane's bench offer", () => {

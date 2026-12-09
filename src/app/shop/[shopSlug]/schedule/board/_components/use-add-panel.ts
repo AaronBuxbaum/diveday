@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { applyFormFields } from "@/components/apply-form-fields";
 import type { FormDraftProps } from "@/components/FormDraft";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import type {
   BuilderInitialCourse,
   BuilderInitialSite,
@@ -123,7 +123,7 @@ export function useAddPanel({
   // server action on this page refreshes the route (the session read re-sets
   // its cookie cache), which hands in fresh function objects. Read the newest
   // one when asking rather than subscribing to it, or each answer's refresh
-  // re-asks and the panel polls its own server (issues #2197, #2223).
+  // re-asks and the panel polls its own server.
   const canAskTide = loadTideWindow !== undefined;
   const askTide = useEffectEvent((input: BuilderTideWindowInput) =>
     loadTideWindow ? loadTideWindow(input) : Promise.resolve(null),

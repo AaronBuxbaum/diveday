@@ -9,14 +9,14 @@ import { SummaryCaret } from "@/components/ui/disclosure";
 import { controlClass, Field, FieldGrid, FormStatus, textareaClassFor } from "@/components/ui/form";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { ExecutedDive } from "@/db/schema";
-import { type DepthUnit, maxEnteredDepth, metersToFeet } from "@/lib/depth-units";
-import { scopedId } from "@/lib/element-id";
-import type { RollCallCheckpoint } from "@/lib/manifests";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
+import { type DepthUnit, maxEnteredDepth, metersToFeet } from "@/lib/sites/depth-units";
+import { scopedId } from "@/lib/trips/element-id";
 import {
   PLAN_CHANGE_NOTE_MAX,
   PLAN_CHANGE_REASONS,
   type PlanChangeReason,
-} from "@/lib/plan-change";
+} from "@/lib/trips/plan-change";
 import type { ExecutedDiveResult } from "../actions";
 import { DiveTimeFields } from "./DiveTimeFields";
 import { SpeciesPicker } from "./SpeciesPicker";
@@ -37,6 +37,8 @@ export type ExecutedDiveLabels = {
   exitedAt: string;
   visibility: string;
   current: string;
+  /** Under visibility and current while the shop publishes its Morning Report. */
+  onMorningReport: string;
   notRecordedDepth: string;
   observedSpecies: string;
   /**
@@ -51,7 +53,7 @@ export type ExecutedDiveLabels = {
   speciesAddTyped: string;
   speciesPlaceholder: string;
   /**
-   * **Why the boat did not dive the plan** (issue #1184, delight report D24).
+   * **Why the boat did not dive the plan**.
    * Four coded reasons plus an empty option, because this one reaches a diver's
    * own record and has to arrive in their language.
    */
@@ -72,7 +74,7 @@ export type ExecutedDiveLabels = {
  *
  * **Every field is controlled, deliberately.** A refusal has to leave what the
  * divemaster typed exactly where it was — that is the whole harm this fixes
- * (issue #1018) — and an uncontrolled form is at the mercy of React's own
+ * — and an uncontrolled form is at the mercy of React's own
  * post-action form reset. Holding the values in state makes "nothing is lost"
  * a property of the component rather than a hope about the framework.
  */
@@ -92,6 +94,7 @@ export function ExecutedDiveLog({
   tripStartTime = "",
   multiDay = false,
   sightingsOn = true,
+  morningReportOn = false,
   headed = true,
   row: inList,
 }: {
@@ -130,7 +133,7 @@ export function ExecutedDiveLog({
   liveDiveSites: ReadonlyArray<{ id: string; name: string }>;
   /**
    * Every species DiveDay carries, in catalog order — the domain of "what did
-   * you see" (issue #1190).
+   * you see".
    *
    * Resolved on the server because the names are DiveDay's copy in the
    * reader's own language (`marineLifeCard`, ADR
@@ -152,6 +155,8 @@ export function ExecutedDiveLog({
    * never erases it.
    */
   sightingsOn?: boolean;
+  /** The shop publishes a Morning Report, so visibility and current are public words. */
+  morningReportOn?: boolean;
   executed: ReadonlyArray<{
     executed: ExecutedDive;
     actualSite: { id: string; name: string } | null;
@@ -180,8 +185,7 @@ export function ExecutedDiveLog({
           inList ? "scroll-mt-24" : sectionCardClass({ padding: "none", className: "scroll-mt-24" })
         }
       >
-        {/* **Collapsed to its summary** (issue #1055, ADR
-                  20260827-the-departure-is-two-working-surfaces decision 2).
+        {/* **Collapsed to its summary** (ADR 20260827-the-departure-is-two-working-surfaces decision 2).
                   This is the largest form in the trip namespace and it stood
                   fully open at every after-dive checkpoint — roughly a third
                   of a 2,700px phone screen, between the roll call and the
@@ -227,6 +231,7 @@ export function ExecutedDiveLog({
             catalogSpecies={catalogSpecies}
             speciesBySite={speciesBySite}
             sightingsOn={sightingsOn}
+            morningReportOn={morningReportOn}
             action={action}
             labels={labels}
             timeZone={timeZone}
@@ -265,6 +270,7 @@ function ExecutedDiveForm({
   catalogSpecies,
   speciesBySite,
   sightingsOn,
+  morningReportOn,
   action,
   labels,
   timeZone,
@@ -282,6 +288,7 @@ function ExecutedDiveForm({
   catalogSpecies: ReadonlyArray<{ slug: string; name: string }>;
   speciesBySite: Readonly<Record<string, ReadonlyArray<{ slug: string; name: string }>>>;
   sightingsOn: boolean;
+  morningReportOn: boolean;
   action: (
     previous: ExecutedDiveResult | undefined,
     formData: FormData,
@@ -324,7 +331,7 @@ function ExecutedDiveForm({
   // **Every species DiveDay carries, this site's own faces first.** The guide
   // is a briefing selection of at most eight reliably-seen animals; the things
   // worth writing down are the ones that are not usually there, so the guide
-  // orders the list and never bounds it (dive-domain review, 2026-09-04).
+  // orders the list and never bounds it.
   // Changing the site reorders it and drops nothing, because a sighting is a
   // claim about a moment rather than about a row in the site library.
   const guideSpecies = speciesBySite[actualSiteId] ?? [];
@@ -378,8 +385,7 @@ function ExecutedDiveForm({
             ))}
           </datalist>
         </Field>
-        {/* **Why the plan changed, beside the site that changed** (issue
-            #1184, delight report D24). Both fields are optional and neither
+        {/* **Why the plan changed, beside the site that changed**. Both fields are optional and neither
             gates the save: a crew that moved the boat and said nothing about
             why still has a record saying the site changed, which is the true
             thing. The reason is a code because a diver reads it on their own
@@ -458,7 +464,11 @@ function ExecutedDiveForm({
           labels={labels}
           timesError={timesError}
         />
-        <Field label={labels.visibility} hint={labels.optional}>
+        <Field
+          label={labels.visibility}
+          hint={labels.optional}
+          description={morningReportOn ? labels.onMorningReport : undefined}
+        >
           <input
             name="visibility"
             value={visibility}
@@ -466,7 +476,11 @@ function ExecutedDiveForm({
             className={controlClass}
           />
         </Field>
-        <Field label={labels.current} hint={labels.optional}>
+        <Field
+          label={labels.current}
+          hint={labels.optional}
+          description={morningReportOn ? labels.onMorningReport : undefined}
+        >
           <input
             name="current"
             value={current}

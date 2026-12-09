@@ -1,34 +1,34 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonOverrideCertBlock, canPersonRefund } from "@/db/authz";
+import { canPersonOverrideCertBlock, canPersonRefund } from "@/db/accounts/authz";
 import {
   type RestoreBookingOutcome,
   restoreBooking,
   setBookingDietaryNote,
   setBookingParticipantType,
   setBookingPickupDetails,
-} from "@/db/bookings";
-import { getDb } from "@/db/client";
-import { deliverSeatOffer, type SeatOfferDelivery } from "@/db/interest-offers";
+} from "@/db/bookings/bookings";
+import { deliverSeatOffer, type SeatOfferDelivery } from "@/db/bookings/interest-offers";
 import {
   askForDeparture,
   askForDepartureAsKnownDiver,
   type DepartureAskOutcome,
   ensureDepartureInterest,
-} from "@/db/interests";
-import { getBookingPayment } from "@/db/payments";
-import { seatClashesAfterMove } from "@/db/person-clashes";
-import { refundBookingOnCancellation } from "@/db/refunds";
-import { recordShopActivity } from "@/db/shop-activity";
-import { shopHasFeatureOn } from "@/db/shops";
-import { requireShopSurface } from "@/features/accounts/session";
+} from "@/db/bookings/interests";
+import type { getDb } from "@/db/client";
+import { recordShopActivity } from "@/db/day/shop-activity";
+import { getBookingPayment } from "@/db/money/payments";
+import { seatClashesAfterMove } from "@/db/people/person-clashes";
+import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { sendBookingCancelledNotice } from "@/features/bookings/booking-cancelled-notice";
 import { carryInterests } from "@/features/bookings/interest-roll";
 import { type MoveSeatRefusal, moveParty, moveSeat } from "@/features/bookings/seat-diver";
 import { createInvitationUnderCooldown } from "@/features/crew-and-boats/invite-suggestions";
+import {
+  markCancellationRefundOwed,
+  refundCancelledSeat,
+} from "@/features/money/owed-cancellation-refunds";
 import {
   blankAsAbsent,
   formValue,
@@ -37,19 +37,19 @@ import {
   single,
   text,
 } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { trackEvent } from "@/lib/analytics";
-import { nowDate } from "@/lib/clock";
-import { DIETARY_NOTE_MAX } from "@/lib/lunch-aboard";
-import { PARTICIPANT_TYPES } from "@/lib/participant-types";
-import { isCapturedPaymentStatus } from "@/lib/payment-source";
-import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/person-fields";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { signTripAdmissionGate, tripGateBinding } from "@/lib/trip-admission-gate";
-import { whoWantsInHref } from "@/lib/trip-clock";
-import { uuidParam } from "@/lib/uuid";
+import { type ActionContext, defineAction, land } from "@/features/platform/server-action";
+import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
+import { signTripAdmissionGate, tripGateBinding } from "@/lib/bookings/trip-admission-gate";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
+import { trackEvent } from "@/lib/platform/analytics";
+import { uuidParam } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
+import { DIETARY_NOTE_MAX } from "@/lib/trips/lunch-aboard";
+import { whoWantsInHref } from "@/lib/trips/trip-clock";
 import { refundNotice } from "./refund-notice";
-import { removeSeat, requireRosterBooking, tripPath } from "./roster-booking";
+import { removeSeat, requireRosterBooking } from "./roster-booking";
+import { tripBound, tripPage } from "./trip-config";
 
 /**
  * Wait-listing still parses its own submission here: it is a different
@@ -59,7 +59,7 @@ import { removeSeat, requireRosterBooking, tripPath } from "./roster-booking";
  * so every door owes the same consequences.
  */
 const addDiverSchema = z.object({
-  // Shared diver person-field bounds (src/lib/person-fields.ts).
+  // Shared diver person-field bounds (src/lib/people/person-fields.ts).
   fullName: single(diverNameSchema),
   email: single(diverEmailSchema),
   phone: blankAsAbsent(diverPhoneSchema),
@@ -70,7 +70,7 @@ const offerToDiverSchema = z.object({ personId: single(z.uuid()) });
 const waitlistRequestForm = z.object({ request: formValue() });
 
 /**
- * **Where a wait-list entry lands** (issue #3741). The departure, or, when the
+ * **Where a wait-list entry lands**. The departure, or, when the
  * add band was opened from a date request (`?add=1&request=`), the band again,
  * so the request card stays in front of the desk. Wait-listing does not answer
  * the request: it stays open in Requests, and a wait-list entry is never linked
@@ -100,84 +100,88 @@ const rosterBookingForm = z.object({ bookingId: text() });
  * spelled out because the union contains it, and a table that quietly omitted an
  * arm would be the ladder this replaced.
  */
-const WAITLIST_NOTICE: Record<Extract<DepartureAskOutcome, { ok: false }>["reason"], string> = {
+const WAITLIST_NOTICE = {
   trip_available: "diver-waitlist-available",
   already_booked: "diver-already",
   already_waitlisted: "diver-waitlisted",
   trip_unavailable: "diver-unavailable",
-};
+} as const satisfies Record<Extract<DepartureAskOutcome, { ok: false }>["reason"], string>;
 
 /**
  * An in-person waiver refusal no longer has a `?notice=` code at all: it is
  * answered in the form that produced it, which is also what carries the typed
- * values back (issue #1674). The nine reasons fold onto the three a staffer can
+ * values back. The nine reasons fold onto the three a staffer can
  * act on in `paperWaiverRefused`, and the words are in `paperWaiverCopy`.
  */
 
 /** Staff-entered wait-list entry — only valid once the trip is actually full. */
-export async function addToWaitlistAction(shopSlug: string, tripId: string, formData: FormData) {
-  const back = waitlistLanding(tripPath(shopSlug, tripId), formData);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const parsed = parseForm(addDiverSchema, formData);
-  // The departure id is narrowed with the diver fields, not after them: a
-  // malformed one reaches `eq(trips.id, …)` inside the join and Postgres
-  // raises `invalid input syntax for type uuid`, so the staffer gets a 500
-  // where the notice below is the honest answer.
-  if (!uuidParam(tripId) || !parsed.ok) redirect(noticeUrl(back, "diver-invalid"));
-  const outcome = await askForDeparture(await getDb(), {
-    shopId: s.user.shopId,
-    tripId,
-    fullName: parsed.data.fullName,
-    email: parsed.data.email,
-    phone: parsed.data.phone,
-  });
-  if (outcome.ok || outcome.reason === "already_waitlisted") {
-    await trackEvent({ name: "waitlist_joined", source: "staff" });
-    revalidateAndRedirect(back, noticeUrl(waitlistedLanding(back), "diver-waitlisted"));
-  }
-  redirect(noticeUrl(back, WAITLIST_NOTICE[outcome.reason]));
-}
+export const addToWaitlistAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    const back = waitlistLanding(tripPage(ctx, tripId), ctx.form);
+    const s = ctx.session;
+    const parsed = parseForm(addDiverSchema, ctx.form);
+    // The departure id is narrowed with the diver fields, not after them: a
+    // malformed one reaches `eq(trips.id, …)` inside the join and Postgres
+    // raises `invalid input syntax for type uuid`, so the staffer gets a 500
+    // where the notice below is the honest answer.
+    if (!uuidParam(tripId) || !parsed.ok) return land(back, "diver-invalid");
+    const outcome = await askForDeparture(ctx.db, {
+      shopId: s.user.shopId,
+      tripId,
+      fullName: parsed.data.fullName,
+      email: parsed.data.email,
+      phone: parsed.data.phone,
+    });
+    if (outcome.ok || outcome.reason === "already_waitlisted") {
+      await trackEvent({ name: "waitlist_joined", source: "staff" });
+      return land(waitlistedLanding(back), "diver-waitlisted");
+    }
+    return land(back, WAITLIST_NOTICE[outcome.reason]);
+  },
+});
 
 /**
- * **A diver already on file joins the full boat's wait list** (Aaron,
- * 2026-10-23): picked from the search, so the list reuses their record. The
+ * **A diver already on file joins the full boat's wait list**: picked from the search, so the list
+ * reuses their record. The
  * same outcomes as a typed entry, plus a record that is not this shop's diver.
  */
-export async function addKnownDiverToWaitlistAction(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-) {
-  const back = waitlistLanding(tripPath(shopSlug, tripId), formData);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const parsed = parseForm(offerToDiverSchema, formData);
-  if (!uuidParam(tripId) || !parsed.ok) redirect(noticeUrl(back, "diver-invalid"));
-  const outcome = await askForDepartureAsKnownDiver(await getDb(), {
-    shopId: s.user.shopId,
-    tripId,
-    personId: parsed.data.personId,
-  });
-  if (outcome.ok || outcome.reason === "already_waitlisted") {
-    await trackEvent({ name: "waitlist_joined", source: "staff" });
-    revalidateAndRedirect(back, noticeUrl(waitlistedLanding(back), "diver-waitlisted"));
-  }
-  if (outcome.reason === "not_found") redirect(noticeUrl(back, "diver-invalid"));
-  redirect(noticeUrl(back, WAITLIST_NOTICE[outcome.reason]));
-}
+export const addKnownDiverToWaitlistAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    const back = waitlistLanding(tripPage(ctx, tripId), ctx.form);
+    const s = ctx.session;
+    const parsed = parseForm(offerToDiverSchema, ctx.form);
+    if (!uuidParam(tripId) || !parsed.ok) return land(back, "diver-invalid");
+    const outcome = await askForDepartureAsKnownDiver(ctx.db, {
+      shopId: s.user.shopId,
+      tripId,
+      personId: parsed.data.personId,
+    });
+    if (outcome.ok || outcome.reason === "already_waitlisted") {
+      await trackEvent({ name: "waitlist_joined", source: "staff" });
+      return land(waitlistedLanding(back), "diver-waitlisted");
+    }
+    if (outcome.reason === "not_found") return land(back, "diver-invalid");
+    return land(back, WAITLIST_NOTICE[outcome.reason]);
+  },
+});
 
 /**
  * Invites an existing diver without seating them on the departure. A cold
- * invitation is commercial mail (issue #1953), so a diver who turned off
+ * invitation is commercial mail, so a diver who turned off
  * courtesy email is not emailed — and the staffer is told so, rather than
  * landing on an "Invited" row that looks like a sent message.
  */
-export async function createDirectTripInvitationAction(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-) {
-  await inviteOneDiver(shopSlug, tripId, formData, { cooldown: false });
-}
+export const createDirectTripInvitationAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    return inviteOneDiver(ctx, tripId, { cooldown: false });
+  },
+});
 
 /**
  * **Invites one past diver the departure suggested** (fifth-loop ideas, items
@@ -186,21 +190,20 @@ export async function createDirectTripInvitationAction(
  * invite inside `INVITE_COOLDOWN_DAYS`. The list leaves such people out; this
  * holds the line for a page left open across the window.
  */
-export async function invitePastDiverAction(shopSlug: string, tripId: string, formData: FormData) {
-  await inviteOneDiver(shopSlug, tripId, formData, { cooldown: true });
-}
+export const invitePastDiverAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    return inviteOneDiver(ctx, tripId, { cooldown: true });
+  },
+});
 
-async function inviteOneDiver(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-  rule: { cooldown: boolean },
-): Promise<never> {
-  const guests = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const parsed = parseForm(offerToDiverSchema, formData);
-  if (!uuidParam(tripId) || !parsed.ok) redirect(`${guests}#invite-person`);
-  const db = await getDb();
+async function inviteOneDiver(ctx: ActionContext, tripId: string, rule: { cooldown: boolean }) {
+  const guests = tripPage(ctx, tripId);
+  const s = ctx.session;
+  const parsed = parseForm(offerToDiverSchema, ctx.form);
+  if (!uuidParam(tripId) || !parsed.ok) return land(`${guests}#invite-person`);
+  const db = ctx.db;
   const input = {
     shopId: s.user.shopId,
     tripId,
@@ -215,16 +218,16 @@ async function inviteOneDiver(
     // A suggestion is past-diver invites' (the Features page): off, the list
     // is not drawn and a post from a page left open invites nobody.
     if (!(await shopHasFeatureOn(db, s.user.shopId, "pastDiverInvites"))) {
-      redirect(noticeUrl(whoWantsInHref(guests), "invite-unavailable"));
+      return land(whoWantsInHref(guests), "invite-unavailable");
     }
     // A suggestion: the cooldown and the departure's own gate, re-checked
     // under one lock for a page left open (H-20261014-one-to-one-invite; review F1, N2).
     const outcome = await createInvitationUnderCooldown(db, { ...input, now: nowDate() });
     if (outcome.status === "cooldown") {
-      redirect(noticeUrl(whoWantsInHref(guests), "invite-cooldown"));
+      return land(whoWantsInHref(guests), "invite-cooldown");
     }
     if (outcome.status === "unavailable") {
-      redirect(noticeUrl(whoWantsInHref(guests), "invite-unavailable"));
+      return land(whoWantsInHref(guests), "invite-unavailable");
     }
     interestId = outcome.status === "created" ? outcome.interestId : null;
   } else {
@@ -234,18 +237,15 @@ async function inviteOneDiver(
   if (interestId) {
     delivery = await deliverSeatOffer(db, {
       shopId: s.user.shopId,
-      shopSlug,
+      shopSlug: ctx.shopSlug,
       tripId,
       interestId,
       initiatedBy,
     });
   }
-  revalidatePath(guests);
-  redirect(
-    delivery === "opted_out"
-      ? noticeUrl(whoWantsInHref(guests), "invitation-opted-out")
-      : whoWantsInHref(guests),
-  );
+  return delivery === "opted_out"
+    ? land(whoWantsInHref(guests), "invitation-opted-out", { also: [guests] })
+    : land(whoWantsInHref(guests), undefined, { also: [guests] });
 }
 
 /**
@@ -253,7 +253,7 @@ async function inviteOneDiver(
  * who lacks refund permission (H-20260724-staff-role-reach) can be told a refund may be owed rather
  * than a bare "spot is open". Deliberately coarse — it doesn't apply the
  * cancellation window; the owner/manager who picks it up runs the real
- * `refundBookingOnCancellation` path and its window/forfeit logic.
+ * refund from the Orders list of money owed back.
  */
 async function bookingRefundMayBeOwed(
   db: Awaited<ReturnType<typeof getDb>>,
@@ -264,69 +264,82 @@ async function bookingRefundMayBeOwed(
   return isCapturedPaymentStatus(payment?.status);
 }
 
-export async function removeBookingAction(shopSlug: string, tripId: string, formData: FormData) {
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const { bookingId } = readForm(rosterBookingForm, formData);
-  if (!uuidParam(bookingId)) redirect(back);
-  const dbi = await getDb();
-  await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
-  // Refused, with nothing sent, for a diver marked aboard at sea (H-20261015-aboard-diver-removal-at).
-  const from = await removeSeat(dbi, s.user.shopId, bookingId, back, s.user.personId);
-  // `removeSeat` answers "cancelled" for a seat already cancelled (a double
-  // tap): that removal was counted the first time.
-  if (from !== "cancelled") await trackEvent({ name: "booking_cancelled", source: "staff" });
-  // Freeing the seat is roster work any staff member does, but moving money is
-  // owner/manager work (H-20260724-staff-role-reach, ADR 20260724-role-authorization). A crew member
-  // can cancel the booking; the auto-refund below only fires when the actor may
-  // refund. When they can't, the seat is still freed and a paid booking hands
-  // the refund up to an owner/manager instead of quietly refunding under a role
-  // that isn't allowed to.
-  if (!(await canPersonRefund(dbi, s.user.shopId, s.user.personId))) {
-    const owed = await bookingRefundMayBeOwed(dbi, s.user.shopId, bookingId);
+export const removeBookingAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  input: rosterBookingForm,
+  run: async (ctx, { bookingId }, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const s = ctx.session;
+    if (!uuidParam(bookingId)) return land(back);
+    const dbi = ctx.db;
+    await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
+    // Refused, with nothing sent, for a diver marked aboard at sea (H-20261015-aboard-diver-removal-at).
+    const from = await removeSeat(dbi, s.user.shopId, bookingId, back, s.user.personId);
+    // `removeSeat` answers "cancelled" for a seat already cancelled (a double
+    // tap): that removal was counted the first time.
+    if (from !== "cancelled") await trackEvent({ name: "booking_cancelled", source: "staff" });
+    // Freeing the seat is roster work any staff member does, but moving money is
+    // owner/manager work (H-20260724-staff-role-reach, ADR 20260724-role-authorization). A crew member
+    // can cancel the booking; the auto-refund below only fires when the actor may
+    // refund. When they can't, the seat is still freed and a paid booking hands
+    // the refund up to an owner/manager instead of quietly refunding under a role
+    // that isn't allowed to.
+    if (!(await canPersonRefund(dbi, s.user.shopId, s.user.personId))) {
+      const owed = await bookingRefundMayBeOwed(dbi, s.user.shopId, bookingId);
+      if (owed) {
+        await markCancellationRefundOwed(dbi, {
+          shopId: s.user.shopId,
+          bookingId,
+          reason: "crew_removed",
+          by: "shop",
+        });
+      }
+      await sendBookingCancelledNotice(dbi, {
+        shopId: s.user.shopId,
+        bookingId,
+        cancelledBy: "shop",
+        from,
+        refund: { status: "not_attempted" },
+      });
+      const notice = owed ? "booking-removed-refund-owner" : "booking-removed";
+      return land(back, notice, { extra: { bid: bookingId } });
+    }
+    // A cancel inside the shop's stated window auto-refunds a Stripe payment;
+    // everything else (no window, counter payment, Stripe off) degrades to the
+    // staff-run refund the notice calls out. The seat is already freed above, so
+    // a refund failure never blocks the cancellation (docs H-20260724-payment-deposit-cancellation-refund).
+    const refund = await refundCancelledSeat(dbi, {
+      shopId: s.user.shopId,
+      bookingId,
+      by: "shop",
+    });
+    if (
+      refund.status !== "no_policy" &&
+      refund.status !== "unpaid" &&
+      refund.status !== "credit_returned"
+    ) {
+      await trackEvent({ name: "refund_issued", auto: true, status: refund.status });
+    }
+    // The refund rode on this staffer's removal; the activity log names them,
+    // since the payment trail records only what moved (D5).
+    if (refund.status === "refunded") {
+      await recordShopActivity(dbi, {
+        shopId: s.user.shopId,
+        actorPersonId: s.user.personId,
+        write: { code: "seat_refunded", bookingId },
+      });
+    }
     await sendBookingCancelledNotice(dbi, {
       shopId: s.user.shopId,
       bookingId,
       cancelledBy: "shop",
       from,
-      refund: { status: "not_attempted" },
+      refund,
     });
-    const notice = owed ? "booking-removed-refund-owner" : "booking-removed";
-    revalidateAndRedirect(back, noticeUrl(back, notice, { bid: bookingId }));
-  }
-  // A cancel inside the shop's stated window auto-refunds a Stripe payment;
-  // everything else (no window, counter payment, Stripe off) degrades to the
-  // staff-run refund the notice calls out. The seat is already freed above, so
-  // a refund failure never blocks the cancellation (docs H-20260724-payment-deposit-cancellation-refund).
-  const refund = await refundBookingOnCancellation(dbi, {
-    shopId: s.user.shopId,
-    bookingId,
-  });
-  if (
-    refund.status !== "no_policy" &&
-    refund.status !== "unpaid" &&
-    refund.status !== "credit_returned"
-  ) {
-    await trackEvent({ name: "refund_issued", auto: true, status: refund.status });
-  }
-  // The refund rode on this staffer's removal; the activity log names them,
-  // since the payment trail records only what moved (D5).
-  if (refund.status === "refunded") {
-    await recordShopActivity(dbi, {
-      shopId: s.user.shopId,
-      actorPersonId: s.user.personId,
-      write: { code: "seat_refunded", bookingId },
-    });
-  }
-  await sendBookingCancelledNotice(dbi, {
-    shopId: s.user.shopId,
-    bookingId,
-    cancelledBy: "shop",
-    from,
-    refund,
-  });
-  revalidateAndRedirect(back, noticeUrl(back, refundNotice(refund), { bid: bookingId }));
-}
+    return land(back, refundNotice(refund), { extra: { bid: bookingId } });
+  },
+});
 
 const PARTICIPANT_TYPE_NOTICE = {
   divers_full: "participant-type-divers-full",
@@ -354,61 +367,57 @@ const participantTypeForm = z.object({
   confirmCertBlock: z.literal("1").optional(),
 });
 
-export async function setParticipantTypeAction(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-) {
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const parsed = parseForm(participantTypeForm, formData);
-  if (!uuidParam(tripId) || !parsed.ok) redirect(back);
-  const { bookingId, participantType: to } = parsed.data;
-  const confirmCertBlock = parsed.data.confirmCertBlock === "1";
-  const dbi = await getDb();
-  await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
-  if (
-    confirmCertBlock &&
-    !(await canPersonOverrideCertBlock(dbi, s.user.shopId, s.user.personId))
-  ) {
-    redirect(noticeUrl(back, "not-authorized"));
-  }
-  const outcome = await setBookingParticipantType(dbi, {
-    shopId: s.user.shopId,
-    tripId,
-    bookingId,
-    to,
-    actorPersonId: s.user.personId,
-    confirmCertBlock,
-  });
-  if (!outcome.ok) {
-    // A seat not on this departure: nothing to say about a seat the staffer
-    // cannot act on.
-    if (outcome.reason === "not_found") redirect(back);
-    if (outcome.reason === "cert_blocked") {
-      // Named, and signed to this departure, notice and seat (src/lib/trip-admission-gate.ts),
-      // so the row can ask "Change anyway" knowing which card is missing.
-      revalidateAndRedirect(
-        back,
-        noticeUrl(back, "participant-type-cert", {
-          bid: bookingId,
-          gate: signTripAdmissionGate(
-            outcome.refusal,
-            tripGateBinding(tripId, "participant-type-cert", bookingId),
-          ),
-        }),
-      );
+export const setParticipantTypeAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const s = ctx.session;
+    const parsed = parseForm(participantTypeForm, ctx.form);
+    if (!uuidParam(tripId) || !parsed.ok) return land(back);
+    const { bookingId, participantType: to } = parsed.data;
+    const confirmCertBlock = parsed.data.confirmCertBlock === "1";
+    const dbi = ctx.db;
+    await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
+    if (
+      confirmCertBlock &&
+      !(await canPersonOverrideCertBlock(dbi, s.user.shopId, s.user.personId))
+    ) {
+      return land(back, "not-authorized");
     }
-    revalidateAndRedirect(
-      back,
-      noticeUrl(back, PARTICIPANT_TYPE_NOTICE[outcome.reason], { bid: bookingId }),
-    );
-  }
-  // A paid seat that now costs more: saved, and the difference is said out
-  // loud rather than left for someone to notice at close-out.
-  const saved = outcome.owedCents > 0 ? "participant-type-owed" : "participant-type-set";
-  revalidateAndRedirect(back, noticeUrl(back, saved, { bid: bookingId }));
-}
+    const outcome = await setBookingParticipantType(dbi, {
+      shopId: s.user.shopId,
+      tripId,
+      bookingId,
+      to,
+      actorPersonId: s.user.personId,
+      confirmCertBlock,
+    });
+    if (!outcome.ok) {
+      // A seat not on this departure: nothing to say about a seat the staffer
+      // cannot act on.
+      if (outcome.reason === "not_found") return land(back);
+      if (outcome.reason === "cert_blocked") {
+        // Named, and signed to this departure, notice and seat (src/lib/bookings/trip-admission-gate.ts),
+        // so the row can ask "Change anyway" knowing which card is missing.
+        return land(back, "participant-type-cert", {
+          extra: {
+            bid: bookingId,
+            gate: signTripAdmissionGate(
+              outcome.refusal,
+              tripGateBinding(tripId, "participant-type-cert", bookingId),
+            ),
+          },
+        });
+      }
+      return land(back, PARTICIPANT_TYPE_NOTICE[outcome.reason], { extra: { bid: bookingId } });
+    }
+    // A paid seat that now costs more: saved, and the difference is said out
+    // loud rather than left for someone to notice at close-out.
+    const saved = outcome.owedCents > 0 ? "participant-type-owed" : "participant-type-set";
+    return land(back, saved, { extra: { bid: bookingId } });
+  },
+});
 
 /**
  * **"Move to another departure"** on a roster row (ADR
@@ -420,11 +429,11 @@ export async function setParticipantTypeAction(
 const moveSeatForm = z.object({
   bookingId: z.string().refine((id) => uuidParam(id) !== undefined),
   toTripId: z.string().refine((id) => uuidParam(id) !== undefined),
-  // "1" when the form was drawn for a lead with followers: move the whole party (#2556).
+  // "1" when the form was drawn for a lead with followers: move the whole party.
   party: z.literal("1").optional(),
 });
 
-const MOVE_SEAT_NOTICE: Record<Exclude<MoveSeatRefusal, "not_found">, string> = {
+const MOVE_SEAT_NOTICE = {
   not_movable: "seat-move-not-movable",
   departed: "seat-move-departed",
   target_unavailable: "seat-move-unavailable",
@@ -444,70 +453,71 @@ const MOVE_SEAT_NOTICE: Record<Exclude<MoveSeatRefusal, "not_found">, string> = 
   date_request_departure_conflict: "seat-move-date-request-conflict",
   date_request_offer_unavailable: "seat-move-date-request-unavailable",
   date_request_party_full: "seat-move-date-request-full",
-};
+} as const satisfies Record<Exclude<MoveSeatRefusal, "not_found">, string>;
 
-export async function moveSeatAction(shopSlug: string, tripId: string, formData: FormData) {
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const parsed = parseForm(moveSeatForm, formData);
-  if (!uuidParam(tripId) || !parsed.ok) redirect(back);
-  const { bookingId, toTripId } = parsed.data;
-  const dbi = await getDb();
-  await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
-  if (parsed.data.party) {
-    return await moveWholeParty(shopSlug, tripId, toTripId, bookingId, s);
-  }
-  const moved = await moveSeat(dbi, {
-    shopId: s.user.shopId,
-    fromTripId: tripId,
-    toTripId,
-    bookingId,
-    actorPersonId: s.user.personId,
-  });
-  if (!moved.ok) {
-    if (moved.reason === "not_found") redirect(back);
-    revalidateAndRedirect(
-      back,
-      noticeUrl(`${back}#move-booking-${bookingId}`, MOVE_SEAT_NOTICE[moved.reason], {
-        bid: bookingId,
-      }),
-    );
-  }
-  revalidatePath(tripPath(shopSlug, toTripId));
-  // Read after the move committed, so a crew edit or another move that landed
-  // first is in it (issue #4474). A warning only: the move stands.
-  const clashes = await seatClashesAfterMove(dbi, s.user.shopId, toTripId, bookingId);
-  const flySafeUnreached = moved.flySafe === "failed" || moved.flySafe.unreached.length > 0;
-  const notice = flySafeUnreached
-    ? moved.owedCents > 0
-      ? "seat-moved-owed-fly-safe-unreached"
-      : "seat-moved-fly-safe-unreached"
-    : moved.owedCents > 0
-      ? "seat-moved-owed"
-      : moved.notice === "failed"
-        ? "seat-moved-untold"
-        : clashes.length > 0
-          ? "seat-moved-clash"
-          : "seat-moved";
-  revalidateAndRedirect(back, noticeUrl(back, notice));
-}
+export const moveSeatAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const s = ctx.session;
+    const parsed = parseForm(moveSeatForm, ctx.form);
+    if (!uuidParam(tripId) || !parsed.ok) return land(back);
+    const { bookingId, toTripId } = parsed.data;
+    const dbi = ctx.db;
+    await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
+    if (parsed.data.party) {
+      return await moveWholeParty(ctx, tripId, toTripId, bookingId);
+    }
+    const moved = await moveSeat(dbi, {
+      shopId: s.user.shopId,
+      fromTripId: tripId,
+      toTripId,
+      bookingId,
+      actorPersonId: s.user.personId,
+    });
+    if (!moved.ok) {
+      if (moved.reason === "not_found") return land(back);
+      return land(`${back}#move-booking-${bookingId}`, MOVE_SEAT_NOTICE[moved.reason], {
+        extra: { bid: bookingId },
+      });
+    }
+    ctx.revalidate(tripPage(ctx, toTripId));
+    // Read after the move committed, so a crew edit or another move that landed
+    // first is in it. A warning only: the move stands.
+    const clashes = await seatClashesAfterMove(dbi, s.user.shopId, toTripId, bookingId);
+    const flySafeUnreached = moved.flySafe === "failed" || moved.flySafe.unreached.length > 0;
+    const notice = flySafeUnreached
+      ? moved.owedCents > 0
+        ? "seat-moved-owed-fly-safe-unreached"
+        : "seat-moved-fly-safe-unreached"
+      : moved.owedCents > 0
+        ? "seat-moved-owed"
+        : moved.notice === "failed"
+          ? "seat-moved-untold"
+          : clashes.length > 0
+            ? "seat-moved-clash"
+            : "seat-moved";
+    return land(back, notice);
+  },
+});
 
 /**
- * **Move the whole party** (#2556): the lead's "Move to another departure"
+ * **Move the whole party**: the lead's "Move to another departure"
  * moves the lead and every live follower in one transaction (`moveParty`), so a
  * family lands together on the new roster. A refusal anywhere moves nobody and
  * is said in the seat move's own words, on the lead's row; a seat that leads
  * nobody is not this action's business and goes back to the roster.
  */
 async function moveWholeParty(
-  shopSlug: string,
+  ctx: ActionContext,
   tripId: string,
   toTripId: string,
   leadBookingId: string,
-  s: Awaited<ReturnType<typeof requireShopSurface>>["session"],
 ) {
-  const back = tripPath(shopSlug, tripId);
-  const moved = await moveParty(await getDb(), {
+  const s = ctx.session;
+  const back = tripPage(ctx, tripId);
+  const moved = await moveParty(ctx.db, {
     shopId: s.user.shopId,
     fromTripId: tripId,
     toTripId,
@@ -515,15 +525,12 @@ async function moveWholeParty(
     actorPersonId: s.user.personId,
   });
   if (!moved.ok) {
-    if (moved.outcome.reason === "not_found") redirect(back);
-    revalidateAndRedirect(
-      back,
-      noticeUrl(`${back}#move-booking-${leadBookingId}`, MOVE_SEAT_NOTICE[moved.outcome.reason], {
-        bid: leadBookingId,
-      }),
-    );
+    if (moved.outcome.reason === "not_found") return land(back);
+    return land(`${back}#move-booking-${leadBookingId}`, MOVE_SEAT_NOTICE[moved.outcome.reason], {
+      extra: { bid: leadBookingId },
+    });
   }
-  revalidatePath(tripPath(shopSlug, toTripId));
+  ctx.revalidate(tripPage(ctx, toTripId));
   // One sentence for the party; anything a person was not told, or owes, is
   // checked on the roster rather than guessed at here.
   const clean = moved.seats.every(
@@ -533,14 +540,13 @@ async function moveWholeParty(
       seat.flySafe !== "failed" &&
       seat.flySafe.unreached.length === 0,
   );
-  revalidateAndRedirect(
-    back,
-    noticeUrl(back, clean ? "party-moved" : "party-moved-check", { count: moved.seats.length }),
-  );
+  return land(back, clean ? "party-moved" : "party-moved-check", {
+    extra: { count: moved.seats.length },
+  });
 }
 
 /**
- * **"Carry the wait list"** from the demand banner (third UX review, item 12):
+ * **"Carry the wait list"** from the demand banner:
  * every interest still waiting on this full departure is copied to the one staff
  * chose, and the staffer lands on it, where the wait list's one-tap invite
  * reaches them. Nobody is messaged here.
@@ -549,28 +555,29 @@ const carryWaitlistForm = z.object({
   toTripId: z.string().refine((id) => uuidParam(id) !== undefined),
 });
 
-export async function carryWaitlistAction(shopSlug: string, tripId: string, formData: FormData) {
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const parsed = parseForm(carryWaitlistForm, formData);
-  if (!uuidParam(tripId) || !parsed.ok) redirect(back);
-  const { toTripId } = parsed.data;
-  const carried = await carryInterests(await getDb(), {
-    shopId: s.user.shopId,
-    fromTripId: tripId,
-    toTripId,
-  });
-  if (!carried.ok) {
-    if (carried.reason === "not_found") redirect(back);
-    revalidateAndRedirect(back, noticeUrl(back, "waitlist-carry-unavailable"));
-  }
-  const landing = tripPath(shopSlug, toTripId);
-  revalidatePath(back);
-  revalidateAndRedirect(
-    landing,
-    noticeUrl(landing, "waitlist-carried", { count: carried.carried }),
-  );
-}
+export const carryWaitlistAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  run: async (ctx, _input, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const s = ctx.session;
+    const parsed = parseForm(carryWaitlistForm, ctx.form);
+    if (!uuidParam(tripId) || !parsed.ok) return land(back);
+    const { toTripId } = parsed.data;
+    const carried = await carryInterests(ctx.db, {
+      shopId: s.user.shopId,
+      fromTripId: tripId,
+      toTripId,
+    });
+    if (!carried.ok) {
+      if (carried.reason === "not_found") return land(back);
+      return land(back, "waitlist-carry-unavailable");
+    }
+    const landing = tripPage(ctx, toTripId);
+    ctx.revalidate(back);
+    return land(landing, "waitlist-carried", { extra: { count: carried.carried } });
+  },
+});
 
 /** The roster's word for each way Undo of a removal can land. */
 const RESTORE_NOTICES = {
@@ -588,31 +595,31 @@ const RESTORE_NOTICES = {
   date_request_party_full: "booking-restore-date-request-full",
 } as const satisfies Record<Exclude<RestoreBookingOutcome, "not_found">, string>;
 
-export async function undoRemoveBookingAction(
-  shopSlug: string,
-  tripId: string,
-  formData: FormData,
-) {
-  const back = tripPath(shopSlug, tripId);
-  const s = (await requireShopSurface(shopSlug)).session;
-  const { bookingId } = readForm(rosterBookingForm, formData);
-  if (!uuidParam(bookingId)) redirect(back);
-  const dbi = await getDb();
-  await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
-  // Only a real restore writes its trail line, inside the restore: a refused
-  // undo changed nothing, and a line for it would read like the diver went
-  // back on the boat.
-  const outcome = await restoreBooking(dbi, s.user.shopId, bookingId, {
-    actorPersonId: s.user.personId,
-  });
-  if (outcome === "not_found") redirect(back);
-  // Each refusal needs a different thing done about it: the boat's capacity,
-  // a course session's own gates (its ratio, its instructor, the student's
-  // card or age; issues #3769, #3686), or the trip having been cancelled out
-  // from under the roster, where the fix is reinstating the trip.
-  const restoreNotice = RESTORE_NOTICES[outcome];
-  revalidateAndRedirect(back, noticeUrl(back, restoreNotice));
-}
+export const undoRemoveBookingAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  input: rosterBookingForm,
+  run: async (ctx, { bookingId }, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const s = ctx.session;
+    if (!uuidParam(bookingId)) return land(back);
+    const dbi = ctx.db;
+    await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
+    // Only a real restore writes its trail line, inside the restore: a refused
+    // undo changed nothing, and a line for it would read like the diver went
+    // back on the boat.
+    const outcome = await restoreBooking(dbi, s.user.shopId, bookingId, {
+      actorPersonId: s.user.personId,
+    });
+    if (outcome === "not_found") return land(back);
+    // Each refusal needs a different thing done about it: the boat's capacity,
+    // a course session's own gates (its ratio, its instructor, the student's
+    // card or age), or the trip having been cancelled out
+    // from under the roster, where the fix is reinstating the trip.
+    const restoreNotice = RESTORE_NOTICES[outcome];
+    return land(back, restoreNotice);
+  },
+});
 
 const updatePickupSchema = z.object({
   pickupTime: z.string().trim().max(20).optional(),
@@ -624,69 +631,56 @@ const dietaryNoteSchema = z.object({
 });
 
 /**
- * **The desk writes a seat's lunch note** (fifth-loop ideas, item 56;
- * dive-domain review F8): for a walk-up, a phone booking, or one person who
+ * **The desk writes a seat's lunch note**: for a walk-up, a phone booking, or one person who
  * filled in a whole group's forms. The same note the diver's Day-of form
  * writes, held to the same {@link DIETARY_NOTE_MAX}; a meal preference for the
  * galley, never an allergy record. Any staffer, like the pickup beside it.
  */
-export async function updateBookingDietaryNoteAction(
-  shopSlug: string,
-  tripId: string,
-  bookingId: string,
-  formData: FormData,
-) {
-  const s = (await requireShopSurface(shopSlug)).session;
-  const back = tripPath(shopSlug, tripId);
-  const parsed = dietaryNoteSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(noticeUrl(back, "dietary-invalid", { bid: bookingId }));
-  const db = await getDb();
-  await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
-  // The writer refuses a departure that does not serve lunch aboard (N-a):
-  // the roster shows no lunch control there, so nothing was asked of anyone.
-  const saved = await setBookingDietaryNote(db, {
-    shopId: s.user.shopId,
-    bookingId,
-    note: parsed.data.dietaryNote ?? null,
-  });
-  if (!saved) redirect(back);
-  revalidatePath(shopPath(shopSlug, "trips", tripId, "prep"));
-  revalidatePath(shopPath(shopSlug, "trips", tripId, "manifest"));
-  revalidateAndRedirect(back, noticeUrl(back, "dietary-saved", { bid: bookingId }));
-}
+export const updateBookingDietaryNoteAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  input: rosterBookingForm,
+  run: async (ctx, { bookingId }, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const parsed = dietaryNoteSchema.safeParse(Object.fromEntries(ctx.form));
+    if (!parsed.success) return land(back, "dietary-invalid", { extra: { bid: bookingId } });
+    const { db, shopId } = ctx;
+    await requireRosterBooking(db, shopId, tripId, bookingId, back);
+    // The writer refuses a departure that does not serve lunch aboard (N-a):
+    // the roster shows no lunch control there, so nothing was asked of anyone.
+    const saved = await setBookingDietaryNote(db, {
+      shopId,
+      bookingId,
+      note: parsed.data.dietaryNote ?? null,
+    });
+    if (!saved) return land(back);
+    ctx.revalidate(ctx.path("trips", tripId, "prep"));
+    ctx.revalidate(ctx.path("trips", tripId, "manifest"));
+    return land(back, "dietary-saved", { extra: { bid: bookingId } });
+  },
+});
 
-export async function updateBookingPickupAction(
-  shopSlug: string,
-  tripId: string,
-  bookingId: string,
-  formData: FormData,
-) {
-  const s = (await requireShopSurface(shopSlug)).session;
-  const back = tripPath(shopSlug, tripId);
-  const parsed = updatePickupSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    redirect(noticeUrl(back, "pickup-invalid", { bid: bookingId }));
-  }
-  const db = await getDb();
-  // Hotel pickups switched off (the Features page): the roster draws no form,
-  // so a hand-built post sets nothing. A pickup already set stays.
-  if (!(await shopHasFeatureOn(db, s.user.shopId, "hotelPickup"))) redirect(back);
-  await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
-  const pickupTime = parsed.data.pickupTime ? parsed.data.pickupTime.trim() || null : null;
-  const hotelPickupLocation = parsed.data.hotelPickupLocation
-    ? parsed.data.hotelPickupLocation.trim() || null
-    : null;
-
-  await setBookingPickupDetails(db, {
-    shopId: s.user.shopId,
-    bookingId,
-    pickupTime,
-    hotelPickupLocation,
-  });
-
-  revalidatePath(shopPath(shopSlug));
-  revalidatePath(shopPath(shopSlug, "trips", tripId));
-  revalidatePath(shopPath(shopSlug, "trips", tripId, "prep"));
-  revalidatePath(shopPath(shopSlug, "trips", tripId, "manifest"));
-  revalidateAndRedirect(back, noticeUrl(back, "pickup-saved", { bid: bookingId }));
-}
+export const updateBookingPickupAction = defineAction({
+  gate: "staff",
+  bound: tripBound,
+  input: rosterBookingForm,
+  run: async (ctx, { bookingId }, tripId) => {
+    const back = tripPage(ctx, tripId);
+    const parsed = updatePickupSchema.safeParse(Object.fromEntries(ctx.form));
+    if (!parsed.success) return land(back, "pickup-invalid", { extra: { bid: bookingId } });
+    const { db, shopId } = ctx;
+    // Hotel pickups switched off (the Features page): the roster draws no form,
+    // so a hand-built post sets nothing. A pickup already set stays.
+    if (!(await shopHasFeatureOn(db, shopId, "hotelPickup"))) return land(back);
+    await requireRosterBooking(db, shopId, tripId, bookingId, back);
+    const pickupTime = parsed.data.pickupTime ? parsed.data.pickupTime.trim() || null : null;
+    const hotelPickupLocation = parsed.data.hotelPickupLocation
+      ? parsed.data.hotelPickupLocation.trim() || null
+      : null;
+    await setBookingPickupDetails(db, { shopId, bookingId, pickupTime, hotelPickupLocation });
+    ctx.revalidate(ctx.path());
+    ctx.revalidate(ctx.path("trips", tripId, "prep"));
+    ctx.revalidate(ctx.path("trips", tripId, "manifest"));
+    return land(back, "pickup-saved", { extra: { bid: bookingId } });
+  },
+});

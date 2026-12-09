@@ -6,7 +6,7 @@ import { ImageFileInput } from "./ImageFileInput";
 afterEach(cleanup);
 
 /**
- * **The control is the app's, not the operating system's** (issue #807).
+ * **The control is the app's, not the operating system's**.
  *
  * A bare `<input type="file">` paints the platform's grey "Choose Files / No
  * file chosen" — in the *device's* language, whatever the reader's is — so a

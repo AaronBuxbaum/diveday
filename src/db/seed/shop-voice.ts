@@ -1,8 +1,8 @@
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm";
-import { DAY_MS, nowDate } from "@/lib/clock";
-import type { DbExecutor } from "../client";
-import { departureNotes, reviewReplies, tripReviews, trips } from "../schema";
-import { liveTrip, notRehearsal } from "../trips-live";
+import type { DbExecutor } from "@/db/client";
+import { departureNotes, reviewReplies, tripReviews, trips } from "@/db/schema";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
 
 const HOUR_MS = 60 * 60 * 1000;
 

@@ -21,7 +21,7 @@
  * unit-tested without a network.
  */
 
-import demoShop from "../../src/db/demo-shop.json" with { type: "json" };
+import demoShop from "../../src/db/demo/demo-shop.json" with { type: "json" };
 
 /** The demo shop every surface below belongs to. Never a real shop. */
 export const DEMO_SHOP_SLUG = demoShop.slug;
@@ -37,7 +37,7 @@ const MISSING_TRIP_ID = "00000000-0000-4000-8000-000000000000";
 /**
  * The only tokens the walk may put in a capability URL, and they are all dead.
  *
- * On every `CAPABILITY_ROUTE_PREFIXES` route (`src/lib/capability-urls.ts`) the
+ * On every `CAPABILITY_ROUTE_PREFIXES` route (`src/lib/platform/capability-urls.ts`) the
  * URL *is* the credential, and this bot publishes a screenshot of every surface
  * it finds something on plus an issue body naming each path — to a public
  * tracker and a public artifact. One capture of a real `/ready/<token>` page,
@@ -55,7 +55,7 @@ export const DEAD_CAPABILITY_TOKENS = Object.freeze(["not-a-real-token"]);
  * The fifteen personas, in the order `docs/product/personas.md` numbers them,
  * each with the surfaces its entry names under **Surfaces**.
  *
- * `as` is the staff role a surface is opened under (`src/db/dev-credentials.ts`);
+ * `as` is the staff role a surface is opened under (`src/db/demo/dev-credentials.ts`);
  * a surface with no `as` is walked anonymously, which for a `/s/**` or public
  * route is the *point* — Nadia and Tomas never have a session.
  *

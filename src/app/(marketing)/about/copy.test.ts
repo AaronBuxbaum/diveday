@@ -39,7 +39,7 @@ function sentencesOf(about: object) {
   return values;
 }
 
-/** The page minus the founder's own band, which is first person singular (Aaron, 2026-11-14). */
+/** The page minus the founder's own band, which is first person singular. */
 function withoutFounderBand(about: object) {
   return Object.fromEntries(Object.entries(about).filter(([key]) => !/^peopleP\d$/.test(key)));
 }
@@ -69,7 +69,7 @@ describe("the /about hero", () => {
   });
 
   it.each(LOCALES)("ties the story to the product in the company's voice in %s", (_l, messages) => {
-    // "That story is why we built DiveDay" (Aaron, 2026-10-07): the plural,
+    // "That story is why we built DiveDay": the plural,
     // in both languages, and never the founder alone.
     const { heroP2 } = messages.marketing.about;
     expect(heroP2).toMatch(/we built DiveDay|construimos DiveDay/);
@@ -91,13 +91,13 @@ describe("the founder band", () => {
 
 describe("the home page's short telling", () => {
   it.each(LOCALES)("keeps the same limits as the /about hero in %s", (_l, messages) => {
-    // The band under the home hero (Aaron, 2026-11-11) is the same story cut
+    // The band under the home hero is the same story cut
     // to two sentences. It names the Lonergans and the year, never the
     // operator or skipper, and never says what DiveDay would have done.
     const { whyStory, whyTie } = messages.marketing.home;
     expect(whyStory).toContain("Lonergan");
     expect(whyStory).toContain("1998");
-    // The line the owner asked for (Aaron, 2026-11-14): it ends on what the
+    // The line the owner asked for: it ends on what the
     // public record says of the pair.
     expect(whyStory).toMatch(
       /Neither of them was ever found|Nunca se encontró a ninguno de los dos/,
@@ -114,7 +114,7 @@ describe("the home page's short telling", () => {
 describe("the rest of /about", () => {
   it.each(LOCALES)("names no individual and states no CV in %s", (_l, messages) => {
     // The one person named is the founder, who signs the "Who we are" band
-    // (Aaron, 2026-11-11): the name is `FOUNDER_NAME` in src/features/public-site/company-identity.ts
+    //: the name is `FOUNDER_NAME` in src/features/public-site/company-identity.ts
     // and never a sentence in the bundle, which is why this still holds.
     // The people who build DiveDay are described in generalities (Aaron,
     // 2026-10-07: "use generalities about people in a company"). The founder's
@@ -123,7 +123,7 @@ describe("the rest of /about", () => {
     // language. The Lonergans are the one pair of names the page carries, and
     // they live in the hero, which is tested above.
     // The founder band (`people*`) is the one place the page speaks as him
-    // (Aaron, 2026-11-14), so his history lives there and nowhere else.
+    //, so his history lives there and nowhere else.
     const published = sentencesOf(withoutFounderBand(messages.marketing.about)).join(" ");
     expect(published).not.toMatch(
       /Aaron|Buxbaum|Google|biotech|self-driving|coches autónomos|autos que se conducen/i,

@@ -53,7 +53,7 @@ export function staffingWeekWords(t: StaffTranslator, week?: StaffWeek) {
 }
 
 /**
- * **"6 days · 8 boats · 34 h" under each name** (fifth-loop ideas, item 52),
+ * **"6 days · 8 boats · 34 h" under each name**,
  * keyed by person. Formatted here, where plurals resolve; a row with nothing
  * all week gets no line, because the empty row is already the fact.
  */

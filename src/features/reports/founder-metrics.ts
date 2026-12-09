@@ -1,7 +1,6 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lte, min, ne, sql } from "drizzle-orm";
-import { liveTrip, notRehearsal } from "@/db/trips";
-import type { AppDb, DbExecutor } from "../../db/client";
-import { markBookingId, seatMarks } from "../../db/roll-call-subject";
+import { markBookingId, seatMarks } from "@/db/boarding/roll-call-subject";
+import type { AppDb, DbExecutor } from "@/db/client";
 import {
   notificationRateLimitState,
   people,
@@ -11,19 +10,20 @@ import {
   trips,
   userAccounts,
   waiverRecords,
-} from "../../db/schema/index";
-import type { CalendarDate } from "../../lib/calendar-date";
-import { nowDate } from "../../lib/clock";
+} from "@/db/schema/index";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import {
   type DepartureRollCallEvent,
   type ReachedMilestones,
   SHOP_MILESTONES,
   type ShopMilestone,
-} from "../../lib/founder-metrics";
+} from "@/lib/reports/founder-metrics";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The founder's numbers, read off the database (ADR 20261007-founder-metrics).
- * The definitions are `src/lib/founder-metrics.ts`'s; this file only fetches
+ * The definitions are `src/lib/reports/founder-metrics.ts`'s; this file only fetches
  * what they need.
  *
  * **Only real shops count.** A minted demo and the canonical `blue-mantis`

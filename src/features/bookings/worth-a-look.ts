@@ -1,9 +1,9 @@
-import { nowDate } from "../../lib/clock";
-import type { DiveSiteDifficulty } from "../../lib/dive-site-difficulty";
-import type { SiteCertRequirement } from "../../lib/readiness";
-import { requirementWithin } from "../../lib/requirement";
-import { hasSailed } from "../../lib/trips";
-import { utcToWallTime } from "../../lib/zoned";
+import type { SiteCertRequirement } from "@/lib/boarding/readiness";
+import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
+import { hasSailed } from "@/lib/trips/trips";
+import { requirementWithin } from "@/lib/waivers/requirement";
 
 /**
  * **The right departure, not just the next open seat** (ADR
@@ -15,14 +15,14 @@ import { utcToWallTime } from "../../lib/zoned";
  * than they wanted, an afternoon when they are up early anyway, a boat with
  * one seat left when they are two.
  *
- * **Guidance, never an eligibility decision** — #1161's boundary, and the
+ * **Guidance, never an eligibility decision** — the boundary, and the
  * reason there is no `harder` and no `deeper` code below. Every reason this
  * returns points at a departure that asks *less* of a diver than the one they
  * are reading, or at the same thing on another day. A comparator that could
  * also say "this one is more your level" is one triage note away from becoming
  * the gate the issue forbids, and admission stays where it is
- * (`src/lib/trip-admission.ts`) and readiness stays where it is
- * (`src/lib/readiness.ts`).
+ * (`src/lib/bookings/trip-admission.ts`) and readiness stays where it is
+ * (`src/lib/boarding/readiness/`).
  *
  * **Every reason is a visible fact.** The course, the site, the shop's own
  * difficulty rating, the hour on the clock and the seat count are all printed
@@ -33,7 +33,7 @@ import { utcToWallTime } from "../../lib/zoned";
  * `pagedUpcomingTripsWithCounts`, which already filters to public departures
  * with a seat left, and the words live in the diver bundle.
  *
- * D02's shop-authored experience tags (#1162) are not in the schema yet; when
+ * D02's shop-authored experience tags are not in the schema yet; when
  * 16f adds them they earn a `same_experience` reason above `same_course`. No
  * unused parameter is carried for them today.
  */
@@ -68,7 +68,7 @@ export type WorthALookDeparture = {
   /**
    * Whether this departure leaves earlier or later on the same day, in the shop's zone, than the
    * one being read; null when it leaves on another day. "The same site, another day" is wrong
-   * for a second boat to the reef the same morning (#4390).
+   * for a second boat to the reef the same morning.
    */
   sameDay: "earlier" | "later" | null;
 };
@@ -85,7 +85,7 @@ export type WorthALookSubject = {
   /**
    * What the departure asks of anybody (its own gate folded with its sites'),
    * or null when it asks nothing. A suggestion may never ask more than the
-   * departure being read (fourth UX review, item 10).
+   * departure being read.
    */
   requirement?: SiteCertRequirement | null;
   /**
@@ -121,12 +121,12 @@ function sameDayRelation(
 }
 
 /**
- * **Asks no more than the boat being read** (fourth UX review, item 10): no
+ * **Asks no more than the boat being read**: no
  * higher rung on the ladder, no nitrox the read boat does not ask, no
  * specialty it does not ask. A reader of an Open Water boat, or a first-timer
  * reading a Discover Scuba session, is never pointed at a boat that would
  * refuse them at the dock. Guidance only, like the rest of this module:
- * admission still decides at booking (`src/lib/trip-admission.ts`).
+ * admission still decides at booking (`src/lib/bookings/trip-admission.ts`).
  */
 export function asksNoMoreThan(
   candidate: SiteCertRequirement | null | undefined,
@@ -184,7 +184,7 @@ export function worthALook(input: {
   for (const candidate of input.candidates) {
     // The boat they are already reading is not an alternative to itself.
     if (candidate.tripId === subject.tripId) continue;
-    // Never a boat that asks more than this one (fourth UX review, item 10).
+    // Never a boat that asks more than this one.
     if (!asksNoMoreThan(candidate.requirement, subject.requirement)) continue;
     // A first-timer's course session is only ever offered its own course: a
     // fun dive asks a card even where the shop never rated the site.

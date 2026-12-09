@@ -13,14 +13,12 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { livePerson, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips";
-import { readCertificationEvidenceFor } from "../../../db/certification-evidence";
-import { listCourseSeatsInTraining } from "../../../db/certifications-in-training";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { departureOpenToDiver } from "../../../db/interest-offers";
-import { ensureDepartureInterest } from "../../../db/interests";
-import { queryAll } from "../../../db/query-helpers";
-import { getTripRequirements, getTripSiteRequirement } from "../../../db/readiness";
+import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
+import { departureOpenToDiver } from "@/db/bookings/interest-offers";
+import { ensureDepartureInterest } from "@/db/bookings/interests";
+import { readCertificationEvidenceFor } from "@/db/certifications/certification-evidence";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   courses,
@@ -30,25 +28,27 @@ import {
   personRoles,
   trips,
   waiverRecords,
-} from "../../../db/schema/index";
-import { tripPrimarySiteId, tripVisitsSite } from "../../../db/trip-primary-site";
+} from "@/db/schema/index";
+import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
+import { tripPrimarySiteId, tripVisitsSite } from "@/db/trips/trip-primary-site";
+import { livePerson, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 
-import { WAIVER_STATE_COLUMNS } from "../../../db/waiver-record-columns";
-import { nowDate } from "../../../lib/clock";
-import { DEPARTURE_BUFFER_MS } from "../../../lib/departure-clock";
-import { inTrainingBefore } from "../../../lib/in-training";
-import { requirementDemandsNothing, unionRequirements } from "../../../lib/requirement";
-import { decideTripAdmission, type TripAdmissionEvidence } from "../../../lib/trip-admission";
+import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
+import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
+import { nowDate } from "@/lib/time/clock";
+import { inTrainingBefore } from "@/lib/training/in-training";
+import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
+import { requirementDemandsNothing, unionRequirements } from "@/lib/waivers/requirement";
 import { INVITE_SUGGESTIONS_SHOWN, inviteCooldownStart } from "./rules";
 
 /**
- * **Past divers worth inviting to a departure** (fifth-loop ideas, item 44;
- * H-20261014-one-to-one-invite): people who dived this departure's site with the shop before.
+ * **Past divers worth inviting to a departure** (H-20261014-one-to-one-invite): people who dived
+ * this departure's site with the shop before.
  *
  * The sameness is the one similar departures already apply to a site
- * (`src/lib/similar-departures.ts`); a course is not suggested here, since a
+ * (`src/lib/bookings/similar-departures.ts`); a course is not suggested here, since a
  * diver who took the course has no reason to take it again (the course ladder
- * on the Courses page is that list, item 45). Left out: anyone holding a seat
+ * on the Courses page is that list). Left out: anyone holding a seat
  * on this departure, anyone already invited to it, anyone contacted with an
  * invite inside the cooldown (`INVITE_COOLDOWN_DAYS`), anyone erased, deleted
  * or merged, anyone with no email, and anyone who turned off courtesy email.

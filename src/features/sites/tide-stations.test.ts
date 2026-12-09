@@ -6,7 +6,6 @@ import {
   IMPLAUSIBLE_STATION_DISTANCE_KM,
   parseTideStation,
   stationDistanceInUnit,
-  stationDistanceKm,
   stationLabel,
   tideStationEcho,
 } from "./tide-stations";
@@ -189,17 +188,6 @@ describe("fixtureTideStation", () => {
   });
 });
 
-describe("stationDistanceKm", () => {
-  it("measures the Keys to within a kilometer", () => {
-    expect(stationDistanceKm(CARYSFORT, { latitude: 25.0117, longitude: -80.3764 })).toBeCloseTo(
-      28.6,
-      0,
-    );
-    expect(stationDistanceKm(CARYSFORT, VACA_KEY)).toBeCloseTo(106.6, 0);
-    expect(stationDistanceKm(CARYSFORT, CARYSFORT)).toBe(0);
-  });
-});
-
 describe("stationDistanceInUnit", () => {
   it("reads miles for a shop that reads feet, whole units either way", () => {
     expect(stationDistanceInUnit(80.9, "meters")).toBe(81);
@@ -216,7 +204,7 @@ describe("stationLabel", () => {
 
 describe("checkStationAgainstSite", () => {
   /**
-   * The ticket's own worked example (issue #1468): both ids are seven digits,
+   * The ticket's own worked example: both ids are seven digits,
    * both answer the predictions endpoint, and only one of them is the water
    * this reef is in.
    */

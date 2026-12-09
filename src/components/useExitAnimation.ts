@@ -6,9 +6,7 @@ import { useEffect, useRef, useState } from "react";
  * The closing-state pattern the schedule board's row menu built for itself
  * (`ScheduleBuilder.tsx`'s `MENU_CLOSE_MS` / `closingMenu`), generalized to
  * any overlay that wants its exit animation to finish before React unmounts
- * it — issue #832: every overlay in the app except the row menu and the two
- * toasts popped in on `open` and vanished in one frame on close, because an
- * entrance is free in React and an exit is not: the element has to survive
+ * it: an entrance is free in React and an exit is not, because the element has to survive
  * its own removal.
  *
  * A closing overlay must keep the DOM node mounted for `durationMs` while
@@ -23,7 +21,7 @@ import { useEffect, useRef, useState } from "react";
  * (the command palette's own "focus the input") fires before the content
  * exists. The first version of this hook set `mounted` from a `useEffect`
  * reacting to `open`, which inserted exactly that one-render gap and broke
- * the palette's autofocus in e2e (issue #832 review). `mounted` is now a
+ * the palette's autofocus in e2e. `mounted` is now a
  * plain derived value, `open || closing`, computed every render directly
  * from the caller's own `open` — no state, no delay. Only `closing` needs
  * React's timer-driven state, and it is set *during render* rather than in
@@ -43,8 +41,8 @@ import { useEffect, useRef, useState } from "react";
  * ```tsx
  * const { mounted, closing } = useExitAnimation(open, 180);
  * return mounted ? (
- *   <div className={closing ? "animate-scale-out" : "animate-scale-in"}>…</div>
- * ) : null;
+ *   <div className={closing ? "animate-scale-out": "animate-scale-in"}>…</div>
+ * ): null;
  * ```
  */
 export function useExitAnimation(

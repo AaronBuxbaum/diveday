@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { mergeDiverRecords } from "@/db/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { people, rentalFitProfiles, userAccounts } from "@/db/schema";
+import { createDiver } from "@/features/people/divers/store";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
-import { createDiver } from "../../../../../features/people/divers/store";
 
 /**
  * **"Seen diving dry" through the diver record's own actions** (security
@@ -25,13 +25,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", async () =>
+vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { recordDrysuitExperienceAction } = await import("./card-actions");
 
 const ctx = fileScopedShopContext();
@@ -80,37 +80,35 @@ async function seenAt(personId: string) {
 
 describe("recordDrysuitExperienceAction", () => {
   it("records with a note, and refuses a blank one writing nothing", async () => {
-    const { shop, personId } = await setUp("Action Ava");
-    expect(
-      await redirectedTo(() => recordDrysuitExperienceAction(shop.slug, personId, note("  "))),
-    ).toContain("drysuit-experience-note-required");
+    const { personId } = await setUp("Action Ava");
+    expect(await redirectedTo(() => recordDrysuitExperienceAction(personId, note("  ")))).toContain(
+      "drysuit-experience-note-required",
+    );
     expect(await seenAt(personId)).toBeNull();
     expect(
       await redirectedTo(() =>
-        recordDrysuitExperienceAction(shop.slug, personId, note("Own drysuit, shore dive")),
+        recordDrysuitExperienceAction(personId, note("Own drysuit, shore dive")),
       ),
     ).toContain("drysuit-experience-recorded");
     expect(await seenAt(personId)).not.toBeNull();
   });
 
   it("is a 404 for a malformed id", async () => {
-    const { shop } = await setUp("Malformed Mo");
-    expect(
-      await redirectedTo(() => recordDrysuitExperienceAction(shop.slug, "not-a-uuid", note("x"))),
-    ).toBe("NOT_FOUND");
+    await setUp("Malformed Mo");
+    expect(await redirectedTo(() => recordDrysuitExperienceAction("not-a-uuid", note("x")))).toBe(
+      "NOT_FOUND",
+    );
   });
 
   it("sends a demoted account back without writing", async () => {
-    const { db, shop, owner, personId } = await setUp("Demoted Dee");
+    const { db, owner, personId } = await setUp("Demoted Dee");
     await db
       .update(userAccounts)
       .set({ status: "disabled" })
       .where(eq(userAccounts.personId, owner));
     try {
       expect(
-        await redirectedTo(() =>
-          recordDrysuitExperienceAction(shop.slug, personId, note("Saw it")),
-        ),
+        await redirectedTo(() => recordDrysuitExperienceAction(personId, note("Saw it"))),
       ).toContain("not-authorized-cards");
       expect(await seenAt(personId)).toBeNull();
     } finally {
@@ -132,7 +130,7 @@ describe("recordDrysuitExperienceAction", () => {
       actorPersonId: owner,
     });
     expect(
-      await redirectedTo(() => recordDrysuitExperienceAction(shop.slug, personId, note("Saw it"))),
+      await redirectedTo(() => recordDrysuitExperienceAction(personId, note("Saw it"))),
     ).toContain("merged-record-moved");
     expect(await seenAt(kept.personId)).toBeNull();
   });

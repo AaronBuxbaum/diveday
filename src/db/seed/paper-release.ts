@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
-import type { DbExecutor } from "../client";
-import { people } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { people } from "@/db/schema";
 
 /** How long after a diver signs the counter finishes the record. */
 const COUNTER_LAG_MS = 3 * 60_000;
 
 /**
- * **A paper release as the counter writes it** (issue #2684): the fields a
+ * **A paper release as the counter writes it**: the fields a
  * seeded signed waiver shares, so no seed names the method itself. The method
  * is `in_person_attested`, a named staffer recorded it, and the signature is
  * the diver's own full name, exactly what `recordInPersonWaiver` stores. The

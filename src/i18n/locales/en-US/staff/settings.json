@@ -402,7 +402,21 @@
       "added": "Added to this browser ({version})",
       "notAdded": "Not added",
       "outdated": "Update the extension: this browser has {version}, DiveDay needs {minimum}.",
-      "try": "Try the checks",
+      "readyFor": "Ready for {agencies}",
+      "notReady": "Not ready for any agency",
+      "padiLine": "PADI: {state}",
+      "padiStates": {
+        "signedIn": "signed in",
+        "signedOut": "signed out",
+        "noTab": "no Pros’ Site tab open",
+        "noAccess": "not allowed",
+        "off": "off"
+      },
+      "silent": "The extension didn’t answer. Reload this page.",
+      "padiSignIn": "Sign in to the PADI Pros’ Site in this browser to check PADI cards.",
+      "padiOpen": "Open the Pros’ Site",
+      "updateSteps": "To update now, open Extensions and turn on Developer mode. Then press Update.",
+      "details": "Details",
       "install": "Add to Chrome"
     },
     "support": {
@@ -424,6 +438,9 @@
     },
     "whatsapp": {
       "heading": "WhatsApp"
+    },
+    "diverMessages": {
+      "heading": "Messages your divers get"
     },
     "features": {
       "on": "On",
@@ -472,8 +489,9 @@
         "dark": {
           "noProvider": "AI isn’t connected on this server yet, so suggestions stay hidden even with this on.",
           "demoOverCap": "Demo shops share a small monthly AI allowance, and it’s used up. Suggestions come back on the 1st (UTC).",
-          "overCap": "This shop used this month’s AI allowance. Suggestions come back on the 1st (UTC)."
-        }
+          "overCap": "This shop used this month’s AI allowance. Suggestions come back on {date}."
+        },
+        "allowance": "This month: {spent} of {cap}"
       },
       "replyNotes": {
         "heading": "Notes for AI",
@@ -571,9 +589,14 @@
         "description": "A question on the diver’s ready page that puts their request on Today."
       },
       "publicConditions": {
-        "heading": "Public conditions",
-        "label": "Show divers the automated forecast",
-        "description": "The water, sea, and wind outlook on each trip page."
+        "heading": "Marine forecast",
+        "label": "Show the automated forecast on trip pages",
+        "description": "The water, sea, and wind outlook, until the crew writes their own read."
+      },
+      "morningReport": {
+        "heading": "Morning Report",
+        "label": "Publish a Morning Report",
+        "description": "A public page of the visibility, current, and species your crew records after each dive this week. Off until you turn it on."
       },
       "fieldGuide": {
         "heading": "Field guide",
@@ -1034,9 +1057,7 @@
       "diveSites": "Dive sites"
     },
     "comingFrom": "Coming from <eve>EVE</eve>, <diveshop360>DiveShop360</diveshop360>, or <spreadsheet>a spreadsheet</spreadsheet>? See the matching guide, then come back here to bring it in.",
-    "notice": {
-      "notAuthorized": "Importing writes divers’ personal and medical records, so it’s limited to owners and managers."
-    },
+    "comingFromGuide": "Coming from {system}? <guide>Read the {system} guide</guide>, then bring your file in here.",
     "comesAcross": {
       "heading": "What comes across"
     },
@@ -1519,10 +1540,8 @@
     "description": "Sample pages in this browser only: no agency is searched, and no diver’s details leave it.",
     "run": "Run the checks",
     "running": "Running…",
-    "extension": "Extension",
     "samples": "Sample lookups",
     "padi": "PADI Pros’ Site",
-    "report": "Session report",
     "passed": "Passed",
     "failed": "Failed",
     "notListed": "Not in this copy",
@@ -1532,10 +1551,10 @@
     "noAnswer": "No answer",
     "noAccess": "Not allowed on PADI’s site",
     "allowSite": "Chrome keeps the extension off {agency}’s site. Turn it on in Extensions, DiveDay certification check, Details, Site access.",
-    "failedNext": "Send us the report below.",
-    "reportHint": "Copy it, then paste it into an email to us.",
-    "copy": "Copy report",
-    "viewReport": "View report"
+    "failedNext": "Send this to DiveDay below.",
+    "send": "Send to DiveDay",
+    "sent": "Sent. Thanks.",
+    "sendFailed": "Couldn’t send it. Try again."
   },
   "data": {
     "export": "Export",
@@ -1564,5 +1583,30 @@
     "source": "Shop default",
     "minimumHelp": "If the minimum is not met {hours, plural, one {# hour} other {# hours}} before departure, the trip is canceled. You can change the deadline on a trip.",
     "seatPriceHelp": "Blank closes this seat type; zero offers it free."
+  },
+  "diverMessages": {
+    "title": "Messages your divers get",
+    "description": "Each email and text a diver can get, with sample details. Nothing here is sent.",
+    "language": "Language",
+    "languages": {
+      "en-US": "English",
+      "es-ES": "Spanish"
+    },
+    "subject": "Subject: {subject}",
+    "textHeading": "Text message",
+    "sample": {
+      "diverName": "Ana Ruiz",
+      "tripTitle": "Two-Tank Reef",
+      "alternativeTitle": "Afternoon Reef"
+    },
+    "kind": {
+      "trip_reminder_7d": "The week before",
+      "trip_reminder_24h": "The night before",
+      "trip_conditions_hold": "Conditions hold",
+      "trip_going": "Hold lifted",
+      "trip_blowout": "Weather cancellation",
+      "trip_minimum_not_met": "Canceled: minimum not met",
+      "trip_recap": "After the dive"
+    }
   }
 }

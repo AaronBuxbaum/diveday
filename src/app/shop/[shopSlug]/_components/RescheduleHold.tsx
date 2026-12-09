@@ -26,7 +26,7 @@ export type RescheduleHoldCopy = {
 };
 
 /**
- * **The divers hear that the departure moved** (ux review 2026-10-11, item 1).
+ * **The divers hear that the departure moved**.
  *
  * The move already held the notice (`holdRescheduleNotice`); this is the line
  * the board and the trip page draw for it under their saved notice: "Telling

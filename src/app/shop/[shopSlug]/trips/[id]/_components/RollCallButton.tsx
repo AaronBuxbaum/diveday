@@ -2,16 +2,17 @@
 
 import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
 import { vibrate } from "@/components/haptics";
-import { useDeckMutation } from "@/components/offline-manifest/DeckFlow";
 import {
   refusePress,
   wasMultiTouch,
   watchRollCallTouches,
 } from "@/components/roll-call-touch-guard";
-import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
+import { ErrorToast, SAFETY_TOAST_MS, Toast } from "@/components/Toast";
 import { textareaClassFor } from "@/components/ui/form";
-import { canonicalRollCallEvidenceId } from "@/lib/roll-call-causality";
-import { useRollCallCausalContext } from "./roll-call-causal-context";
+import { queueRollCallOnPhone, useDeckMutation } from "@/features/boarding/manifest-deck";
+import { rollCallNoteAllowed } from "@/lib/boarding/manifests";
+import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
+import { useLiveRollCallTrip, useRollCallCausalContext } from "./roll-call-causal-context";
 
 /**
  * The result a roll-call server action returns instead of redirecting, so the
@@ -24,6 +25,8 @@ export type RollCallResult =
       observedAt?: string;
       eventId?: string;
       status?: "boarded" | "not_boarded" | "cleared";
+      /** Queued on this phone because DiveDay could not be reached. */
+      onPhone?: true;
     }
   | { ok: false; reason: "not_ready" | "boat_full" | "superseded" | "error" }
   | null;
@@ -53,11 +56,13 @@ export type RollCallButtonCopy = {
    */
   boatFull?: string;
   /**
-   * An undo whose mark changed before it landed (`superseded`, #3995): the
+   * An undo whose mark changed before it landed (`superseded`): the
    * row has refreshed to what stands, and nothing was taken back. Absent
    * falls back to `errorRefusal`.
    */
   superseded?: string;
+  /** A tap with no signal, queued on this phone where no Deck receipt says so. */
+  savedOnPhone?: string;
 };
 
 /**
@@ -107,7 +112,7 @@ export function RollCallButton({
   /**
    * On an undo (`status="cleared"`): the stored event id of the mark on
    * screen, posted as `retractsEventId` so the server takes back that mark and
-   * no other (#3995). Ignored on every other status.
+   * no other. Ignored on every other status.
    */
   retracts?: string;
   /**
@@ -189,10 +194,60 @@ export function RollCallButton({
   const deckRef = useRef(deck);
   deckRef.current = deck;
   const causal = useRollCallCausalContext(subject.field, subject.id);
+  const liveTrip = useLiveRollCallTrip();
   const eventIdInput = useRef<HTMLInputElement>(null);
   const [result, formAction, isPending] = useActionState(
-    async (previous: RollCallResult, formData: FormData) => {
-      const outcome = await action(previous, formData);
+    async (previous: RollCallResult, formData: FormData): Promise<RollCallResult> => {
+      let outcome: RollCallResult;
+      try {
+        outcome = await action(previous, formData);
+      } catch (error) {
+        // DiveDay never answered: no signal, or the request died on the way.
+        // A mark (never an undo, which takes back a mark only DiveDay holds)
+        // goes to this phone's saved copy instead, under the same store rules.
+        const mark =
+          status === "boarded" ? "boarded" : status === "not_boarded" ? "not_boarded" : null;
+        if (!liveTrip || !mark) {
+          if (error instanceof TypeError) outcome = { ok: false, reason: "error" };
+          else throw error;
+        } else {
+          const note = noteField ? formData.get(noteField.name) : null;
+          const sentId = formData.get("clientEventId");
+          const queued = await queueRollCallOnPhone({
+            clientEventId: typeof sentId === "string" && sentId ? sentId : undefined,
+            tripId: liveTrip.tripId,
+            checkpoint: liveTrip.checkpoint,
+            subject:
+              subject.field === "bookingId"
+                ? { bookingId: subject.id }
+                : { crewPersonId: subject.id },
+            statement: {
+              status: mark,
+              ...(physicalPresenceOnly ? { physicalPresenceOnly: true } : {}),
+              ...(reconcilesEvidence ? { reconcilesEvidence: true } : {}),
+            },
+            note:
+              typeof note === "string" &&
+              note.trim() &&
+              rollCallNoteAllowed(liveTrip.checkpoint, mark, undefined)
+                ? note.trim()
+                : undefined,
+          });
+          if (!queued.ok) {
+            outcome = {
+              ok: false,
+              reason: queued.reason === "not_allowed" ? "not_ready" : "error",
+            };
+          } else {
+            vibrate(10);
+            deckRef.current?.saved(subject.id, mark, {
+              observedAt: queued.event.occurredAt,
+              pending: true,
+            });
+            return { ok: true, onPhone: true, status: mark };
+          }
+        }
+      }
       if (outcome) {
         // The returned RSC tree may already have removed this conditional
         // correction control. Notify from its action, before React publishes
@@ -323,7 +378,7 @@ export function RollCallButton({
           aria-busy={isPending}
           // Spray and a wet palm land as several contacts at once; a press
           // made under more than one does not submit (roll-call-touch-guard),
-          // and says so on this control (issue #2328). Never retried.
+          // and says so on this control. Never retried.
           onClick={(event) => {
             if (!wasMultiTouch()) return;
             event.preventDefault();
@@ -361,6 +416,9 @@ export function RollCallButton({
           )}
         </button>
       </form>
+      {result?.ok && result.onPhone && !deck && copy.savedOnPhone && !isPending ? (
+        <Toast key={occurrence} message={copy.savedOnPhone} />
+      ) : null}
       {result && !result.ok && !isPending ? (
         <ErrorToast
           occurrenceKey={occurrence}

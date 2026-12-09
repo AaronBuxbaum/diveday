@@ -8,8 +8,7 @@ import { SITE_FORM_REFUSAL_SECTION } from "./site-form-sections";
 
 /**
  * Every refusal the briefing's one Save can come back with: the briefing's own
- * rules, and the two its Spanish boxes add now that the same Save writes them
- * (visual review 2026-10-24, A11).
+ * rules, and the two its Spanish boxes add now that the same Save writes them.
  */
 export type SiteSaveRefusal = DiveSiteFormError | "spanishStale" | "spanishRefused";
 
@@ -171,8 +170,8 @@ export function SiteFormShell({
   }, [state]);
 
   // Set once React owns the form. A field edited while the server-rendered
-  // markup is still being hydrated can lose the edit's selection half-way (a
-  // cleared note saved as itself minus its first letter, CI 2026-10-12), so
+  // markup is still being hydrated can lose the edit's selection half-way (a cleared note saved
+  // as itself minus its first letter), so
   // the e2e suite waits on this before it types, never on a timer.
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);

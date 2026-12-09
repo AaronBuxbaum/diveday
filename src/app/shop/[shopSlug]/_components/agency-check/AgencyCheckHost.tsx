@@ -20,16 +20,27 @@ import type {
 } from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
 import { UndoToast } from "@/components/UndoToast";
 import { proseLinkClass } from "@/components/ui/button";
-import { requestAgencyPage, useCertCheckExtension } from "@/components/useCertCheckExtension";
-import type { AgencyListedKind, CheckableAgency } from "@/lib/agency-check";
+import {
+  focusCardAfterSsi,
+  requestAgencyPage,
+  useCertCheckExtension,
+} from "@/components/useCertCheckExtension";
+import {
+  type AgencyListedKind,
+  alternateNameSplit,
+  type CheckableAgency,
+  checkedRecently,
+} from "@/lib/certifications/agency-check";
 import {
   AGENCY_CHECK_QUEUE_PAUSE_MS,
   type AgencyCheckableCard,
   type AgencyCheckOutcome,
   type AgencyCheckQueueSummary,
   runAgencyCheckQueue,
-} from "@/lib/agency-check-queue";
-import { shopPath } from "@/lib/staff-notices";
+} from "@/lib/certifications/agency-check-queue";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { AgencyListedOffer, agencyListedForm } from "./AgencyListedOffer";
 import type { AgencyCheckAgencyCopy } from "./agency-check-copy";
 import {
@@ -37,6 +48,7 @@ import {
   agencyCheckFailure,
   agencyCheckForm,
   agencyCheckMatchedText,
+  agencyCheckMissedName,
   agencyCheckOutcome,
 } from "./agency-check-outcome";
 import { reportFailedCheck } from "./report-failed-check";
@@ -54,6 +66,9 @@ export type AgencyListedHostAction = (
   previous: AgencyListedAddResult,
   formData: FormData,
 ) => Promise<AgencyListedAddResult>;
+
+/** A given and family name as the agency may hold them. */
+export type AgencyCheckNames = { firstName: string; lastName: string };
 
 /** Where one card's check stands on this page. */
 export type AgencyCheckCardState =
@@ -83,13 +98,17 @@ export type AgencyCheckQueueState =
 
 type HostValue = {
   hasExtension: boolean;
-  copies: Record<CheckableAgency, AgencyCheckAgencyCopy>;
+  /** Writes a card's last check time in the shop's zone (extension-certs-12). */
+  when: (iso: string) => string;
+  /** The words for each agency this page can check: every one, or the diver record's one card's. */
+  copies: Partial<Record<CheckableAgency, AgencyCheckAgencyCopy>>;
   /** Every card this page has checked, by id, so a row keeps its outcome after the card settles. */
   cards: Record<string, AgencyCheckableCard>;
   states: Record<string, AgencyCheckCardState>;
   /** A check or a run is in flight: every other button waits, one lookup at a time. */
   busy: boolean;
-  checkOne: (card: AgencyCheckableCard) => void;
+  /** One card's check; `typed` is the name the staffer typed for "Try another spelling". */
+  checkOne: (card: AgencyCheckableCard, typed?: AgencyCheckNames) => void;
   undo: (card: AgencyCheckableCard) => Promise<void>;
   queue: AgencyCheckQueueState;
   /** Run these cards one at a time, skipping any this page already settled. */
@@ -119,9 +138,12 @@ type HostValue = {
 export function agencyCheckCardsToRun(
   cards: readonly AgencyCheckableCard[],
   states: Record<string, AgencyCheckCardState>,
+  nowMs: number = nowDate().getTime(),
 ): AgencyCheckableCard[] {
   return cards.filter((card) => {
     if (card.agency === "ssi") return false;
+    // Checked in the last day, by anyone: its verdict is on its row (extension-certs-12).
+    if (checkedRecently(card.lastCheck, nowMs)) return false;
     const state = states[card.certificationId];
     return !(state?.phase === "settled" && state.failure === null && state.result !== null);
   });
@@ -143,7 +165,7 @@ export function agencyListedOffers(
 
 const HostContext = createContext<HostValue | null>(null);
 
-/** The page's agency check, or null where no host was drawn (a printed roster, the record). */
+/** The page's agency check, or null where no host was drawn (a printed roster). */
 export function useAgencyCheckHost(): HostValue | null {
   return useContext(HostContext);
 }
@@ -153,8 +175,9 @@ function pause(ms: number): Promise<void> {
 }
 
 /**
- * **The agency check on a page of many divers** (H-20261008-cert-check-extension): a departure's Divers
- * tab, or Today's "Needs you" list.
+ * **The agency check, wherever it is pressed** (H-20261008-cert-check-extension): a departure's
+ * Divers tab, Today's "Needs you" list, and one card on the diver record, so
+ * every surface has one state machine and one outcome view.
  *
  * One card's check is exactly the diver record's: the extension reads the
  * agency's page in the staffer's own browser, and `agencyCheckAction` decides
@@ -180,15 +203,23 @@ export function AgencyCheckHost({
   action,
   addListedAction,
   offersAt = "row",
+  toastPlacement = "fixed",
   copies,
   pauseMs = AGENCY_CHECK_QUEUE_PAUSE_MS,
+  locale,
+  timeZone,
   children,
 }: {
+  /** The shop's language and zone, for the time of a card's last check. */
+  locale: string;
+  timeZone: string;
   action: AgencyCheckHostAction;
   /** Without it, a match's other cards are not offered. */
   addListedAction?: AgencyListedHostAction;
   offersAt?: "row" | "slot";
-  copies: Record<CheckableAgency, AgencyCheckAgencyCopy>;
+  /** "inline" keeps a match's Undo in the page's flow, under the card, where the record has room for it. */
+  toastPlacement?: "fixed" | "inline";
+  copies: Partial<Record<CheckableAgency, AgencyCheckAgencyCopy>>;
   /** The pause between two lookups of a "Check all"; a test shortens it. */
   pauseMs?: number;
   children: ReactNode;
@@ -221,6 +252,7 @@ export function AgencyCheckHost({
     async (
       card: AgencyCheckableCard,
       via: "one" | "all",
+      typed?: AgencyCheckNames,
     ): Promise<{ outcome: AgencyCheckOutcome; result: AgencyCheckResult }> => {
       setCards((previous) => ({ ...previous, [card.certificationId]: card }));
       setStates((previous) => ({ ...previous, [card.certificationId]: { phase: "checking" } }));
@@ -243,45 +275,58 @@ export function AgencyCheckHost({
           },
         }));
       };
-      const reply = await requestAgencyPage(card.query);
-      if (!reply.ok) {
-        // Signed out of PADI stops a "Check all" at once, and says why: every
-        // PADI card after it would meet the same sign-in. Any other failure is
-        // a page that could not be read, and its shape goes to DiveDay's log.
-        reportFailedCheck(card.agency, reply);
-        const failure = agencyCheckFailure(reply.reason);
-        settle(null, failure);
-        return { outcome: agencyCheckOutcome(null, failure) ?? "unreadable", result: null };
-      }
-      let result: AgencyCheckResult;
-      try {
-        result = await action(
-          card.personId,
-          null,
-          // A run repaints the page once, at its end (`runAll`).
-          agencyCheckForm(card.certificationId, reply.pageText, {
-            refreshLater: via === "all",
-            cardType: card.cardType,
-          }),
+      // The name the staffer typed, alone; else the record's first and last
+      // word, then, for a name of three or more words the page did not find,
+      // once more with the rest of it as the family name.
+      const spellings = typed ? [typed] : [null, alternateNameSplit(card.fullName)];
+      let result: AgencyCheckResult = null;
+      let pageText = "";
+      for (const [index, names] of spellings.entries()) {
+        if (index > 0 && (!names || !agencyCheckMissedName(result))) break;
+        const reply = await requestAgencyPage(
+          names ? { ...card.query, ...names } : card.query,
+          () => focusCardAfterSsi(card.certificationId),
         );
-      } catch {
-        // DiveDay's own server did not answer: the card may or may not have
-        // been written, and the staffer is told to reload and see.
-        settle(null, "transport");
-        return { outcome: "transport", result: null };
+        if (!reply.ok) {
+          // Signed out of PADI stops a "Check all" at once, and says why: every
+          // PADI card after it would meet the same sign-in. Any other failure is
+          // a page that could not be read, and its shape goes to DiveDay's log.
+          reportFailedCheck(card.agency, reply);
+          const failure = agencyCheckFailure(reply.reason);
+          settle(null, failure);
+          return { outcome: agencyCheckOutcome(null, failure) ?? "unreadable", result: null };
+        }
+        try {
+          result = await action(
+            card.personId,
+            null,
+            // A run repaints the page once, at its end (`runAll`).
+            agencyCheckForm(card.certificationId, reply.pageText, {
+              refreshLater: via === "all",
+              cardType: card.cardType,
+              ...(names ? { names } : {}),
+            }),
+          );
+        } catch {
+          // DiveDay's own server did not answer: the card may or may not have
+          // been written, and the staffer is told to reload and see.
+          settle(null, "transport");
+          return { outcome: "transport", result: null };
+        }
+        pageText = reply.pageText;
       }
-      settle(result, null, reply.pageText);
+      settle(result, null, pageText);
       return { outcome: agencyCheckOutcome(result, null) ?? "refused", result };
     },
     [action, addListedAction],
   );
 
   const checkOne = useCallback(
-    (card: AgencyCheckableCard) => {
+    (card: AgencyCheckableCard, typed?: AgencyCheckNames) => {
       if (inFlight.current) return;
       inFlight.current = true;
       setSingleBusy(true);
-      void checkCard(card, "one").then(({ result }) => {
+      void checkCard(card, "one", typed).then(({ result }) => {
         inFlight.current = false;
         if (!alive.current) return;
         setSingleBusy(false);
@@ -386,9 +431,14 @@ export function AgencyCheckHost({
   );
 
   const busy = singleBusy || queue.phase === "running";
+  const when = useCallback(
+    (iso: string) => formatDateTimeTz(new Date(iso), locale, timeZone),
+    [locale, timeZone],
+  );
   const value = useMemo<HostValue>(
     () => ({
       hasExtension,
+      when,
       copies,
       cards,
       states,
@@ -403,6 +453,7 @@ export function AgencyCheckHost({
     }),
     [
       hasExtension,
+      when,
       copies,
       cards,
       states,
@@ -429,6 +480,7 @@ export function AgencyCheckHost({
           pendingLabel={toastCopy.undoPending}
           undoLabel={toastCopy.undo}
           dismissLabel={toastCopy.dismiss}
+          placement={toastPlacement}
         />
       ) : null}
     </HostContext.Provider>

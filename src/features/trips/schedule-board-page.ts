@@ -1,20 +1,27 @@
-import { openBoardingObservationsByTrip } from "@/db/boarding-observations";
-import { personClashesByTrip } from "@/db/person-clashes";
-import { departuresWeekBefore, tripCrewByTrip, upcomingScheduleRange, weekBoard } from "@/db/trips";
+import { canPersonConfigureTrips } from "@/db/accounts/authz";
+import { openBoardingObservationsByTrip } from "@/db/boarding/boarding-observations";
+import {
+  listDateInterestsByIds,
+  listOpenDateInterestsForDates,
+} from "@/db/bookings/interest-dates";
+import type { AppDb } from "@/db/client";
+import { personClashesByTrip } from "@/db/people/person-clashes";
+import { listDiveSites } from "@/db/sites/dive-sites";
+import {
+  departuresWeekBefore,
+  tripCrewByTrip,
+  upcomingScheduleRange,
+  weekBoard,
+} from "@/db/trips/trips";
 import { openAfterDiveRollCalls } from "@/features/boarding/roll-call-gaps";
 import { listBoatsForHistory } from "@/features/crew-and-boats/boats";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { readFormDraft } from "@/features/platform/form-drafts";
 import { listActiveCourses } from "@/features/training/courses";
-import { canPersonConfigureTrips } from "../../db/authz";
-import type { AppDb } from "../../db/client";
-import { listDiveSites } from "../../db/dive-sites";
-import { listDateInterestsByIds, listOpenDateInterestsForDates } from "../../db/interest-dates";
-
-import type { CalendarDate } from "../../lib/calendar-date";
-import type { AvailabilityBlock } from "../../lib/crew-requests";
-import { shiftWeek, weekDates } from "../../lib/week-board";
-import { weekSeatTally } from "../../lib/week-seats";
+import type { AvailabilityBlock } from "@/lib/crew-and-boats/crew-requests";
+import { shiftWeek, weekDates } from "@/lib/crew-and-boats/week-board";
+import type { CalendarDate } from "@/lib/time/calendar-date";
+import { weekSeatTally } from "@/lib/trips/week-seats";
 
 type WeekRows = Awaited<ReturnType<typeof weekBoard>>;
 
@@ -24,11 +31,11 @@ export type WeekCrew = Map<string, Array<{ id: string; name: string; away: Avail
 /**
  * **Who is crewing the week the board is drawing.** Chained onto the week read, since it needs
  * that read's ids. One reading, so one list: this used to union the stream's cursor page with the
- * week's ids, and the two never agreed about which departures were on the board (#1923). A shop
+ * week's ids, and the two never agreed about which departures were on the board. A shop
  * that keeps no crew schedule prints no crew line, so it reads none.
  *
- * **Each member carries the days they said they are away that this departure meets on** (fourth
- * review, item 12; `crewAwayByTrip`), so the board can say "Marcus Webb away Sun, Oct 18" on the
+ * **Each member carries the days they said they are away that this departure meets on**
+ * (`crewAwayByTrip`), so the board can say "Marcus Webb away Sun, Oct 18" on the
  * sessions he is rostered to teach. Courses too: a span names its instructor in its own line, and
  * the instructor away is the case the review found.
  */
@@ -65,7 +72,7 @@ async function weekCrewRead(
 export type WeekConflicts = Map<string, { dock: number; clashes: number }>;
 
 /**
- * **The day board's conflicts** (issue #4474): divers the desk saw at the dock
+ * **The day board's conflicts**: divers the desk saw at the dock
  * whose seat has not come back, and people on two overlapping departures (crew
  * on two boats, or a seat on either side). The same committed-row readers the
  * departure page draws its panels from, so the board and the departure never
@@ -119,7 +126,7 @@ async function requestedCourseAndSite(
   };
 }
 
-/** The same week a year before, as the board weighs it (fifth loop, item 30). */
+/** The same week a year before, as the board weighs it. */
 export type LastYearWeek = { taken: number; total: number; departures: number };
 
 /**
@@ -145,7 +152,7 @@ async function lastYearWeekRead(
 }
 
 /**
- * **What the week is read beside** (fifth loop, item 30): who crews it and
+ * **What the week is read beside**: who crews it and
  * the same week a year before, in one entry of the page's wave so the route
  * stays one page.
  */
@@ -164,7 +171,7 @@ async function weekAroundRead(
 }
 
 /**
- * **The schedule board in one wave** (issue #2757). The upcoming stream is
+ * **The schedule board in one wave**. The upcoming stream is
  * keyset-paged; the week grid is a separate bounded read, and what the week is
  * read beside (its crew, the same week last year) chains onto it. Builder
  * catalog options load lazily when the closed-by-default add panel opens.

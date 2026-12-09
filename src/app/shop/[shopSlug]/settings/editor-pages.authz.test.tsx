@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
-import type { DiveDaySession } from "@/lib/auth";
-import type { Role } from "@/lib/authz";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import {
@@ -14,7 +14,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **The five editors that left the hub keep the hub's gates** (#1854). Each
+ * **The five editors that left the hub keep the hub's gates**. Each
  * page is invoked directly, outside Next's request scope, so the db handle,
  * better-auth, request headers and Next's two refusals are stubbed — the
  * refusals throw a readable error, as Next's own do, so the test can say
@@ -24,7 +24,7 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("@/lib/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn<() => Promise<DiveDaySession | null>>() }));
 vi.mock("next/headers", () => nextHeadersStub());
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
@@ -38,8 +38,8 @@ vi.mock("next/navigation", () => ({
 // holds shop settings without payment settings today, so the only way to
 // prove the rental pages ask both is to make the second one say no.
 const paymentGate = vi.hoisted(() => ({ open: true }));
-vi.mock("@/lib/authz", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/authz")>();
+vi.mock("@/lib/accounts/authz", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/accounts/authz")>();
   return {
     ...actual,
     canManagePaymentSettings: (roles: readonly Role[] | undefined) =>
@@ -48,7 +48,7 @@ vi.mock("@/lib/authz", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const authModule = (await import("@/lib/auth")) as unknown as {
+const authModule = (await import("@/db/accounts/auth")) as unknown as {
   auth: ReturnType<typeof vi.fn<() => Promise<DiveDaySession | null>>>;
 };
 

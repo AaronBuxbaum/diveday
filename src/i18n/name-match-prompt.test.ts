@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateReadiness } from "@/lib/readiness";
+import { calculateReadiness } from "@/lib/boarding/readiness";
 import { DIVER_LOCALES } from "./settings";
 import { STAFF_MESSAGES } from "./staff-messages";
 
@@ -9,13 +9,13 @@ import { STAFF_MESSAGES } from "./staff-messages";
  * doors that render the prompt — the walk-in panel, the trip's Add-diver
  * section, and `/divers?add=1`, which shows it with no booking in hand at all.
  *
- * Until 2026-09-11 it taught the opposite of what the tap does: "Picking one
+ * It must not teach the opposite of what the tap does: "Picking one
  * gives this booking that diver's certifications and waiver." That stopped
- * being true the day the prompt's own tap started carrying `fromNameMatch`
- * (issue #1556). The flag makes the seat identity-unconfirmed, and such a
+ * being true the day the prompt's own tap started carrying `fromNameMatch`.
+ * The flag makes the seat identity-unconfirmed, and such a
  * booking reads none of the matched person's evidence and spends none of their
- * package (`src/db/bookings.ts`), and fails closed at the boarding gate
- * (`src/lib/readiness.ts`). The cards arrive only after a separate confirm.
+ * package (`src/db/bookings/bookings/`), and fails closed at the boarding gate
+ * (`src/lib/boarding/readiness/`). The cards arrive only after a separate confirm.
  *
  * So the prompt owes one thing in every locale: where it names the cards, it
  * names the confirmation that releases them. A sentence that names the cards
@@ -43,7 +43,7 @@ describe("the counter's name-match prompt", () => {
     // The anchor for the sentence above: the day this blocker stops being
     // raised, the copy is wrong again and this test says so. The fuller case —
     // every other piece of evidence satisfied and still blocked — is in
-    // `src/lib/readiness.test.ts`.
+    // `src/lib/boarding/readiness.test.ts`.
     const result = calculateReadiness({
       timezone: "UTC",
       requirement: null,
@@ -69,8 +69,8 @@ describe("the counter's name-match prompt", () => {
  * shop's bookings and trips), so an unscoped "Last dived 3 Jan" invites a
  * staffer to rule out a diver who dives every weekend somewhere else — the
  * opposite of what the prompt is for. **Unit**: a date is a dive day, which for
- * a two-tank morning is two dives. Spanish said `Última inmersión` until
- * 2026-09-11, which states one dive on a day that was not, and reaches for the
+ * a two-tank morning is two dives. Spanish `Última inmersión` would state one
+ * dive on a day that was not, and reaches for the
  * one noun `src/i18n/locales/es-ES/README.md` reserves for a single tank in the
  * water; the product's settled unit is `día de buceo` (`dive day`).
  */
@@ -102,7 +102,7 @@ describe("the candidate's last dive day", () => {
      * `confirmMatchesNoDiveDay` is the same line with no date — rendered for a
      * candidate this shop has never had on a boat, whenever another candidate
      * on the same list has a date (`noDiveDayNeedsSaying`,
-     * `src/lib/name-match-evidence.ts`). It owes the scope and the unit for the
+     * `src/lib/people/name-match-evidence.ts`). It owes the scope and the unit for the
      * same reason its dated twin does: the pair is read as one fact with two
      * values, and a blank that dropped "here" would invite a staffer to rule
      * out a diver who dives every weekend somewhere else.

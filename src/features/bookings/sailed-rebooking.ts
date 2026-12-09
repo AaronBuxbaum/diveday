@@ -1,13 +1,12 @@
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm";
-import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips";
+import { departureOpenToDiver } from "@/db/bookings/interest-offers";
+import type { AppDb } from "@/db/client";
+import { bookings, people, trips } from "@/db/schema/index";
+import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
+import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
 import { seatSailed } from "@/features/bookings/seat-sailed";
-import type { AppDb } from "../../db/client";
-import { departureOpenToDiver } from "../../db/interest-offers";
-import { bookings, people, trips } from "../../db/schema/index";
-import { tripPrimarySiteId } from "../../db/trip-primary-site";
-
-import { DAY_MS, HOUR_MS } from "../../lib/clock";
-import { similarDepartures } from "../../lib/similar-departures";
+import { similarDepartures } from "@/lib/bookings/similar-departures";
+import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 
 /**
  * How long after the boat is home the Trip page keeps saying what each diver
@@ -59,8 +58,7 @@ function cameBackAboard(bookingId: string, rollCall: SailedRollCall): boolean {
 export type SailedRebookingRow = { personId: string; personName: string; next: SailedRebooking };
 
 /**
- * **When the boat is home, the sailed list becomes the rebooking list**
- * (fifth-loop ideas, item 4).
+ * **When the boat is home, the sailed list becomes the rebooking list**.
  *
  * For each seat still standing on the departure (not cancelled, not a no-show,
  * whose own salvage panel already speaks) whose diver sailed and came back

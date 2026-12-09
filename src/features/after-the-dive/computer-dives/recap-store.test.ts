@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createPerson } from "@/db/people";
+import { createPerson } from "@/db/people/people";
 import { computerDiveProfiles, computerDives, people } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import { commitComputerFiles, recapComputerDives } from "./store";

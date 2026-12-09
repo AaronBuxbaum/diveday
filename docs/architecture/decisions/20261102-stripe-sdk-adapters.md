@@ -15,7 +15,7 @@ webhook check that accepts any future timestamp.
 ## Decision
 
 Add `stripe` **23.1.0**, pinned exact: MIT, published by Stripe (`stripe-bindings`) from
-`github.com/stripe/stripe-node`, no runtime dependencies, server-only. `src/lib/payments/stripe-client.ts`
+`github.com/stripe/stripe-node`, no runtime dependencies, server-only. `src/lib/money/payments/stripe-client.ts`
 is the one place a client is built, per call with the key chosen for that call
 (`secretKeyForCall`), over the adapter's injected `fetch`:
 

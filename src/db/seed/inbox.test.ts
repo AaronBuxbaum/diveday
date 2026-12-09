@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { inboundMessages, shops } from "@/db/schema";
 import { draftReplyToMessage, replyFacts } from "@/features/ai/inbox-assists";
-import { REPLY_NOTES_MAX_LENGTH } from "@/lib/assists/inbox";
+import { REPLY_NOTES_MAX_LENGTH } from "@/lib/ai/assists/inbox";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
-import { inboundMessages, shops } from "../schema";
 import { resetDemoSchedule } from ".";
 import { DEMO_SHOP_REPLY_NOTES } from "./reply-notes";
 import { DEMO_SHOP_DESK } from "./shop-brand";

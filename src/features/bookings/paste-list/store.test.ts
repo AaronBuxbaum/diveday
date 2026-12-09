@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createPerson } from "../../../db/people";
-import { bookings, people, personRoles, trips as tripsTable } from "../../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../../test/db";
+import { createPerson } from "@/db/people/people";
+import { bookings, people, personRoles, trips as tripsTable } from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
 import { matchPastedPeople, PASTE_NEW_PERSON, seatPastedList } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -52,7 +52,7 @@ async function seatsOn(tripId: string, personIds: string[]) {
 }
 
 /**
- * **A pasted trip list** ("Try it Saturday", item 1): who on the list is
+ * **A pasted trip list** ("Try it Saturday"): who on the list is
  * already on file, with a default per row, and everybody seated on a booking
  * of their own, the ones who cannot be seated named and skipped.
  */

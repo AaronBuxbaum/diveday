@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { tripAdmissionFor } from "../../../db/bookings";
+import { tripAdmissionFor } from "@/db/bookings/bookings";
 import {
   bookings,
   cards,
@@ -14,9 +14,9 @@ import {
   trips,
   waiverRecords,
   waiverTemplates,
-} from "../../../db/schema/index";
-import { DAY_MS, nowDate } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+} from "@/db/schema/index";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { INVITE_SUGGESTIONS_SHOWN } from "./rules";
 import {
   admittedToTrip,

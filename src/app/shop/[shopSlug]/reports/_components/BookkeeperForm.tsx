@@ -23,7 +23,7 @@ export type BookkeeperFormCopy = {
 export type BookkeeperStatus = { tone: "muted" | "warning"; text: string };
 
 /**
- * **"Bookkeeper's email"** (fifth loop, item 35): one address, saved in
+ * **"Bookkeeper's email"**: one address, saved in
  * place; empty turns the month-end email off. The answer to a save sits under
  * the field, where the eye already is.
  */

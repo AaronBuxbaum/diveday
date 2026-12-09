@@ -16,10 +16,10 @@ import {
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { sharedLinkCard } from "@/lib/marketing";
-import { MIGRATION_GUIDES } from "@/lib/migration-guides";
-import { SWITCH_EMAIL } from "@/lib/platform-mail";
+import { SWITCH_EMAIL } from "@/lib/platform/platform-mail";
+import { sharedLinkCard } from "@/lib/public-site/marketing";
+import { MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { HubGuideRow } from "./_components/HubGuideRow";
 import {
   HUB_CLOSING_ROW_CLASS,
@@ -83,7 +83,7 @@ export default function SwitchHubPage() {
           English-pinned assertion; for an `es-ES` reader it threw away a tap on
           one of the guide rows below, which are this page's whole content
           (FU-20260812-marketing-suspense-swap-discards-interaction, ADR
-          20260804-instant-navigation's 2026-08-14 amendment — a fallback holds
+          20260804-instant-navigation — a fallback holds
           shape, never interaction). A skeleton has nothing to tap, so there is
           nothing to lose; keep it that way. */}
       <Suspense fallback={<SwitchHubBodySkeleton />}>
@@ -110,8 +110,8 @@ async function LocalizedSwitchHubBody() {
  * cards in a two-column grid, each ending in its own "Read the guide →" — the
  * same fact printed six times at equal weight (principles.md #9), in a shape
  * that reads as a brochure rather than an index. It is now one hairline-ruled
- * list whose rows are the links themselves (#10, actions ride on their
- * objects), which also lets the list end in the row a reader who found nothing
+ * list whose rows are the links themselves (actions ride on their objects), which also lets the
+ * list end in the row a reader who found nothing
  * needs: "something else, or nothing at all", with the demo and trial right
  * there. That row absorbed the whole closing CTA band, so the page is four
  * sections instead of five and the escape hatch sits where the search failed
@@ -201,7 +201,7 @@ async function SwitchHubBody({ locale }: { locale: DiverLocale }) {
           link-weight, so the band's primary count stays at zero and the
           page's one primary is still the pair above. */}
       {/* `#preview`: every guide's import step links here, so the screen is
-          drawn once on the site (visual review 2026-10-24, B14). */}
+          drawn once on the site. */}
       <section id="preview" className={`scroll-mt-10 ${HUB_PREVIEW_BAND_CLASS}`}>
         <div className={HUB_PREVIEW_BOX_CLASS}>
           <Eyebrow>{t("switching.hub.previewEyebrow")}</Eyebrow>
@@ -230,8 +230,7 @@ async function SwitchHubBody({ locale }: { locale: DiverLocale }) {
       </section>
 
       {/* The owner-authorized concierge offer is the close's support line
-          here, not a card above it, so the hub closes once (visual review
-          2026-10-24, B15); the guides still carry the shared card. It keeps
+          here, not a card above it, so the hub closes once; the guides still carry the shared card. It keeps
           the hub's `max-w-4xl` column, so its heading starts on the same left
           edge as every section above it. */}
       <ClosingCta

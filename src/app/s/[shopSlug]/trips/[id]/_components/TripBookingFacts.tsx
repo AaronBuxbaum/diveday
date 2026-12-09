@@ -2,10 +2,10 @@ import { arrivalCardFacts, arrivalCardShopOf } from "@/components/arrival-card-f
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import { PERSONAL_GEAR_KEYS, RENTAL_ITEM_KEYS } from "@/i18n/packing-labels";
-import { packingConfidence, rentalPriceLabel } from "@/lib/diver-planning";
-import { formatMoneyCents } from "@/lib/format";
-import { openMapsUrl } from "@/lib/maps";
-import { CORE_RENTAL_KINDS, offeredRentableItems, quoteRentalFit } from "@/lib/rentals";
+import { CORE_RENTAL_KINDS, offeredRentableItems, quoteRentalFit } from "@/lib/gear/rentals";
+import { packingConfidence, rentalPriceLabel } from "@/lib/sites/diver-planning";
+import { openMapsUrl } from "@/lib/sites/maps";
+import { formatMoneyCents } from "@/lib/time/format";
 import { PROVIDED_ITEM_KEYS } from "./PackingSection";
 import { TripTerms } from "./TripTerms";
 import type { Shop, Trip } from "./types";

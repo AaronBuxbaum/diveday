@@ -176,7 +176,7 @@ describe("DisclosureRow's inset", () => {
 });
 
 describe("DisclosureRowList's hairline face", () => {
-  // B35 (visual review 2026-10-24): the shopfront's asks read as the course
+  // B35: the shopfront's asks read as the course
   // FAQ does, rows on rules with no card round them, flush with the page.
   it("draws rules, no card, and takes every row's inset back to the page edge", () => {
     const { container } = render(

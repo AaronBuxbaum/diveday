@@ -7,16 +7,16 @@ import {
   integrationEvents,
   orderLineItems,
   orders,
-} from "../../../db/schema";
-import { setShopCurrency } from "../../../db/shops";
-import { getTripRoster } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../../test/db";
+} from "@/db/schema";
+import { setShopCurrency } from "@/db/shop-setup/shops";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
-} from "../../../test/staff-session";
+} from "@/test/staff-session";
 import { getPurchaseForm, recordPurchase, recordPurchaseRefund } from "./store";
 
 const ctx = fileScopedShopContext();

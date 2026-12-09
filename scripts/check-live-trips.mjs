@@ -32,7 +32,7 @@ import { filesUnder } from "./files-under.mjs";
  *    `deleteTrip` refuses a departure carrying any of those, so there is no
  *    such row to arrive through.
  *
- * A guarded query passes when `liveTrip()` (`src/db/trips-live.ts`) appears
+ * A guarded query passes when `liveTrip()` (`src/db/trips/trips-live.ts`) appears
  * inside it — within {@link QUERY_WINDOW} lines of the anchor, which comfortably
  * covers every query shape in the tree.
  *
@@ -90,7 +90,7 @@ const IS_TEST = /\.test\.tsx?$/;
  *   written at the two query sites as well, where a reader will meet it.
  */
 const SKIPPED_FILES = new Set(
-  ["src/db/demo-refresh.ts", "src/db/export/index.ts"].map((file) => path.normalize(file)),
+  ["src/db/demo/demo-refresh.ts", "src/db/export/index.ts"].map((file) => path.normalize(file)),
 );
 
 /**
@@ -156,7 +156,7 @@ async function main() {
         .join("\n")}`,
     );
     console.error(
-      "Add `liveTrip()` (src/db/trips-live.ts) to the query's where clause. Deleting a departure sets `trips.deleted_at` and leaves the row and its children in place, so an unfiltered read shows a departure the shop took off the board — on the public schedule, that is a seat an anonymous visitor can try to book.",
+      "Add `liveTrip()` (src/db/trips/trips-live.ts) to the query's where clause. Deleting a departure sets `trips.deleted_at` and leaves the row and its children in place, so an unfiltered read shows a departure the shop took off the board — on the public schedule, that is a seat an anonymous visitor can try to book.",
     );
     console.error(
       "A read that genuinely means deleted rows too (the export bundle, the series horizon roll, a staff view of deleted departures) says `diveday:allow-deleted-trips: <why>` in a comment inside the query.",

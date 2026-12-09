@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { COURSE_FORM_TITLE_MAX } from "@/lib/course-forms";
+import { COURSE_FORM_TITLE_MAX } from "@/lib/training/course-forms";
 import {
   COURSE_CONTENT_LIMITS,
   type CourseDepthFormat,
   courseDepthPlaceholderIssues,
   resolveCourseContentDepths,
-} from "@/lib/courses";
+} from "@/lib/training/courses";
 import { COURSE_TEMPLATES } from "./course-templates";
 
 describe("standard course forms", () => {
@@ -26,14 +26,14 @@ describe("standard course forms", () => {
         (form) => form.source.productNumber,
       );
     expect(products("open-water-diver")).toEqual(["10072", "10060", "10615"]);
-    // The youth acknowledgment is for 10- and 11-year-olds only (issue #2265).
+    // The youth acknowledgment is for 10- and 11-year-olds only.
     const youth = COURSE_TEMPLATES.find(
       (template) => template.slug === "open-water-diver",
     )?.standardForms?.find((form) => form.source.productNumber === "10615");
     expect(youth?.maxAgeYears).toBe(11);
     expect(products("advanced-open-water-diver")).toEqual(["10038"]);
     expect(products("rescue-diver")).toEqual(["10038"]);
-    // No list where the manual names none DiveDay could read (issue #2264),
+    // No list where the manual names none DiveDay could read,
     // and none for a course with no dive in it: the two of those agree.
     expect(products("discover-scuba-diving")).toEqual([]);
     expect(products("scuba-refresher")).toEqual([]);
@@ -182,7 +182,7 @@ describe("SDI templates", () => {
 
   it("name a minimum age, and say the parental consent under 18 that SDI asks for", () => {
     // The course age gate passes a null, so an SDI page with no age sold Deep
-    // Diver to anyone (issue #2682). Every SDI template puts a diver in the
+    // Diver to anyone. Every SDI template puts a diver in the
     // water, and SDI publishes an age for each. The entry courses word their
     // junior rules their own way, and SDI's refresher standard names no consent.
     const ownWording = new Set([
@@ -227,7 +227,7 @@ describe("SDI templates", () => {
       "sdi-night-limited-visibility-diver": 10,
       "sdi-wreck-diver": 15,
     });
-    // DiveDay's junior bands (src/lib/depth-ceiling.ts) are stricter than SDI's
+    // DiveDay's junior bands (src/lib/certifications/depth-ceiling.ts) are stricter than SDI's
     // 21 m for 10–14: 12 m at 10–11, 18 m at 12–14 unless the card is advanced.
     // The note and the depth FAQ both have to say so; a parent reads the FAQ.
     for (const slug of ["sdi-advanced-adventure-diver", "sdi-deep-diver"]) {

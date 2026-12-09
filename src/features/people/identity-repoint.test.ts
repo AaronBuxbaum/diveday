@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking, splitBookingIdentity } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { recordFlySafeTold, sendFlySafeCorrections } from "../../db/fly-safe-correction";
-import { listTripActivity, pagedDiverActivity } from "../../db/operations";
-import { getBookingReadiness } from "../../db/readiness";
+import { getBookingReadiness } from "@/db/boarding/readiness";
+import { createBooking, splitBookingIdentity } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { listTripActivity, pagedDiverActivity } from "@/db/platform/operations";
+import { recordFlySafeTold, sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
 import {
   bookings,
   lostItems,
@@ -14,22 +14,22 @@ import {
   shops,
   trips,
   waiverRecords,
-} from "../../db/schema/index";
-import { listStaff } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { issueWaiverRequest } from "../../db/waivers";
-import { nowDate } from "../../lib/clock";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeEmail } from "../../test/fakes";
-import { draftsOf, halfTypedDrafts } from "../../test/substrate-fixtures/db/waivers-test-fixtures";
-import { recordLostItem, tellLostItemOwner } from "../day/lost-items/store";
+} from "@/db/schema/index";
+import { listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { issueWaiverRequest } from "@/db/waivers/waivers";
+import { recordLostItem, tellLostItemOwner } from "@/features/day/lost-items/store";
+import { nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail } from "@/test/fakes";
+import { draftsOf, halfTypedDrafts } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { otherSameNamePeople, repointHeldBooking } from "./identity-repoint";
 
 // One seeded database for the file and a rolled-back transaction per test.
 const ctx = fileScopedShopContext();
 
 /**
- * **"It's another diver on file"** (issue #2129, Aaron 2026-10-13, option a):
+ * **"It's another diver on file"** (option a):
  * a seat held because the shop holds two divers with one name is re-pointed
  * to the other record and **stays held**. Identity and personal data, so the
  * failure paths lead.

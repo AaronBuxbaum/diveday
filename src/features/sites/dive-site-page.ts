@@ -1,12 +1,12 @@
-import { canPersonEditDiveSites } from "../../db/authz";
-import type { AppDb } from "../../db/client";
+import { canPersonEditDiveSites } from "@/db/accounts/authz";
+import type { AppDb } from "@/db/client";
 import {
   getDiveSite,
   getDiveSiteTemplateUpdate,
   listDiveSiteCreatures,
   listUpcomingTripsForSite,
-} from "../../db/dive-sites";
-import { listTripDives } from "../../db/trips";
+} from "@/db/sites/dive-sites";
+import { listTripDives } from "@/db/trips/trips";
 
 /**
  * The dive site page's question in one call: the site, its upcoming

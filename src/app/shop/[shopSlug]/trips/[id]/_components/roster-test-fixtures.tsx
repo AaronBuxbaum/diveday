@@ -1,13 +1,13 @@
 // i18n-exempt-file: test fixture; only the roster's tests import it, and its names are seeded data.
 import { fireEvent, render } from "@testing-library/react";
-import type { AboardHold } from "@/db/aboard-at-sea";
-import type { SameNameHeldSeat } from "@/db/bookings";
+import type { AboardHold } from "@/db/boarding/aboard-at-sea";
+import type { SameNameHeldSeat } from "@/db/bookings/bookings";
 import type { SameNamePerson } from "@/features/people/identity-repoint";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { signingDate } from "@/lib/guardian";
-import { PAPER_WAIVER_IDLE } from "@/lib/paper-waiver-form";
+import { signingDate } from "@/lib/people/guardian";
+import { nowDate } from "@/lib/time/clock";
+import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
 import type { FixListPhase, TripFix } from "./guest-fix-rows";
 import type { RosterRowContext } from "./RosterRow";
 import { type RosterArrival, RosterSection } from "./RosterSection";
@@ -33,7 +33,7 @@ import type {
  */
 
 export const noop = () => {};
-/** The paper-waiver door is a `useActionState` reducer (issue #1674). */
+/** The paper-waiver door is a `useActionState` reducer. */
 const noRefusal = async () => PAPER_WAIVER_IDLE;
 
 export function entry(

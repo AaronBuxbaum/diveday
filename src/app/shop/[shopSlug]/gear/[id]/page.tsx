@@ -11,7 +11,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import type { NoticeTone } from "@/components/ui/tone";
-import { type GearItemDetail, getGearItemDetail } from "@/db/gear";
+import { type GearItemDetail, getGearItemDetail } from "@/db/gear/gear";
 import { requireShopSurface } from "@/features/accounts/session";
 import {
   gearItemKindLabel,
@@ -22,22 +22,22 @@ import {
 } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone, formatCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { gearServiceState, reservationPhase } from "@/lib/gear";
-import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/staff-destinations";
-import { noticeFromParam } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { gearServiceState, reservationPhase } from "@/lib/gear/gear";
+import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import {
+  checkOutGearReservationAction,
+  releaseGearReservationAction,
+  returnGearReservationAction,
+} from "../actions";
 import { GearItemNotes, NoteDoor } from "./_components/GearItemNotes";
 import { aboardText, gearUnitHull } from "./_components/KindFacts";
 import { ServiceLogDoor } from "./_components/ServiceLogDoor";
 import { DeleteUnitFoot } from "./_components/UnitStatus";
 import { UnitSummary } from "./_components/UnitSummary";
-import {
-  checkOutGearReservationFromUnitAction,
-  releaseGearReservationAction,
-  returnGearReservationFromUnitAction,
-} from "./actions";
 
 const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
   updated: { tone: "success", key: "gear.notice.updated" },
@@ -119,8 +119,8 @@ export default async function GearUnitPage({
   /**
    * A deleted unit keeps this record — the service history is the reason the
    * row survives the delete, and reaching it used to mean restoring the unit
-   * onto the live register to read it (issue #614). Read-only, without
-   * exception: every writer in `src/db/gear.ts` refuses a deleted row, so a
+   * onto the live register to read it. Read-only, without
+   * exception: every writer in `src/db/gear/gear.ts` refuses a deleted row, so a
    * rendered form would be a control that cannot work.
    */
   const deletedAt = item.deletedAt;
@@ -155,7 +155,7 @@ export default async function GearUnitPage({
 
   // Safety kit names its hull ("the AED on Mantis I"): part of what it *is*.
   // The rest of the record is the summary panel's list, so the masthead does
-  // not say it twice (visual review 2026-10-24, A19).
+  // not say it twice.
   const identity = [gearItemKindLabel(t, item.kind), aboardText(hull, t)]
     .filter(Boolean)
     .join(" · ");
@@ -246,7 +246,7 @@ export default async function GearUnitPage({
                     <div className="flex gap-2">
                       {reservation.checkedOutAt === null ? (
                         <>
-                          <form action={checkOutGearReservationFromUnitAction}>
+                          <form action={checkOutGearReservationAction}>
                             <input type="hidden" name="gearItemId" value={item.id} />
                             <input
                               type="hidden"
@@ -276,7 +276,7 @@ export default async function GearUnitPage({
                           </form>
                         </>
                       ) : (
-                        <form action={returnGearReservationFromUnitAction}>
+                        <form action={returnGearReservationAction}>
                           <input type="hidden" name="gearItemId" value={item.id} />
                           <input
                             type="hidden"
@@ -370,7 +370,7 @@ export default async function GearUnitPage({
                       until: formatCalendarDate(reservation.reservedUntil, locale),
                     })}
                   </p>
-                  {/* **How it came home** (issue #1186, D26), which is the whole
+                  {/* **How it came home**, which is the whole
                       reason the counter is asked. `return_note` has been
                       written since the register shipped and read by nothing at
                       all — the detail was there and invisible.

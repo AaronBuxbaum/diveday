@@ -3,14 +3,14 @@ import {
   type TranslationEditorCopy,
 } from "@/components/assists/TranslationEditor";
 import type { DbExecutor } from "@/db/client";
-import { readsTranslations, readTranslations } from "@/db/shop-text-translations";
+import { readsTranslations, readTranslations } from "@/db/shop-setup/shop-text-translations";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {
   sourceDigest,
   TRANSLATION_MAX_LENGTH,
   type TranslatableKind,
   translationBoxId,
-} from "@/lib/assists/shop-translate";
+} from "@/lib/ai/assists/shop-translate";
 import { draftTranslationAction, saveTranslationAction } from "../content-assist-actions";
 
 function translationEditorCopy(t: StaffTranslator): TranslationEditorCopy {
@@ -68,14 +68,12 @@ export async function loadTranslationBox(
 }
 
 export function ShopTextTranslation({
-  shopSlug,
   box,
   canAssist,
   t,
   maxLength = TRANSLATION_MAX_LENGTH,
   label,
 }: {
-  shopSlug: string;
   box: TranslationBox | null;
   canAssist: boolean;
   t: StaffTranslator;
@@ -92,8 +90,8 @@ export function ShopTextTranslation({
       translatedFrom={box.translatedFrom}
       stale={box.stale}
       maxLength={maxLength}
-      save={saveTranslationAction.bind(null, shopSlug, kind, id, field)}
-      draft={canAssist ? draftTranslationAction.bind(null, shopSlug, kind, id, field) : undefined}
+      save={saveTranslationAction.bind(null, { kind, id, field })}
+      draft={canAssist ? draftTranslationAction.bind(null, { kind, id, field }) : undefined}
       copy={{ ...translationEditorCopy(t), ...(label ? { label } : {}) }}
     />
   );

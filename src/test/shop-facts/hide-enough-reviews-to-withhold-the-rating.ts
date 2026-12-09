@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { tripReviews } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { tripReviews } from "@/db/schema/index";
 import {
   getShopReviewAggregate,
   setReviewPublished,
-} from "../../features/after-the-dive/reviews/store";
-import { MAX_SUPPRESSED_SHARE_FOR_RATING } from "../../lib/reviews";
+} from "@/features/after-the-dive/reviews/store";
+import { MAX_SUPPRESSED_SHARE_FOR_RATING } from "@/lib/after-the-dive/reviews";
 
 /**
  * How many reviews it takes is computed rather than hard-coded: the seed's

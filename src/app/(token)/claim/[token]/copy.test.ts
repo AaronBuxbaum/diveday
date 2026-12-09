@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DIVER_MESSAGES } from "@/i18n/messages";
 
 /**
- * **What a dead claim link says** (ADR 20260827-first-light, decisions 3 and
- * 4; the claim page says what happened, Aaron 2026-11-06).
+ * **What a dead claim link says** (ADR 20260827-first-light, decisions 3 and 4, the claim page says
+ * what happened).
  *
  * `getClaimPageState` names the cause: the trip or the seat was canceled, the
  * seat was claimed, the boat has left, or none of those (`ended`: an expired

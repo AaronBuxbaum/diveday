@@ -1,5 +1,5 @@
 import { beforeEach, expect, vi } from "vitest";
-import { forgetAllFormDrafts } from "@/components/form-draft-memory";
+import { __resetForTests as forgetAllFormDrafts } from "@/components/form-draft-memory";
 import { DB_TEST_TIMEOUT_MS, needsDatabaseTimeout } from "./db-timeout";
 
 if (typeof window !== "undefined") {

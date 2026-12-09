@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getDb } from "@/db/client";
-import { shopByIdCached } from "@/db/shops";
+import { shopByIdCached } from "@/db/shop-setup/shops";
 import type { requireStaffSession } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
@@ -10,7 +10,7 @@ import { CallPanel, type CallPanelSearch } from "./CallPanel";
 type CallPanelParams = CallPanelSearch & { call?: string };
 
 /**
- * The shop home's "Add a booking" panel (`?call=1`, #2737), above the day and
+ * The shop home's "Add a booking" panel (`?call=1`), above the day and
  * in its own boundary, so the panel paints without waiting on the day's queue
  * and the home's static shell never waits on its query. Nothing at all
  * without `call`.

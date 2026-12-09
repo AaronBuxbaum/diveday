@@ -48,8 +48,7 @@ export type TripAlternative = {
 };
 
 /**
- * **The right departure, not just the next open seat** (ADR
- * 20260904-reef-all-the-way-down; issue #1161, delight report D01).
+ * **The right departure, not just the next open seat** (ADR 20260904-reef-all-the-way-down).
  *
  * At most two other departures a diver reading this one might prefer, each
  * printing the visible fact that put it here. Guidance and never a gate: every
@@ -91,7 +90,7 @@ export function TripAlternatives({
           >
             <span className="block text-sm font-medium">{alternative.title}</span>
             {/* The reason, printed. An unexplained list of other boats is the
-                schedule page with extra steps, and #1161's boundary is that a
+                schedule page with extra steps, so a
                 suggestion shows the visible facts behind it. */}
             <span className="block text-sm text-muted">
               {t(

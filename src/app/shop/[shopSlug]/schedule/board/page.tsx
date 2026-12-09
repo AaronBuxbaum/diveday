@@ -9,14 +9,14 @@ import { getScheduleBoardPage } from "@/features/trips/schedule-board-page";
 import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestTranslator } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { minorToMajor, toShopCurrency } from "@/lib/money";
-import { serviceWindowFrom } from "@/lib/service-window";
-import { uuidParam } from "@/lib/uuid";
-import { resolveWeekStart } from "@/lib/week-board";
-import { toDateInputValue, utcToWallTime } from "@/lib/zoned";
+import { resolveWeekStart } from "@/lib/crew-and-boats/week-board";
+import { minorToMajor, toShopCurrency } from "@/lib/money/money";
+import { uuidParam } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
+import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
+import { serviceWindowFrom } from "@/lib/trips/service-window";
 import { resolveRescheduleNoticeSnapshot } from "../../_components/RescheduleNotice";
-import { ScheduleViews } from "../_components/ScheduleViews";
+import { ScheduleViews, scheduleViewsCopy } from "../_components/ScheduleViews";
 import { BoardPageShell } from "./_components/BoardPageShell";
 import type { BoardSearchParams } from "./_components/board-search-params";
 import { boardWeekView } from "./_components/board-week-view";
@@ -36,18 +36,20 @@ import {
 import {
   addDepartureAction,
   duplicateDepartureAction,
-  loadBuilderOptionsAction,
-  loadMovePreflightAction,
-  loadTideWindowAction,
-  loadWeekdayPatternAction,
   moveDepartureAction,
   removeDepartureAction,
 } from "./actions";
 import { builderNoticeFor, verifiedGearMoveNotice } from "./builder-notices";
+import {
+  loadBuilderOptionsAction,
+  loadMovePreflightAction,
+  loadTideWindowAction,
+  loadWeekdayPatternAction,
+} from "./loader-actions";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -107,7 +109,7 @@ export default async function ScheduleBoardPage({
   const todayIso = toDateInputValue(utcToWallTime(now, tz));
 
   // Which week the desktop grid draws. Total by construction: a malformed or missing `?week=`
-  // lands on the one the shop is in rather than refusing the page (`src/lib/week-board.ts`).
+  // lands on the one the shop is in rather than refusing the page (`src/lib/crew-and-boats/week-board.ts`).
   const weekStartIso = resolveWeekStart(week, todayIso);
   const returnWeek = week ? weekStartIso : undefined;
 
@@ -198,7 +200,7 @@ export default async function ScheduleBoardPage({
 
   // The date an add panel opens on when the URL names none. Read off
   // `upcomingScheduleRange` since the stream that used to supply the first row
-  // of a cursor page went (#1923): it is the same fact — the shop's next
+  // of a cursor page went: it is the same fact — the shop's next
   // departure — from the query that was already being made for it.
   const firstUpcomingDateIso = range.first
     ? toDateInputValue(utcToWallTime(range.first, tz))
@@ -214,7 +216,7 @@ export default async function ScheduleBoardPage({
     weekConflicts,
     ...weekAround,
     boatMap,
-    // Loop 5, row 5: the board warns about a departure on a hull in the yard.
+    // The board warns about a departure on a hull in the yard.
     yardWindows: new Map(
       shopBoats.flatMap((boat) => {
         const window = serviceWindowFrom(
@@ -247,19 +249,13 @@ export default async function ScheduleBoardPage({
         crewSchedule={shop.crewScheduleEnabled}
         current="week"
         week={weekStartIso}
-        copy={{
-          label: st("schedule.views.label"),
-          week: st("schedule.views.week"),
-          boats: st("schedule.views.boats"),
-          crew: st("schedule.views.crew"),
-          plan: st("schedule.views.plan"),
-        }}
+        copy={scheduleViewsCopy(st)}
       />
 
       {/* The four-tile overview row is gone on purpose: "Departures 46 /
           Booked 196" aggregated a horizon nobody acts on as a number, and on
           a phone it pushed the first departure two screens down. The board
-          rows carry the operational facts (design/principles.md #10:
+          rows carry the operational facts (design/principles.md, principle 10:
           remove until it breaks). */}
       <ScheduleBoardNoticeView
         notice={builderNotice}
@@ -322,10 +318,10 @@ export default async function ScheduleBoardPage({
           returnWeek,
           week: builderWeek,
           actions: {
-            add: addDepartureAction.bind(null, shopSlug),
-            move: moveDepartureAction.bind(null, shopSlug),
-            duplicate: duplicateDepartureAction.bind(null, shopSlug),
-            remove: removeDepartureAction.bind(null, shopSlug),
+            add: addDepartureAction,
+            move: moveDepartureAction,
+            duplicate: duplicateDepartureAction,
+            remove: removeDepartureAction,
             draft: draftBinding.actions,
           },
         }}

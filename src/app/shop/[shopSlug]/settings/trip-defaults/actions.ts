@@ -1,10 +1,10 @@
 "use server";
 
 import { z } from "zod";
-import { getShopById, setShopTripDefaults } from "@/db/shops";
+import { getShopById, setShopTripDefaults } from "@/db/shop-setup/shops";
 import { defineAction, land } from "@/features/platform/server-action";
 import { getTripLens } from "@/features/trips/trip-lenses";
-import { MAX_PRICE_MINOR_UNITS, majorToMinor } from "@/lib/money";
+import { majorToMinor, maxPriceMinor } from "@/lib/money/money";
 import { SETTINGS_GATE } from "../action-gates";
 
 const form = z.object({
@@ -28,7 +28,7 @@ export const saveTripDefaultsAction = defineAction({
       const n = Number(value);
       if (!Number.isFinite(n) || n < 0) return undefined;
       const minor = majorToMinor(n, shop.currency);
-      return minor <= MAX_PRICE_MINOR_UNITS ? minor : undefined;
+      return minor <= maxPriceMinor(shop.currency) ? minor : undefined;
     };
     const integer = (value: string, min: number, max: number) => {
       if (!value.trim()) return null;

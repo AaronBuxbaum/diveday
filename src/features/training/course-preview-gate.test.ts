@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { redactCapabilityUrl } from "../../lib/capability-urls";
-import { nowMs } from "../../lib/clock";
+import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
+import { nowMs } from "@/lib/time/clock";
 import {
   COURSE_PREVIEW_PARAM,
   COURSE_PREVIEW_TTL_MS,
@@ -85,7 +85,7 @@ describe("the course preview capability", () => {
   });
 
   /**
-   * **The one that fails open if it is wrong** (security review, issue #1735).
+   * **The one that fails open if it is wrong**.
    *
    * `timingSafeEqual` throws on buffers of unequal length, and the guard in
    * front of it compared `signature.length` — UTF-16 code units — while

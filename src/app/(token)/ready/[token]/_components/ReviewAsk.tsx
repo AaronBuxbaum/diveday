@@ -11,7 +11,11 @@ import {
 } from "@/components/ui/form";
 import type { AfterStateProps } from "@/features/after-the-dive/recap-after-state";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
-import { MAX_CREW_THANKS_LENGTH, MAX_REVIEW_COMMENT_LENGTH, REVIEW_RATINGS } from "@/lib/reviews";
+import {
+  MAX_CREW_THANKS_LENGTH,
+  MAX_REVIEW_COMMENT_LENGTH,
+  REVIEW_RATINGS,
+} from "@/lib/after-the-dive/reviews";
 
 /**
  * **The one ask.** The review is the after-dive page's single primary in every
@@ -65,7 +69,7 @@ export function ReviewAsk({
         <p id="review-usage" className="text-xs text-muted">
           {t("reviews.usageHint")}
         </p>
-        {/* **Thank someone by name** (loop 5, row 6; issue #4261): one tap on a
+        {/* **Thank someone by name**: one tap on a
             crew member and an optional line, seen only by them and the shop,
             never published, and by them only once the shop passed it on. */}
         {crewChoices.length > 0 ? (

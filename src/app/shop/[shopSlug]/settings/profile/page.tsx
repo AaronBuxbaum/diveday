@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { buttonClass } from "@/components/ui/button";
-import { canPersonManageShopSettings } from "@/db/authz";
+import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { publicSchedulePath } from "@/lib/public-routes";
-import { noticeFromParam } from "@/lib/staff-notices";
+import { noticeFromParam } from "@/lib/platform/staff-notices";
+import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { ProfileForm } from "../_components/editors/ProfileForm";
 import { SettingsEditorPage } from "../_components/SettingsEditorPage";
 import { profileNoticeMessages } from "../sub-page-notices";
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Shop profile & branding — DiveDay"
  * The storefront's tagline, about prose, logo, colour, display face, cover
  * photo and badges, with the brand preview between them.
  *
- * A row on the settings hub until #1854: a form this long is a page wearing a
+ * Its own page: a form this long is a page wearing a
  * disclosure, so the hub lists it as a door and this is what the door opens.
  * The editor is the row's own, unchanged, and its action answers here with a
  * plain `?notice=` (`sub-page-notices.ts`).
@@ -48,7 +48,7 @@ export default async function ProfileSettingsPage({
       description={t("settings.main.profile.description")}
       banner={noticeFromParam(notice, profileNoticeMessages(t))}
       // The saved storefront opens in a new tab, so a draft in this form
-      // survives the look (visual review 2026-10-24, A30).
+      // survives the look.
       actions={
         <a
           href={publicSchedulePath(shop.slug)}

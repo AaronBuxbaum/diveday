@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { verifyBookingCapability } from "@/db/booking-capabilities";
+import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
-import { getTripDiveSitesPeek } from "@/db/trips";
-import { getBookingTripId } from "@/db/waiver-signing";
-import { doctorPageOpen, getWaiverForToken, threadWaiverKey } from "@/db/waivers";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getTripDiveSitesPeek } from "@/db/trips/trips";
+import { getBookingTripId } from "@/db/waivers/waiver-signing";
+import { doctorPageOpen, getWaiverForToken, threadWaiverKey } from "@/db/waivers/waivers";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { isUnresolvedMedicalHold } from "@/lib/waivers";
+import { isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 import { completedMedicalState } from "../../../waivers/[token]/completed-medical-state";
 import { completedWaiverRail, WaiverCompleted } from "../../../waivers/[token]/WaiverCompleted";
 import { waiverSigningForm } from "../../../waivers/[token]/WaiverSigningForm";
@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const instant = true;
 
 /**
- * **The release, signed as the thread's Sign step** (issue #2743).
+ * **The release, signed as the thread's Sign step**.
  *
  * The diver's readiness link opens it, and nothing else: the record is the
  * seat's own (`threadWaiverKey`), resolved from the verified capability on
@@ -75,7 +75,7 @@ export default async function ThreadWaiverPage({
 
   if (state.state === "completed") {
     // A Sign here that found the release signed through another door first
-    // (issue #4044) is told its answers were not saved, on the seat's own
+    // is told its answers were not saved, on the seat's own
     // receipt; otherwise a signed release has nothing more to show here.
     const notSaved = error === "signed";
     const held = isUnresolvedMedicalHold(state.record);
@@ -102,7 +102,7 @@ export default async function ThreadWaiverPage({
   return waiverSigningForm({
     db,
     record: state.record,
-    // The thread's own draft, never one a counter code or a mailed link saved (issue #4130).
+    // The thread's own draft, never one a counter code or a mailed link saved.
     draft: state.draft,
     shop,
     locale,

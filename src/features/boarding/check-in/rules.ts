@@ -1,4 +1,4 @@
-import { type CounterSeat, isNoShowAtCounter, isSettledAtCounter } from "@/lib/check-in";
+import { type CounterSeat, isNoShowAtCounter, isSettledAtCounter } from "@/lib/boarding/check-in";
 
 /** Readiness will not clear this seat right now — whether or not it checked in. */
 export function isBlockedAtCounter(seat: CounterSeat): boolean {
@@ -16,8 +16,8 @@ export function isTurnedAwayAtCounter(seat: CounterSeat): boolean {
 
 /**
  * **Everyone expected is here and nobody is blocked** — the trigger for the
- * counter's one earned line (persona task 71; the coral budget's "The counter"
- * row). An empty queue is *not* a cleared queue: there is nothing to have
+ * counter's one earned line (the coral budget's "The counter" row). An empty
+ * queue is *not* a cleared queue: there is nothing to have
  * cleared, so this stays false and the page's plain empty state renders
  * instead.
  *
@@ -30,7 +30,7 @@ export function counterIsClear(seats: readonly CounterSeat[]): boolean {
   // staffer saying, in as many words, that this diver is not coming — so the
   // boat whose last outstanding name was that diver is clear, and holding the
   // accent back until the row ages out of the window would be the app arguing
-  // with the person who just told it (issue #1209).
+  // with the person who just told it.
   const present = seats.filter((seat) => !isNoShowAtCounter(seat));
   return present.length > 0 && present.every(isSettledAtCounter);
 }
@@ -54,7 +54,7 @@ export function counterTally(seats: readonly CounterSeat[]): {
   cantBoard: number;
   /** Cleared, and not here yet. */
   toCome: number;
-  /** Seats a staffer released because the diver never came (issue #1209). */
+  /** Seats a staffer released because the diver never came. */
   notHere: number;
   /** Seats a staffer released after turning the diver away at the desk (H-20261015-who-may-turn-someone). */
   turnedAway: number;

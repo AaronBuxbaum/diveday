@@ -1,13 +1,17 @@
 // The default `node` environment, as the worker's own test: this module runs
 // in a service worker, never in a DOM context.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { READY_CACHE_NAME, READY_FORGOTTEN_CACHE_NAME } from "@/lib/ready-offline";
+import {
+  READY_CACHE_NAME,
+  READY_FORGOTTEN_CACHE_NAME,
+  readyCopyKey,
+  readyPathHash,
+} from "@/lib/boarding/ready-offline";
 import {
   beginReadyPageRequest,
   forgetReadyPage,
   isReadyScope,
-  purgeLegacyReadyCopies,
-  READY_COPY_KEY,
+  READY_COPY_LIMIT,
   READY_COPY_MAX_AGE_MS,
   readyPageFallback,
   readyPagePath,
@@ -18,6 +22,7 @@ import { DAY_MS, livePage, NOW, page, snapshotOf, stubSnapshotReply } from "./re
 const ORIGIN = "https://dive.day";
 const TOKEN = `c1.${"A".repeat(22)}.${"A".repeat(43)}`;
 const OTHER = `c1.${"B".repeat(22)}.${"B".repeat(43)}`;
+const copyKeyOf = async (path: string) => readyCopyKey(await readyPathHash(path));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -56,7 +61,7 @@ describe("readyPagePath", () => {
     expect(readyPagePath(new URL(`https://evil.example/ready/${TOKEN}`), ORIGIN)).toBeNull();
     expect(readyPagePath(new URL(`${ORIGIN}/ready/${TOKEN}/forms`), ORIGIN)).toBeNull();
     expect(readyPagePath(new URL(`${ORIGIN}/ready/short`), ORIGIN)).toBeNull();
-    // The pre-#2711 shape: a bare 43-character random token is no longer a link.
+    // A bare 43-character random token is not a link.
     expect(readyPagePath(new URL(`${ORIGIN}/ready/${"A".repeat(43)}`), ORIGIN)).toBeNull();
     expect(readyPagePath(new URL(`${ORIGIN}/shop/blue-mantis`), ORIGIN)).toBeNull();
   });
@@ -76,14 +81,37 @@ describe("saveReadyPage and readyPageFallback", () => {
     store = fakeStorage();
   });
 
-  it("keeps one copy, the last page rendered, and serves it by its own path", async () => {
-    expect(await saveReadyPage(store.storage, `/ready/${OTHER}`, page("older"), NOW)).toBe(true);
-    expect(await saveReadyPage(store.storage, `/ready/${TOKEN}`, page("newer"), NOW)).toBe(true);
-    expect(store.caches.get(READY_CACHE_NAME)?.size).toBe(1);
+  it("keeps each link's own copy and serves each by its own path (finding 05)", async () => {
+    expect(await saveReadyPage(store.storage, `/ready/${OTHER}`, page("first child"), NOW)).toBe(
+      true,
+    );
+    expect(await saveReadyPage(store.storage, `/ready/${TOKEN}`, page("second child"), NOW)).toBe(
+      true,
+    );
+    expect(store.caches.get(READY_CACHE_NAME)?.size).toBe(2);
 
-    const served = await readyPageFallback(store.storage, `/ready/${TOKEN}`, NOW + 1000);
-    expect(await served?.text()).toContain("newer");
-    expect(await readyPageFallback(store.storage, `/ready/${OTHER}`, NOW)).toBeUndefined();
+    const second = await readyPageFallback(store.storage, `/ready/${TOKEN}`, NOW + 1000);
+    expect(await second?.text()).toContain("second child");
+    const first = await readyPageFallback(store.storage, `/ready/${OTHER}`, NOW + 1000);
+    expect(await first?.text()).toContain("first child");
+  });
+
+  it("keeps the most recently saved links and drops the oldest past the limit", async () => {
+    const paths = Array.from(
+      { length: READY_COPY_LIMIT + 2 },
+      (_, index) => `/ready/c1.${String(index).padStart(22, "A")}.${"A".repeat(43)}`,
+    );
+    for (const [index, path] of paths.entries()) {
+      expect(await saveReadyPage(store.storage, path, page(`link ${index}`), NOW + index)).toBe(
+        true,
+      );
+    }
+    expect(store.caches.get(READY_CACHE_NAME)?.size).toBe(READY_COPY_LIMIT);
+    const now = NOW + paths.length;
+    expect(await readyPageFallback(store.storage, paths[0] ?? "", now)).toBeUndefined();
+    expect(await readyPageFallback(store.storage, paths[1] ?? "", now)).toBeUndefined();
+    const newest = await readyPageFallback(store.storage, paths.at(-1) ?? "", now);
+    expect(await newest?.text()).toContain(`link ${paths.length - 1}`);
   });
 
   /**
@@ -117,8 +145,8 @@ describe("saveReadyPage and readyPageFallback", () => {
 
   /**
    * Security review of layer 8, D1: Cache Storage is origin-wide, so any
-   * same-origin script can list its keys. The copy is filed under one fixed
-   * key that carries no token, and answers a path only by its hash.
+   * same-origin script can list its keys. Each copy is filed under a hash of
+   * its path, a key that carries no token.
    */
   it("files the copy under a key that names no token", async () => {
     await saveReadyPage(store.storage, `/ready/${TOKEN}`, page(), NOW);
@@ -130,7 +158,7 @@ describe("saveReadyPage and readyPageFallback", () => {
   });
 
   /**
-   * **The stored bytes are the snapshot, never the page** (issue #3225). The
+   * **The stored bytes are the snapshot, never the page**. The
    * live page here carries every capability the old rewriter hunted for, and
    * none of it may reach Cache Storage or the document served from it.
    */
@@ -244,13 +272,14 @@ describe("saveReadyPage and readyPageFallback", () => {
     expect(await (await readyPageFallback(store.storage, path, NOW))?.text()).toContain("previous");
   });
 
-  it("deletes a matching-path copy that is not a snapshot, never on a wrong-path probe", async () => {
+  it("deletes a copy that is not a snapshot, never on another path's probe", async () => {
     await saveReadyPage(store.storage, `/ready/${TOKEN}`, page(), NOW);
+    const key = await copyKeyOf(`/ready/${TOKEN}`);
     const cache = await store.storage.open(READY_CACHE_NAME);
-    const previous = await cache.match(READY_COPY_KEY);
-    // An older copy was the page's own HTML; a damaged one lost a document.
-    for (const body of [`<html><p>An older saved page</p></html>`, `{"saved":"<p>x</p>"}`]) {
-      await cache.put(READY_COPY_KEY, new Response(body, { headers: previous?.headers }));
+    const previous = await cache.match(key);
+    // A copy that lost a document, or whose body is not JSON at all.
+    for (const body of [`<html><p>A saved page</p></html>`, `{"saved":"<p>x</p>"}`]) {
+      await cache.put(key, new Response(body, { headers: previous?.headers }));
       expect(
         await readyPageFallback(store.storage, `/ready/${OTHER}`, NOW + 1_000),
       ).toBeUndefined();
@@ -259,7 +288,6 @@ describe("saveReadyPage and readyPageFallback", () => {
         await readyPageFallback(store.storage, `/ready/${TOKEN}`, NOW + 1_000),
       ).toBeUndefined();
       expect(store.caches.get(READY_CACHE_NAME)?.size ?? 0).toBe(0);
-      await cache.put(READY_COPY_KEY, new Response("x", { headers: previous?.headers }));
     }
   });
 
@@ -290,15 +318,17 @@ describe("saveReadyPage and readyPageFallback", () => {
     expect(store.caches.get(READY_CACHE_NAME)?.size).toBe(0);
   });
 
-  it("keeps cancellation ordering in one bounded storage record across many paths", async () => {
+  it("keeps the request markers bounded across many forgotten paths", async () => {
     for (let index = 0; index < 20; index += 1) {
       await forgetReadyPage(store.storage, `/ready/${String(index).padStart(43, "A")}`, NOW);
     }
-    expect(store.caches.get(READY_FORGOTTEN_CACHE_NAME)?.size).toBe(1);
+    expect(store.caches.get(READY_FORGOTTEN_CACHE_NAME)?.size ?? 0).toBeLessThanOrEqual(
+      READY_COPY_LIMIT * 2,
+    );
   });
 
   /**
-   * Security review 2026-10-24 (#2979, finding 2): on a slow link a keep
+   * On a slow link a keep
    * request's fetch can start before the cancel and answer after it. What it
    * brings back is the pre-cancel page, and it must not revive the copy.
    */
@@ -537,10 +567,11 @@ describe("a copy older than what the diver last saw online", () => {
     stubSnapshotReply(async () => new Response("no", { status: 429 }));
     await saveReadyPage(store.storage, path, livePage(), NOW);
     const cache = await store.storage.open(READY_CACHE_NAME);
-    const kept = await cache.match(READY_COPY_KEY);
+    const key = await copyKeyOf(path);
+    const kept = await cache.match(key);
     const body = JSON.parse((await kept?.text()) ?? "{}");
     await cache.put(
-      READY_COPY_KEY,
+      key,
       new Response(JSON.stringify({ ...body, staleNotice: "<script>x</script>" }), {
         headers: kept?.headers,
       }),
@@ -548,32 +579,5 @@ describe("a copy older than what the diver last saw online", () => {
     const served = await (await readyPageFallback(store.storage, path, NOW))?.text();
     expect(served).not.toContain("<script>");
     expect(served).toContain("&lt;script&gt;");
-  });
-});
-
-describe("purgeLegacyReadyCopies", () => {
-  it("deletes old HTML copies and keeps a valid snapshot", async () => {
-    const store = fakeStorage();
-    const path = `/ready/${TOKEN}`;
-    await saveReadyPage(store.storage, path, page("kept"), NOW);
-    const cache = await store.storage.open(READY_CACHE_NAME);
-    await cache.put(`/ready/${OTHER}`, new Response("<html>old redacted page</html>"));
-    await purgeLegacyReadyCopies(store.storage);
-    expect([...(store.caches.get(READY_CACHE_NAME)?.keys() ?? [])]).toEqual([READY_COPY_KEY]);
-    expect(await (await readyPageFallback(store.storage, path, NOW))?.text()).toContain("kept");
-  });
-
-  it("deletes a copy under the snapshot's own key whose body is old HTML", async () => {
-    const store = fakeStorage();
-    const cache = await store.storage.open(READY_CACHE_NAME);
-    await cache.put(READY_COPY_KEY, new Response("<html>old redacted page</html>"));
-    await purgeLegacyReadyCopies(store.storage);
-    expect(store.caches.get(READY_CACHE_NAME)?.size).toBe(0);
-  });
-
-  it("does not create the cache when there is none", async () => {
-    const store = fakeStorage();
-    await purgeLegacyReadyCopies(store.storage);
-    expect(store.caches.has(READY_CACHE_NAME)).toBe(false);
   });
 });

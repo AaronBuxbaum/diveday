@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_LIBRARY_GROUPS } from "../../../lib/dive-site-difficulty";
+import { SITE_LIBRARY_GROUPS } from "@/lib/sites/dive-site-difficulty";
 import { parseDiveSiteForm, siteFitCutsAgainstGroup, siteLibraryRequirement } from "./rules";
 
 /** A minimal valid submission; every test below varies one field of it. */
@@ -31,7 +31,7 @@ function formEntries(overrides: Record<string, string> = {}): Record<string, unk
 }
 
 describe("parseDiveSiteForm", () => {
-  // Issue #2214: the select beside difficulty posts yes, no or nothing.
+  // The select beside difficulty posts yes, no or nothing.
   it.each([
     ["yes", true],
     ["no", false],
@@ -135,10 +135,10 @@ describe("parseDiveSiteForm", () => {
   });
 
   /**
-   * The box the distance prompt is answered with (issue #1731). A checkbox is
+   * The box the distance prompt is answered with. A checkbox is
    * absent from the post when it is unchecked, which must read as "no" rather
    * than as a malformed submission — and it is the *writers* in
-   * `src/db/dive-sites.ts` that decide whether a yes may reach the row, so the
+   * `src/db/sites/dive-sites.ts` that decide whether a yes may reach the row, so the
    * parse carries the tick and judges nothing.
    */
   it("reads the station acknowledgment off a checkbox, absent meaning no", () => {

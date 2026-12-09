@@ -1,9 +1,7 @@
 import { and, asc, count, eq, gte, inArray, isNull, lt, lte, or, sql, sum } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import { splitTipsEqually } from "@/features/crew-and-boats/crew-sheet";
-import { tipCheckout, tipNetCents } from "../../db/checkout-purpose";
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
+import type { DbExecutor } from "@/db/client";
+import { tipCheckout, tipNetCents } from "@/db/money/checkout-purpose";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   boats,
   bookingCheckouts,
@@ -12,10 +10,12 @@ import {
   tripDives,
   tripScheduleDays,
   trips,
-} from "../../db/schema/index";
+} from "@/db/schema/index";
+import { liveTrip } from "@/db/trips/trips";
+import { splitTipsEqually } from "@/features/crew-and-boats/crew-sheet";
 
 /**
- * **Tips, seen from the boat** (UX review 2026-10-11, item 18). A diver tips
+ * **Tips, seen from the boat**. A diver tips
  * "the crew" and the money goes to the shop, which passes it on; these two
  * reads are how the app shows that promise being kept. Paid tips only,
  * anchored to the departure the tip was left for, on the same basis as the
@@ -25,7 +25,7 @@ import {
 /**
  * **The reader's own share** of the paid tips on the departures they crewed
  * that left inside the window: a crew member's "Your share of tips this
- * week" (issue #2468). Each departure's tips are split equally across its
+ * week". Each departure's tips are split equally across its
  * whole crew by `splitTipsEqually`, the rule the crew sheet prints, and the
  * reader's piece of each is added up. Two crew on one boat each read half, so
  * neither mistakes the boat's total for their own. How the shop actually
@@ -141,7 +141,7 @@ export async function tipsByDeparture(
 export type CrewMonth = { boats: number; dives: number; minutes: number };
 
 /**
- * **A crew member's own season, the month line** (fifth-loop ideas, item 51):
+ * **A crew member's own season, the month line**:
  * "October: 14 boats · 26 dives · 31 hours on the water." Departures this
  * person crewed (`trip_assignments`) that came back inside the window, so a
  * boat still out is not counted yet. A departure counts only if it ran: still

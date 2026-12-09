@@ -2,8 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChoicePill } from "@/components/ui/form";
-import type { MedicalQuestion, MedicalQuestionnaire } from "@/lib/medical";
-import { applicableResponsesOnly, medicalProgress, medicalQuestionField } from "@/lib/medical";
+import type { MedicalQuestion, MedicalQuestionnaire } from "@/lib/waivers/medical";
+import {
+  applicableResponsesOnly,
+  medicalProgress,
+  medicalQuestionField,
+} from "@/lib/waivers/medical";
 
 /**
  * Every word this component renders, resolved server-side. The waiver page has
@@ -33,18 +37,17 @@ function RadioQuestion({
   copy: MedicalQuestionnaireCopy;
   onAnswer: (id: string, value: boolean) => void;
 }) {
-  // The published form marks with an asterisk the questions where a yes is
-  // itself a referral (3, 5 and 10, every Box question, and the dental one). On
-  // the other seven primaries a yes only opens a Box, so telling that diver "a
-  // doctor should confirm you're fit to dive" states a consequence that has not
-  // happened and may never — the 2026-08-06 review's finding.
+  // The published form marks with an asterisk the questions where a yes is itself a referral
+  // (3, 5 and 10, every Box question, and the dental one). On the other seven primaries a yes
+  // only opens a Box, so telling that diver "a doctor should confirm you're fit to dive" states
+  // a consequence that has not happened and may never.
   const reassurance = question.referral ? copy.referralReassurance : copy.followUpReassurance;
   // These stay uncontrolled, as a real paper-like form should: a diver can
   // answer before its JavaScript finishes loading and hydration must not erase
   // that choice. The parent reconciles the live DOM once into its state so
   // dynamic Boxes and the outcome line learn the same answer.
   return (
-    // **No card of its own** (UX review 2026-10-10, item 14): each statement
+    // **No card of its own**: each statement
     // used to be a bordered card around two bordered radios, ten of them and
     // their boxes, which ran the waiver to 4,300px at 390. The questions are
     // now rows of one list (`MedicalQuestionnaireFields` draws the rules), the
@@ -157,11 +160,8 @@ export function MedicalQuestionnaireFields({
   copy: MedicalQuestionnaireCopy;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  // **Pruned on the way in**, not trusted as given (issue #1135). A draft is
-  // restored through here, and a draft written before this rule existed carries
-  // an explicit `false` for every child of every unanswered Box. Seeded like
-  // that, a later honest yes opens the Box with its questions already answered
-  // and `answer()` never runs, because the value going in is `true`.
+  // Pruned on the way in: a restored draft seeded with answers under an
+  // unanswered Box would open that Box already answered on a later honest yes.
   const [responses, setResponses] = useState<Record<string, boolean>>(() =>
     applicableResponsesOnly(questionnaire, initialResponses ?? {}),
   );
@@ -207,7 +207,7 @@ export function MedicalQuestionnaireFields({
           }
           if (!changed) return previous;
           // **Pruned after the merge**, because this is the third door into the
-          // response map and it bypasses `answer()` entirely (issue #1135). The
+          // response map and it bypasses `answer()` entirely. The
           // sequence it closes: a Box is server-rendered open with its children
           // checked, the diver taps the parent "no" before hydration — nothing
           // hides, so the children are still checked in the DOM — and this
@@ -226,21 +226,11 @@ export function MedicalQuestionnaireFields({
       // a changed answer can never carry a hidden yes into the result, and so a
       // reopened Box asks again rather than opening pre-filled.
       //
-      // **`delete`, not `= false`** (issue #1135, owner ruling 2026-09-02). The
-      // sequence: a diver answers yes to "I am over 45 years of age", works
-      // through Box B's four cardiac questions, changes their mind, sets it to
-      // no, then back to yes. Writing `false` reopened the Box with all four
-      // already answered — the diver's own answers, but ones they had not
-      // looked at since, and the next thing they do is sign. Deleting leaves
-      // them blank, and each radio's own `required` attribute then holds the
-      // signature until they are answered again.
-      //
-      // The cost is real and was weighed: `medicalProgress` counts a blank
-      // follow-up as remaining, so the rail's Medical step reopens and the
-      // outcome line drops back to `follow_ups_open` on every parent toggle.
-      // That falls only on a diver who changes their mind twice. Nothing
-      // reaching a signed medical record should be a value its signer has not
-      // seen in its final state.
+      // **`delete`, not `= false`.** A diver who answers yes to a Box's gate, works through its
+      // questions, flips it to no and back must find them blank: a reopened Box pre-filled with
+      // answers they had not looked at since is what they would then sign. Each radio's own
+      // `required` holds the signature until they are answered again. The cost, a Medical step
+      // that reopens on every parent toggle, falls only on a diver who changes their mind twice.
       //
       // `previous[id] === true` is the other half of the rule: only a branch
       // that was open has children the diver has seen. Without it, every no on
@@ -296,8 +286,7 @@ export function MedicalQuestionnaireFields({
   return (
     <div ref={rootRef} className="mt-4 flex flex-col gap-3">
       {/* One rule between statements, the full measure for the words: a list
-          a diver reads down, not a stack of cards (UX review 2026-10-10,
-          item 14). */}
+          a diver reads down, not a stack of cards. */}
       <ul className="divide-y divide-border border-y border-border">
         {primary.map(renderQuestion)}
       </ul>

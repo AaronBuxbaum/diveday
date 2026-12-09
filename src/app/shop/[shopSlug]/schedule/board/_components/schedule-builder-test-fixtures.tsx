@@ -249,8 +249,8 @@ export function baseTrip(overrides: Partial<FixtureTrip> = {}): FixtureTrip {
 
 /**
  * A day of fixture departures, in the shape these specs have always written
- * them. It was `BuilderDay` until the board lost its second composition
- * (#1923); the type went with the stream and the fixtures stayed, because
+ * them. It was `BuilderDay` until the board lost its second composition;
+ * the type went with the stream and the fixtures stayed, because
  * what a spec wants to say is still "on this day, these boats".
  */
 export type FixtureDay = {
@@ -347,7 +347,7 @@ export const loadOptions = vi.fn(async () => ({
 }));
 
 /**
- * The move panel's impact preview (issue #1203). Quiet by default — most tests
+ * The move panel's impact preview. Quiet by default — most tests
  * here are about other panels entirely, and a departure with no consequences
  * renders no block, which is the shape the component must stay correct in.
  */

@@ -6,13 +6,13 @@ import {
   enableTotp,
   getAccountSecurity,
   verifyAccountSecondFactor,
-} from "@/db/account-security";
+} from "@/db/accounts/account-security";
+import { beginPasskeyRegistration, registerAccountPasskey } from "@/db/accounts/passkeys";
 import type { AppDb } from "@/db/client";
-import { beginPasskeyRegistration, registerAccountPasskey } from "@/db/passkeys";
 import { accountSessions, accountStepUps, people, personRoles, userAccounts } from "@/db/schema";
-import { nowDate, nowMs } from "@/lib/clock";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { TOTP_STEP_SECONDS, totpCode } from "@/lib/totp";
+import { TOTP_STEP_SECONDS, totpCode } from "@/lib/accounts/totp";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { passkeyAuthenticator } from "@/test/passkey-authenticator";
@@ -35,9 +35,14 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => nextHeadersStub());
-vi.mock("../../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/db/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/db/client")>()),
+  getDb: vi.fn(),
+}));
 
-const { requireShopSurface } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
+const { getDb } = await import("@/db/client");
 const {
   beginTotpEnrollmentAction,
   enableTotpAction,
@@ -100,11 +105,8 @@ function signIn(personId: string, sessionId: string) {
   const { db, shop } = ctx;
   const session = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId });
   session.user.sessionId = sessionId;
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session,
-    db,
-    shop,
-  } as unknown as Awaited<ReturnType<typeof requireShopSurface>>);
+  vi.mocked(getDb).mockResolvedValue(db);
+  vi.mocked(requireStaffSession).mockResolvedValue(session);
 }
 
 function form(entries: Record<string, string>): FormData {
@@ -150,7 +152,7 @@ describe("passkey-only action boundaries", () => {
       const owner = await passkeyOnlyOwner();
       const target = shopPath(shop.slug, "orders");
       const to = await redirectedTo(() =>
-        verifyStepUpAction(shop.slug, form({ purpose, returnTo: target, code: "000000" })),
+        verifyStepUpAction(form({ purpose, returnTo: target, code: "000000" })),
       );
       expect(to).toBe(
         noticeUrl(securityPage(shop.slug), "code-invalid", { purpose, returnTo: target }),
@@ -166,7 +168,7 @@ describe("passkey-only action boundaries", () => {
   it("refuses session-only alternate TOTP enrollment on a passkey-protected account", async () => {
     const { db, shop } = ctx;
     const owner = await passkeyOnlyOwner();
-    const to = await redirectedTo(() => beginTotpEnrollmentAction(shop.slug));
+    const to = await redirectedTo(() => beginTotpEnrollmentAction());
     expect(to).toBe(noticeUrl(securityPage(shop.slug), "security-proof-required"));
     expect((await getAccountSecurity(db, owner.accountId))?.totpSecretSealed).toBeNull();
   });
@@ -175,9 +177,7 @@ describe("passkey-only action boundaries", () => {
     const owner = await passkeyOnlyOwner();
     const staged = await beginTotpEnrollment(db, owner.accountId);
     if (!staged) throw new Error("missing staged TOTP");
-    const to = await redirectedTo(() =>
-      enableTotpAction(shop.slug, form({ code: totpCode(staged.secret) })),
-    );
+    const to = await redirectedTo(() => enableTotpAction(form({ code: totpCode(staged.secret) })));
     expect(to).toBe(noticeUrl(securityPage(shop.slug), "security-proof-required"));
     expect((await getAccountSecurity(db, owner.accountId))?.totpEnabledAt).toBeNull();
   });
@@ -190,7 +190,7 @@ describe("disableTotpAction", () => {
     signIn(owner.personId, owner.sessionId);
 
     for (const entries of [{}, { code: "000000" }] as Record<string, string>[]) {
-      const to = await redirectedTo(() => disableTotpAction(shop.slug, form(entries)));
+      const to = await redirectedTo(() => disableTotpAction(form(entries)));
       expect(to).toBe(noticeUrl(securityPage(shop.slug), "code-invalid"));
     }
     const security = await getAccountSecurity(db, owner.accountId);
@@ -204,12 +204,10 @@ describe("disableTotpAction", () => {
     signIn(owner.personId, owner.sessionId);
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      const to = await redirectedTo(() => disableTotpAction(shop.slug, form({ code: "000000" })));
+      const to = await redirectedTo(() => disableTotpAction(form({ code: "000000" })));
       expect(to).toBe(noticeUrl(securityPage(shop.slug), "code-invalid"));
     }
-    const to = await redirectedTo(() =>
-      disableTotpAction(shop.slug, form({ code: totpCode(owner.secret) })),
-    );
+    const to = await redirectedTo(() => disableTotpAction(form({ code: totpCode(owner.secret) })));
 
     expect(to).toBe(noticeUrl(securityPage(shop.slug), "too-many-attempts"));
     expect((await getAccountSecurity(db, owner.accountId))?.totpEnabledAt).not.toBeNull();
@@ -220,9 +218,7 @@ describe("disableTotpAction", () => {
     const owner = await enrolledOwner(db, shop);
     signIn(owner.personId, owner.sessionId);
 
-    const to = await redirectedTo(() =>
-      disableTotpAction(shop.slug, form({ code: totpCode(owner.secret) })),
-    );
+    const to = await redirectedTo(() => disableTotpAction(form({ code: totpCode(owner.secret) })));
 
     expect(to).toBe(noticeUrl(securityPage(shop.slug), "two-factor-disabled"));
     const security = await getAccountSecurity(db, owner.accountId);
@@ -244,7 +240,6 @@ describe("verifyStepUpAction", () => {
     expect(
       await redirectedTo(() =>
         verifyStepUpAction(
-          shop.slug,
           form({
             purpose: "security",
             returnTo: securityPage(shop.slug),
@@ -265,7 +260,6 @@ describe("verifyStepUpAction", () => {
 
     const to = await redirectedTo(() =>
       verifyStepUpAction(
-        shop.slug,
         form({ purpose: "money", returnTo: returnTo(shop.slug), code: totpCode(owner.secret) }),
       ),
     );
@@ -286,7 +280,6 @@ describe("verifyStepUpAction", () => {
 
     const to = await redirectedTo(() =>
       verifyStepUpAction(
-        shop.slug,
         form({ purpose: "money", returnTo: target, code: totpCode(owner.secret) }),
       ),
     );
@@ -302,7 +295,6 @@ describe("verifyStepUpAction", () => {
 
     const to = await redirectedTo(() =>
       verifyStepUpAction(
-        shop.slug,
         form({ purpose: "erase", returnTo: returnTo(shop.slug), code: totpCode(owner.secret) }),
       ),
     );
@@ -320,7 +312,6 @@ describe("verifyStepUpAction", () => {
 
     const to = await redirectedTo(() =>
       verifyStepUpAction(
-        shop.slug,
         form({ purpose: "export", returnTo: returnTo(shop.slug), code: totpCode(owner.secret) }),
       ),
     );
@@ -347,10 +338,7 @@ describe("verifyStepUpAction", () => {
     const before = (await getAccountSecurity(db, owner.accountId))?.lastTotpStep;
 
     await redirectedTo(() =>
-      verifyStepUpAction(
-        shop.slug,
-        form({ purpose: "backup", returnTo: returnTo(shop.slug), code }),
-      ),
+      verifyStepUpAction(form({ purpose: "backup", returnTo: returnTo(shop.slug), code })),
     );
 
     expect((await getAccountSecurity(db, owner.accountId))?.lastTotpStep).toBe(before);
@@ -368,9 +356,7 @@ describe("revokeSessionAction", () => {
     const other = await enrolledOwner(db, shop);
     signIn(owner.personId, owner.sessionId);
 
-    const to = await redirectedTo(() =>
-      revokeSessionAction(shop.slug, form({ sessionId: siblingSessionId })),
-    );
+    const to = await redirectedTo(() => revokeSessionAction(form({ sessionId: siblingSessionId })));
 
     expect(to).toBe(noticeUrl(securityPage(shop.slug), "session-revoked"));
     const remaining = await db

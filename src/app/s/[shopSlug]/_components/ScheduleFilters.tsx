@@ -31,13 +31,10 @@ export type ScheduleFiltersCopy = {
  * The schedule's filters, behind one word.
  *
  * At rest this is a quiet "Filter" line under the shop's own lens chips, and
- * that is the whole rail. Open, it is the four controls it has always been.
- * They stood in the open until 2026-09-17, which put ten or eleven controls
- * above a list a diver had not begun reading — seven chips, two selects, one
- * or two checkboxes and a sentence — on a conversion surface whose one job is
- * to get somebody onto a boat (principle 8: collapse the rare path; principle
- * 10: remove until it breaks). The chips are the shop's trip tags and
- * stay visible as one scrolling row on phones and wrap from `sm`.
+ * that is the whole rail: ten controls above a list a diver has not begun
+ * reading is too many on a surface whose one job is to get somebody onto a
+ * boat (principle 8: collapse the rare path). The chips are the shop's trip
+ * tags and stay visible as one scrolling row on phones and wrap from `sm`.
  * A closed panel summarizes only its non-lens selection.
  *
  * **Open when the reader is already filtering.** A URL carrying any of the
@@ -54,27 +51,19 @@ export type ScheduleFiltersCopy = {
  * element between the two and break every one of them silently. Controls
  * inside a closed `<details>` still submit, so nothing about the GET changes.
  *
- * Changing a filter *is* the ask, so any change
- * submits the form itself and no Apply button renders at all
- * (design/principles.md #10: the action rides on the control, not on a
- * second button the reader must map back to it).
- *
- * There is no Apply button for anyone. One used to render for every visitor
- * and be removed on hydration, so a real diver watched it flash in and out
- * beside "Has space"; it then moved into `<noscript>`, which traded the flash
- * for a fallback nobody could reach — a scripting-disabled browser never
- * relocates this page out of its hidden streaming div, so it sees the skeleton
- * and not the form (ADR 20260812-javascript-is-required). What remains is the
- * genuine cost, and it is small: a tap landing in the beat before hydration
- * does nothing yet.
+ * Changing a filter *is* the ask, so any change submits the form itself and no
+ * Apply button renders at all (design/principles.md, principle 10: the action
+ * rides on the control). A `<noscript>` fallback would be unreachable: a
+ * scripting-disabled browser never relocates this page out of its hidden
+ * streaming div (ADR 20260812-javascript-is-required). The cost is small: a tap
+ * landing in the beat before hydration does nothing yet.
  *
  * The form remains a plain GET: the URL carries the filters, and the list
  * below re-renders server-side, pixel-stable for visual regression.
  *
- * `QueryForm`, not a bare `<form method="get">`: auto-submit on change plus a
- * native GET submit meant one tap of "Has space" tore the document down and
- * put the diver back at the top of the page, above the filter they had just
- * touched. Same URL, same server render, client transition.
+ * `QueryForm`, not a bare `<form method="get">`: a native GET submit tears the
+ * document down and puts the diver back at the top of the page, above the
+ * filter they just touched. Same URL, same server render, client transition.
  */
 export function ScheduleFilters({
   month,
@@ -103,7 +92,7 @@ export function ScheduleFilters({
   /**
    * The level the reader has stated, or null for unsaid. A **stated
    * preference**, never a gate: it dims and counts, and nothing downstream of it
-   * touches admission or readiness (issue #696).
+   * touches admission or readiness.
    */
   canDiveFilter: string | null;
   hideAboveFilter: boolean;
@@ -143,7 +132,7 @@ export function ScheduleFilters({
     <QueryForm ref={formRef} className="mb-6">
       {month ? <input type="hidden" name="month" value={month} /> : null}
       {lens ? <input type="hidden" name="lens" value={lens} /> : null}
-      {/* **One filter row** (visual review 2026-10-24, B18): the shop's
+      {/* **One filter row**: the shop's
           chips, then one "More filters" disclosure holding the rest of the
           controls, then the month link at the row's end. The form is the row,
           so the list still follows it directly (`form + ul`). The disclosure

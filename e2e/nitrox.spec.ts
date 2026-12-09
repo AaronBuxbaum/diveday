@@ -335,7 +335,7 @@ test("the nitrox request is hidden until the diver files a nitrox card, then app
 test("a course taught on air offers no nitrox request, at the same shop that fills it", async ({
   page,
 }) => {
-  // Two gates, not one (`nitroxAvailableOn`, src/lib/rentals.ts). The test
+  // Two gates, not one (`nitroxAvailableOn`, src/lib/gear/rentals.ts). The test
   // above books an ordinary reef trip at this shop and is offered nitrox; the
   // Open Water class is at the same shop, on the same catalog, and must not
   // be — its students are being certified on air and none of them can hold the

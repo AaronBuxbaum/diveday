@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { readinessStatusText } from "@/i18n/readiness-labels";
-import { buddyAlertFor, type TripManifest } from "@/lib/manifests";
+import { buddyAlertFor, type TripManifest } from "@/lib/boarding/manifests";
 import { diverCapsule, diverTypeBadge } from "./DiverRowCapsule";
 import {
   boardedAt,
@@ -18,7 +18,7 @@ afterEach(cleanup);
 
 /**
  * **A diver boarding over a physician's earlier "no" says so on the row**
- * (H-20261007-after-physician-says-no; dive-domain review of #2096). A clean new release clears the diver,
+ * (H-20261007-after-physician-says-no). A clean new release clears the diver,
  * and the warning used to live only in the person sheet, one tap away from
  * the rail where the crew decides. It takes the row's one capsule below a
  * split buddy team and a desk blocker, and above the minor, depth and
@@ -128,8 +128,8 @@ describe("the earlier-refusal capsule", () => {
   });
 
   /**
-   * **A minor with a physician's earlier "no", recorded not back aboard**
-   * (issue #2307). The alarm takes the row on screen and nothing sits beside
+   * **A minor with a physician's earlier "no", recorded not back aboard**.
+   * The alarm takes the row on screen and nothing sits beside
    * it: no refusal capsule and no minor capsule. The facts still reach the
    * reader: the age in the person's own panel, and on paper the refusal
    * sentence with the minor flag beside it.
@@ -161,8 +161,8 @@ describe("the earlier-refusal capsule", () => {
   });
 
   /**
-   * **What paper restates is decided by the capsule the row actually drew**
-   * (issue #2307). A buddy alert with no team to name draws no buddy capsule,
+   * **What paper restates is decided by the capsule the row actually drew**.
+   * A buddy alert with no team to name draws no buddy capsule,
    * so the refusal takes the row; paper must not then print the refusal a
    * second time beside the one already on the summary line.
    */
@@ -208,8 +208,8 @@ describe("the earlier-refusal capsule", () => {
  * dive outranks the blocker.
  */
 /**
- * **The split-team chip names the buddy, on the row of the one aboard** (UX
- * review 2026-10-10, item 23). It read "Someone not aboard" on the diver who
+ * **The split-team chip names the buddy, on the row of the one aboard**. It read "Someone not
+ * aboard" on the diver who
  * *was* aboard, which a crew read as that diver missing. The alert belongs on
  * the boarded diver's row (`buddyAlertFor`), so the words have to say whose
  * absence it is; the teammate still ashore wears no chip, because their own
@@ -350,7 +350,7 @@ describe("the unresolved-referral capsule", () => {
 });
 
 /**
- * **The riding-only capsules fit beside a name on a phone** (#2386): held to
+ * **The riding-only capsules fit beside a name on a phone**: held to
  * the same 24 characters as every other capsule, in both locales, and still
  * saying both that the rider stays aboard and why.
  */

@@ -1,13 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { z } from "zod";
 import type { AppDb } from "@/db/client";
+import { recordShopActivity } from "@/db/day/shop-activity";
 import { canPersonExportShopData } from "@/db/export";
-import { sendNotification } from "@/db/notifications";
-import { recordShopActivity } from "@/db/shop-activity";
+import { sendNotification } from "@/db/messages/notifications";
 import { stepUpChallengeUrl } from "@/features/accounts/security-step-up";
-import { requireShopSurface } from "@/features/accounts/session";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
 import {
   type BookkeeperChange,
@@ -17,11 +15,12 @@ import {
   tellOwnersAboutBookkeeper,
 } from "@/features/money/bookkeeper";
 import { confirmContactLinkPath } from "@/features/people/contact-email-confirmation";
+import { text } from "@/features/platform/form-parse";
+import { type ActionShop, arrive, defineAnswer, land } from "@/features/platform/server-action";
 import { toDiverLocale } from "@/i18n/settings";
-import { nowDate } from "@/lib/clock";
-import { publicAppUrl } from "@/lib/notifications";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { shopPath } from "@/lib/staff-notices";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { nowDate } from "@/lib/time/clock";
 
 /** What the form says after a save; the words are the component's. */
 export type BookkeeperFormState = {
@@ -36,11 +35,11 @@ export type BookkeeperFormState = {
     | "confirmation-not-sent";
 };
 
-type SurfaceShop = Awaited<ReturnType<typeof requireShopSurface>>["shop"];
+type SurfaceShop = ActionShop;
 
 /**
- * **The bookkeeper's address** (fifth loop, item 35; ADR
- * 20261016-bookkeeper-month-end-email). Setting it schedules a month of diver
+ * **The bookkeeper's address** (ADR 20261016-bookkeeper-month-end-email). Setting it schedules a
+ * month of diver
  * names, crew names and money to leave the shop every month, so it takes the
  * month-end download's own gate: an owner or manager (`canPersonExportShopData`,
  * re-read from live roles) and the export step-up. The shop is the session's;
@@ -55,37 +54,35 @@ type SurfaceShop = Awaited<ReturnType<typeof requireShopSurface>>["shop"];
  * emailed too (`vouched`, second pass), since it can restart files held
  * because the old setter lost access.
  */
-export async function saveBookkeeperAction(
-  shopSlug: string,
-  _previous: BookkeeperFormState,
-  formData: FormData,
-): Promise<BookkeeperFormState> {
-  const { session, db, shop } = await requireShopSurface(shopSlug, {
-    allow: canPersonExportShopData,
-    refusal: { notice: "reports-not-authorized" },
-  });
-  const reports = shopPath(shop.slug, "settings", "bookkeeper");
-  if (!(await hasRequiredStepUp(db, session, "export"))) {
-    redirect(stepUpChallengeUrl(shop.slug, "export", reports));
-  }
-  const raw = String(formData.get("email") ?? "");
-  const email = raw.trim() === "" ? null : bookkeeperAddress(raw);
-  if (raw.trim() !== "" && email === null) return { status: "invalid" };
-  const now = nowDate();
-  const saved = await setBookkeeper(db, {
-    shopId: shop.id,
-    timeZone: shop.timezone,
-    personId: session.user.personId,
-    email,
-    now,
-  });
-  await reportChange(db, { shop, change: saved.change, email, actor: session.user, now });
-  revalidatePath(reports);
-  if (email === null) return { status: "cleared" };
-  if (saved.confirmed || shop.isDemo) return { status: "saved" };
-  const sent = await sendBookkeeperConfirmation(db, shop, email, now);
-  return { status: sent ? "confirmation-sent" : "confirmation-not-sent" };
-}
+export const saveBookkeeperAction = defineAnswer({
+  gate: [{ allow: canPersonExportShopData, refusal: { notice: "reports-not-authorized" } }],
+  takes: "state",
+  input: z.object({ email: text() }),
+  run: async (ctx, { email: raw }): Promise<BookkeeperFormState> => {
+    const { session, db } = ctx;
+    const shop = await ctx.shop();
+    const reports = ctx.path("settings", "bookkeeper");
+    if (!(await hasRequiredStepUp(db, session, "export"))) {
+      arrive(land(stepUpChallengeUrl(shop.slug, "export", reports)));
+    }
+    const email = raw.trim() === "" ? null : bookkeeperAddress(raw);
+    if (raw.trim() !== "" && email === null) return { status: "invalid" };
+    const now = nowDate();
+    const saved = await setBookkeeper(db, {
+      shopId: shop.id,
+      timeZone: shop.timezone,
+      personId: session.user.personId,
+      email,
+      now,
+    });
+    await reportChange(db, { shop, change: saved.change, email, actor: session.user, now });
+    ctx.revalidate(reports);
+    if (email === null) return { status: "cleared" };
+    if (saved.confirmed || shop.isDemo) return { status: "saved" };
+    const sent = await sendBookkeeperConfirmation(db, shop, email, now);
+    return { status: sent ? "confirmation-sent" : "confirmation-not-sent" };
+  },
+});
 
 /** The log line and the owners' email for a save that changed the address or who stands behind it. */
 async function reportChange(

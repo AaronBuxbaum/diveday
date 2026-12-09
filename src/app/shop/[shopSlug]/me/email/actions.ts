@@ -1,59 +1,43 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireShopSurface } from "@/features/accounts/session";
+import { setSeatSoldEmailChoice } from "@/features/bookings/seat-sold-alerts";
 import { setHowItWentEmailChoice } from "@/features/day/how-it-went";
 import { setAfterHoursPingChoice } from "@/features/messages/desk-pings";
+import { type ActionContext, defineAnswer } from "@/features/platform/server-action";
 import { setWeeklyDigestChoice } from "@/features/reports/weekly-digest";
-import { shopPath } from "@/lib/staff-notices";
+
+type Choice = (
+  db: ActionContext["db"],
+  input: { shopId: string; personId: string; wanted: boolean },
+) => Promise<unknown>;
 
 /**
- * The staffer's own answer to the Monday email. Whose answer it is comes from
- * the session, never the form: the only field a request controls is on or off.
+ * A staffer's own on-or-off answer to one email. Whose answer it is comes from
+ * the session, never the call; anything but a real boolean is refused before it
+ * reaches the row, since a server action's arguments arrive off the wire.
  */
-export async function setWeeklyDigestAction(shopSlug: string, wanted: unknown): Promise<void> {
-  const { db, shop, session } = await requireShopSurface(shopSlug);
-  // A Server Action's arguments arrive off the wire whatever the signature
-  // says: anything but a real boolean is refused before it reaches the row.
-  const parsed = z.boolean().safeParse(wanted);
-  if (!parsed.success) return;
-  await setWeeklyDigestChoice(db, {
-    shopId: shop.id,
-    personId: session.user.personId,
-    wanted: parsed.data,
+function choice(save: Choice) {
+  return defineAnswer({
+    gate: "staff",
+    takes: "args",
+    input: z.tuple([z.boolean()]),
+    invalid: () => undefined,
+    run: async (ctx, [wanted]): Promise<void> => {
+      await save(ctx.db, { shopId: ctx.shopId, personId: ctx.personId, wanted });
+      ctx.revalidate(ctx.path("me", "email"));
+    },
   });
-  revalidatePath(shopPath(shop.slug, "me", "email"));
 }
 
-/**
- * The staffer's own answer to the after-hours desk ping. The same shape as the
- * Monday email's: the session names whose answer it is, the form only on or off.
- */
-export async function setAfterHoursPingAction(shopSlug: string, wanted: unknown): Promise<void> {
-  const { db, shop, session } = await requireShopSurface(shopSlug);
-  const parsed = z.boolean().safeParse(wanted);
-  if (!parsed.success) return;
-  await setAfterHoursPingChoice(db, {
-    shopId: shop.id,
-    personId: session.user.personId,
-    wanted: parsed.data,
-  });
-  revalidatePath(shopPath(shop.slug, "me", "email"));
-}
+/** The Monday email. */
+export const setWeeklyDigestAction = choice(setWeeklyDigestChoice);
 
-/**
- * The owner's own answer to the How it went email. The same shape again; a
- * non-owner's answer is stored and never read, since only owners are sent it.
- */
-export async function setHowItWentEmailAction(shopSlug: string, wanted: unknown): Promise<void> {
-  const { db, shop, session } = await requireShopSurface(shopSlug);
-  const parsed = z.boolean().safeParse(wanted);
-  if (!parsed.success) return;
-  await setHowItWentEmailChoice(db, {
-    shopId: shop.id,
-    personId: session.user.personId,
-    wanted: parsed.data,
-  });
-  revalidatePath(shopPath(shop.slug, "me", "email"));
-}
+/** The after-hours desk ping. */
+export const setAfterHoursPingAction = choice(setAfterHoursPingChoice);
+
+/** The How it went email: a non-owner's answer is stored and never read, since only owners are sent it. */
+export const setHowItWentEmailAction = choice(setHowItWentEmailChoice);
+
+/** The seat-sold email, for owners and managers. */
+export const setSeatSoldEmailAction = choice(setSeatSoldEmailChoice);

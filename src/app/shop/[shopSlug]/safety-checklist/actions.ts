@@ -1,64 +1,61 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageSafetyChecklist } from "@/db/authz";
-import { getDb } from "@/db/client";
+import { canPersonManageSafetyChecklist } from "@/db/accounts/authz";
 import {
   createChecklistItem,
   deleteChecklistItem,
   listChecklistItems,
   reorderChecklistItems,
-} from "@/db/pre-departure-check";
-import { requireShopSurface } from "@/features/accounts/session";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { registerBlock } from "../register-block";
+} from "@/db/boarding/pre-departure-check";
+import {
+  type ActionContext,
+  type ActionGates,
+  defineAction,
+  land,
+  reasonNotice,
+} from "@/features/platform/server-action";
 
-function backTo(shopSlug: string): string {
-  return shopPath(shopSlug, "safety-checklist");
-}
+const gate: ActionGates = [
+  {
+    allow: canPersonManageSafetyChecklist,
+    refusal: { landing: ["settings"], notice: "not-authorized" },
+  },
+];
 
-const addSchema = z.object({ label: z.string().trim().min(1).max(200) });
+const back = (ctx: ActionContext) => ctx.path("safety-checklist");
+const invalid = (ctx: ActionContext) => land(back(ctx), "checklist-item-invalid");
 
-export async function addChecklistItemAction(shopSlug: string, formData: FormData): Promise<void> {
-  const staff = (await requireShopSurface(shopSlug)).session;
-  await registerBlock(staff, canPersonManageSafetyChecklist);
-  const back = backTo(shopSlug);
-  const parsed = addSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(noticeUrl(back, "checklist-item-invalid"));
-  const outcome = await createChecklistItem(await getDb(), {
-    shopId: staff.user.shopId,
-    personId: staff.user.personId,
-    label: parsed.data.label,
-  });
-  if (!outcome.ok) redirect(noticeUrl(back, `checklist-item-${outcome.reason.replace(/_/g, "-")}`));
-  revalidateAndRedirect(back, noticeUrl(back, "checklist-item-added"));
-}
+export const addChecklistItemAction = defineAction({
+  gate,
+  input: z.object({ label: z.string().trim().min(1).max(200) }),
+  invalid,
+  run: async (ctx, { label }) => {
+    const outcome = await createChecklistItem(ctx.db, {
+      shopId: ctx.shopId,
+      personId: ctx.personId,
+      label,
+    });
+    if (!outcome.ok) return land(back(ctx), reasonNotice(`checklist-item-${outcome.reason}`));
+    return land(back(ctx), "checklist-item-added");
+  },
+});
 
-const itemSchema = z.object({ itemId: z.string().uuid() });
+const itemSchema = z.object({ itemId: z.uuid() });
 
-export async function deleteChecklistItemAction(
-  shopSlug: string,
-  formData: FormData,
-): Promise<void> {
-  const staff = (await requireShopSurface(shopSlug)).session;
-  await registerBlock(staff, canPersonManageSafetyChecklist);
-  const back = backTo(shopSlug);
-  const parsed = itemSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(noticeUrl(back, "checklist-item-invalid"));
-  const outcome = await deleteChecklistItem(await getDb(), {
-    shopId: staff.user.shopId,
-    personId: staff.user.personId,
-    itemId: parsed.data.itemId,
-  });
-  if (!outcome.ok) redirect(noticeUrl(back, "checklist-item-not-authorized"));
-  revalidateAndRedirect(back, noticeUrl(back, "checklist-item-deleted"));
-}
-
-const moveSchema = z.object({
-  itemId: z.string().uuid(),
-  direction: z.enum(["up", "down"]),
+export const deleteChecklistItemAction = defineAction({
+  gate,
+  input: itemSchema,
+  invalid,
+  run: async (ctx, { itemId }) => {
+    const outcome = await deleteChecklistItem(ctx.db, {
+      shopId: ctx.shopId,
+      personId: ctx.personId,
+      itemId,
+    });
+    if (!outcome.ok) return land(back(ctx), "checklist-item-not-authorized");
+    return land(back(ctx), "checklist-item-deleted");
+  },
 });
 
 /**
@@ -66,28 +63,24 @@ const moveSchema = z.object({
  * `reorderChecklistItems` takes the list whole, and a short shop list makes
  * that cheaper than a dedicated single-row move.
  */
-export async function moveChecklistItemAction(shopSlug: string, formData: FormData): Promise<void> {
-  const staff = (await requireShopSurface(shopSlug)).session;
-  await registerBlock(staff, canPersonManageSafetyChecklist);
-  const back = backTo(shopSlug);
-  const parsed = moveSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(noticeUrl(back, "checklist-item-invalid"));
-  const db = await getDb();
-  if (!(await canPersonManageSafetyChecklist(db, staff.user.shopId, staff.user.personId))) {
-    redirect(noticeUrl(back, "checklist-item-not-authorized"));
-  }
-  const items = await listChecklistItems(db, staff.user.shopId);
-  const index = items.findIndex((item) => item.id === parsed.data.itemId);
-  const swapWith = parsed.data.direction === "up" ? index - 1 : index + 1;
-  if (index === -1 || swapWith < 0 || swapWith >= items.length) {
-    redirect(noticeUrl(back, "checklist-item-move-refused"));
-  }
-  const orderedIds = items.map((item) => item.id);
-  [orderedIds[index], orderedIds[swapWith]] = [orderedIds[swapWith], orderedIds[index]];
-  await reorderChecklistItems(db, {
-    shopId: staff.user.shopId,
-    personId: staff.user.personId,
-    orderedIds,
-  });
-  revalidateAndRedirect(back);
-}
+export const moveChecklistItemAction = defineAction({
+  gate,
+  input: itemSchema.extend({ direction: z.enum(["up", "down"]) }),
+  invalid,
+  run: async (ctx, { itemId, direction }) => {
+    const items = await listChecklistItems(ctx.db, ctx.shopId);
+    const index = items.findIndex((item) => item.id === itemId);
+    const swapWith = direction === "up" ? index - 1 : index + 1;
+    if (index === -1 || swapWith < 0 || swapWith >= items.length) {
+      return land(back(ctx), "checklist-item-move-refused");
+    }
+    const orderedIds = items.map((item) => item.id);
+    [orderedIds[index], orderedIds[swapWith]] = [orderedIds[swapWith], orderedIds[index]];
+    await reorderChecklistItems(ctx.db, {
+      shopId: ctx.shopId,
+      personId: ctx.personId,
+      orderedIds,
+    });
+    return land(back(ctx));
+  },
+});

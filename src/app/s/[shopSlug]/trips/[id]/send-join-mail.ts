@@ -1,25 +1,30 @@
-import { issueBookingCapability } from "@/db/booking-capabilities";
-import { getBookingForTrip } from "@/db/bookings";
+import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
+import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { getBookingForTrip } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { codeForConfirmation } from "@/db/course-codes";
-import { withErasureCoordinatedBookingSend } from "@/db/erasure-coordinated-send";
-import { sendAndRecordNotification } from "@/db/notifications";
-import { getTripWithBooked } from "@/db/trips";
-import { issueWaiverOnJoin, openJoinSignStep, settleJoinWaiverDelivery } from "@/db/waiver-issue";
+import { sendAndRecordNotification } from "@/db/messages/notifications";
+import { codeForConfirmation } from "@/db/training/course-codes";
+import { getTripWithBooked } from "@/db/trips/trips";
+import {
+  issueWaiverOnJoin,
+  type JoinSignStep,
+  openJoinSignStep,
+  settleJoinWaiverDelivery,
+} from "@/db/waivers/waiver-issue";
 import type { shopBySlugCached } from "@/features/platform/shops-cached";
 import type { DiverLocale } from "@/i18n/settings";
-import { readinessLinkPath, readinessWaiverLinkPath } from "@/lib/booking-capabilities";
-import { readLearningMaterials } from "@/lib/courses";
-import { packsLogbook } from "@/lib/diver-planning";
-import { log } from "@/lib/log";
+import { readinessLinkPath, readinessWaiverLinkPath } from "@/lib/bookings/booking-capabilities";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
 import {
+  confirmationExtras,
   type Notification,
   notificationProviderSignal,
   publicAppUrl,
   recipientLocale,
-} from "@/lib/notifications";
-import { confirmationExtras } from "@/lib/notifications/confirmation-extras";
-import type { ParticipantType } from "@/lib/participant-types";
+} from "@/lib/messages/notifications";
+import { log } from "@/lib/platform/log";
+import { packsLogbook } from "@/lib/sites/diver-planning";
+import { readLearningMaterials } from "@/lib/training/courses";
 
 function emailUrl(path: string): string | undefined {
   const origin = publicAppUrl();
@@ -29,9 +34,9 @@ function emailUrl(path: string): string | undefined {
 /**
  * Send the just-booked party's confirmation and any releases safely. The
  * lead's own release rides in the confirmation as the thread's Sign step, on
- * the readiness link it carries (issue #2743); every other seat's goes to
+ * the readiness link it carries; every other seat's goes to
  * the address the lead typed for that member as that seat's own thread link,
- * except a seat declared Under 18, whose address is sent nothing (issue #4003).
+ * except a seat declared Under 18, whose address is sent nothing.
  */
 export async function sendJoinMail(
   db: AppDb,
@@ -40,6 +45,8 @@ export async function sendJoinMail(
     trip: Awaited<ReturnType<typeof getTripWithBooked>>;
     lead: Awaited<ReturnType<typeof getBookingForTrip>>;
     primaryBookingId: string;
+    /** The lead's release, opened before the response so her page can show it (`bookSpot`). */
+    leadSignStep?: JoinSignStep | null;
     bookings: readonly { bookingId: string; personId: string }[];
     ownLocale: DiverLocale | null;
     money: {
@@ -52,7 +59,7 @@ export async function sendJoinMail(
   const { chargesOnline, partyTypes } = input.money;
   const leadPersonId =
     lead?.person.id ?? bookings.find((seat) => seat.bookingId === primaryBookingId)?.personId;
-  let leadWaiver: Awaited<ReturnType<typeof openJoinSignStep>> = null;
+  let leadWaiver: JoinSignStep | null = input.leadSignStep ?? null;
   let confirmationSent = false;
   if (lead?.person.email && trip && leadPersonId) {
     try {
@@ -79,7 +86,9 @@ export async function sendJoinMail(
           });
           if (publicAppUrl() && !readiness) return null;
           // No readiness link, no Sign step: it is that link's own page.
-          const waiver = readiness ? await openJoinSignStep(tx, shop.id, primaryBookingId) : null;
+          const waiver = readiness
+            ? (input.leadSignStep ?? (await openJoinSignStep(tx, shop.id, primaryBookingId)))
+            : null;
           // The eLearning code goes out with the confirmation (ADR
           // 20261120-course-elearning-codes): the lead's seat, once.
           const elearningCode = freshTrip.course
@@ -121,7 +130,7 @@ export async function sendJoinMail(
         },
       );
       if (fenced) {
-        leadWaiver = fenced.waiver;
+        leadWaiver = fenced.waiver ?? leadWaiver;
         confirmationSent = fenced.delivery.status === "sent";
       }
       if (fenced?.delivery.status === "failed") {
@@ -156,7 +165,7 @@ export async function sendJoinMail(
         // The lead's own seat, when its confirmation could not carry the Sign
         // step, gets its thread link at the lead's own address. Every other
         // seat gets its own thread link at the address the lead typed, unless
-        // it was declared Under 18 (issue #4003).
+        // it was declared Under 18.
         await issueWaiverOnJoin(db, shop.id, bookingId, {
           expectedPersonId: personId,
           expectedTripId: trip?.id,

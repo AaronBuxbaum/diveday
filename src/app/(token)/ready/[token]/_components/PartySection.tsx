@@ -4,15 +4,15 @@ import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { SettledCheck } from "@/components/ui/SettledCheck";
 import type { issuePartySeatClaims } from "@/features/bookings/seat-claims";
 import type { DiverTranslator } from "@/i18n/messages";
-import { claimLinkPath, groupClaimLinkPath } from "@/lib/booking-capabilities";
-import { publicAppUrl } from "@/lib/notifications";
+import { claimLinkPath, groupClaimLinkPath } from "@/lib/bookings/booking-capabilities";
+import { publicAppUrl } from "@/lib/messages/notifications";
 import { PartyClaimPanel, type PartyClaimSeat } from "./PartyClaimPanel";
 
 /**
  * The party's section of the thread: the claim panel, its all-set line, and
  * the "Add a seat" door. The three are one section — the line is the panel's
  * close, 12px under it, not a section of its own, and the added seat joins the
- * panel above with its own claim link (UX review 2026-10-11, item 13).
+ * panel above with its own claim link.
  *
  * Nothing renders when there is no party and the booking may not lead a seat.
  */

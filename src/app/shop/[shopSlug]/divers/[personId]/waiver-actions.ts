@@ -2,20 +2,20 @@
 
 import { z } from "zod";
 import { paperWaiverAttestation, paperWaiverRefused } from "@/app/actions/paper-waiver-fields";
-import { queueAndAttemptMediaDeletion } from "@/db/media-deletions";
+import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import {
   hasUnansweredMedicalHold,
   type MedicalEvaluationOutcome,
   recordInPersonWaiver,
   recordMedicalEvaluation,
   rejectDiverMedicalForm,
-} from "@/db/waivers";
-import { formValue, readForm, text, trimmedText } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import type { PaperWaiverFormState } from "@/lib/paper-waiver-form";
-import { storeMedicalClearanceDocument } from "@/lib/storage";
-import { uuidParam } from "@/lib/uuid";
-import { backTo, requireDiverActionContext, successUrl } from "./action-helpers";
+} from "@/db/waivers/waivers";
+import { formValue, text, trimmedText } from "@/features/platform/form-parse";
+import { arrive, defineAction, defineAnswer, land } from "@/features/platform/server-action";
+import { storeMedicalClearanceDocument } from "@/lib/platform/storage";
+import { uuidParam } from "@/lib/platform/uuid";
+import type { PaperWaiverFormState } from "@/lib/waivers/paper-waiver-form";
+import { backTo, diverBound, requireDiverActionContext, successUrl } from "./action-helpers";
 
 /**
  * A clearance as posted. The outcome is narrowed by the action itself, so a
@@ -28,7 +28,7 @@ const evaluationForm = z.object({
   medicalClearanceDocument: formValue(),
   // A checkbox: present ("on") only when ticked.
   earlierLetterConfirmed: text(),
-  // A checkbox carrying the release whose diver-sent form to use (issue #2797).
+  // A checkbox carrying the release whose diver-sent form to use.
   diverFormRecordId: trimmedText(),
 });
 
@@ -46,41 +46,41 @@ const evaluationForm = z.object({
  * subject is this route's own path segment, never a form field
  * (ADR 20260811-person-scoped-paper-waivers).
  */
-export async function markWaiverInPersonAction(
-  shopSlug: string,
-  personId: string,
-  _state: PaperWaiverFormState,
-  formData: FormData,
-): Promise<PaperWaiverFormState> {
-  const context = await requireDiverActionContext(
-    shopSlug,
-    personId,
-    "not-authorized-waiver",
-    "waiver",
-  );
-  personId = context.personId;
-  const { base, db, staff } = context;
-  const outcome = await recordInPersonWaiver(db, {
-    shopId: staff.user.shopId,
-    subject: { personId },
-    recordedByPersonId: staff.user.personId,
-    // The medical tick and, for a minor, the co-signer (ADR
-    // 20260907-guardian-co-signature). Passed as typed; `recordInPersonWaiver`
-    // decides from the date of birth on file whether a guardian is needed at
-    // all, and refuses a section that is not a signature.
-    ...paperWaiverAttestation(formData),
-  });
-  // **Only success navigates.** A refusal used to redirect with its own
-  // `?notice=` — including the one an honest submission produces, a guardian
-  // whose name is the diver's own (issue 1539) — and that redirect is what
-  // emptied the form the staffer had just filled in, down to the medical tick
-  // (issue #1674). It answers in the form instead, carrying the typed values
-  // back, and the words are still this surface's own (`paperWaiverCopy`'s
-  // `diver`): a namesake family is sent to the counter, where the confirmation
-  // the other two surfaces offer is a thing somebody actually witnessed.
-  if (!outcome.ok) return paperWaiverRefused(outcome.reason, formData);
-  revalidateAndRedirect(base, await successUrl(context, "waiver-paper-recorded", "waiver", true));
-}
+export const markWaiverInPersonAction = defineAnswer({
+  gate: "staff",
+  bound: diverBound,
+  takes: "state",
+  run: async (ctx, _input, personId): Promise<PaperWaiverFormState> => {
+    const context = await requireDiverActionContext(
+      ctx,
+      personId,
+      "not-authorized-waiver",
+      "waiver",
+    );
+    personId = context.personId;
+    const { db, staff } = context;
+    const outcome = await recordInPersonWaiver(db, {
+      shopId: staff.user.shopId,
+      subject: { personId },
+      recordedByPersonId: staff.user.personId,
+      // The medical tick and, for a minor, the co-signer (ADR
+      // 20260907-guardian-co-signature). Passed as typed; `recordInPersonWaiver`
+      // decides from the date of birth on file whether a guardian is needed at
+      // all, and refuses a section that is not a signature.
+      ...paperWaiverAttestation(ctx.form),
+    });
+    // **Only success navigates.** A refusal used to redirect with its own
+    // `?notice=` — including the one an honest submission produces, a guardian
+    // whose name is the diver's own — and that redirect is what
+    // emptied the form the staffer had just filled in, down to the medical tick
+    //. It answers in the form instead, carrying the typed values
+    // back, and the words are still this surface's own (`paperWaiverCopy`'s
+    // `diver`): a namesake family is sent to the counter, where the confirmation
+    // the other two surfaces offer is a thing somebody actually witnessed.
+    if (!outcome.ok) return paperWaiverRefused(outcome.reason, ctx.form);
+    arrive(land(await successUrl(context, "waiver-paper-recorded", "waiver", true)));
+  },
+});
 
 /**
  * **What the physician said about this diver, recorded from their own record.**
@@ -89,9 +89,9 @@ export async function markWaiverInPersonAction(
  * release in `medical_review` and readiness refuses to board the diver; the
  * diver comes back holding a signed evaluation; before this the only lift was
  * `markWaiverInPersonAction` above, whose checkbox asserts that *no answer
- * needs physician sign-off* — untrue of exactly this diver (issue #1252).
+ * needs physician sign-off* — untrue of exactly this diver.
  *
- * **Either answer** (issue #1283). A refusal is the same act with the opposite
+ * **Either answer**. A refusal is the same act with the opposite
  * result and it lifts nothing — the hold stands, readiness still refuses, and
  * what changes is only that the record can say the answer arrived. The outcome
  * is read off the form rather than assumed, and an unrecognised value is a
@@ -109,7 +109,7 @@ export async function markWaiverInPersonAction(
  * *attributed* — `medical_cleared_by_person_id` names whoever pressed it — and
  * that it can only ever lift a hold the questionnaire itself created. If this
  * ever needs narrowing, the gate belongs beside `canErasePersonalData` in
- * `src/lib/authz.ts` and applies to the paper attestation too; splitting them
+ * `src/lib/accounts/authz.ts` and applies to the paper attestation too; splitting them
  * would leave the weaker door open.
  *
  * **The hold is resolved before the evaluation is stored.** Uploading first and
@@ -122,96 +122,91 @@ export async function markWaiverInPersonAction(
  * pre-check cannot make) is queued for deletion rather than abandoned, so the
  * ledger owns it either way.
  */
-export async function recordMedicalClearanceAction(
-  shopSlug: string,
-  personId: string,
-  formData: FormData,
-) {
-  const context = await requireDiverActionContext(
-    shopSlug,
-    personId,
-    "not-authorized-waiver",
-    "waiver",
-  );
-  personId = context.personId;
-  const { base, db, staff } = context;
-
-  if (!(await hasUnansweredMedicalHold(db, staff.user.shopId, personId))) {
-    revalidateAndRedirect(base, backTo(base, "medical-clearance-no-hold", "waiver"));
-    return;
-  }
-
-  const evaluation = readForm(evaluationForm, formData);
-  const posted = evaluation.outcome;
-  if (posted !== "cleared" && posted !== "not_cleared") {
-    // Refused before the upload, like the no-hold check above it: a missing or
-    // unrecognised outcome must never store a file, and it must never be
-    // resolved to a default — the two answers have opposite consequences for
-    // whether somebody gets in the water.
-    revalidateAndRedirect(base, backTo(base, "medical-clearance-outcome-required", "waiver"));
-    return;
-  }
-  const outcome: MedicalEvaluationOutcome = posted;
-
-  const evaluatedOn = evaluation.evaluatedOn;
-  const physicianName = evaluation.physicianName;
-
-  const upload = evaluation.medicalClearanceDocument;
-  let documentUrl: string | null = null;
-  if (upload instanceof File && upload.size > 0) {
-    const stored = await storeMedicalClearanceDocument({
-      filename: upload.name,
-      contentType: upload.type,
-      bytes: await upload.arrayBuffer(),
-    });
-    if (stored.status !== "stored") {
-      revalidateAndRedirect(base, backTo(base, "medical-clearance-document-failed", "waiver"));
-      return;
-    }
-    documentUrl = stored.url;
-  }
-
-  const result = await recordMedicalEvaluation(db, {
-    shopId: staff.user.shopId,
-    timeZone: context.shop.timezone,
-    personId,
-    recordedByPersonId: staff.user.personId,
-    outcome,
-    evaluatedOn,
-    physicianName,
-    documentUrl,
-    // Read by the domain only when the letter predates the open referral.
-    earlierLetterConfirmed: evaluation.earlierLetterConfirmed === "on",
-    // Narrowed to an id here; the domain checks it is this diver's unanswered
-    // hold at this shop, and ignores it beside an uploaded file.
-    diverFormRecordId: uuidParam(evaluation.diverFormRecordId) ?? null,
-  });
-  if (!result.ok && documentUrl) {
-    await queueAndAttemptMediaDeletion(db, {
-      shopId: staff.user.shopId,
+export const recordMedicalClearanceAction = defineAction({
+  gate: "staff",
+  bound: diverBound,
+  input: evaluationForm,
+  run: async (ctx, evaluation, personId) => {
+    const context = await requireDiverActionContext(
+      ctx,
       personId,
-      kind: "waiver_document",
-      url: documentUrl,
-    });
-  }
-  revalidateAndRedirect(
-    base,
-    await successUrl(
-      context,
-      result.ok
-        ? result.outcome === "cleared"
-          ? // An earlier letter answered the open record only: say plainly when
-            // another live seat is still held by the referral it was written for.
-            (result.earlierLetter?.seatsStillHeld ?? 0) > 0
-            ? "medical-clearance-recorded-earlier-held"
-            : "medical-clearance-recorded"
-          : "medical-not-cleared-recorded"
-        : MEDICAL_CLEARANCE_NOTICES[result.reason],
+      "not-authorized-waiver",
       "waiver",
-      result.ok,
-    ),
-  );
-}
+    );
+    personId = context.personId;
+    const { base, db, staff } = context;
+
+    if (!(await hasUnansweredMedicalHold(db, staff.user.shopId, personId))) {
+      return land(backTo(base, "medical-clearance-no-hold", "waiver"));
+    }
+    const posted = evaluation.outcome;
+    if (posted !== "cleared" && posted !== "not_cleared") {
+      // Refused before the upload, like the no-hold check above it: a missing or
+      // unrecognised outcome must never store a file, and it must never be
+      // resolved to a default — the two answers have opposite consequences for
+      // whether somebody gets in the water.
+      return land(backTo(base, "medical-clearance-outcome-required", "waiver"));
+    }
+    const outcome: MedicalEvaluationOutcome = posted;
+
+    const evaluatedOn = evaluation.evaluatedOn;
+    const physicianName = evaluation.physicianName;
+
+    const upload = evaluation.medicalClearanceDocument;
+    let documentUrl: string | null = null;
+    if (upload instanceof File && upload.size > 0) {
+      const stored = await storeMedicalClearanceDocument({
+        filename: upload.name,
+        contentType: upload.type,
+        bytes: await upload.arrayBuffer(),
+      });
+      if (stored.status !== "stored") {
+        return land(backTo(base, "medical-clearance-document-failed", "waiver"));
+      }
+      documentUrl = stored.url;
+    }
+
+    const result = await recordMedicalEvaluation(db, {
+      shopId: staff.user.shopId,
+      timeZone: (await ctx.shop()).timezone,
+      personId,
+      recordedByPersonId: staff.user.personId,
+      outcome,
+      evaluatedOn,
+      physicianName,
+      documentUrl,
+      // Read by the domain only when the letter predates the open referral.
+      earlierLetterConfirmed: evaluation.earlierLetterConfirmed === "on",
+      // Narrowed to an id here; the domain checks it is this diver's unanswered
+      // hold at this shop, and ignores it beside an uploaded file.
+      diverFormRecordId: uuidParam(evaluation.diverFormRecordId) ?? null,
+    });
+    if (!result.ok && documentUrl) {
+      await queueAndAttemptMediaDeletion(db, {
+        shopId: staff.user.shopId,
+        personId,
+        kind: "waiver_document",
+        url: documentUrl,
+      });
+    }
+    return land(
+      await successUrl(
+        context,
+        result.ok
+          ? result.outcome === "cleared"
+            ? // An earlier letter answered the open record only: say plainly when
+              // another live seat is still held by the referral it was written for.
+              (result.earlierLetter?.seatsStillHeld ?? 0) > 0
+              ? "medical-clearance-recorded-earlier-held"
+              : "medical-clearance-recorded"
+            : "medical-not-cleared-recorded"
+          : MEDICAL_CLEARANCE_NOTICES[result.reason],
+        "waiver",
+        result.ok,
+      ),
+    );
+  },
+});
 
 /**
  * One refusal code to one notice, so a new refusal in the domain layer is a
@@ -233,43 +228,42 @@ const MEDICAL_CLEARANCE_NOTICES: Record<
 };
 
 /**
- * **"Can't use this form"** (issue #2797, domain review 3): the staffer turns
+ * **"Can't use this form"**: the staffer turns
  * away the signed form a diver sent (blurry, the wrong page, unsigned). The
  * file is deleted, the trail says who decided, and the diver may send another
  * from the doctor's page. Same subject rule as recording: the diver is this
  * route's path segment; the posted release is checked to be theirs.
  */
-export async function rejectDiverMedicalFormAction(
-  shopSlug: string,
-  personId: string,
-  formData: FormData,
-) {
-  const context = await requireDiverActionContext(
-    shopSlug,
-    personId,
-    "not-authorized-waiver",
-    "waiver",
-  );
-  personId = context.personId;
-  const { base, db, staff } = context;
-  const posted = formData.get("recordId");
-  const result = await rejectDiverMedicalForm(db, {
-    shopId: staff.user.shopId,
-    personId,
-    recordId: uuidParam(typeof posted === "string" ? posted : null) ?? "",
-    actorPersonId: staff.user.personId,
-  });
-  revalidateAndRedirect(
-    base,
-    await successUrl(
-      context,
-      result.ok
-        ? "diver-form-not-used"
-        : result.reason === "not_authorized"
-          ? "not-authorized-waiver"
-          : "diver-form-gone",
+export const rejectDiverMedicalFormAction = defineAction({
+  gate: "staff",
+  bound: diverBound,
+  run: async (ctx, _input, personId) => {
+    const context = await requireDiverActionContext(
+      ctx,
+      personId,
+      "not-authorized-waiver",
       "waiver",
-      result.ok,
-    ),
-  );
-}
+    );
+    personId = context.personId;
+    const { db, staff } = context;
+    const posted = ctx.form.get("recordId");
+    const result = await rejectDiverMedicalForm(db, {
+      shopId: staff.user.shopId,
+      personId,
+      recordId: uuidParam(typeof posted === "string" ? posted : null) ?? "",
+      actorPersonId: staff.user.personId,
+    });
+    return land(
+      await successUrl(
+        context,
+        result.ok
+          ? "diver-form-not-used"
+          : result.reason === "not_authorized"
+            ? "not-authorized-waiver"
+            : "diver-form-gone",
+        "waiver",
+        result.ok,
+      ),
+    );
+  },
+});

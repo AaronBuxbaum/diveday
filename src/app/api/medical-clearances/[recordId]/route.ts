@@ -1,12 +1,12 @@
-import { canPersonReadMedicalClearanceDocument } from "@/db/authz";
+import { auth } from "@/db/accounts/auth";
+import { canPersonReadMedicalClearanceDocument } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { recordDiverActivity } from "@/db/operations";
-import { getShopById } from "@/db/shops";
-import { getMedicalClearanceDocument } from "@/db/waivers";
-import { auth } from "@/lib/auth";
-import { isStaff } from "@/lib/authz";
-import { log } from "@/lib/log";
-import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/storage";
+import { recordDiverActivity } from "@/db/platform/operations";
+import { getShopById } from "@/db/shop-setup/shops";
+import { getMedicalClearanceDocument } from "@/db/waivers/waivers";
+import { isStaff } from "@/lib/accounts/authz";
+import { log } from "@/lib/platform/log";
+import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/platform/storage";
 import {
   MEDICAL_CLEARANCE_PREFIX,
   medicalDocumentResponse,
@@ -15,15 +15,10 @@ import {
 } from "../document-response";
 
 /**
- * **The physician's evaluation, handed back to the shop that stored it**
- * (issue #1283).
+ * **The physician's evaluation, handed back to the shop that stored it**.
  *
- * #1252 shipped the write before the read, which was the right order — a read
- * path needs a permission gate and an IAM grant that did not exist. But the
- * residual was real: a shop uploaded the most sensitive document the product
- * holds and could never retrieve it, buying retention liability with no
- * retrieval value.
- *
+ * A shop that uploads the most sensitive document the product holds must be able to retrieve
+ * it, or it buys retention liability with no retrieval value.
  * ## Why this is a route and not a link
  *
  * The media bucket blocks all public access, and `medical-clearances/` has no
@@ -96,14 +91,10 @@ export async function GET(
     return notFound();
   }
 
-  // **Who opened it, on the diver's own record** — the same handle #726 uses
-  // to record that a diver's file was exported. Every other act of comparable
-  // weight in this app leaves a row: the incident export stamps its generator
-  // into the document, seating a diver appends to this trail, a buddy-team
-  // change appends to its own. Without it an owner or manager could read any
-  // cleared diver's physician letter, repeatedly, and the shop would have no
-  // way to know — which is what makes the owner-or-manager gate defensible
-  // rather than merely convenient.
+  // **Who opened it, on the diver's own record**, the same handle a diver-file export records
+  // with. Without it an owner or manager could read any cleared diver's physician letter,
+  // repeatedly, and the shop would have no way to know, which is what makes the
+  // owner-or-manager gate defensible rather than merely convenient.
   //
   // Written after the bytes are in hand, so the trail records a read that
   // happened rather than one that was attempted and 404'd — and **not**

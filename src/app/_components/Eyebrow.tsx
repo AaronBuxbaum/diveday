@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { MARKETING_EYEBROW_CLASS } from "@/components/ui/typography";
 
 /**
- * **The one eyebrow on DiveDay's own pages** (visual review 2026-10-24, B13):
+ * **The one eyebrow on DiveDay's own pages**:
  * uppercase, tracked, in the primary ink. Every marketing section that names
  * itself above its heading uses this, on `/`, `/product`, `/pricing`,
  * `/about`, `/status` and `/switching/*`. The page had grown four treatments

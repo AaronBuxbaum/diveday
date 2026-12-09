@@ -15,7 +15,7 @@ import { STAFF_MESSAGES } from "./staff-messages";
  * asserts the sentence, and a shop reads
  * `{divemasters, plural, one {# divemaster} …}` on its own schedule board.
  * That happened at `boats.requestPlanCrewSuggestion` and
- * `schedule.builder.requestPlanPerson` (issue #606), where the first also used
+ * `schedule.builder.requestPlanPerson`, where the first also used
  * `st()` — which *does* format, and so threw on every board render outside
  * production, while production swallowed the error and printed the template.
  *
@@ -93,7 +93,7 @@ const RAW_CALL = /\.raw\(\s*"([a-zA-Z][\w.]*)"\s*,?\s*\)/g;
 /**
  * A call whose whole argument list is keys — `t("some.key")`,
  * `staffT("some.key")`, `t(long ? "a.key" : "b.key")` — and no values. The
- * other half of #606: the board fetched an ICU plural this way, and next-intl
+ * other half: a board fetching an ICU plural this way makes next-intl
  * raised `FORMATTING_ERROR` for the argument that by definition was not there.
  * `translatorOnError` rethrows outside production, so the whole board crashed
  * to its error boundary in dev; in production it swallowed the error and

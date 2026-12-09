@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAPABILITY_ROUTE_PREFIXES } from "@/lib/capability-urls";
+import { CAPABILITY_ROUTE_PREFIXES } from "@/lib/platform/capability-urls";
 import { robotsRules } from "./robots";
 
 describe("robots and the capability routes", () => {

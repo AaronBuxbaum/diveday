@@ -40,7 +40,7 @@ Two facts about the WhatsApp Cloud API constrain the design further:
 
 ## Decision
 
-- **Meta WhatsApp Cloud API, called with plain `fetch`.** `src/lib/notifications/whatsapp.ts` posts
+- **Meta WhatsApp Cloud API, called with plain `fetch`.** `src/lib/messages/notifications/whatsapp.ts` posts
   to `https://graph.facebook.com/<version>/<phone-number-id>/messages` with a bearer token. This is
   an ordinary authenticated REST call, so it stays on the fetch-based house style — the AWS clients'
   SDK exception was earned by SigV4 signing complexity, which has no analogue here. The Graph API
@@ -51,14 +51,14 @@ Two facts about the WhatsApp Cloud API constrain the design further:
   deliberately **no** `whatsAppProviderFromEnvironment` counterpart to `smsProviderFromEnvironment`:
   a provider is built from a row, and there are as many live senders as connected shops.
 
-- **The access token is encrypted at rest** with AES-256-GCM via a new `src/lib/secret-box.ts`,
+- **The access token is encrypted at rest** with AES-256-GCM via a new `src/lib/platform/secret-box.ts`,
   keyed by `SECRET_ENCRYPTION_KEY` (32 base64 bytes). This is the first genuine secret DiveDay holds
   on a shop's behalf and the reason that key now exists. A Stripe *account id* is a public
   identifier, useless without DiveDay's own platform key; a Meta access token **is** the capability,
   and a database dump containing one in plaintext is a compromise of that shop's WhatsApp presence.
   GCM rather than plain CBC/CTR because it authenticates as well as encrypts: a tampered ciphertext
   fails to open instead of decrypting into garbage that then gets sent to Meta as a bearer token.
-  Nothing outside `src/db/whatsapp-accounts.ts` can read a token back — the module's only export
+  Nothing outside `src/db/messages/whatsapp-accounts.ts` can read a token back — the module's only export
   path is a ready-made provider that has already closed over it, so no route, action, or log line
   can surface one.
 
@@ -70,7 +70,7 @@ Two facts about the WhatsApp Cloud API constrain the design further:
   still work. The existing composed courtesy-message text becomes the second parameter, sanitised
   through `templateParameter` to satisfy Meta's whitespace and length rules.
 
-- **WhatsApp is preferred over SMS, never sent in addition.** `src/lib/notifications/courtesy.ts`
+- **WhatsApp is preferred over SMS, never sent in addition.** `src/lib/messages/notifications/courtesy.ts`
   owns the rule so `reminders.ts` and `recap.ts` don't each grow a copy: a shop with a connected
   sender gets WhatsApp, everyone else gets SMS. Sending both would double-message the diver and pay
   twice for it.

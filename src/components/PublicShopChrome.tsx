@@ -8,17 +8,15 @@ import { PublicShopHeaderHeight } from "@/components/PublicShopHeaderHeight";
 import { PublicShopNav, type PublicShopNavItem } from "@/components/PublicShopNav";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import type { DiverTranslator } from "@/i18n/messages";
-import { mailtoHref, telHref } from "@/lib/contact-links";
-import { openMapsUrl } from "@/lib/maps";
-import { FIND_YOUR_BOOKING_PATH, publicSchedulePath } from "@/lib/public-routes";
-import { shopAddressLines, shopMapQuery } from "@/lib/shop-address";
+import { mailtoHref, telHref } from "@/lib/messages/contact-links";
+import { FIND_YOUR_BOOKING_PATH, publicSchedulePath } from "@/lib/public-site/public-routes";
+import { shopAddressLines, shopMapQuery } from "@/lib/shop-setup/shop-address";
+import { openMapsUrl } from "@/lib/sites/maps";
 
 /**
  * The public shop's own identity and the map of its public pages, shown on
- * every `/s/[shopSlug]` page (task 9,
- * docs/product/archive/ux-personas-20260730-findings.md). Before this, the
- * schedule's `<h1>` read "Schedule" with no shop name, logo, or contact
- * anywhere — nothing told a diver comparing two shops in another tab which one
+ * every `/s/[shopSlug]` page, so a diver comparing two shops in another tab
+ * knows which one they are looking at. Staff get `ShopNav` on their own namespace instead
  * they were looking at. Staff get `ShopNav` on their own namespace instead
  * (src/app/shop/[shopSlug]/layout.tsx); this is the diver-side counterpart, and
  * never renders in a frame (`/s/<slug>/embed/**`), which already carries its own framing on
@@ -85,7 +83,7 @@ export function PublicShopHeader({
       naturalHeight
       leading={
         /* The name keeps its whole width and recovery moves to the next line
-           when the two do not fit side by side (phone polish, 2026-11-20): at
+           when the two do not fit side by side (phone polish): at
            200% text the name gave way to recovery and read "Bl…". A name too
            long for one line takes two before it is cut. Fixed 8px gaps keep the
            first grapheme and complete ellipsis. */
@@ -95,8 +93,7 @@ export function PublicShopHeader({
             // diveday:allow-type-ramp: the shop name is a wordmark, not a heading
             className={`font-brand-display flex min-h-11 max-w-full flex-auto ${shop.logoUrl ? "min-w-[calc(2rem_+_8px_+_2em)]" : "min-w-11"} items-center gap-[8px] text-lg font-semibold tracking-tight`}
           >
-            {/* The shop's logo is the nav's mark beside its name (visual review
-              2026-10-24, B16); it stood as an orphan tile beside the hero. */}
+            {/* The shop's logo is the nav's mark beside its name; it stood as an orphan tile beside the hero. */}
             {shop.logoUrl ? (
               // biome-ignore lint/performance/noImgElement: dynamic user-uploaded logo
               <img
@@ -183,7 +180,7 @@ export function PublicShopFooter({
   };
   /**
    * Pre-formatted, already-joined ("Deutsch, 日本語"), or null when no active
-   * staff member has recorded a language (issue #708). Named in each
+   * staff member has recorded a language. Named in each
    * language's own endonym, not the reader's locale — the whole point is
    * that a diver recognises their own language among the shop's, whatever
    * language the page itself renders in.
@@ -204,7 +201,7 @@ export function PublicShopFooter({
   // was in the page's JSON-LD, and it was on `/ready`, which a diver reaches
   // *after* they have paid. A crawler reading this page learned the postal
   // address; a tourist comparing three Key Largo shops on their phone had to
-  // leave the site to find out which one was walkable (issue #704).
+  // leave the site to find out which one was walkable.
   //
   // Nothing at all when there is nothing on file — the same call `shopAddressOf`
   // already makes for the structured data, rather than an empty block.

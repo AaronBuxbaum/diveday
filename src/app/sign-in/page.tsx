@@ -8,15 +8,17 @@ import { ForgetThisDevice } from "@/components/ForgetThisDevice";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
+import { hasPendingSignIn } from "@/db/accounts/sign-in-challenges";
 import { getDb } from "@/db/client";
-import { hasPendingSignIn } from "@/db/sign-in-challenges";
+import { isBoatTagReturn } from "@/features/crew-and-boats/boat-tag";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { setUpHref } from "@/lib/funnel";
-import { APP_ORIGIN, publicAppUrl } from "@/lib/notifications/app-url";
-import { pendingCookie, readPendingHandle, signInOrigins } from "@/lib/pending-sign-in";
-import { publicSchedulePath, shopSlugFromStaffUrl } from "@/lib/public-routes";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { pendingCookie, readPendingHandle, signInOrigins } from "@/lib/accounts/pending-sign-in";
+import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifests";
+import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { publicSchedulePath, shopSlugFromStaffUrl } from "@/lib/public-site/public-routes";
+import { setUpHref } from "@/lib/reports/funnel";
 import { authenticate, cancelSignIn, confirmSignIn } from "./actions";
 import { SignInStatus } from "./SignInStatus";
 
@@ -124,12 +126,14 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
         action={secondFactorRequired ? confirmSignIn : authenticate}
         className="flex flex-col gap-4"
       >
-        {typeof callbackUrl === "string" && callbackUrl.startsWith("/shop/") ? (
+        {typeof callbackUrl === "string" &&
+        (callbackUrl.startsWith("/shop/") ||
+          isOfflineManifestReturn(callbackUrl) ||
+          isBoatTagReturn(callbackUrl)) ? (
           <input type="hidden" name="callbackUrl" value={callbackUrl} />
         ) : null}
         <FieldGrid columns={1} className="gap-y-4">
-          {/* Every field here is required, so no field carries the marker
-              (visual review 2026-10-24, B46). */}
+          {/* Every field here is required, so no field carries the marker. */}
           {!secondFactorRequired ? (
             <>
               <Field label={t("account.common.email")} markRequired={false}>
@@ -232,7 +236,7 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
         {/* `?session=ended`: requireStaffSession() (src/features/accounts/session.ts)
             forced this sign-out because a live database check found the
             account disabled, deleted, or demoted off every staff role since
-            its token was minted (issue #701) — worth saying, since the
+            its token was minted — worth saying, since the
             visitor did nothing wrong on this device. */}
         {!error && session === "ended" ? (
           <SignInStatus>

@@ -19,7 +19,7 @@ is filed as a `needs-triage` issue naming its spec. Pull requests keep zero retr
 
 ## What ships
 
-`.github/workflows/ci.yml`'s visual capture step and its `visual-flakes` job, with
+`.github/workflows/visual.yml`'s visual capture step and its `visual-flakes` job, with
 `scripts/visual-flake-issue.mjs`. [testing.md](../../engineering/testing.md) states the rule.
 
 ## Unblocks / follow-up

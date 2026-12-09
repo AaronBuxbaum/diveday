@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { recordCounterOrder } from "@/db/orders";
-import { createPerson } from "@/db/people";
+import { recordCounterOrder } from "@/db/money/orders";
+import { createPerson } from "@/db/people/people";
 import {
   collectionEntries,
   integrationSyncRecords,
@@ -12,8 +12,8 @@ import {
   userAccounts,
 } from "@/db/schema";
 import { recordPurchaseRefund } from "@/features/money/recorded-purchases";
-import { percentFeeCents } from "@/lib/billing/pricing-plans";
-import { nowMs } from "@/lib/clock";
+import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
+import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import {
   getSquareReceiptState,

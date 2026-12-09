@@ -1,21 +1,23 @@
 import { and, count, desc, eq, gte, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { notificationProviderForDb, sendNotification } from "../../../db/notifications";
-import { bookings, type LostItem, lostItems, people, shops, trips } from "../../../db/schema/index";
-import { stopListedSmsProvider } from "../../../db/sms-opt-outs";
-import { liveTrip, notRehearsal } from "../../../db/trips";
-import { whatsAppProvidersForShops } from "../../../db/whatsapp-accounts";
-import { DAY_MS, nowDate } from "../../../lib/clock";
-import { containsLink } from "../../../lib/departure-notes";
-import { type CourtesyProvider, sendCourtesyMessage } from "../../../lib/notifications/courtesy";
-import { lostItemText } from "../../../lib/notifications/desk-notes";
-import { type NotificationProvider, recipientLocale } from "../../../lib/notifications/index";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
+import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
+import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
+import { bookings, type LostItem, lostItems, people, shops, trips } from "@/db/schema/index";
+import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import {
+  type CourtesyProvider,
+  lostItemText,
+  type NotificationProvider,
+  recipientLocale,
   type SmsProvider,
+  sendCourtesyMessage,
   smsProviderFromEnvironment,
   smsRecipient,
-} from "../../../lib/notifications/sms";
+} from "@/lib/messages/notifications";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { containsLink } from "@/lib/trips/departure-notes";
 
 /**
  * **Lost and found** (batch 4, J2): what the crew finds aboard after a
@@ -23,7 +25,7 @@ import {
  * found at, and listed for the shop until it goes home or is discarded. One
  * tap tells the seat's diver by their usual channel — email when they have an
  * address, otherwise the shop's WhatsApp or platform SMS
- * (`src/lib/notifications/courtesy.ts`).
+ * (`src/lib/messages/notifications/courtesy.ts`).
  *
  * Every read and write is scoped by the shop; a booking named from a form is
  * only accepted when it is on that departure of that shop.
@@ -311,7 +313,7 @@ export async function listOpenLostItems(db: DbExecutor, shopId: string) {
 export type OpenLostItem = Awaited<ReturnType<typeof listOpenLostItems>>[number];
 
 /**
- * **What is waiting for each of these people** (fifth loop, item 7): their
+ * **What is waiting for each of these people**: their
  * open items, oldest first, keyed by person, so the check-in row and the
  * diver's record can say "Has a blue mask in lost and found" on the visit it
  * can be handed over. Only items the crew tied to a seat have a person. Empty
@@ -351,8 +353,8 @@ export async function openLostItemsByPerson(
 export const UNCLAIMED_LOST_ITEM_COUNTED_MS = 30 * DAY_MS;
 
 /**
- * How many found items are still waiting to go home (Today's row, fifth loop
- * item 7): every open item the crew tied to a diver, plus an unclaimed one
+ * How many found items are still waiting to go home (Today's row): every
+ * open item the crew tied to a diver, plus an unclaimed one
  * from the last thirty days. Most boxes never empty, and an unclaimed towel
  * from March is nobody's job this morning (review fixes, dive-domain N3);
  * Lost and found itself still lists everything open.

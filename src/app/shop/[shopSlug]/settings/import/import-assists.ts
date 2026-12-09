@@ -1,4 +1,4 @@
-import { canPersonManageShopSettings } from "@/db/authz";
+import { canPersonManageShopSettings } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { assistsAvailable } from "@/features/ai/assists";
 import type { StaffTranslator } from "@/i18n/staff-messages";

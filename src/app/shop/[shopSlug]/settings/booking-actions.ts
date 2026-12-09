@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { setShopPackingList } from "@/db/shops";
+import { setShopPackingList } from "@/db/shop-setup/shops";
 import { checkbox, text } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
 import { SETTINGS_GATE } from "./action-gates";

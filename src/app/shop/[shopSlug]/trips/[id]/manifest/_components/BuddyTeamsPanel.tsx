@@ -7,9 +7,9 @@ import { SummaryCaret } from "@/components/ui/disclosure";
 import { ChoiceRow, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { TripBuddyTeam } from "@/db/buddy-teams";
+import type { TripBuddyTeam } from "@/db/boarding/buddy-teams";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { scopedId } from "@/lib/element-id";
+import { scopedId } from "@/lib/trips/element-id";
 import { BuddyDragGroups } from "./BuddyDragGroups";
 
 /**
@@ -93,7 +93,7 @@ export function BuddyTeamsPanel({
   buddyErrorForm: "builder" | "panel" | null;
   /**
    * "Came together: … / Came alone: …" over the divers still to team, and how
-   * many parties one tap would team (fifth-loop ideas, item 50). Null when no
+   * many parties one tap would team. Null when no
    * two of them booked together.
    */
   partyLines?: {
@@ -104,7 +104,7 @@ export function BuddyTeamsPanel({
     teamable: number;
     /**
      * One tick box per party the tap teams only once a staffer confirms
-     * everyone in it is 18 or over (issue 2808): its seats' key and its words.
+     * everyone in it is 18 or over: its seats' key and its words.
      */
     confirmAdults: { key: string; label: string }[];
   } | null;
@@ -186,7 +186,7 @@ export function BuddyTeamsPanel({
             {(partyLines.teamable > 0 || partyLines.confirmAdults.length > 0) &&
             teamUpPartiesAction ? (
               <form action={teamUpPartiesAction} className="mt-2">
-                {/* Issue 2808: nobody has said these divers are adults (no date
+                {/* Nobody has said these divers are adults (no date
                     of birth, no "Under 18" box), and two thirteen-year-olds
                     look the same. Unticked, the tap leaves the party alone. */}
                 {partyLines.confirmAdults.length > 0 ? (
@@ -264,7 +264,7 @@ export function BuddyTeamsPanel({
                       action — and with two or three teams open, a red-boxed
                       `danger` button per row framed the panel's calm content
                       in warnings, so it is the quieter `danger-ghost`: the hue
-                      stays, the box waits for hover (design review 20260810). */}
+                      stays, the box waits for hover. */}
                   <ul className="mt-1.5 flex flex-wrap items-center gap-2">
                     {team.members.map((member) => {
                       const token =
@@ -286,7 +286,7 @@ export function BuddyTeamsPanel({
                           key={token}
                           // A team row carries two lists of names now — who
                           // is *on* the team, and who its divers must dive
-                          // with (issue #1068) — so "the row with Omar in
+                          // with — so "the row with Omar in
                           // it" stopped being a question the DOM could
                           // answer. This marks the membership half, which
                           // is what `e2e/buddy-teams.spec.ts` means when it
@@ -439,7 +439,7 @@ export function BuddyTeamsPanel({
                 <p className="max-w-prose text-sm text-muted">{t("manifest.buddyNewTeamHint")}</p>
                 {/* The same checkboxes, in the same form — plus drag-one-onto-another
                 for the two-person case, which is what a phone at the dock wants
-                and what ticking boxes is worst at (2026-08-06 review). Ticking
+                and what ticking boxes is worst at. Ticking
                 three still builds a team of three. */}
                 <BuddyDragGroups
                   groups={[

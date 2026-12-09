@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readerUnitsFrom } from "./reader-units";
 
-/** Fifth-loop ideas, item 22: which unit a visitor thinks in. */
+/** Which unit a visitor thinks in. */
 describe("readerUnitsFrom", () => {
   it("reads the browser's region: metric in Germany and Brazil, imperial in the US", () => {
     expect(readerUnitsFrom("de-DE,de;q=0.9,en;q=0.8", "en-US")).toEqual({

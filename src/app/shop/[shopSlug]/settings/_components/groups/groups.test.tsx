@@ -2,10 +2,10 @@ import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { ChoiceRow } from "@/components/ui/form";
 import type { AppDb } from "@/db/client";
+import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
 import { findElements, hrefsIn } from "@/test/jsx-inspect";
-import { listShopStaff } from "../../../../../../features/accounts/staff-accounts";
 import { SETTINGS_GROUPS } from "../../settings-groups";
 import { SettingsRow } from "../SettingsRows";
 import {
@@ -82,7 +82,7 @@ describe("each settings group renders as its own component", () => {
       await DataGroup({ view, db, personId, canExport: true, canImport: true }),
     ].map(shape);
 
-    // Seven groups (issue #2813) and Features (#2814), in the registry's order.
+    // Seven groups and Features, in the registry's order.
     expect(rendered.map((group) => group.id)).toEqual(SETTINGS_GROUPS.map((group) => group.id));
     expect(SETTINGS_GROUPS).toHaveLength(8);
     // The set-once rows (season, listing) live with the shop.
@@ -171,7 +171,7 @@ describe("each settings group renders as its own component", () => {
     const noPayments = BookingsGroup({ view, canManageWaivers: false, canPayments: false });
     expect(hrefsIn(noPayments)).not.toContain(`${base}/settings/rentals`);
 
-    // Card checks is one row with its try-it inside (#2817): no page to link to.
+    // Card checks is one row with its try-it inside: no page to link to.
     expect(hrefsIn(noPayments).some((href) => href.includes("cert-checks"))).toBe(false);
 
     const messages = MessagesGroup({ view, canManageMessaging: false });

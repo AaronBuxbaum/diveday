@@ -1,7 +1,7 @@
-import type { AppDb } from "../../db/client";
+import type { AppDb } from "@/db/client";
 
 /**
- * **Which shop a text was sent to** (issue #2320), by the number it was sent
+ * **Which shop a text was sent to**, by the number it was sent
  * to. Today every shop texts from DiveDay's one shared sender, so no number
  * names a shop and the answer is always null: a `LATE` reply then takes the
  * soonest open seat across shops (`markPhoneRunningLate`).

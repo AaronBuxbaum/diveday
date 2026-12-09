@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { bookings, people, priorVisits, shops, trips } from "../../db/schema/index";
-import { createTrip } from "../../db/trips";
-import { fileScopedShopContext, seededShopContext } from "../../test/db";
+import type { AppDb } from "@/db/client";
+import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
+import { createTrip } from "@/db/trips/trips";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { shopFirstBooking } from "./first-booking";
 
 const ctx = fileScopedShopContext();
@@ -148,10 +148,10 @@ describe("shopFirstBooking", () => {
   });
 
   /**
-   * **The two doors do not share a boundary** (`dive-domain-expert`,
-   * 2026-09-11, on a docblock that called `no_show` unreachable here). The
+   * **The two doors do not share a boundary** (on a docblock that called `no_show` unreachable
+   * here). The
    * counter's no-show mark opens at the scheduled departure (`noShowGate`,
-   * src/lib/no-show.ts) and this reader only calls the boat gone an hour after
+   * src/lib/boarding/no-show.ts) and this reader only calls the boat gone an hour after
    * it (`hasSailed`), so for that hour a shop's one booking can be written off
    * while its departure is still ahead by this reader's rule. The status test
    * is what ends the moment there, not the clock — and the first assertion is

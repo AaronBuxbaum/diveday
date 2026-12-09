@@ -30,12 +30,12 @@ export type StaffingWeekWords = {
   shiftAria: string;
   /** The whole week, nobody scheduled and nothing to crew. */
   empty: string;
-  /** "Away" — what a blackout chip is (issue #1235). */
+  /** "Away" — what a blackout chip is. */
   away: string;
   /** "Away {dates}" — the warning a crewed departure wears when a blackout overlaps it. */
   awayConflict: string;
   /**
-   * "Also rostered on {departure}" (issue #1695, reworded under H-20260916-may-one-hull-carry): this person is
+   * "Also rostered on {departure}" (reworded under H-20260916-may-one-hull-carry): this person is
    * rostered on another departure at these very hours. Named, never counted —
    * which boat is the question a manager has the moment they see it.
    */
@@ -53,23 +53,23 @@ export type StaffingWeekWords = {
   /** "Approved" / "Declined" — a request that has been answered. */
   requestApproved: string;
   requestDeclined: string;
-  /** Beside the ask, when the reader's being aboard would not close it (#1339). */
+  /** Beside the ask, when the reader's being aboard would not close it. */
   askWontClose: string;
   /**
-   * Beside Approve, when approving *this* ask would not close it (#1339). The
+   * Beside Approve, when approving *this* ask would not close it. The
    * decider is the one person on this surface who can, and they were the one
    * reader never told.
    */
   requestWontClose: string;
   /**
-   * Under a gap's code when a lapsed rating is why it is short (issue #1853):
+   * Under a gap's code when a lapsed rating is why it is short:
    * the crew list names somebody, and the chip alone read as nobody.
    */
   ratingLapsed: string;
   ratingUnverified: string;
   /**
    * "until {time} · from {day}" — a window that began on an earlier day and
-   * ends on this one (UX review 2026-10-13, item 21). The whole range on the
+   * ends on this one. The whole range on the
    * second day read as a second night boat.
    */
   continuedUntil: string;

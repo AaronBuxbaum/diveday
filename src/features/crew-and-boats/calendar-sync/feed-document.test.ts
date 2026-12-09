@@ -89,8 +89,7 @@ describe("feedDocument", () => {
     expect(document([{ ...trip, crew: [] }])).not.toContain("Crew:");
   });
 
-  // Until issue #1165 this file asserted the feed "carries no SEQUENCE, which
-  // would need a revision counter trips do not have". `trips.revision` is that
+  // The feed carries a SEQUENCE, which needs a revision counter. `trips.revision` is that
   // counter, so the assertion moves here rather than being deleted quietly.
   // The two halves of the reversal: the field ships, and it moves only for a
   // material change, which is what keeps a phone from re-alerting for a

@@ -1,14 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/db/client";
-import { getShopBySlug } from "@/db/shops";
-import { getTripWithBooked, listTripScheduleDays } from "@/db/trips";
+import { getShopBySlug } from "@/db/shop-setup/shops";
+import { getTripWithBooked, listTripScheduleDays } from "@/db/trips/trips";
 import { withLocalizedTemplateCopy } from "@/features/training/course-template-localization";
 import { courseCalendarFile, tripCalendarFile } from "@/features/trips/trip-calendar";
 import { requestTranslator } from "@/i18n/request";
 import { courseDepthFormat } from "@/i18n/unit-labels";
-import { resolveCourseContentDepths } from "@/lib/courses";
-import { formatTime } from "@/lib/format";
-import { publicTripPath } from "@/lib/public-routes";
+import { publicTripPath } from "@/lib/public-site/public-routes";
+import { formatTime } from "@/lib/time/format";
+import { resolveCourseContentDepths } from "@/lib/training/courses";
 
 /**
  * Public calendar download: charter arrivals retain the dock call; courses

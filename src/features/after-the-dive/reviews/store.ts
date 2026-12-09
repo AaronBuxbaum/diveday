@@ -1,6 +1,6 @@
-import type { PublicReview } from "../../../lib/public-review";
+import type { PublicReview } from "@/lib/after-the-dive/public-review";
 
-export type { PublicReview } from "../../../lib/public-review";
+export type { PublicReview } from "@/lib/after-the-dive/public-review";
 
 import {
   and,
@@ -19,11 +19,9 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { liveTrip } from "@/db/trips";
-import { crewThanksChoice, isCrewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { offsetPage, PAGE_SIZE } from "../../../db/paging";
-import { queryAll } from "../../../db/query-helpers";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   people,
@@ -35,8 +33,9 @@ import {
   tripDives,
   tripReviews,
   trips,
-} from "../../../db/schema/index";
-import { nowDate } from "../../../lib/clock";
+} from "@/db/schema/index";
+import { liveTrip } from "@/db/trips/trips";
+import { crewThanksChoice, isCrewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
 import {
   type CrewThanksRuling,
   EMPTY_REVIEW_AGGREGATE,
@@ -46,8 +45,9 @@ import {
   type ReviewAggregate,
   reviewAggregate,
   reviewerDisplayName,
-} from "../../../lib/reviews";
-import { isUuid } from "../../../lib/uuid";
+} from "@/lib/after-the-dive/reviews";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * Reviews from divers who provably dived. The write path is a booking's own
@@ -78,11 +78,11 @@ export async function submitTripReview(
     rating: number;
     comment?: string | null;
     /**
-     * The thanks to one of the departure's crew (loop 5, row 6; issue #4261):
+     * The thanks to one of the departure's crew:
      * who, picked with one tap, and an optional line. No choice takes an
      * earlier thanks back. `choice` is the menu's
-     * `crewThanksChoice` (src/features/after-the-dive/crew-thanks-choice.ts), never a person id
-     * (#3912); a choice that matches nobody on this departure's crew is
+     * `crewThanksChoice` (src/features/after-the-dive/crew-thanks-choice.ts), never a person id;
+     * a choice that matches nobody on this departure's crew is
      * dropped, whatever the form said.
      */
     crewThanks?: { choice: string; text: string | null } | null;
@@ -216,7 +216,7 @@ export type OwnReview = {
   isPublished: boolean;
   /** The thanks the diver left a crew member, so the form opens on it. */
   crewThanks: string | null;
-  /** The menu value naming who it is for (`crewThanksChoice`), never their person id (#3912). */
+  /** The menu value naming who it is for (`crewThanksChoice`), never their person id. */
   crewThanksChoice: string | null;
 };
 
@@ -447,7 +447,7 @@ export async function listPublishedShopReviews(
   });
 }
 
-/** How many divers' words sit under a trip's plan (fifth-loop ideas, item 20). */
+/** How many divers' words sit under a trip's plan. */
 export const SITE_REVIEW_LIMIT = 2;
 
 export type SiteReview = {
@@ -459,7 +459,7 @@ export type SiteReview = {
 };
 
 /**
- * **What earlier divers said about these sites** (fifth-loop ideas, item 20):
+ * **What earlier divers said about these sites**:
  * up to {@link SITE_REVIEW_LIMIT} published reviews with words, from
  * departures that went to any of `siteIds`, by the departure's own site or a
  * planned dive's. The same release the shop's public reviews already pass
@@ -529,8 +529,8 @@ export type PublicReviewPage = {
  *
  * Bare ratings are deliberately not rows any more: the archive used to render
  * every comment-less rating as its own stars-name-date row, which restated the
- * aggregate one rating at a time across five pages (2026-08-28 diver-views
- * review, finding 14). They stay fully accounted for — the aggregate's count
+ * aggregate one rating at a time across five pages. They stay fully accounted for — the aggregate's
+ * count
  * and `getShopRatingDistribution`'s per-star rows carry every released rating
  * — and the paged list keeps only the reviews with something to read. The
  * count shares the row query's exact scope, or the pager promises pages that
@@ -609,7 +609,7 @@ export type StaffReview = {
   replyBody: string | null;
   /**
    * The thanks the diver left a crew member: the optional line, who it is for,
-   * and staff's ruling, null while it waits (loop 5, row 6; issue #4261).
+   * and staff's ruling, null while it waits.
    */
   crewThanks: string | null;
   crewThanksFor: string | null;
@@ -642,7 +642,7 @@ export type StaffReviewPage = {
 export type StaffReviewScope = "all" | "waiting" | "moderated";
 
 /**
- * **"3 stars and under" and "With a comment"** (fourth UX review, item 30):
+ * **"3 stars and under" and "With a comment"**:
  * the two narrowings an owner reaches for in a long record, so the 3-star
  * "we sat at the dock forty minutes" is found without paging. Applied to both
  * groups and to their counts alike, so a header never counts rows the list
@@ -656,7 +656,7 @@ export function staffReviewNarrow(raw: string | undefined): StaffReviewNarrow | 
   return STAFF_REVIEW_NARROWS.find((narrow) => narrow === raw) ?? null;
 }
 
-/** A thanks to the crew no staffer has ruled on yet (issue #4261). */
+/** A thanks to the crew no staffer has ruled on yet. */
 const crewThanksWaiting = and(
   isNotNull(tripReviews.crewThanksPersonId),
   isNull(tripReviews.crewThanksRuling),

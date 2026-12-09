@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { keptTypedKey } from "@/components/KeepTypedOnRefusal";
-import { PARTY_FORM, partyMemberField } from "@/lib/seat-party-form";
+import { PARTY_FORM, partyMemberField } from "@/lib/bookings/seat-party-form";
 import { PartyRows } from "./PartyRows";
 
 const SCOPE = "blue-mantis.p-desk";

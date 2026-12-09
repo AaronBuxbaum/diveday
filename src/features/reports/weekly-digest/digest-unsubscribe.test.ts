@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { capabilities, people, shops, userAccounts, weeklyDigestSends } from "@/db/schema";
-import type { Notification, NotificationProvider } from "@/lib/notifications";
+import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { dbNow, fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { sendWeeklyDigestForShop } from "./digest";
 import {
@@ -12,8 +12,8 @@ import {
 } from "./store";
 
 /**
- * The Monday email's way out (issue #3721, security-sensitive: a bearer
- * link). The link is a `weekly_digest_unsubscribe` capability, minted once the
+ * The Monday email's way out (security-sensitive: a bearer link). The link is a
+ * `weekly_digest_unsubscribe` capability, minted once the
  * week's claim lands and kept apart from it, so it outlives the claim's prune.
  */
 // One seeded database for the file and a rolled-back transaction per test

@@ -21,9 +21,9 @@ import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { featurePagePath, getFeaturePage } from "@/lib/feature-pages";
-import { switchingHref } from "@/lib/funnel";
-import { midSeasonCutover, sharedLinkCard } from "@/lib/marketing";
+import { featurePagePath, getFeaturePage } from "@/lib/public-site/feature-pages";
+import { midSeasonCutover, sharedLinkCard } from "@/lib/public-site/marketing";
+import { switchingHref } from "@/lib/reports/funnel";
 
 // `instant = true`: navigating here paints immediately. Every request-scoped
 // read sits behind a `<Suspense>` boundary placed inside the page — the root
@@ -47,13 +47,8 @@ export const metadata: Metadata = {
       "Online booking, waivers, certification checks, check-in, and the boat manifest, in one app for dive shops.",
     url: "/",
   },
-  // `summary_large_image`: the shared link card resolves here, and this page
-  // now names it like every other marketing page. It used to be the one that
-  // did not, because the card was `src/app/opengraph-image.tsx` in this same
-  // root segment and Next re-attached it for free; issue #1709 moved the card
-  // to its own route handler to keep `next/og` out of every page entry, so
-  // there is nothing left to inherit (docs/product/marketing.md, Twitter-card
-  // policy).
+  // `summary_large_image`: the shared link card is its own route handler, which keeps `next/og`
+  // out of every page entry, so there is nothing to inherit (docs/product/marketing.md).
   twitter: {
     card: "summary_large_image",
     title: "DiveDay — dive shop software, from booking to roll call",
@@ -106,8 +101,8 @@ async function LocalizedHomeBody() {
  * `enterDemoAction` (a Server Action reference, safe to pass through per
  * Next's `"use cache"` interleaving rules).
  *
- * The page's shape (redesigned 2026-08-13, its middle rewritten 2026-10-05 for
- * H-20261005-public-pages-sell): the hero says what DiveDay is and what a shop gets, the steps follow
+ * The page's shape (H-20261005-public-pages-sell): the hero says what DiveDay is and what a
+ * shop gets, the steps follow
  * one booking to the boat and home again, then the compact origin account
  * gives the roll call its context. Records setup leads into the demo invitation. Each
  * section has its own composition rather than six renders of the same
@@ -151,7 +146,7 @@ async function HomeBody({ locale }: { locale: DiverLocale }) {
 
           {/* 96px between steps at every width, against 20px inside one below
               `lg`, so a phone reads each step as one unit rather than a
-              drawing floating between two (design review, 2026-10-05). */}
+              drawing floating between two. */}
           <HomeWalkthrough
             beats={STEPS.map(
               (step): WalkBeat => ({
@@ -233,7 +228,7 @@ async function HomeBody({ locale }: { locale: DiverLocale }) {
                           {/* Each screen fills the cell the taller one sets, so
                               a short booking card under a tall storefront sits
                               on the screen's own ground rather than above 350px
-                              of blank frame (phone polish, 2026-11-20). */}
+                              of blank frame (phone polish). */}
                           <div className="grid">
                             <div
                               data-walk-before

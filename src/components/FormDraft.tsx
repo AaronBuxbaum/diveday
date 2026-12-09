@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { fill } from "@/i18n/fill";
-import { type DraftFields, draftableFields, type FormDraftKind } from "@/lib/form-drafts";
+import { type DraftFields, draftableFields, type FormDraftKind } from "@/lib/platform/form-drafts";
 import { applyFormFields } from "./apply-form-fields";
 import {
   forgetFormDraft,
@@ -67,7 +67,7 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
   const anchor = useRef<HTMLSpanElement>(null);
   const [applied, setApplied] = useState(false);
   // Drawn as `data-hydrated` on the anchor so a spec can wait for React to own this form before
-  // it submits; a submit sent earlier posts natively and seats nobody (#3828, #3759).
+  // it submits; a submit sent earlier posts natively and seats nobody.
   const [hydrated, setHydrated] = useState(false);
   const submitted = useRef(false);
   const dispatchedSubmit = useRef(false);
@@ -89,7 +89,7 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
    * mutation), so this component is handed the draft again — as a new object,
    * and once it has saved one, as that snapshot — after every answer the page
    * gets. Applying on each of those put the snapshot back over whatever was
-   * typed or picked since it went out (issues #2197, #2223). What is on file
+   * typed or picked since it went out. What is on file
    * later is what is already in the form.
    */
   const [openingDraft] = useState(draft);

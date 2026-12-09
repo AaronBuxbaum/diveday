@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people } from "../../db/schema/index";
-import { getTripRoster, listStaff } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../test/db";
+import { bookings, people } from "@/db/schema/index";
+import { getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
 import {
   courseNextStepForBooking,
   courseNextStepsByBooking,
@@ -11,7 +11,7 @@ import {
 } from "./course-next-step";
 
 /**
- * **What an instructor tells a student to do next** (issues #1196 and #1205).
+ * **What an instructor tells a student to do next**.
  *
  * The refusal on a departure with no course is the LMS boundary and the first
  * case below: DiveDay records a sentence an instructor wrote on a course day,

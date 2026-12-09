@@ -1,10 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { boats, trips } from "@/db/schema";
-import { createTrip } from "@/db/trips";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { createTrip } from "@/db/trips/trips";
+import { createBoat } from "@/features/crew-and-boats/boats/store";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -12,12 +13,11 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
-import { createBoat } from "../../../../../features/crew-and-boats/boats/store";
 
 const ctx = fileScopedShopContext();
 
 /**
- * **Every builder door refuses a hull in the yard** (issue #3915), with the
+ * **Every builder door refuses a hull in the yard**, with the
  * add path's own `builder=boat-out-of-service` notice: a drag to another day,
  * a copy, and a weekly series whose later week lands in the window. The
  * board's warning was the only thing that caught these before.
@@ -33,11 +33,11 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { addDepartureAction, duplicateDepartureAction, moveDepartureAction } = await import(
   "./actions"
 );
@@ -51,11 +51,9 @@ async function ownerWithHullInTheYard() {
   const { db, shop } = ctx;
   vi.mocked(getDb).mockResolvedValue(db);
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
-    db,
-    shop,
-  } as never);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
+  );
   const boat = await createBoat(db, shop.id, "Hull B", 12);
   // In the yard three days, a fortnight out.
   await db
@@ -105,7 +103,6 @@ describe("a hull in the yard, at every builder door", () => {
     const { db, shop, boat, trip } = await ownerWithHullInTheYard();
     const to = await redirectedTo(() =>
       moveDepartureAction(
-        shop.slug,
         form({ tripId: trip.id, date: dayFromNow(shop.timezone, 18), startTime: "08:00" }),
       ),
     );
@@ -119,7 +116,6 @@ describe("a hull in the yard, at every builder door", () => {
     const { db, shop, boat, trip } = await ownerWithHullInTheYard();
     const to = await redirectedTo(() =>
       duplicateDepartureAction(
-        shop.slug,
         form({ tripId: trip.id, date: dayFromNow(shop.timezone, 19), startTime: "08:00" }),
       ),
     );
@@ -131,7 +127,6 @@ describe("a hull in the yard, at every builder door", () => {
     const { db, shop, boat, trip } = await ownerWithHullInTheYard();
     const to = await redirectedTo(() =>
       duplicateDepartureAction(
-        shop.slug,
         form({ tripId: trip.id, date: dayFromNow(shop.timezone, 20), startTime: "08:00" }),
       ),
     );
@@ -145,7 +140,6 @@ describe("a hull in the yard, at every builder door", () => {
     const day = dayFromNow(shop.timezone, 17);
     const to = await redirectedTo(() =>
       addDepartureAction(
-        shop.slug,
         form({
           title: "One more on Hull B",
           date: day,
@@ -171,7 +165,6 @@ describe("a hull in the yard, at every builder door", () => {
     const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
     const to = await redirectedTo(() =>
       addDepartureAction(
-        shop.slug,
         form(
           {
             title: "Weekly on Hull B",

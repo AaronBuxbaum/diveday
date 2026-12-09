@@ -121,7 +121,7 @@ test("a departure's title is said once — the station owns it, no row repeats i
  *
  * Task 141: the readiness surfaces used to disclose three different, unrelated
  * horizons, so a diver cleared on one still appeared on another. They read one
- * window now (`src/lib/operational-window.ts`), and the arrivals lens never
+ * window now (`src/lib/day/operational-window.ts`), and the arrivals lens never
  * reaches past the shared horizon — so somebody at the counter is always
  * somebody the spine also shows.
  */

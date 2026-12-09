@@ -50,7 +50,7 @@ makes the rest of this decision safe to make.
 - `trips.series_occurrence_date` — the cadence slot an instance was materialized for.
 
 Occurrence dates come from one pure function, `seriesOccurrenceDates(anchor, pattern, window)` in
-the framework-free `src/lib/recurrence.ts`. Its purity is load-bearing rather than stylistic: the
+the framework-free `src/lib/trips/recurrence.ts`. Its purity is load-bearing rather than stylistic: the
 same window always proposes the same dates, so **filling the window is idempotent**. One function,
 `rollSeriesForward`, proposes the cadence's dates for `[today, today + SERIES_HORIZON_DAYS]` and
 creates only those that are not already spoken for. Creation, the trip page, and a nightly

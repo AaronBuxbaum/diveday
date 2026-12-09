@@ -1,9 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { canPersonManageBilling } from "@/db/authz";
+import { canPersonManageBilling } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shops";
+import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
 import {
   billingConfigFromEnvironment,
@@ -21,10 +21,11 @@ import {
   snapshotShopPricing,
 } from "@/features/money/shop-subscriptions";
 import { parseForm } from "@/features/platform/form-parse";
-import { freeTimeEndsAt } from "@/lib/billing/standing";
-import { nowDate } from "@/lib/clock";
-import { publicAppUrl } from "@/lib/notifications";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { defineAction, land } from "@/features/platform/server-action";
+import { publicAppUrl } from "@/lib/messages/notifications";
+import { freeTimeEndsAt } from "@/lib/money/billing/standing";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * The two doors out to Stripe from Settings > Billing (ADR
@@ -104,84 +105,87 @@ function refuse(slug: string, notice: BillingNotice): never {
  *   if it already completed but its webhook has not landed. The new session
  *   is then recorded only if no other tab recorded one in between.
  */
-export async function startBillingCheckoutAction(): Promise<void> {
-  const context = await requireBillingOwner();
-  if (context.isDemo) refuse(context.slug, "demo");
-  const provider = billingProviderFromEnvironment();
-  const origin = publicAppUrl();
-  if (!provider || !origin) refuse(context.slug, "not-configured");
+export const startBillingCheckoutAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const context = await requireBillingOwner();
+    if (context.isDemo) refuse(context.slug, "demo");
+    const provider = billingProviderFromEnvironment();
+    const origin = publicAppUrl();
+    if (!provider || !origin) refuse(context.slug, "not-configured");
 
-  const db = await getDb();
-  const row = await getShopSubscription(db, context.shopId);
-  const returnUrl = `${origin}${billingPath(context.slug)}`;
+    const db = ctx.db;
+    const row = await getShopSubscription(db, context.shopId);
+    const returnUrl = `${origin}${billingPath(context.slug)}`;
 
-  if (row?.stripeCustomerId && holdsLiveSubscription(row)) {
-    const portal = await provider.createPortalSession({
-      customerId: row.stripeCustomerId,
-      returnUrl,
-    });
-    if (portal.status !== "ok") refuse(context.slug, "unavailable");
-    redirect(portal.value);
-  }
+    if (row?.stripeCustomerId && holdsLiveSubscription(row)) {
+      const portal = await provider.createPortalSession({
+        customerId: row.stripeCustomerId,
+        returnUrl,
+      });
+      if (portal.status !== "ok") refuse(context.slug, "unavailable");
+      return land(portal.value);
+    }
 
-  // What Checkout sells: the shop's plan and numbers (ADR
-  // 20261022-pricing-ab-test). The percent plan without its metered price
-  // configured cannot be sold yet, and is refused like billing that is off.
-  const config = billingConfigFromEnvironment();
-  const terms = shopPricing(row, pricingConfig());
-  const lines = config ? checkoutLines(terms, config, percentBillingFromEnvironment()) : null;
-  if (!lines) refuse(context.slug, "not-configured");
+    // What Checkout sells: the shop's plan and numbers (ADR
+    // 20261022-pricing-ab-test). The percent plan without its metered price
+    // configured cannot be sold yet, and is refused like billing that is off.
+    const config = billingConfigFromEnvironment();
+    const terms = shopPricing(row, pricingConfig());
+    const lines = config ? checkoutLines(terms, config, percentBillingFromEnvironment()) : null;
+    if (!lines) refuse(context.slug, "not-configured");
 
-  let customerId = row?.stripeCustomerId ?? null;
-  if (!customerId) {
-    const created = await provider.createCustomer({
+    let customerId = row?.stripeCustomerId ?? null;
+    if (!customerId) {
+      const created = await provider.createCustomer({
+        shopId: context.shopId,
+        shopName: context.shopName,
+        email: context.email,
+      });
+      if (created.status !== "ok") refuse(context.slug, "unavailable");
+      customerId = await ensureShopBillingCustomer(db, context.shopId, created.value);
+      if (!customerId) refuse(context.slug, "unavailable");
+    }
+
+    const previous = row?.stripeCheckoutSessionId ?? null;
+    if (previous) {
+      const settled = await provider.settleCheckoutSession(previous);
+      if (settled.status !== "ok") refuse(context.slug, "unavailable");
+      if (settled.value === "completed") refuse(context.slug, "pending");
+    }
+
+    // The numbers this Checkout sells, kept on the row before it opens, so the
+    // subscription it starts is held to them whatever the environment says later.
+    await snapshotShopPricing(db, context.shopId, terms);
+
+    const now = nowDate();
+    const checkout = await provider.createCheckoutSession({
       shopId: context.shopId,
-      shopName: context.shopName,
-      email: context.email,
-    });
-    if (created.status !== "ok") refuse(context.slug, "unavailable");
-    customerId = await ensureShopBillingCustomer(db, context.shopId, created.value);
-    if (!customerId) refuse(context.slug, "unavailable");
-  }
-
-  const previous = row?.stripeCheckoutSessionId ?? null;
-  if (previous) {
-    const settled = await provider.settleCheckoutSession(previous);
-    if (settled.status !== "ok") refuse(context.slug, "unavailable");
-    if (settled.value === "completed") refuse(context.slug, "pending");
-  }
-
-  // The numbers this Checkout sells, kept on the row before it opens, so the
-  // subscription it starts is held to them whatever the environment says later.
-  await snapshotShopPricing(db, context.shopId, terms);
-
-  const now = nowDate();
-  const checkout = await provider.createCheckoutSession({
-    shopId: context.shopId,
-    lines,
-    customerId,
-    successUrl: `${origin}${noticeUrl(billingPath(context.slug), "card-added")}`,
-    cancelUrl: returnUrl,
-    firstChargeAt: freeTimeEndsAt({
+      lines,
+      customerId,
+      successUrl: `${origin}${noticeUrl(billingPath(context.slug), "card-added")}`,
+      cancelUrl: returnUrl,
+      firstChargeAt: freeTimeEndsAt({
+        now,
+        timeZone: context.timezone,
+        freeTermEndsOn: row?.freeTermEndsOn ?? null,
+      }),
       now,
-      timeZone: context.timezone,
-      freeTermEndsOn: row?.freeTermEndsOn ?? null,
-    }),
-    now,
-    replaces: previous,
-  });
-  if (checkout.status !== "ok") refuse(context.slug, "unavailable");
-  const recorded = await recordShopCheckoutSession(db, context.shopId, {
-    previous,
-    sessionId: checkout.value.id,
-  });
-  if (!recorded) {
-    // Another tab opened its own session in between: this one must never be paid.
-    await provider.settleCheckoutSession(checkout.value.id);
-    refuse(context.slug, "unavailable");
-  }
-  redirect(checkout.value.url);
-}
+      replaces: previous,
+    });
+    if (checkout.status !== "ok") refuse(context.slug, "unavailable");
+    const recorded = await recordShopCheckoutSession(db, context.shopId, {
+      previous,
+      sessionId: checkout.value.id,
+    });
+    if (!recorded) {
+      // Another tab opened its own session in between: this one must never be paid.
+      await provider.settleCheckoutSession(checkout.value.id);
+      refuse(context.slug, "unavailable");
+    }
+    return land(checkout.value.url);
+  },
+});
 
 /**
  * "Manage billing" and "Cancel plan": the Customer Portal, either at its front
@@ -189,26 +193,29 @@ export async function startBillingCheckoutAction(): Promise<void> {
  * subscription. The subscription id comes from the shop's own row, never from
  * the form, so a crafted post cannot aim the cancel flow at anything else.
  */
-export async function openBillingPortalAction(formData: FormData): Promise<void> {
-  const context = await requireBillingOwner();
-  if (context.isDemo) refuse(context.slug, "demo");
-  const provider = billingProviderFromEnvironment();
-  const origin = publicAppUrl();
-  if (!provider || !origin) refuse(context.slug, "not-configured");
+export const openBillingPortalAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const context = await requireBillingOwner();
+    if (context.isDemo) refuse(context.slug, "demo");
+    const provider = billingProviderFromEnvironment();
+    const origin = publicAppUrl();
+    if (!provider || !origin) refuse(context.slug, "not-configured");
 
-  const db = await getDb();
-  const row = await getShopSubscription(db, context.shopId);
-  if (!row?.stripeCustomerId) refuse(context.slug, "unavailable");
+    const db = ctx.db;
+    const row = await getShopSubscription(db, context.shopId);
+    if (!row?.stripeCustomerId) refuse(context.slug, "unavailable");
 
-  const form = parseForm(portalForm, formData);
-  const wantsCancel = form.ok && form.data.intent === "cancel";
-  const cancelSubscriptionId =
-    wantsCancel && row.stripeSubscriptionId ? row.stripeSubscriptionId : undefined;
-  const portal = await provider.createPortalSession({
-    customerId: row.stripeCustomerId,
-    returnUrl: `${origin}${billingPath(context.slug)}`,
-    cancelSubscriptionId,
-  });
-  if (portal.status !== "ok") refuse(context.slug, "unavailable");
-  redirect(portal.value);
-}
+    const form = parseForm(portalForm, ctx.form);
+    const wantsCancel = form.ok && form.data.intent === "cancel";
+    const cancelSubscriptionId =
+      wantsCancel && row.stripeSubscriptionId ? row.stripeSubscriptionId : undefined;
+    const portal = await provider.createPortalSession({
+      customerId: row.stripeCustomerId,
+      returnUrl: `${origin}${billingPath(context.slug)}`,
+      cancelSubscriptionId,
+    });
+    if (portal.status !== "ok") refuse(context.slug, "unavailable");
+    return land(portal.value);
+  },
+});

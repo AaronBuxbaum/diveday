@@ -1,5 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { escapeRegExp } from "../src/lib/escape-regexp";
+import { escapeRegExp } from "../src/lib/platform/escape-regexp";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { createTrip, daysFromNow, tripPathByTitle } from "./helpers";
 

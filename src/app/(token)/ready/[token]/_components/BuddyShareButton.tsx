@@ -22,8 +22,8 @@ const BUDDY_LINK_ID = "buddy-link";
  * mono, under a "Your link" caption, on the argument that a diver about to
  * paste it into a message likes to see it — but a recap already runs about
  * twenty controls down one column, and a raw URL is the loudest thing in a
- * block of prose while being the one thing nobody reads (2026-09-17 design
- * review). The control is the affordance; the errand is *sending* it, and both
+ * block of prose while being the one thing nobody reads. The control is the affordance; the errand
+ * is *sending* it, and both
  * the share sheet and the clipboard carry the link without anybody looking at
  * it.
  *

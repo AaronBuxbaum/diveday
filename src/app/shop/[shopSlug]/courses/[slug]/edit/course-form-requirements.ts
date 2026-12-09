@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { courseFormListRefusal, setCourseFormRequirements } from "@/db/course-forms";
+import { courseFormListRefusal, setCourseFormRequirements } from "@/db/training/course-forms";
 import { readForm, text, trimmedText } from "@/features/platform/form-parse";
 
 /** Each form's place in the order is posted as `order-<formId>`. */
@@ -19,8 +19,8 @@ export type CourseFormsWrite = Parameters<typeof setCourseFormRequirements>[1];
  * (blank or nonsense sorts last, ties keep the page's order).
  *
  * Planned before anything is written, so a refused list refuses the editor's
- * whole save (visual review 2026-10-24, A11, which folded the section's own
- * form and Save into the editor's one): the gates, the ages, and what the
+ * whole save (which folded the section's own form and Save into the editor's one): the gates, the
+ * ages, and what the
  * list names (`courseFormListRefusal`) are all asked here.
  * `setCourseFormRequirements` still has the last word, atomic with the write;
  * only a race (a form deleted, or a role changed, between the two) can refuse
@@ -48,7 +48,7 @@ export async function planCourseFormRequirements(
     .map((id, index) => ({ id, index, order: orderOf(id) }))
     .sort((a, b) => a.order - b.order || a.index - b.index)
     .map((entry) => entry.id);
-  // The optional age under each ticked form (issue #2265): blank asks every
+  // The optional age under each ticked form: blank asks every
   // student; anything else that is not a whole age in range refuses the save.
   const maxAgeYears = new Map<string, number>();
   const maxAges = readForm(
@@ -65,7 +65,7 @@ export async function planCourseFormRequirements(
 
   // What the list names is checked now, not only inside the write: the editor
   // writes the page and its prices before the forms, so a refusal found only
-  // there would land after them (dive-domain review, visual review 2026-10-24).
+  // there would land after them.
   const named = await courseFormListRefusal(db, staff.shopId, ordered, maxAgeYears);
   if (named) {
     return {

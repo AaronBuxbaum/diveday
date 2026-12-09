@@ -1,9 +1,9 @@
+import { dateRequestPartyOnDeparture } from "@/db/bookings/date-request-offer-bookings";
+import { type DateInterestRow, listDateInterestsByIds } from "@/db/bookings/interest-dates";
 import type { AppDb } from "@/db/client";
-import { dateRequestPartyOnDeparture } from "@/db/date-request-offer-bookings";
-import { type DateInterestRow, listDateInterestsByIds } from "@/db/interest-dates";
 import { getBookableDiver, isSeatedOnTrip } from "@/features/people/divers";
-import { uuidParam } from "@/lib/uuid";
-import type { BookableDiver } from "../../../../../../lib/diver-choice-types";
+import type { BookableDiver } from "@/lib/people/diver-choice-types";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
  * The date request a departure's add band was opened from (`?add=1&request=`,
@@ -22,7 +22,7 @@ export type SeatRequest = {
   /**
    * The asker on file already holds a seat on this departure. The card says so,
    * so an empty search is not read as "not on file" and a namesake is not seated
-   * against the request (issue #3742).
+   * against the request.
    */
   askerAboard: boolean;
   /** Seats the party already holds on this departure, and how many it asked for. */

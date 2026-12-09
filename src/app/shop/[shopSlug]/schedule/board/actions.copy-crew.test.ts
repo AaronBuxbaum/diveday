@@ -2,8 +2,8 @@ import { and, desc, eq, gt, isNull, notExists } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, staffShifts, tripAssignments, trips } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
-import { utcToWallTime } from "@/lib/zoned";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -16,7 +16,7 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **"Copy" keeps the crew** (fifth-loop ideas, item 53): the copy panel's
+ * **"Copy" keeps the crew**: the copy panel's
  * "Same crew", ticked by default, puts the source's crew on the copy through
  * `setTripCrew`, and the copy still stands when that write refuses.
  */
@@ -33,11 +33,11 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 // The real gate, behind a mocked `auth()`: `requireShopSurface` re-reads the
 // staffer's live roles from the seeded database, as it does in production.
-vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/db/accounts/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/auth");
+const { auth } = await import("@/db/accounts/auth");
 const { duplicateDepartureAction } = await import("./actions");
 
 async function context() {
@@ -129,7 +129,7 @@ async function copyAWeekOn(
   form.set("date", `${target.year}-${pad(target.month)}-${pad(target.day)}`);
   form.set("startTime", `${pad(target.hour)}:${pad(target.minute)}`);
   if (sameCrew) form.set("sameCrew", "on");
-  const to = await redirectedTo(() => duplicateDepartureAction(shop.slug, form));
+  const to = await redirectedTo(() => duplicateDepartureAction(form));
   const [copy] = await db
     .select({ id: trips.id })
     .from(trips)

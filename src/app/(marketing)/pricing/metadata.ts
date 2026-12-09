@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requestPricingOffer } from "@/features/money/pricing-offer";
-import { sharedLinkCard } from "@/lib/marketing";
+import { sharedLinkCard } from "@/lib/public-site/marketing";
 
 /** /pricing's metadata, for the configured offer; kept beside the page so the route file stays under its baseline. */
 const flatMetadata: Metadata = {

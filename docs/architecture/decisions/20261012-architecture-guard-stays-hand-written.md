@@ -11,7 +11,7 @@ dependency-cruiser should replace it, on the grounds that the reader ignored typ
 and side-effect imports. A dev dependency needs an ADR, and the issue ruled out keeping both
 guards. The comparison was run on 2026-10-12 over `src`, `e2e` and `scripts`, using a
 `.dependency-cruiser.cjs` with the same direction table, the three seams (lib → db values,
-app → `drizzle-orm`, the `@/db/trips` barrel) with the same test exemptions, and the
+app → `drizzle-orm`, the `@/db/trips/trips` barrel) with the same test exemptions, and the
 feature-index rule.
 
 ## Decision

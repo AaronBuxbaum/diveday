@@ -1,8 +1,8 @@
 import { createServer as createHttpServer, type IncomingHttpHeaders } from "node:http";
 import { type AddressInfo, createServer as createTcpServer, type LookupFunction } from "node:net";
 import { describe, expect, it, vi } from "vitest";
-import type { ResolvedAddress } from "../../platform/net/public-address";
-import { fetchOverNode, publicOnlyFetch } from "../../platform/net/public-fetch";
+import type { ResolvedAddress } from "@/features/platform/net/public-address";
+import { fetchOverNode, publicOnlyFetch } from "@/features/platform/net/public-fetch";
 import { backupEndpointRefusal } from "./destination-store";
 import { encodeS3KeyPath, putS3Object, s3ObjectUrl, signS3Request } from "./s3-client";
 
@@ -271,7 +271,7 @@ describe("putS3Object — virtual-hosted addressing", () => {
 });
 
 /**
- * Issue #3267: the endpoint's hostname is checked when it is saved, but what it
+ * The endpoint's hostname is checked when it is saved, but what it
  * resolves to is the DNS owner's choice on every upload. The default transport
  * checks the address it actually connects to. Each test listens on 127.0.0.1
  * and counts TCP connections, so "refused" means no socket was ever opened —

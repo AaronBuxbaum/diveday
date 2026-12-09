@@ -14,18 +14,16 @@ export const READY_NOTICES: Record<
   "error-waiver": { tone: "danger", key: "ready.waiverUnavailable" },
   "error-hold-pay": { tone: "neutral", key: "seatClaim.holdPaymentWindow" },
   "error-pay": { tone: "danger", key: "ready.paymentUnavailable" },
-  // Back from the checkout a party lead opened for a seat they added (#2474).
+  // Back from the checkout a party lead opened for a seat they added.
   "pay-seat-paid": { tone: "success", key: "seatClaim.seatPaidNotice" },
   "error-seat-pay": { tone: "danger", key: "seatClaim.payUnavailable" },
   "pay-cancelled": { tone: "neutral", key: "ready.paymentCancelled" },
   // The code typed at booking had nothing left, so no payment page opened; the
   // seat is held and the Pay step below takes the full fare.
   "pay-code-used-up": { tone: "neutral", key: "ready.codeUsedUp" },
-  // Task 49: every throttled action used to redirect with no error param at
-  // all, so a rate-limited tap just looked like the button did nothing.
+  // A throttled tap says so, rather than looking like the button did nothing.
   "error-rate": { tone: "danger", key: "ready.rateLimited" },
-  // Task 49: a failed gear/setup save (`saveFitFromReady`'s `?error=fit`)
-  // had no entry here either — the same silent-failure gap, one field over.
+  // A failed gear/setup save (`saveFitFromReady`'s `?error=fit`).
   "error-fit": { tone: "danger", key: "ready.fitUnavailable" },
   // And its success twin, which that pass missed: the form's own "Saved." sits
   // inside the gear step, and the redirect carries no hash, so the thread comes
@@ -33,7 +31,7 @@ export const READY_NOTICES: Record<
   // diver taps Save and is told nothing. The failure path was louder than the
   // success path until this row existed.
   "saved-fit": { tone: "success", key: "ready.fitSaved" },
-  // "Add a seat" (UX review 2026-10-11, item 13). Each refusal names its door:
+  // "Add a seat". Each refusal names its door:
   // the boat is full, the shop has to check who is coming, the group is at the
   // one-booking cap, or the name box was empty.
   "saved-seat": { tone: "success", key: "seatClaim.addedNotice" },
@@ -87,7 +85,7 @@ export const READY_NOTICES: Record<
   // other box. The waiver's sentence, not a second one — the two forms are the
   // same two boxes, and this page already borrows that section's labels.
   "error-contact-pair": { tone: "danger", key: "waiver.errorContactPair" },
-  // Day-of details, one form and one Save (third UX review, item 24): the
+  // Day-of details, one form and one Save: the
   // recency band, the intent, D18's offers, the note, the pickup, the help
   // request and the welcome word answer together, so they confirm together.
   "saved-day-of": { tone: "success", key: "ready.dayOfSaved" },

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { createBookingParty } from "@/db/bookings";
+import { createBookingParty } from "@/db/bookings/bookings";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createTripSeries, getTripSeriesById } from "@/db/trips";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { EVERY_WEEKDAY } from "@/lib/recurrence";
-import { wallTimeToUtc } from "@/lib/zoned";
+import { createTripSeries, getTripSeriesById } from "@/db/trips/trips";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { wallTimeToUtc } from "@/lib/time/zoned";
+import { EVERY_WEEKDAY } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -17,8 +17,8 @@ import {
 const ctx = fileScopedShopContext();
 
 /**
- * **"Cancel every upcoming date" says what it did** (review 2a / security D3,
- * 2026-10-12). The run stops before any date is called, so a run whose only
+ * **"Cancel every upcoming date" says what it did** (review 2a / security D3). The run stops before
+ * any date is called, so a run whose only
  * upcoming date is already underway has stopped repeating with nothing
  * cancelled: that is the partial notice, never "That series change didn't go
  * through" over a change that did.
@@ -34,11 +34,14 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireShopSurface } = await import("../../../../../features/accounts/session");
+const { requireShopSurface, requireStaffSession } = await import("@/features/accounts/session");
 const { cancelSeriesAction } = await import("./series-actions");
 
 describe("cancelling a run whose only upcoming date is underway", () => {
@@ -54,6 +57,14 @@ describe("cancelling a run whose only upcoming date is underway", () => {
         roles: ["owner"],
       }),
     } as never);
+    vi.mocked(requireStaffSession).mockResolvedValue(
+      staffSession({
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        personId: owner,
+        roles: ["owner"],
+      }),
+    );
     const date = shiftCalendarDate(calendarDateInTimezone(nowDate(), shop.timezone), 3);
     const [year, month, day] = date.split("-").map(Number);
     const startsAt = wallTimeToUtc({ year, month, day, hour: 8, minute: 0 }, shop.timezone);
@@ -94,7 +105,9 @@ describe("cancelling a run whose only upcoming date is underway", () => {
       occurredAt: nowDate(),
     });
 
-    const to = await redirectedTo(() => cancelSeriesAction(shop.slug, only.id, series.series.id));
+    const to = await redirectedTo(() =>
+      cancelSeriesAction({ tripId: only.id, seriesId: series.series.id }),
+    );
     expect(to).toContain("notice=series-cancelled-partly");
     expect(to).not.toContain("series-error");
     // The repeat did stop, which is what the notice owes the staffer.

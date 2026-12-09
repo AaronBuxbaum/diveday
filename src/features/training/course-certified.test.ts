@@ -2,15 +2,15 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, people, trips as tripRows } from "../../db/schema/index";
-import { getTripRoster } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { fileScopedShopContext } from "../../test/db";
-import { fakeEmail, fakeSms } from "../../test/fakes";
+import { courses, people, trips as tripRows } from "@/db/schema/index";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail, fakeSms } from "@/test/fakes";
 import { tellCourseCertified } from "./course-certified";
 
 /**
- * **Becoming certified is told to the student** (third UX review, item 14):
+ * **Becoming certified is told to the student**:
  * one message by the diver's usual channel, with the shop's next course on
  * from the new level, and nothing for a diver the shop cannot reach.
  */
@@ -71,7 +71,7 @@ describe("tellCourseCertified", () => {
     });
     if (sent?.kind !== "course_certified") throw new Error("wrong kind");
     // The course's agency travels with it, so the message can say who issues
-    // the card (fourth review, item 40).
+    // the card.
     expect(sent.agency).toBeTruthy();
     // And its title: the card is the course the shop ran, not DiveDay's rung.
     const [issuing] = await db

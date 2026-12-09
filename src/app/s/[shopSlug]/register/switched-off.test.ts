@@ -23,15 +23,15 @@ const OFF_SHOP = {
 };
 
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("../../../../features/platform/shops-cached", () => ({
+vi.mock("@/features/platform/shops-cached", () => ({
   shopBySlugCached: vi.fn(async () => OFF_SHOP),
 }));
-vi.mock("@/db/shops", () => ({ getShopBySlug: vi.fn(async () => OFF_SHOP) }));
-vi.mock("../../../../features/people/self-registration", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({ getShopBySlug: vi.fn(async () => OFF_SHOP) }));
+vi.mock("@/features/people/self-registration", () => ({
   registerDiverAtShop: vi.fn(),
   deliverSelfRegistrationWaiver: vi.fn(),
 }));
-vi.mock("../../../../features/ai/assists/store", () => ({
+vi.mock("@/features/ai/assists/store", () => ({
   assistsAvailable: vi.fn(async () => true),
   runAssist: vi.fn(),
 }));
@@ -39,9 +39,9 @@ vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US"),
   requestTranslator: vi.fn(async () => ({ locale: "en-US", t: diverTranslator("en-US") })),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return {
     ...actual,
     checkRateLimit: vi.fn(async () => ({ allowed: true })),
@@ -49,9 +49,9 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
   };
 });
 
-const { registerDiverAtShop } = await import("../../../../features/people/self-registration");
-const { runAssist } = await import("../../../../features/ai/assists/store");
-const { shopBySlugCached } = await import("../../../../features/platform/shops-cached");
+const { registerDiverAtShop } = await import("@/features/people/self-registration");
+const { runAssist } = await import("@/features/ai/assists/store");
+const { shopBySlugCached } = await import("@/features/platform/shops-cached");
 const { default: RegisterPage } = await import("./page");
 const { registerAtShopAction } = await import("./actions");
 const { readCardPhotoAtShopAction } = await import("./card-photo-action");

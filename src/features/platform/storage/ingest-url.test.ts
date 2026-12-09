@@ -1,6 +1,6 @@
 import { type AddressInfo, createServer } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ResolvedAddress } from "../net/public-address";
+import type { ResolvedAddress } from "@/features/platform/net/public-address";
 import { ingestImageUrl } from "./ingest-url";
 
 const PUBLIC_ADDR = [{ address: "93.184.216.34", family: 4 }];
@@ -104,7 +104,7 @@ describe("ingestImageUrl — SSRF defenses", () => {
   });
 
   /**
-   * Issue #3267. The up-front check resolves the name once; a rebinding DNS
+   * The up-front check resolves the name once; a rebinding DNS
    * server then answers differently when the HTTP client resolves it again.
    * The default transport resolves through the same lookup *as the socket's
    * resolver*, so the second answer is checked too. A real listener on

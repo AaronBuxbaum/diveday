@@ -1,10 +1,10 @@
 import { marineLifeCatalogCards } from "@/i18n/marine-life-labels";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_SITE_CREATURES } from "@/lib/dive-site-field-guide";
-import { MAX_SITE_LANDMARKS } from "@/lib/dive-site-landmarks";
-import { capturePhoto } from "@/lib/marine-life-tiles";
-import { MAX_IMAGE_MB } from "@/lib/storage/limits";
+import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
+import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
+import { MAX_SITE_LANDMARKS } from "@/lib/sites/dive-site-landmarks";
+import { capturePhoto } from "@/lib/sites/marine-life-tiles";
 import type { FieldGuideCatalogEntry, FieldGuideEditorCopy } from "./FieldGuideEditor";
 import type { LandmarkEditorCopy } from "./LandmarkEditor";
 
@@ -102,7 +102,7 @@ export function marineLifeCatalogEntries(t: DiverTranslator): FieldGuideCatalogE
     // Minted here, on the server, and passed into the `"use client"` editor as
     // data — which is what lets the capture rewrite read a server-only flag.
     // `h-16 w-20` is an 80px box; capture-only, see
-    // `src/lib/marine-life-tiles.ts`.
+    // `src/lib/sites/marine-life-tiles.ts`.
     imageUrl: capturePhoto(card.imageUrl, 80),
   }));
 }

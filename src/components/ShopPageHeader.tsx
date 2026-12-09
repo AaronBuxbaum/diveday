@@ -6,7 +6,7 @@ import { tapTargetOverhangClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 import { Bone, boneClass } from "@/components/ui/pending";
 import { GREETING_TITLE_CLASS, PAGE_TITLE_CLASS } from "@/components/ui/typography";
-import { bindTitleDash } from "@/lib/format";
+import { bindTitleDash } from "@/lib/time/format";
 
 /**
  * The eyebrow — "where you are", one line above the title. Reef's rung: 11px,
@@ -31,7 +31,7 @@ export const EYEBROW_CLASS = `${EYEBROW_SHAPE} text-primary`;
  * **The negative margin that used to do this never did.** `-my-2` sat on the
  * link itself, and the link is `inline-flex` — an *inline-level* box, whose
  * vertical margins do not move the line box it sits on. Measured on a running
- * dev server (issue #1857): the eyebrow occupied 28px against `EYEBROW_CLASS`'s
+ * dev server: the eyebrow occupied 28px against `EYEBROW_CLASS`'s
  * 16, so the pending header's `h-4` bar was 12px short of the header it
  * stands in for and **every sub-page with a back-link jumped its title 12px**
  * the instant the page landed — the exact jump `loading.tsx` exists to prevent,
@@ -73,7 +73,7 @@ const EYEBROW_TAP_TARGET = tapTargetOverhangClass.up.target;
  *
  * `TripPageHeader` is the one — the four trip surfaces share their own header,
  * and they were the only staff pages at depth 2–3 with no way back to their
- * parent at all (issue #823). Exported rather than copied so the chevron, the
+ * parent at all. Exported rather than copied so the chevron, the
  * sizing and the `min-h-11` thumb target stay one decision: a second hand-rolled
  * back link is how three ways up became three (a linked eyebrow, an explicit
  * "← Parent", and the global nav).
@@ -157,7 +157,7 @@ function ResolvedShopPageHeader({
   /**
    * Below depth 1 the eyebrow is the page's way back up, a breadcrumb rather
    * than a second strip of chrome, and its href is read off the URL by
-   * `EyebrowWayUp` (`src/lib/staff-routes.ts`): the words name the parent, the
+   * `EyebrowWayUp` (`src/lib/platform/staff-routes.ts`): the words name the parent, the
    * route tree says where it is. At depth 1 the same words stand unlinked.
    *
    * `returnTo` only when a query says the page was opened from somewhere that
@@ -388,7 +388,7 @@ function PendingShopPageHeader({
    * Reviews and a dive site's page without). From `sm` they sit beside the
    * title, so the bars are phone-only — but a 48px door beside a 44px title
    * line is what the header's height is there, so the skeleton holds that
-   * 48px floor from `sm` (#1993: the course roster landed 4px low at 1280).
+   * 48px floor from `sm`.
    */
   actions?: boolean | number;
 }) {
@@ -427,7 +427,7 @@ function PendingShopPageHeader({
  * a route's `loading.tsx`. The bars live beside the header and measure
  * themselves off the header's own line boxes (see `PendingShopPageHeader`), so
  * a loading file writes `<ShopPageHeader pending description />` and never a
- * second component that has to be kept in step (#1857, #2769).
+ * second component that has to be kept in step.
  *
  * Pending takes the shape of the header, not its words: `eyebrow` and
  * `description` are booleans, `titleWidth`, `titleLines` and `descriptionLines`
@@ -573,7 +573,7 @@ function ResolvedShopStat({
   value: string | number;
   detail?: string;
   /**
-   * A baseline reading beside this month's own (issue #700) — "vs last August"
+   * A baseline reading beside this month's own — "vs last August"
    * or "up vs last August". A distinct line from
    * `detail` rather than folded into it: `detail` states a fact about this
    * month alone ("8 bookings this month"), and a baseline is a second,
@@ -705,7 +705,6 @@ function statDetail({
  * list below them moved when it arrived (K-188). A fixed height is a guess at
  * the padding, the border and two line boxes; this reads all of them from the
  * tile. Like the tile, it subgrids onto the rows of the grid it stands in.
- * It was a second component, `ShopStatSkeleton`, until #2769 folded it in.
  */
 export function ShopStat(
   props: ({ pending?: false } & ComponentProps<typeof ResolvedShopStat>) | { pending: true },

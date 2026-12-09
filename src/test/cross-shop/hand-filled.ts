@@ -1,12 +1,14 @@
-import type { Notification } from "@/lib/notifications/kinds";
+import type { DepartureCallTexter } from "@/db/trips/departure-call-texts";
+import type { Notification } from "@/lib/messages/notifications/kinds";
 import type { HandFill, Perspective } from "./plan";
 
 /**
  * **Functions the sweep calls with arguments written by hand.**
  *
  * Discovery reads a parameter's fields from its type. A type inferred from a
- * schema (`z.infer<typeof notificationSchema>`) has no fields to read, so the
- * three senders below would otherwise sit unswept. Each entry builds one real
+ * schema (`z.infer<typeof notificationSchema>`) has no fields to read, and a
+ * sender handed in as a function has no value to fill, so the functions below
+ * would otherwise sit unswept. Each entry builds one real
  * call as the given caller: the caller's shop, and shop A's ids from the
  * fixture (`perspective.values`), exactly what a filled call carries.
  *
@@ -33,8 +35,42 @@ function confirmation(perspective: Perspective): Notification {
   };
 }
 
+/** A texter that always delivers, so a blow-out text reaches every write it can make. */
+const textDelivered: DepartureCallTexter = async () => ({
+  channel: "sms",
+  delivery: { status: "sent", providerMessageId: "SMswept" },
+});
+
+/** The caller's shop texting shop A's blow-out seat. */
+function blowoutSeat(perspective: Perspective): unknown[] {
+  const { values } = perspective;
+  const now = values.now as Date;
+  const summary = { sent: 0, queued: 0, failed: 0, noEmail: 0, texted: 0 };
+  return [
+    textDelivered,
+    summary,
+    {
+      shopId: perspective.shop.id,
+      blowoutDiverId: values.blowoutDiverId as string,
+      phone: values.phone as string,
+      locale: "en-US",
+      trip: { title: "Swept", startsAt: now },
+      url: "https://example.com/swept",
+      money: "none",
+      now,
+    },
+  ];
+}
+
 export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFill>([
-  ["notifications.ts:sendNotification", (perspective) => [confirmation(perspective)]],
-  ["notifications.ts:sendNotificationBatch", (perspective) => [[confirmation(perspective)]]],
-  ["notifications.ts:sendAndRecordNotification", (perspective) => [confirmation(perspective)]],
+  ["messages/notifications/send.ts:sendNotification", (perspective) => [confirmation(perspective)]],
+  [
+    "messages/notifications/send.ts:sendNotificationBatch",
+    (perspective) => [[confirmation(perspective)]],
+  ],
+  [
+    "messages/notifications/delivery.ts:sendAndRecordNotification",
+    (perspective) => [confirmation(perspective)],
+  ],
+  ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
 ]);

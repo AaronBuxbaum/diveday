@@ -1,11 +1,11 @@
-import type { AgencyCheckVerdict, judgeAgencyPage } from "../../../../lib/agency-check";
+import type { AgencyCheckVerdict, judgeAgencyPage } from "@/lib/certifications/agency-check";
 
 /**
  * **Public lookup pages as the extension would read them** (round 3, idea 7),
- * for `src/lib/agency-check.fixtures.test.ts`.
+ * for `src/lib/certifications/agency-check.fixtures.test.ts`.
  *
  * Each agency's page furniture (navigation, headings, form labels, notes,
- * footer) is the live page's own text, read on 2026-10-15 from NAUI's
+ * footer) is the live page's own text, read from NAUI's
  * verify-diver-certification, SDI's cert-search, CMAS's certifications portal
  * and GUE's verifycard. Their results are drawn by script after a search, so
  * no result block has been seen: each one here is a stand-in in a plausible

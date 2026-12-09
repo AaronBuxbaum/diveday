@@ -5,16 +5,16 @@ import type { ArrivalElsewhere, CheckInQueueRow } from "@/features/boarding/chec
 import { presenceText } from "@/i18n/presence-labels";
 import { readinessStatusText, readinessStatusTone } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, formatTime, formatWeekdayTime } from "@/lib/format";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatShortDate, formatTime, formatWeekdayTime } from "@/lib/time/format";
 import { counterRowId } from "../../trips/[id]/_arrivals/focus";
 import { ArrivalSearch } from "./ArrivalSearch";
 
 /**
  * **Which boat is this diver on?** — Today's arrival lookup.
  *
- * The counter is each departure's own Trip page once arrivals open (ADR
- * 20261001-logbook, decision 3, as amended 2026-10-05), which answers "who is still to come on *this* boat". The one
+ * The counter is each departure's own Trip page once arrivals open (ADR 20261001-logbook), which
+ * answers "who is still to come on *this* boat". The one
  * question it cannot answer is the desk's first one when a diver walks up with
  * a name and no idea which departure they booked, so that lookup lives here,
  * over the day: type a name, email, phone or scanned booking id, and each
@@ -36,8 +36,8 @@ export function ArrivalLookup({
   /** The counter queue for `query`, empty until something is typed. */
   rows: readonly CheckInQueueRow[];
   /**
-   * The shop-wide answer when nobody arriving matches (`arrivalElsewhere`,
-   * fifth loop, item 12): the people the query names and their next seat.
+   * The shop-wide answer when nobody arriving matches (`arrivalElsewhere`): the people the query
+   * names and their next seat.
    */
   elsewhere?: readonly ArrivalElsewhere[];
   shopSlug: string;
@@ -47,7 +47,7 @@ export function ArrivalLookup({
 }) {
   return (
     <section aria-labelledby="arrival-search-heading" className="mb-10">
-      {/* The box's own name, said (fifth loop, item 12): the placeholder
+      {/* The box's own name, said: the placeholder
           promised what the header search promises, and the label that says
           this one is about arrivals was a screen reader's alone. */}
       <h2 id="arrival-search-heading" className="mb-2 text-sm font-medium">

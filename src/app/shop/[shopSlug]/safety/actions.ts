@@ -1,14 +1,12 @@
 "use server";
 
-import { getDb } from "@/db/client";
-import { requireStaffSession } from "@/features/accounts/session";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
+import { defineAction, land } from "@/features/platform/server-action";
 import { deleteSafetyDrill, recordSafetyDrill } from "@/features/safety/safety-drills";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
 
 /**
- * **The drill log's two acts** (loop 5, row 2): log a drill, delete one
+ * **The drill log's two acts**: log a drill, delete one
  * (softly). Each lands back on the Drills tab with its notice. The writer re-checks the Safety tab's gate, the
  * date, the kind and every person named; nothing posted is believed.
  */
@@ -18,40 +16,40 @@ function drillsPage(slug: string): string {
   return `${shopPath(slug, "safety", "drills")}#drills`;
 }
 
-export async function recordSafetyDrillAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const page = drillsPage(session.user.shopSlug);
-  const participantIds = formData
-    .getAll("participant")
-    .flatMap((value) => (typeof value === "string" && uuidParam(value) ? [value] : []));
-  const note = formData.get("note");
-  const outcome = await recordSafetyDrill(await getDb(), {
-    shopId: session.user.shopId,
-    recordedByPersonId: session.user.personId,
-    kind: String(formData.get("kind") ?? ""),
-    heldOn: String(formData.get("heldOn") ?? ""),
-    note: typeof note === "string" ? note : null,
-    participantIds,
-  });
-  revalidateAndRedirect(
-    shopPath(session.user.shopSlug, "safety", "drills"),
-    noticeUrl(page, outcome.ok ? "drill-logged" : "drill-invalid"),
-  );
-}
+export const recordSafetyDrillAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const session = ctx.session;
+    const page = drillsPage(session.user.shopSlug);
+    const participantIds = ctx.form
+      .getAll("participant")
+      .flatMap((value) => (typeof value === "string" && uuidParam(value) ? [value] : []));
+    const note = ctx.form.get("note");
+    const outcome = await recordSafetyDrill(ctx.db, {
+      shopId: session.user.shopId,
+      recordedByPersonId: session.user.personId,
+      kind: String(ctx.form.get("kind") ?? ""),
+      heldOn: String(ctx.form.get("heldOn") ?? ""),
+      note: typeof note === "string" ? note : null,
+      participantIds,
+    });
+    return land(page, outcome.ok ? "drill-logged" : "drill-invalid");
+  },
+});
 
-export async function deleteSafetyDrillAction(formData: FormData) {
-  const session = await requireStaffSession();
-  const page = drillsPage(session.user.shopSlug);
-  const drillId = uuidParam(String(formData.get("drillId") ?? ""));
-  const deleted = drillId
-    ? await deleteSafetyDrill(await getDb(), {
-        shopId: session.user.shopId,
-        personId: session.user.personId,
-        drillId,
-      })
-    : false;
-  revalidateAndRedirect(
-    shopPath(session.user.shopSlug, "safety", "drills"),
-    noticeUrl(page, deleted ? "drill-deleted" : "drill-invalid"),
-  );
-}
+export const deleteSafetyDrillAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const session = ctx.session;
+    const page = drillsPage(session.user.shopSlug);
+    const drillId = uuidParam(String(ctx.form.get("drillId") ?? ""));
+    const deleted = drillId
+      ? await deleteSafetyDrill(ctx.db, {
+          shopId: session.user.shopId,
+          personId: session.user.personId,
+          drillId,
+        })
+      : false;
+    return land(page, deleted ? "drill-deleted" : "drill-invalid");
+  },
+});

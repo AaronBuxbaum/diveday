@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import { SAMPLE_PROFILE } from "@/lib/dive-profile-sample";
+import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
 import { props } from "./after-state-test-fixtures";
 import { AFTER_STATE_TEST_IDS } from "./after-state-test-ids";
 import { RecordComputerDives, RecordPhotoStrip } from "./DiveRecordExtras";

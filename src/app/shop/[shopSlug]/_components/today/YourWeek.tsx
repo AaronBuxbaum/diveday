@@ -5,8 +5,13 @@ import { type CrewWeekLine, crewWeekFor } from "@/features/crew-and-boats/crew-w
 import { GAP_TONE } from "@/features/crew-and-boats/staffing-week";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabel } from "@/i18n/staff-role-labels";
-import { formatShortDate, formatTime, formatWeekdayTime, isSameCalendarDay } from "@/lib/format";
-import { addCalendarDays, shopDayBounds, utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
+import {
+  formatShortDate,
+  formatTime,
+  formatWeekdayTime,
+  isSameCalendarDay,
+} from "@/lib/time/format";
+import { addCalendarDays, shopDayBounds, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /** Tomorrow and the six days after it: the week a crew member checks the night before. */
 const WEEK_DAYS = 7;
@@ -18,7 +23,7 @@ const WEEK_DAYS = 7;
  * the Sunday-night question, answered without the owner's staffing page or
  * an iCalendar feed. Renders nothing for a reader rostered on nothing.
  *
- * **Any role with an assignment** (fourth review, item 14): an instructor
+ * **Any role with an assignment**: an instructor
  * rostered on Thursday's wreck charter never saw it, because the strip was the
  * boat lens's. Whoever holds the assignment reads it here, less what "Your
  * sessions" above already lists.

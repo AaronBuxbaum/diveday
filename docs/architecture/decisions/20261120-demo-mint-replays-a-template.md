@@ -44,4 +44,4 @@ failed about five times in two days at their 8 s entry assertion (issue #4763, w
 - A day's demos share their rows, but for ids, name, slug and tokens, not a fresh random draw.
 - A new table, column or unique index needs nothing here; a unique value that is neither an id nor
   derived from the slug nor a token of a recognisable shape refuses the copy until it does.
-- `src/db/catalog.ts` holds what the catalog says, shared with `demo-reset-snapshot`.
+- `src/db/platform/catalog.ts` holds what the catalog says, shared with `demo-reset-snapshot`.

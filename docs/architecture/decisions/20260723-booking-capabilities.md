@@ -30,7 +30,7 @@ CR-002 and CR-003 need the same primitive, so this is one decision, not two.
   never authorizes the other, mirroring the recap/readiness purpose separation
   ([20260723-post-trip-recap](20260723-post-trip-recap.md)).
 - **Expiry is derived, not fixed:** `min(tripEndsAt + 48h, issuedAt + 60d)`, floored at
-  `issuedAt + 24h` (`capabilityExpiryFor`, `src/lib/booking-capabilities.ts`). A capability outlives
+  `issuedAt + 24h` (`capabilityExpiryFor`, `src/lib/bookings/booking-capabilities.ts`). A capability outlives
   the trip by a short grace window for post-trip follow-up (a late payment, a missed waiver) but
   never runs indefinitely, and a same-day booking still gets a usable link.
 
@@ -50,7 +50,7 @@ CR-002 and CR-003 need the same primitive, so this is one decision, not two.
 - **Fail-closed on cancellation without depending on proactive revocation.**
   `verifyBookingCapability` re-checks the booking's live status on every verify, so a since-cancelled
   booking's outstanding links stop working immediately even if nothing ever wrote `revoked_at`.
-  `cancelBooking` also revokes outright (`src/db/bookings.ts`) so the capability table's own audit
+  `cancelBooking` also revokes outright (`src/db/bookings/bookings/`) so the capability table's own audit
   trail stays honest — belt-and-suspenders, not the only guard.
 - **One purpose, one lifetime — not split read/write tokens.** Both `readiness` and `confirm`
   authorize read and write together: neither purpose's read and write authority has a different
@@ -83,7 +83,7 @@ CR-002 and CR-003 need the same primitive, so this is one decision, not two.
 - A future "revoke this link" staff action is a single `revokeBookingCapabilities` call away; none
   exists yet because no ticket asked for the UI, but the seam is there and tested.
 - Every call site that used to build a readiness link synchronously from a bare booking id
-  (`src/features/messages/reminders.ts`, `src/db/notifications.ts`, the booking-confirmation email) now issues a
+  (`src/features/messages/reminders.ts`, `src/db/messages/notifications/`, the booking-confirmation email) now issues a
   capability from the database instead, and the removed
   `src/lib/readiness-links.ts` no longer depends on `AUTH_SECRET` for this flow at all.
 - **Escape hatch:** if concurrent-link proliferation ever becomes a real cost (many outstanding rows

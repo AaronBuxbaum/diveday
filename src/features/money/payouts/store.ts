@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { type StripePayout, shopStripeAccounts, stripePayouts } from "@/db/schema/index";
 import type { PayoutSummaryLookup } from "@/features/money/payments";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { type StripePayout, shopStripeAccounts, stripePayouts } from "../../../db/schema/index";
 
 /** Stripe's terminal "this never reached the bank" statuses. */
 const FAILED = "failed";
@@ -67,7 +67,7 @@ export async function recordStripePayout(db: AppDb, event: PayoutEvent): Promise
     .limit(1);
   if (!holder) return { status: "not_found" };
 
-  // Kept on purpose (issue #3592): the conflict predicate below repeats these
+  // Kept on purpose: the conflict predicate below repeats these
   // checks, but only this plain read answers a stale replay without writing.
   // `ON CONFLICT DO UPDATE` locks the conflicting row even when `setWhere` is
   // false (here, possibly another shop's payout), and its row is checked

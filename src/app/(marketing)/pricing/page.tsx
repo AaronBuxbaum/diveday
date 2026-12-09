@@ -14,11 +14,11 @@ import { requestPricingOffer } from "@/features/money/pricing-offer";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import type { PlanTerms } from "@/lib/billing/pricing-plans";
-import { formatMoneyScanned } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { earlyAccessPrice } from "@/lib/marketing";
-import { getMigrationGuide, MIGRATION_GUIDES } from "@/lib/migration-guides";
+import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { earlyAccessPrice } from "@/lib/public-site/marketing";
+import { getMigrationGuide, MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
+import { formatMoneyScanned } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { FeeComparison } from "./_components/FeeComparison";
 import { PricingExportBand } from "./_components/PricingExportBand";
 import { offerFigure, pricingFaq } from "./faq";
@@ -73,8 +73,9 @@ async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: Plan
   );
 
   /**
-   * The comparison against FareHarbor (Aaron, 2026-11-18, replacing the old "no figure
-   * for what a shop pays in practice" rule), counted the same way, software fee plus card processing, off `src/lib/fee-comparison.ts`.
+   * The comparison against FareHarbor (replacing the old "no figure for what a shop pays in
+   * practice" rule), counted the same way, software fee plus card processing, off
+   * `src/lib/fee-comparison.ts`.
    * Every figure is labelled an estimate beside its source and the date it was
    * checked, and each links to the switching guide that carries the citations
    * (docs/product/marketing.md: competitor statements are documented fact, an
@@ -122,8 +123,7 @@ async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: Plan
       <main className="flex-1">
         <MarketingSectionMotion />
         {/* The price is the hero, then the invoice beside its one list of
-            notes, then the pair with the terms under it (visual review
-            2026-10-24, B11). Every band sits in the marketing shell's
+            notes, then the pair with the terms under it. Every band sits in the marketing shell's
             container (`max-w-7xl px-6`, the nav's and the footer's), so the
             page has one left edge (B12); a prose band keeps its measure inside
             it rather than centring its own. */}
@@ -209,7 +209,7 @@ async function PricingBody({ locale, offer }: { locale: DiverLocale; offer: Plan
                   t("marketing.pricing.notes.note1"),
                   t("marketing.pricing.notes.note2"),
                   ...earlyAccessPrice.includedKeys.map((key) => t(key)),
-                  // The try-it-on-one-trip line (Aaron, 2026-11-24): its fee
+                  // The try-it-on-one-trip line: its fee
                   // comes from the configured offer, never a figure in the
                   // bundle (ADR 20261124-free-shops-no-trial).
                   t("marketing.pricing.priceNote", params),

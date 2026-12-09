@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import type { MonthMoneyDetail as Detail } from "@/features/reports/report-lines/store";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { MonthMoneyDetail as Detail } from "../../../../../features/reports/report-lines/store";
 import { BuddyReferrerLines, MoneyByLine, MonthFootnotes } from "./MonthMoneyDetail";
 
 afterEach(cleanup);
@@ -114,7 +114,7 @@ describe("the money-out lines", () => {
 });
 
 /**
- * **Counter money is counted tax included** (issue #2674): DiveDay holds no
+ * **Counter money is counted tax included**: DiveDay holds no
  * tax rate for a shop, so the tax figure says so, and only in a month that
  * took money at the counter.
  */
@@ -135,7 +135,7 @@ describe("the counter's tax line", () => {
 });
 
 /**
- * **"Priya Sharma brought 2 friends"** (fifth-loop ideas, item 41). The
+ * **"Priya Sharma brought 2 friends"**. The
  * referrer is the shop's own diver, so the name is safe to show staff, and it
  * opens their record.
  */

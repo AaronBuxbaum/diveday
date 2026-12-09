@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { trips } from "../../db/schema/index";
-import { heldSeatCounts } from "../../db/trips";
-import { liveTrip } from "../../db/trips-live";
+import type { AppDb } from "@/db/client";
+import { trips } from "@/db/schema/index";
+import { heldSeatCounts } from "@/db/trips/trips";
+import { liveTrip } from "@/db/trips/trips-live";
 
 /** Keep every two-person party-waiver visual capture inside the walk-in capacity. */
 export async function makeRoomForPartyWaiverCaptures(

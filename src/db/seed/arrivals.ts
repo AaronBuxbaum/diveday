@@ -1,9 +1,9 @@
-import type { DbExecutor } from "../client";
-import { bookingArrivalEvents } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { bookingArrivalEvents } from "@/db/schema";
 
 /**
  * **A seeded seat the desk saw**, written where every reader looks for it: the
- * arrival trail (issue #2702). The seat itself stays `booked`; a scenario that
+ * arrival trail. The seat itself stays `booked`; a scenario that
  * wants "checked in" calls this instead of setting a status, because no status
  * says it any more. A direct insert, like the scenarios' roll-call rows: the
  * live writer re-reads readiness and refuses a departure that has sailed,

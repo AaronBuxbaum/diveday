@@ -45,12 +45,7 @@ describe("active account sessions", () => {
       row("phone", "Safari · iOS", 2, true),
     ];
     const { container } = render(
-      <AccountSessionsList
-        rows={rows}
-        labels={labels}
-        shopSlug="blue-mantis"
-        revokeAction={vi.fn(async () => {})}
-      />,
+      <AccountSessionsList rows={rows} labels={labels} revokeAction={vi.fn(async () => {})} />,
     );
 
     const groups = container.querySelectorAll("li.py-3");
@@ -71,7 +66,6 @@ describe("active account sessions", () => {
       <AccountSessionsList
         rows={[row("today", "Chrome · Linux", 1, true), row("yesterday", "Chrome · Linux", 2)]}
         labels={labels}
-        shopSlug="blue-mantis"
         revokeAction={vi.fn(async () => {})}
       />,
     );
@@ -88,7 +82,6 @@ describe("active account sessions", () => {
       <AccountSessionsList
         rows={devices.map((name, index) => row(name, `${name} · Linux`, index + 1))}
         labels={labels}
-        shopSlug="blue-mantis"
         revokeAction={vi.fn(async () => {})}
       />,
     );
@@ -109,7 +102,6 @@ describe("active account sessions", () => {
           { ...row("unknown", "Unknown device", 4), userAgent: null, ipAddress: null },
         ]}
         labels={labels}
-        shopSlug="blue-mantis"
         revokeAction={vi.fn(async () => {})}
       />,
     );

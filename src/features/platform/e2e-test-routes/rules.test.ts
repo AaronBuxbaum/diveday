@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { armClaudeFixtures } from "../../ai/assists/e2e-fixtures";
+import { armClaudeFixtures } from "@/features/ai/assists/e2e-fixtures";
 import { e2eTestRouteAuthorized, requireDemoTenant, testRouteRefused } from "./rules";
 
 function req(authorization?: string): Request {

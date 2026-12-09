@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { authSecret } from "../../../lib/auth-secret";
-import { MINUTE_MS } from "../../../lib/clock";
-import { deriveLabelKey } from "../../../lib/signed-token";
+import { authSecret } from "@/lib/accounts/auth-secret";
+import { deriveLabelKey } from "@/lib/platform/signed-token";
+import { MINUTE_MS } from "@/lib/time/clock";
 
 /**
  * **What a one-word reply means, and how a cancellation is confirmed** (ADR

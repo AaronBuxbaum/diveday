@@ -1,8 +1,8 @@
 import { and, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { tripAssignments, trips } from "@/db/schema";
+import { crewShiftCoverage } from "@/features/crew-and-boats/staffing/store";
 import { seededShopContext } from "@/test/db";
-import { crewShiftCoverage } from "../../features/crew-and-boats/staffing/store";
-import { tripAssignments, trips } from "../schema";
 import { resetDemoSchedule } from ".";
 import { withDemoCrewEvidence } from "./crew-evidence";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
@@ -39,8 +39,8 @@ describe("seeded staff shifts", () => {
 
 it("gives every assigned meeting full shift coverage and no seeded day-off conflict", async () => {
   const { db, shop } = await seededShopContext();
-  const { staffShifts, tripScheduleDays, crewAvailabilityBlocks } = await import("../schema");
-  const { calendarDateInTimezone } = await import("@/lib/calendar-date");
+  const { staffShifts, tripScheduleDays, crewAvailabilityBlocks } = await import("@/db/schema");
+  const { calendarDateInTimezone } = await import("@/lib/time/calendar-date");
   const crew = await db
     .select({
       personId: tripAssignments.personId,
@@ -87,8 +87,8 @@ it("gives every assigned meeting full shift coverage and no seeded day-off confl
 
 it("keeps the instructor's away-day scenario on the third day without a shift", async () => {
   const { db, shop } = await seededShopContext();
-  const { crewAvailabilityBlocks, people, staffShifts } = await import("../schema");
-  const { calendarDateInTimezone } = await import("@/lib/calendar-date");
+  const { crewAvailabilityBlocks, people, staffShifts } = await import("@/db/schema");
+  const { calendarDateInTimezone } = await import("@/lib/time/calendar-date");
   const { at } = await import("./clock");
   const { LEAD_INSTRUCTOR_NAME } = await import("./cast");
   const [instructor] = await db
@@ -118,7 +118,7 @@ it("keeps the instructor's away-day scenario on the third day without a shift", 
 
 it("has a distinctive dawn shift this week that is absent next week", async () => {
   const { db, shop } = await seededShopContext();
-  const { staffShifts } = await import("../schema");
+  const { staffShifts } = await import("@/db/schema");
   const { at } = await import("./clock");
   const shifts = await db
     .select()
@@ -143,7 +143,7 @@ it("has a distinctive dawn shift this week that is absent next week", async () =
 
 it("leaves early-morning room to add a separate fixture shift on each target week", async () => {
   const { db, shop } = await seededShopContext();
-  const { people } = await import("../schema");
+  const { people } = await import("@/db/schema");
   const { at } = await import("./clock");
   const { createStaffShift } = await import("@/features/crew-and-boats/staffing/store");
   const [person] = await db
@@ -165,8 +165,8 @@ it("leaves early-morning room to add a separate fixture shift on each target wee
 
 it("seeds known fictional credential evidence on live crew boardings, not offline ones", async () => {
   const { db, shop } = await seededShopContext();
-  const { rollCallEvents } = await import("../schema");
-  const { crewMarks } = await import("../roll-call-subject");
+  const { rollCallEvents } = await import("@/db/schema");
+  const { crewMarks } = await import("@/db/boarding/roll-call-subject");
   const rows = await db
     .select()
     .from(rollCallEvents)
@@ -188,8 +188,8 @@ it("seeds known fictional credential evidence on live crew boardings, not offlin
 
 it("adds fictional credentials only to explicitly authored live departure fixtures", async () => {
   const { db, shop } = await seededShopContext();
-  const { rollCallEvents } = await import("../schema");
-  const { crewMarks } = await import("../roll-call-subject");
+  const { rollCallEvents } = await import("@/db/schema");
+  const { crewMarks } = await import("@/db/boarding/roll-call-subject");
   const [prior] = await db
     .select()
     .from(rollCallEvents)
@@ -224,8 +224,8 @@ it("adds fictional credentials only to explicitly authored live departure fixtur
 
 it("does not rewrite pre-existing live boarding evidence when seeding the staff rota", async () => {
   const { db, shop } = await seededShopContext();
-  const { rollCallEvents } = await import("../schema");
-  const { crewMarks } = await import("../roll-call-subject");
+  const { rollCallEvents } = await import("@/db/schema");
+  const { crewMarks } = await import("@/db/boarding/roll-call-subject");
   const [prior] = await db
     .select()
     .from(rollCallEvents)
@@ -257,7 +257,7 @@ it("does not rewrite pre-existing live boarding evidence when seeding the staff 
 
 it("preserves staff-entered shifts across a demo schedule reset", async () => {
   const { db, shop } = await seededShopContext();
-  const { staffShifts } = await import("../schema");
+  const { staffShifts } = await import("@/db/schema");
   const [existing] = await db
     .select()
     .from(staffShifts)
@@ -276,7 +276,7 @@ it("preserves staff-entered shifts across a demo schedule reset", async () => {
 
 it("does not assign a weekly boat outside the shifts retained at reset", async () => {
   const { db, shop } = await seededShopContext({ history: true });
-  const { staffShifts, tripSeries } = await import("../schema");
+  const { staffShifts, tripSeries } = await import("@/db/schema");
   const { DEMO_WEEKLY_RUN_TITLE } = await import("./weekly-run");
   const [existing] = await db
     .select()
@@ -314,9 +314,9 @@ it("does not assign a weekly boat outside the shifts retained at reset", async (
 
 it("respects retained shifts and active days off when seeding fictional history", async () => {
   const { db, shop } = await seededShopContext({ history: true });
-  const { crewAvailabilityBlocks, people, staffShifts } = await import("../schema");
-  const { calendarDateInTimezone } = await import("@/lib/calendar-date");
-  const { DAY_MS, nowDate } = await import("@/lib/clock");
+  const { crewAvailabilityBlocks, people, staffShifts } = await import("@/db/schema");
+  const { calendarDateInTimezone } = await import("@/lib/time/calendar-date");
+  const { DAY_MS, nowDate } = await import("@/lib/time/clock");
   const { OWNER_NAME, RELIEF_INSTRUCTOR_NAME } = await import("./cast");
   const staff = await db.select().from(people).where(eq(people.shopId, shop.id));
   const owner = staff.find((person) => person.fullName === OWNER_NAME);
@@ -368,9 +368,9 @@ it("respects retained shifts and active days off when seeding fictional history"
 
 it("does not oversell a reset weekly boat when a standing guide has been deleted", async () => {
   const { db, shop } = await seededShopContext({ history: true });
-  const { people, tripSeries, tripSeriesCrew } = await import("../schema");
+  const { people, tripSeries, tripSeriesCrew } = await import("@/db/schema");
   const { DEMO_WEEKLY_RUN_TITLE } = await import("./weekly-run");
-  const { nowDate } = await import("@/lib/clock");
+  const { nowDate } = await import("@/lib/time/clock");
   const [guide] = await db
     .select({ personId: tripSeriesCrew.personId })
     .from(tripSeriesCrew)
@@ -411,7 +411,7 @@ it("does not oversell a reset weekly boat when a standing guide has been deleted
 it("shows known credential history for the demo's completed crew sailings", async () => {
   const { db, shop } = await seededShopContext();
   const { getSafetyMonth } = await import("@/features/safety/safety-report/store");
-  const { nowDate } = await import("@/lib/clock");
+  const { nowDate } = await import("@/lib/time/clock");
   const now = nowDate();
   const report = await getSafetyMonth(
     db,

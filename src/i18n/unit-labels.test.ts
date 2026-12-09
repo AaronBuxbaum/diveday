@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { resolveCourseDepths } from "@/lib/courses";
-import { SEA_STATES } from "@/lib/marine-forecast";
+import { SEA_STATES } from "@/lib/sites/marine-forecast";
+import { resolveCourseDepths } from "@/lib/training/courses";
 import { diverTranslator } from "./messages";
 import { staffTranslator } from "./staff-messages";
 import {
@@ -24,7 +24,7 @@ describe("depthText / temperatureText", () => {
   });
 });
 
-/** Fifth-loop ideas, item 22: the reader's unit after the shop's, when it differs. */
+/** The reader's unit after the shop's, when it differs. */
 describe("the reader's second unit", () => {
   it("adds the reader's unit after the shop's, and nothing when they agree", () => {
     expect(depthText(en, 18.288, "feet", "meters")).toBe("60 ft (18 m)");

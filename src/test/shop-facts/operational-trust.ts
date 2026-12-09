@@ -1,10 +1,10 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { captureDepartureBoatSafety } from "../../db/boat-safety";
-import { formBuddyTeam } from "../../db/buddy-teams";
-import type { AppDb } from "../../db/client";
-import { recordCrewRollCall, recordRollCall } from "../../db/manifests";
-import { seatMarks } from "../../db/roll-call-subject";
+import { formBuddyTeam } from "@/db/boarding/buddy-teams";
+import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
+import { seatMarks } from "@/db/boarding/roll-call-subject";
+import type { AppDb } from "@/db/client";
+import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
 import {
   boats,
   bookings,
@@ -17,12 +17,12 @@ import {
   tripRequirements,
   trips,
   waiverRecords,
-} from "../../db/schema/index";
-import { listStaff } from "../../db/trips";
-import { completeWaiver, issueWaiverRequest } from "../../db/waivers";
-import { calendarDateInTimezone } from "../../lib/calendar-date";
-import { HOUR_MS } from "../../lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
+} from "@/db/schema/index";
+import { listStaff } from "@/db/trips/trips";
+import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { HOUR_MS } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 
 export const OPERATIONAL_STATES = [
   "capacity",

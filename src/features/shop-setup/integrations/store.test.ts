@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { enqueueIntegrationEvent } from "../../../db/integration-events";
 import {
   integrationDeliveries,
   integrationOauthStates,
   integrationSyncRecords,
   people,
   shopIntegrations,
-} from "../../../db/schema/index";
-import { fileScopedShopContext, type seededShopContext } from "../../../test/db";
+} from "@/db/schema/index";
+import { enqueueIntegrationEvent } from "@/db/shop-setup/integration-events";
+import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   consumeIntegrationOAuthState,
   createIntegrationOAuthState,
@@ -48,7 +48,7 @@ async function connectQuickBooks(
 }
 
 /**
- * Issue #1015. Disconnect used to be a plain `DELETE`, and two `ON DELETE
+ * Disconnect used to be a plain `DELETE`, and two `ON DELETE
  * CASCADE` children went with it — the undelivered outbox, and the sync records
  * that are the *only* thing stopping `ensureQuickBooksCustomer` creating a
  * second QuickBooks Customer for a diver it has already synced. A shop taps
@@ -279,7 +279,7 @@ describe("disconnect and reconnect", () => {
 });
 
 /**
- * Issue #1020. The OAuth state is the CSRF and replay defence in front of both
+ * The OAuth state is the CSRF and replay defence in front of both
  * connectors and nothing asserted any of it: delete the single-use consumption
  * and every test still passed.
  */

@@ -1,21 +1,21 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import {
-  cancelBooking,
-  confirmCarriedFacts,
-  createBooking,
-  setBookingLastDived,
-} from "../../db/bookings";
-import { recordMoveAsk } from "../../db/inbound-messages";
-import { setBookingPayment } from "../../db/payments";
 import {
   createCertification,
   getBookingReadiness,
   reviewCertification,
   upsertTripRequirements,
-} from "../../db/readiness";
-import { getRentalFit, toDiverRentalFit } from "../../db/rental-fit";
+} from "@/db/boarding/readiness";
+import {
+  cancelBooking,
+  confirmCarriedFacts,
+  createBooking,
+  setBookingLastDived,
+} from "@/db/bookings/bookings";
+import { getRentalFit, toDiverRentalFit } from "@/db/gear/rental-fit";
+import { recordMoveAsk } from "@/db/messages/inbound-messages";
+import { setBookingPayment } from "@/db/money/payments";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   bookings,
   cards,
@@ -25,18 +25,18 @@ import {
   shops,
   trips as tripTable,
   waiverRecords,
-} from "../../db/schema/index";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../db/stripe-accounts";
-import { getTripRoster, listStaff, setTripStatus } from "../../db/trips";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { completeWaiver } from "../../db/waivers";
-import { issueWaiverRequest } from "../../db/waivers-requests";
-import { diverTranslator } from "../../i18n/messages";
-import { DIVER_LOCALES } from "../../i18n/settings";
-import { nowDate } from "../../lib/clock";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../lib/medical";
-import { markArrived } from "../../test/arrivals";
-import { fileScopedShopContext } from "../../test/db";
+} from "@/db/schema/index";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { getTripRoster, listStaff, setTripStatus } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { completeWaiver } from "@/db/waivers/waivers";
+import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
+import { diverTranslator } from "@/i18n/messages";
+import { DIVER_LOCALES } from "@/i18n/settings";
+import { nowDate } from "@/lib/time/clock";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { markArrived } from "@/test/arrivals";
+import { fileScopedShopContext } from "@/test/db";
 import { carriedPreparationForDiver, getBookedCard, getReadyPageData } from "./ready";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -94,11 +94,11 @@ describe("getReadyPageData", () => {
 
   it("reports a canceled departure separately from a canceled booking", async () => {
     // A blow-out cancels the trip and deliberately leaves every booking active
-    // — refunds stay a per-booking staff decision (src/db/blowouts.ts) — so
+    // — refunds stay a per-booking staff decision (src/db/trips/blowouts/) — so
     // `detail.cancelled` is false for every diver it stranded. Reading only
     // that flag is what let the diver's own page hand them a packing list
     // before the boat was due back, and "Welcome back" with a dive record and
-    // a tip ask an hour after it was (review, 2026-08-28).
+    // a tip ask an hour after it was.
     const { db, shop, trip, booking } = await seededBooking();
     expect((await getReadyPageData(db, booking.id))?.departureCancelled).toBe(false);
 
@@ -114,12 +114,12 @@ describe("getReadyPageData", () => {
     await expect(getReadyPageData(db, "00000000-0000-4000-8000-000000000099")).resolves.toBeNull();
   });
 
-  // The diver-facing cancel came back on 2026-08-21 (ADR
+  // The diver-facing cancel (ADR
   // 20260821-the-diver-may-release-their-own-seat). These pin the two facts the
   // page renders it from — and `canCancelBooking` has to agree with
   // `selfCancelBooking`'s own pre-checks exactly, or the page offers a button
   // that can only come back refused.
-  /** Fourth UX review, item 5: a priced, unpaid seat with no card to take is owed at the shop. */
+  /** A priced, unpaid seat with no card to take is owed at the shop. */
   it("marks a priced seat the page cannot charge as owed at the shop, and a paid one not", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
     expect((await getReadyPageData(db, bookingId))?.owesAtShop).toBe(true);
@@ -176,7 +176,7 @@ describe("getReadyPageData", () => {
   // captures one, and it was absent from `ready.ts`'s `settled` and `captured`
   // alike — so this page invited a diver who had already paid, and been handed
   // part of it back, to pay the full fare a second time, while telling them a
-  // cancellation would return nothing (issue #699 security review). The URL is
+  // cancellation would return nothing. The URL is
   // shared by design, so anyone holding it could have done it.
   it("never offers pay again on a seat the shop has part-refunded", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
@@ -243,7 +243,7 @@ describe("getReadyPageData", () => {
       note: "Any Saturday",
       sentAt,
     });
-    // A held seat is owed nothing (#2125).
+    // A held seat is owed nothing.
     await db
       .update(bookings)
       .set({ identityUnconfirmedAt: nowDate() })
@@ -278,7 +278,7 @@ describe("getReadyPageData", () => {
 
   it("withdraws the cancel once the seat is checked in", async () => {
     const { db, bookingId } = await unpaidBooking();
-    // Checked in is a `booked` seat with the trail's arrival (issue #2702).
+    // Checked in is a `booked` seat with the trail's arrival.
     await markArrived(db, bookingId);
     expect((await getReadyPageData(db, bookingId))?.canCancelBooking).toBe(false);
   });
@@ -414,7 +414,7 @@ describe("getReadyPageData", () => {
     expect((await getReadyPageData(db, bookingId))?.fitConfirmation).toBeNull();
   });
 
-  // Issue #2795: whether a course student's packing list suggests a logbook.
+  // Whether a course student's packing list suggests a logbook.
   it("says whether the diver holds any certification card, verified or not", async () => {
     const { db, shop, bookingId } = await unpaidBooking();
     expect((await getReadyPageData(db, bookingId))?.holdsCertification).toBe(false);
@@ -435,11 +435,11 @@ describe("getReadyPageData", () => {
 });
 
 /**
- * **A held seat's link** (issue #2082). A booking that attached itself to an
+ * **A held seat's link**. A booking that attached itself to an
  * existing person on something short of proof (`identity_unconfirmed_at`) may
  * not be that person at all — a shared family email is the ordinary case — so
  * until staff confirm it, the link must not read back the matched person's
- * particulars. The flag gates disclosure (H-20260724-one-person-per-email, 2026-09-11).
+ * particulars. The flag gates disclosure (H-20260724-one-person-per-email).
  */
 describe("a held seat's ready page", () => {
   it("withholds the matched person's contact and sizes until staff confirm who it is", async () => {
@@ -457,7 +457,6 @@ describe("a held seat's ready page", () => {
     const held = await getReadyPageData(db, booking.id);
     expect(held?.identityHeld).toBe(true);
     // The page greets the name the booker typed, never the matched person's
-    // (issue #2125).
     expect(held?.greetingName).toBe("Tom Marsh");
     expect(held?.emergencyContact).toEqual({ name: null, phone: null });
     expect(held?.rentalFit).toBeNull();
@@ -476,7 +475,7 @@ describe("a held seat's ready page", () => {
 });
 
 /**
- * **What a blown-out day left standing** (issue #1197, delight report D37).
+ * **What a blown-out day left standing**.
  *
  * The seeded demo shop is the fixture on purpose: these three facts are
  * person-and-shop scoped, so the only honest way to prove the reader finds them
@@ -567,7 +566,7 @@ describe("carriedPreparationForDiver", () => {
 });
 
 /**
- * **The booked card's own read** (UX review 2026-10-10, item 7). `/ready`
+ * **The booked card's own read**. `/ready`
  * after a booking used to wait on the whole thread's reads, the trip's entire
  * readiness roster among them, before it could say the seat was taken. This is
  * the one narrow read the first paint makes instead, so it must agree with the
@@ -654,7 +653,7 @@ describe("getBookedCard", () => {
       })),
     );
     expect((await getBookedCard(db, { shopId: shop.id, bookingId }))?.milestone).toBe(10);
-    // Said on the page right after booking too (#4059): a count of one
+    // Said on the page right after booking too: a count of one
     // shop's days is not worth a missing celebration.
     expect((await getBookedCard(db, { shopId: shop.id, bookingId }))?.milestone).toBe(10);
     // A held seat speaks for a record nobody has matched yet: no count of it.
@@ -675,8 +674,8 @@ describe("getBookedCard", () => {
   });
 
   /**
-   * **The card is a seat claim, never a boarding claim** (dive-domain review,
-   * 2026-10-12). The fast path paints it from this one row and deliberately
+   * **The card is a seat claim, never a boarding claim**. The fast path paints it from this one row
+   * and deliberately
    * reads no readiness, so a diver held for medical review or short a
    * certification level gets it too, with the hold in the thread directly
    * under it. The heading it greets them with must therefore be true of every
@@ -769,7 +768,7 @@ describe("getBookedCard", () => {
 });
 
 /**
- * Dive-domain review, row 9, attacker F4: the nitrox planning line rides
+ * The nitrox planning line rides
  * `nitroxCardVerified`, so a held seat never reads the matched person's card,
  * and an imported card waits for its confirm, as the fill gate does.
  */

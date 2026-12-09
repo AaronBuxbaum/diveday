@@ -46,6 +46,13 @@ import {
   waitForHashLanding,
 } from "./visual-harness";
 
+/** The "Guest list may be out of date" line is gone, read right before the screenshot. */
+async function rosterConfirmedOnScreen(page: Page) {
+  await expect(
+    page.getByText(staffCopy("manifest.rosterUnconfirmed"), { exact: true }),
+  ).toHaveCount(0);
+}
+
 /** The real grouping pill replaces the server-rendered selected fill after measurement. */
 async function expectPrepGroupingReady(page: Page, label: string) {
   const grouping = page.getByRole("navigation", {
@@ -421,7 +428,7 @@ for (const scheme of ["light", "dark"] as const) {
        *
        * The reef departure is raised to Rescue first — the highest rung a trip
        * may demand since #630 capped requirements at the recreational ladder
-       * (`REQUIRABLE_CERTIFICATION_LEVELS`, src/lib/readiness.ts). The newly
+       * (`REQUIRABLE_CERTIFICATION_LEVELS`, src/lib/boarding/readiness/). The newly
        * added no-certification and Open Water joiners are then filtered out of
        * the send list instead of being shown with a warning that could be
        * overlooked.
@@ -578,11 +585,7 @@ for (const scheme of ["light", "dark"] as const) {
         // must not race. Live roster trust is a separate completed read.
         await confirmed;
         await capture(page, "manifest", scheme, {
-          beforeScreenshot: async () => {
-            await expect(
-              page.getByText(staffCopy("manifest.rosterUnconfirmed"), { exact: true }),
-            ).toHaveCount(0);
-          },
+          beforeScreenshot: () => rosterConfirmedOnScreen(page),
         });
       });
 
@@ -736,30 +739,28 @@ for (const scheme of ["light", "dark"] as const) {
         await offlineCopySaved(page);
         await confirmed;
         await capture(page, "manifest-crew-clash", scheme, {
-          beforeScreenshot: async () => {
-            await expect(
-              page.getByText(staffCopy("manifest.rosterUnconfirmed"), { exact: true }),
-            ).toHaveCount(0);
-          },
+          beforeScreenshot: () => rosterConfirmedOnScreen(page),
         });
       });
 
       /**
-       * **A blocked diver the crew marked aboard** (issue #2217, PR #2202):
-       * the head count's "1 blocked person aboard" line at the dock. Through
-       * `?blockedAboard=1`, which boards a diver the app was happy to board
-       * and then supersedes their release — the order it happens in a shop,
-       * since the boarding gate refuses the other.
+       * **A blocked diver the crew marked aboard**: the dock head count's "1 blocked
+       * person aboard". The fact boards a diver, then supersedes their release,
+       * the order it happens in a shop, since the boarding gate refuses the other.
        */
       test(`a manifest counts a blocked diver aboard (${scheme})`, async ({ page, request }) => {
         const seeded = await seedFacts(request, ["troublePanels", "blockedAboard"]);
         const { blockedAboard } = seeded as { blockedAboard?: { tripId: string } };
         if (!blockedAboard) throw new Error("the fact boarded nobody to block");
+        const confirmed = liveRosterConfirmation(page);
         await page.goto(`/shop/blue-mantis/trips/${blockedAboard.tripId}/manifest`);
         await page.getByRole("button", { name: "Review reports", exact: true }).click();
         await page.getByText("1 blocked person aboard").first().waitFor();
         await offlineCopySaved(page);
-        await capture(page, "manifest-blocked-aboard", scheme);
+        await confirmed;
+        await capture(page, "manifest-blocked-aboard", scheme, {
+          beforeScreenshot: () => rosterConfirmedOnScreen(page),
+        });
       });
 
       /**
@@ -858,11 +859,7 @@ for (const scheme of ["light", "dark"] as const) {
         await offlineCopySaved(page);
         await confirmed;
         await capture(page, "manifest-not-here", scheme, {
-          beforeScreenshot: async () => {
-            await expect(
-              page.getByText(staffCopy("manifest.rosterUnconfirmed"), { exact: true }),
-            ).toHaveCount(0);
-          },
+          beforeScreenshot: () => rosterConfirmedOnScreen(page),
         });
       });
 

@@ -354,7 +354,7 @@ test.describe("trip print packet", () => {
  * under the roster — and unlike a taken seat, no wait list helps, so it gets
  * its own words: reinstate the trip first.
  *
- * `src/db/bookings.test.ts` pins the outcome (`restoreBooking` → "trip_cancelled",
+ * `src/db/bookings/bookings.test.ts` pins the outcome (`restoreBooking` → "trip_cancelled",
  * the row stays cancelled, and the undo takes once the trip is reinstated).
  * What that cannot see is whether staff are *told*, so this drives the real
  * screen: remove, cancel the trip in another window, then press the undo that

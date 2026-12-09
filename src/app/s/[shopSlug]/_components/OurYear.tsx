@@ -6,13 +6,13 @@ import { cacheStamp, reportCacheRead } from "@/features/platform/runtime-cache";
 import { getShopYear } from "@/features/reports/reporting";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import type { DiverTranslator } from "@/i18n/messages";
-import { type CalendarDate, calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { currentShopSeason, type SeasonStart } from "@/lib/season";
+import { currentShopSeason, type SeasonStart } from "@/lib/reports/season";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
- * **The year's counts, read at most once an hour per shop and day** (code
- * review 2026-10-13, item 12): a five-statement aggregate over the whole
+ * **The year's counts, read at most once an hour per shop and day**: a five-statement aggregate
+ * over the whole
  * year, for a sentence that changes once a day, used to run on every
  * anonymous view of the shopfront. The first cache under `/s`.
  *
@@ -22,8 +22,8 @@ import { currentShopSeason, type SeasonStart } from "@/lib/season";
  * The executor is not an argument (a cache key must serialize): the cached
  * scope opens the database itself.
  *
- * **Plain `"use cache"`, measured rather than switched** (code review
- * 2026-10-13b, item 19). It runs on Next's in-memory handler, which on
+ * **Plain `"use cache"`, measured rather than switched**. It runs on Next's in-memory handler,
+ * which on
  * serverless may not outlive one request. `"use cache: remote"` would not fix
  * that by itself: with no `cacheHandlers` in `next.config.ts`, Next backs
  * `remote` with the same in-memory LRU, and a platform handler, where one
@@ -42,7 +42,7 @@ async function publicShopYear(
   "use cache";
   cacheLife("hours");
   const now = nowDate();
-  // The shop's season, as on its own year page (issue #2657).
+  // The shop's season, as on its own year page.
   const year = await getShopYear(await getDb(), shopId, {
     timeZone,
     now,
@@ -55,7 +55,7 @@ async function publicShopYear(
  * **"Our year" at the foot of the shopfront** — the Reports year card's
  * sentence ("312 divers. 140 boats out. 18 reefs and wrecks.") where a diver
  * comparing shops reads it. Only while the shop's switch is on
- * (`shops.public_year_enabled`, on for a new shop since 2026-10-23), and only counts: `getShopYear` carries no money across its
+ * (`shops.public_year_enabled`, on for a new shop), and only counts: `getShopYear` carries no money across its
  * boundary at all, and this panel shows nothing but the range and the
  * sentence. Nothing at all before a departure has sailed: a year of zeroes is
  * not something a shop would choose to publish.
@@ -106,7 +106,7 @@ export async function OurYearSection({
  * shop that plans no site still went to sea; "0 reefs and wrecks" would publish
  * a gap in its records as a fact about its year. One reads the same way: "45
  * boats out. 1 reef or wreck." under a schedule naming seven is a plan nobody
- * filled in, not a year spent on one reef (third UX review, item 29).
+ * filled in, not a year spent on one reef.
  */
 export function ourYearSentence(
   year: { siteCount: number; divers: number; boatsOut: number },

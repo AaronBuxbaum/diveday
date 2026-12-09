@@ -2,26 +2,26 @@
 
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { loadActiveStaffRoles } from "@/db/authz";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
 import {
   deleteStrangerInboundMessage,
   getInboundMessage,
   markInboundAnswered,
   reopenInboundMessage,
-} from "@/db/inbound-messages";
+} from "@/db/messages/inbound-messages";
 import { requireStaffSession } from "@/features/accounts/session";
 import { markMessageRunningLate } from "@/features/boarding/running-late";
 import { parseForm } from "@/features/platform/form-parse";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { nowDate } from "@/lib/clock";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { defineAction, land } from "@/features/platform/server-action";
+import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 
-/** A row's "⋯" posts its message id, and Done/Reopen says which (issue #2233). */
+/** A row's "⋯" posts its message id, and Done/Reopen says which. */
 const messageForm = z.object({ messageId: z.string().default(""), done: z.string().optional() });
 
-/** "Mark running late for {trip}" posts the message and the seat the desk chose (issue #2551). */
+/** "Mark running late for {trip}" posts the message and the seat the desk chose. */
 const doneMessageForm = messageForm.extend({ receivedAt: z.iso.datetime() });
 
 const lateForm = z.object({
@@ -39,8 +39,8 @@ async function requireInboxActionContext() {
 }
 
 /**
- * **Delete a message from a sender nobody on the roster holds** (issue #1506;
- * ADR 20260907-two-way-inbox, decision 9 and its delete amendment).
+ * **Delete a message from a sender nobody on the roster holds** (ADR 20260907-two-way-inbox,
+ * decision 9 and its delete amendment).
  *
  * A row with `person_id` null has no record behind it, so it has no door and
  * no composer — and it counted against Today's `unanswered_messages` for as
@@ -50,14 +50,11 @@ async function requireInboxActionContext() {
  * `deleted_at` and both `pagedInboxMessages` and `countUnansweredMessages`
  * read through `liveMessage`.
  *
- * **The gate is a live staff session and nothing more** — the surface's own
- * gate since the 2026-09-10 amendment (issues #1505/#1518), which deleted
- * `canPersonAnswerShopInbox` rather than relaxing it. `requireStaffSession`
- * re-reads the account's live roles on every request, so a demoted, disabled
- * or deleted staffer loses this on their next request rather than at their
- * next sign-in. Do not reintroduce a predicate here without amending that
- * decision: a staffer who may read the stranger's message and its address is
- * the staffer the owner decided may clear it.
+ * **The gate is a live staff session and nothing more**, the surface's own gate (ADR
+ * 20260907-two-way-inbox). `requireStaffSession` re-reads the account's live roles on every
+ * request, so a demoted, disabled or deleted staffer loses this on their next request. A
+ * staffer who may read the stranger's message and its address is the staffer the owner decided
+ * may clear it.
  *
  * The tenant is the session's shop, never a slug the form carried: the delete
  * is scoped by `session.user.shopId`, so an id belonging to another shop
@@ -70,22 +67,25 @@ async function requireInboxActionContext() {
  * id that names no deletable row. The render guard in `InboxRow` decides what
  * a staffer is offered; it cannot decide what the server accepts.
  */
-export async function deleteInboxMessageAction(formData: FormData): Promise<void> {
-  const { session, inbox, db } = await requireInboxActionContext();
+export const deleteInboxMessageAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const { session, inbox, db } = await requireInboxActionContext();
 
-  // A posted id is caller-controlled, so it is narrowed before it reaches a
-  // `uuid` comparison — an unparseable one would otherwise be a 500 rather
-  // than a refusal (src/lib/uuid.ts). It answers `gone` rather than a code of
-  // its own: a string that is not an id names no row, which is the same thing
-  // a wrong-tenant or already-deleted id means, and the staffer's next move is
-  // identical either way.
-  const parsed = parseForm(messageForm, formData);
-  const messageId = parsed.ok ? uuidParam(parsed.data.messageId) : null;
-  if (!messageId) revalidateAndRedirect(inbox, noticeUrl(inbox, "gone"));
+    // A posted id is caller-controlled, so it is narrowed before it reaches a
+    // `uuid` comparison — an unparseable one would otherwise be a 500 rather
+    // than a refusal (src/lib/platform/uuid.ts). It answers `gone` rather than a code of
+    // its own: a string that is not an id names no row, which is the same thing
+    // a wrong-tenant or already-deleted id means, and the staffer's next move is
+    // identical either way.
+    const parsed = parseForm(messageForm, ctx.form);
+    const messageId = parsed.ok ? uuidParam(parsed.data.messageId) : null;
+    if (!messageId) return land(inbox, "gone");
 
-  const deleted = await deleteStrangerInboundMessage(db, session.user.shopId, messageId);
-  revalidateAndRedirect(inbox, noticeUrl(inbox, deleted ? "deleted" : "gone"));
-}
+    const deleted = await deleteStrangerInboundMessage(db, session.user.shopId, messageId);
+    return land(inbox, deleted ? "deleted" : "gone");
+  },
+});
 
 /**
  * **Mark a message done, or put it back on the worklist** (the row's "⋯").
@@ -101,61 +101,61 @@ export async function deleteInboxMessageAction(formData: FormData): Promise<void
  * reasons; any message of the shop qualifies, a diver's or a stranger's. The
  * moved row is its own confirmation, so success redirects with no notice.
  */
-export async function setInboxMessageDoneAction(formData: FormData): Promise<void> {
-  const { session, inbox, db } = await requireInboxActionContext();
+export const setInboxMessageDoneAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const { session, inbox, db } = await requireInboxActionContext();
 
-  const parsed = parseForm(doneMessageForm, formData);
-  const messageId = parsed.ok ? uuidParam(parsed.data.messageId) : null;
-  if (!parsed.ok || !messageId) revalidateAndRedirect(inbox, noticeUrl(inbox, "gone"));
+    const parsed = parseForm(doneMessageForm, ctx.form);
+    const messageId = parsed.ok ? uuidParam(parsed.data.messageId) : null;
+    if (!parsed.ok || !messageId) return land(inbox, "gone");
 
-  const done = parsed.data.done !== "false";
-  const receivedAt = new Date(parsed.data.receivedAt);
-  const changed = done
-    ? await markInboundAnswered(db, session.user.shopId, messageId, nowDate(), receivedAt)
-    : await reopenInboundMessage(db, session.user.shopId, messageId, receivedAt);
-  revalidateAndRedirect(inbox, changed ? inbox : noticeUrl(inbox, "gone"));
-}
+    const done = parsed.data.done !== "false";
+    const receivedAt = new Date(parsed.data.receivedAt);
+    const changed = done
+      ? await markInboundAnswered(db, session.user.shopId, messageId, nowDate(), receivedAt)
+      : await reopenInboundMessage(db, session.user.shopId, messageId, receivedAt);
+    return land(changed ? inbox : noticeUrl(inbox, "gone"));
+  },
+});
 
 /**
- * **Mark the sender running late, from what they wrote** (UX review
- * 2026-10-13, item 19). "Running about 15 min late, traffic on the causeway"
- * sat in the Inbox while the manifest said nothing; this puts the same mark
- * the diver's own tap sets on the seat the row named, so the roster and the
- * manifest show it.
+ * **Mark the sender running late, from what they wrote**: the same mark the diver's own tap
+ * sets, on the seat the row named, so the roster and the manifest show it.
  *
- * Same gate and the same tenant binding as the acts above. **A message id and
- * the booking id the desk chose are posted** (issue #2551: a sender holding two
- * seats inside the window gets one act per seat). The person comes from the
+ * Same gate and the same tenant binding as the acts above. **A message id and the booking id
+ * the desk chose are posted**, because a sender holding two seats inside the window gets one act
+ * per seat. The person comes from the
  * stored message, inside the session's shop, and `markMessageRunningLate`
  * re-derives the seats the message could be about and refuses any other
  * booking id, so a hand-built form can name neither somebody else's seat nor a
  * boat the message was not about. The message text is never read (ADR
- * 20260909-reply-keywords). The mark gates nothing (src/lib/running-late.ts),
+ * 20260909-reply-keywords). The mark gates nothing (src/lib/boarding/running-late.ts),
  * which is why any live staff role may set it.
  */
-export async function markInboxSenderLateAction(formData: FormData): Promise<void> {
-  const { session, inbox, db } = await requireInboxActionContext();
+export const markInboxSenderLateAction = defineAction({
+  gate: "staff",
+  run: async (ctx, _input) => {
+    const { session, inbox, db } = await requireInboxActionContext();
 
-  const parsed = parseForm(lateForm, formData);
-  const messageId = parsed.ok ? uuidParam(parsed.data.messageId) : null;
-  const bookingId = parsed.ok ? uuidParam(parsed.data.bookingId) : null;
-  if (!parsed.ok || !messageId || !bookingId) {
-    revalidateAndRedirect(inbox, noticeUrl(inbox, "gone"));
-  }
+    const parsed = parseForm(lateForm, ctx.form);
+    const messageId = parsed.ok ? uuidParam(parsed.data.messageId) : null;
+    const bookingId = parsed.ok ? uuidParam(parsed.data.bookingId) : null;
+    if (!parsed.ok || !messageId || !bookingId) {
+      return land(inbox, "gone");
+    }
 
-  const message = await getInboundMessage(db, session.user.shopId, messageId);
-  if (!message?.personId) revalidateAndRedirect(inbox, noticeUrl(inbox, "gone"));
+    const message = await getInboundMessage(db, session.user.shopId, messageId);
+    if (!message?.personId) return land(inbox, "gone");
 
-  const outcome = await markMessageRunningLate(db, {
-    shopId: session.user.shopId,
-    personId: message.personId,
-    bookingId,
-    receivedAt: message.receivedAt,
-    now: nowDate(),
-    actorPersonId: session.user.personId,
-  });
-  revalidateAndRedirect(
-    inbox,
-    noticeUrl(inbox, outcome.status === "closed" ? "late-closed" : "late-marked"),
-  );
-}
+    const outcome = await markMessageRunningLate(db, {
+      shopId: session.user.shopId,
+      personId: message.personId,
+      bookingId,
+      receivedAt: message.receivedAt,
+      now: nowDate(),
+      actorPersonId: session.user.personId,
+    });
+    return land(inbox, outcome.status === "closed" ? "late-closed" : "late-marked");
+  },
+});

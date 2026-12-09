@@ -1,8 +1,8 @@
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
- * **One rate-limit sentence and one role refusal, not eleven copies**
- * (fifth-loop ideas, item 60). "You have sent a lot of … this hour" and "Only
+ * **One rate-limit sentence and one role refusal, not eleven copies**.
+ * "You have sent a lot of … this hour" and "Only
  * an owner or manager can …" were each written once per area, so the voice
  * had a place to drift in every one, and Spanish had a translation to keep
  * right in every one. Each is now one bundle entry (`shared.limits`) with the
@@ -17,7 +17,7 @@ export type SendLimitThing = "replies" | "recaps" | "invites" | "links" | "notes
  * **Owner-only acts never join this list** (security review N8): the sentence
  * says "an owner or manager", and an owner-only refusal (billing, integration
  * backfill, a departure's log) says "an owner" in its own words. Every act here
- * is gated by an `isOwnerOrManager` check in `src/lib/authz.ts`.
+ * is gated by an `isOwnerOrManager` check in `src/lib/accounts/authz.ts`.
  */
 export type OwnerOrManagerAct =
   | "whatsapp"

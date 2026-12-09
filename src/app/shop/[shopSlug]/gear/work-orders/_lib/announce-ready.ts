@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { sendWorkOrderReadyNotice } from "@/features/gear/work-order-follow-up";
-import { log } from "@/lib/log";
+import { log } from "@/lib/platform/log";
 
 /**
  * Tell the customer, once, that the ticket just moved to ready (ADR

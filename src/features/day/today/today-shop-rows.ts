@@ -1,3 +1,4 @@
+import { owedCancellationRefundDetailText } from "@/i18n/owed-cancellation-labels";
 import {
   failedPhotoDeletionDetailText,
   incidentDraftStartedWhen,
@@ -21,7 +22,7 @@ import {
   stuckPaymentOperationDetailText,
   unansweredMessagesSubjectText,
 } from "@/i18n/today-labels";
-import { formatMoneyCents, formatShortDate } from "@/lib/format";
+import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
 import { collapseOwedRefunds, type TodayAction } from "./today";
 import type { TodayRowsContext } from "./today-rows-context";
 
@@ -64,8 +65,8 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
   // the panel that owns the work: payments on Orders, deletions in Settings.
   const opsStart = actions.length;
   if (opsAlerts) {
-    const [stuckOperations, pendingDeletions, owedRefunds, openDisputes, restrictedSince] =
-      opsAlerts;
+    const [stuckOperations, pendingDeletions, owedSeats, openDisputes, restrictedSince] = opsAlerts;
+    const { shopCancellation: owedRefunds, owedAfterCancel } = owedSeats;
 
     // Stripe card payments are off for this shop. One row while they stay
     // off: bookings already fall back to paying at the shop, so this is
@@ -191,12 +192,37 @@ export function pushShopRows(actions: TodayAction[], ctx: TodayRowsContext): Rea
     )) {
       actions.push(owed);
     }
+
+    // Money held on a cancelled seat that needs a person: owed back, or a refund-or-keep decision.
+    // The Orders card is where staff return it or keep it.
+    for (const owed of owedAfterCancel) {
+      actions.push({
+        id: `owed-cancellation-refund:${owed.bookingId}`,
+        kind: "owed_refund",
+        urgency: "now",
+        subject: owed.diverName,
+        context: owed.tripTitle,
+        detail: owedCancellationRefundDetailText(t, {
+          amount:
+            owed.amountCents === null
+              ? null
+              : formatMoneyCents(owed.amountCents, owed.currency, locale),
+          tripTitle: owed.tripTitle,
+          when: formatShortDate(owed.tripStartsAt, locale, timeZone),
+          by: owed.cancelledBy,
+          reason: owed.reason,
+        }),
+        actionLabel: openOrdersActionText(t),
+        href: `/shop/${shopSlug}/orders`,
+        dueAt: null,
+      });
+    }
   }
 
   const opsActionIds = new Set(actions.slice(opsStart).map((action) => action.id));
 
-  // Incident reports started and never filed (safety sheet 2026-10-15, item
-  // 3): an injury written up on the boat can sit as a private draft while the
+  // Incident reports started and never filed: an injury written up on the
+  // boat can sit as a private draft while the
   // insurer's notice window runs, and drafts showed only on the trip page and
   // the Safety tab. One line for all of them, naming who started the oldest and
   // when, and opening that draft. The wave reads them for owners and managers

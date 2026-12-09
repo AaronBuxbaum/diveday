@@ -1,6 +1,6 @@
 import { ChoiceRow, Field, textareaClassFor } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_ELEARNING_CODES_PER_PASTE } from "@/lib/course-codes";
+import { MAX_ELEARNING_CODES_PER_PASTE } from "@/lib/training/course-codes";
 import { CourseSection, type CourseSectionRef } from "./CourseSection";
 
 /**

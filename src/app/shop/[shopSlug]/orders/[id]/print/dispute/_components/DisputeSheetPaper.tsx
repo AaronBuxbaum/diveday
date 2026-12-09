@@ -13,7 +13,7 @@ import {
   formatDateWithYear,
   formatMoneyCents,
   formatTimeZoneName,
-} from "@/lib/format";
+} from "@/lib/time/format";
 import { lineKindKey, STATUS_KEYS } from "../../../order-detail-keys";
 
 const RESULT_KEYS: Record<DisputeRollCallResult, StaffMessageKey> = {
@@ -30,7 +30,7 @@ const METHOD_KEYS: Record<DisputeSignatureMethod, StaffMessageKey> = {
 };
 
 /**
- * **What a seat's dispute sheet says** (issue #2390), inside the shop's sheet:
+ * **What a seat's dispute sheet says**, inside the shop's sheet:
  * the order, the release the diver signed, the check-in and every roll-call
  * result. It prints the `DisputeSheet` it is handed and nothing else: what may
  * appear is decided in `assembleDisputeSheet` (src/features/money/dispute-sheet/rules.ts), so it

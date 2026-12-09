@@ -16,12 +16,12 @@ import {
 import { STAFF_PULSE_CATEGORY_KEYS } from "@/i18n/next-dive-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate } from "@/lib/format";
-import { publicReviewsPath } from "@/lib/public-routes";
-import { ratingIsWithheld, reviewsToRepublishForRating } from "@/lib/reviews";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
-import { utcToWallTime, wallTimeToUtc } from "@/lib/zoned";
+import { ratingIsWithheld, reviewsToRepublishForRating } from "@/lib/after-the-dive/reviews";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { publicReviewsPath } from "@/lib/public-site/public-routes";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate } from "@/lib/time/format";
+import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { StaffListPagination } from "../../_components/StaffListPagination";
 import {
   type BulkPublishCopy,
@@ -91,7 +91,7 @@ export default async function ReviewsPage({
   const locale = await requestLocale(shop.defaultLocale);
   const timezone = shop.timezone ?? "UTC";
   // The current calendar month in the shop's own timezone — "this month" means
-  // the same thing here as it does on the reports page (src/lib/zoned.ts).
+  // the same thing here as it does on the reports page (src/lib/time/zoned.ts).
   const nowWall = utcToWallTime(nowDate(), timezone);
   const monthStart = wallTimeToUtc(
     { year: nowWall.year, month: nowWall.month, day: 1, hour: 0, minute: 0 },
@@ -106,11 +106,11 @@ export default async function ReviewsPage({
   // A non-numeric or missing `?page=` reads as page 1; the query clamps it
   // into range so a bookmarked page past the end lands on the last real one.
   //
-  // **What divers asked this shop to fix, privately** (D40, issue #1200).
+  // **What divers asked this shop to fix, privately**.
   // Never a review and never public: nothing here reaches the aggregate,
   // the public list, or the suppression share (src/features/after-the-dive/recap/recap-pulses.store.ts).
   // Owner/manager only, and unread rather than merely unrendered for
-  // everybody else (issue #1410).
+  // everybody else.
   const t = staffTranslator(locale);
   const [
     { can, waitingPage, moderatedPage, aggregate, monthAggregate, groups, openPulses },
@@ -127,7 +127,7 @@ export default async function ReviewsPage({
   const canManageSettings = can.manageSettings;
   // Whether DiveDay has stopped publishing this shop's rating as a machine-readable claim. Not
   // the same as "the rating is unrepresentative": a shop with no reviews at all is also not
-  // representative and has nothing to be told about (src/lib/reviews.ts).
+  // representative and has nothing to be told about (src/lib/after-the-dive/reviews.ts).
   const ratingWithheld = ratingIsWithheld(aggregate);
   // `noticeFromParam`, never a bare lookup: the param is attacker-supplied.
   const pulseNotice = noticeFromParam(notice, PULSE_NOTICES);
@@ -153,7 +153,7 @@ export default async function ReviewsPage({
   const published = moderatedPage.reviews.filter((review) => review.isPublished);
   const hidden = moderatedPage.reviews.filter((review) => review.isHidden);
   // Publish-all releases reviews; a published one waiting only on its crew
-  // thanks (issue #4261) has nothing to publish.
+  // thanks has nothing to publish.
   const waitingIds = waitingPage.reviews
     .filter((review) => !review.isPublished)
     .map((review) => review.id);
@@ -221,7 +221,7 @@ export default async function ReviewsPage({
 
             Above the ledger because it is the thing on this page a person is
             waiting on, and behind **its own owner/manager gate** — the one thing
-            on this page that is (issue #1410). Moderating public words stays open
+            on this page that is. Moderating public words stays open
             to every staff role; the panel is the exception, not the page.
 
             `canReadPulses` is repeated here even though the read above already
@@ -297,7 +297,7 @@ export default async function ReviewsPage({
           <EmptyState
             title={t("reviews.emptyHeading")}
             body={t("reviews.emptyDetail")}
-            /* The one field the shop can set here (fifth-loop ideas, item 59). */
+            /* The one field the shop can set here. */
             action={
               canManageSettings ? <ReviewLinkEmptyForm reviewUrl={shop.reviewUrl} t={t} /> : null
             }

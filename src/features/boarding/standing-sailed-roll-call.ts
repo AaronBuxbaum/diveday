@@ -1,19 +1,19 @@
 import { and, eq, exists, ne, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { DbExecutor } from "../../db/client";
-import { isNewerMark } from "../../db/roll-call-order";
-import { crewMarks, seatMarks } from "../../db/roll-call-subject";
-import { rollCallEvents, trips } from "../../db/schema/index";
+import { isNewerMark } from "@/db/boarding/roll-call-order";
+import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
+import type { DbExecutor } from "@/db/client";
+import { rollCallEvents, trips } from "@/db/schema/index";
 
 /**
  * Whether the trip in the outer query has any **standing** roll-call result
  * that says someone sailed. This mirrors `standingResultMeansSailed` in
- * `src/lib/roll-call.ts`: `boarded` means sailed at any checkpoint, and
+ * `src/lib/boarding/roll-call.ts`: `boarded` means sailed at any checkpoint, and
  * `not_boarded` means sailed only after a dive. A newer result at the same
  * subject/checkpoint supersedes the old one, including `cleared`.
  *
  * Booking and trip status are deliberately not part of the evidence: cancelling
- * either at a desk later cannot undo a result recorded on the boat (#1836).
+ * either at a desk later cannot undo a result recorded on the boat.
  */
 export function tripHasStandingSailedRollCall(db: DbExecutor) {
   const diver = alias(rollCallEvents, "sailed_diver_event");

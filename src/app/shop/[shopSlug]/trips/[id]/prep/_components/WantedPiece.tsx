@@ -1,6 +1,6 @@
 import { proposalKey } from "@/features/gear/gear-proposals";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
-import { groupUnitsForSize } from "@/lib/gear";
+import { groupUnitsForSize } from "@/lib/gear/gear";
 import { assignGearUnit } from "../actions";
 import { ProposedUnit } from "./ProposedUnit";
 import { kitLineOpenClass, unitLine } from "./prep-lines";
@@ -16,7 +16,7 @@ export function WantedPiece({
 }: {
   view: PrepView;
   bookingId: string;
-  /** The diver breathes enriched air (`nitroxTanksApproved`): designated regulators say so plainly (issue #2207). */
+  /** The diver breathes enriched air (`nitroxTanksApproved`): designated regulators say so plainly. */
   wantsNitrox?: boolean;
   item: WantedItem;
 }) {

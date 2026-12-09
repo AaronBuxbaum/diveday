@@ -1,4 +1,4 @@
-import type { IncidentWaiverStatus } from "@/lib/incident-export";
+import type { IncidentWaiverStatus } from "@/lib/safety/incident-export";
 
 /**
  * What a signed waiver says about itself apart from its date: which release,
@@ -33,8 +33,8 @@ function sameHeader(a: WaiverHeader, b: WaiverHeader): boolean {
 }
 
 /**
- * **The waiver said once over the evidence list** (visual review 2026-10-24,
- * B52): the release, version and recorder most of the boat's signed waivers
+ * **The waiver said once over the evidence list**: the release, version and recorder most of the
+ * boat's signed waivers
  * share, when at least two do. Every diver's row then carries only its signed
  * date. A waiver that differs in any of the four keeps its whole sentence on
  * its own row (`matchesWaiverHeader`), so nothing that sets one diver apart is

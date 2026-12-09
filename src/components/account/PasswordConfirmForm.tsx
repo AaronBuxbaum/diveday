@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/onboarding";
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/shop-setup/onboarding";
 
 type FormAction = Exclude<ComponentProps<"form">["action"], string>;
 type ErrorField = "password" | "confirm" | "form";

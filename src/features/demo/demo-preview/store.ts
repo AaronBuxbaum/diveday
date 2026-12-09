@@ -1,8 +1,8 @@
 import { eq, sql } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { type DemoPreview, demoPreviews, shops } from "../../../db/schema/index";
-import { createDemoShop, dressPreviewShop } from "../../../db/seed";
-import { nowDate } from "../../../lib/clock";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { type DemoPreview, demoPreviews, shops } from "@/db/schema/index";
+import { createDemoShop, dressPreviewShop } from "@/db/seed";
+import { nowDate } from "@/lib/time/clock";
 import { PREVIEW_TTL_MS, type PreviewInput } from "./rules";
 
 /**
@@ -12,8 +12,10 @@ import { PREVIEW_TTL_MS, type PreviewInput } from "./rules";
  * names, and the row whose id is the link (ADR 20261116-demo-previews).
  *
  * The demo's logo comes off, because a stock photograph beside somebody
- * else's name reads as a mistake, and the prospect's own logo is theirs to
- * add. The shop and the row commit together: a link with no shop behind it
+ * else's name reads as a mistake; the prospect's own goes on when the build
+ * copied one from their site. So does every word Blue Mantis wrote about itself: the owner's signed
+ * welcome, the founding year, the about line, the posted notice and the agency
+ * badges would put another owner's story and claims under the prospect's name. The shop and the row commit together: a link with no shop behind it
  * would be a dead email.
  */
 export async function issuePreview(
@@ -27,7 +29,13 @@ export async function issuePreview(
       .update(shops)
       .set({
         name: input.name,
-        logoUrl: null,
+        logoUrl: input.logoUrl,
+        welcomeText: null,
+        welcomeSigner: null,
+        establishedYear: null,
+        noticeText: null,
+        brandBadges: [],
+        description: input.description,
         ...(input.brandColor ? { brandColor: input.brandColor } : {}),
         ...(input.tagline ? { tagline: input.tagline } : {}),
         ...(input.locality ? { addressLocality: input.locality } : {}),

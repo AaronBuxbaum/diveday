@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { PaymentsConnectCta } from "@/components/PaymentsConnectCta";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * **"Connect Stripe before creating a code", where it is true.** It is about
  * creating, so on a shop with codes on its list it sits inside the "New code"
  * door; a page-wide copy stood over a live, redeemed REEF10 and read as if
- * those codes were broken (third review #36). Only a shop with no codes at
+ * those codes were broken. Only a shop with no codes at
  * all, where it is the one next move, shows it at the top of the page.
  */
 export function PromoConnectNotice({

@@ -10,7 +10,7 @@
 // staff-shaped version is a `copy`-prop context — `staffTranslator` resolves
 // three strings in the staff shell's `ShopChrome`, a tiny client provider
 // carries them down — which ships no bundle and is the change to make here.
-// (The shell's own layout resolves nothing since issue 1446; the translator
+// (The shell's own layout resolves nothing; the translator
 // lives in `_components/ShopChrome.tsx` with the rest of the request reads.)
 // Until
 // then these three strings stay English; the ADR names this as the known
@@ -33,7 +33,7 @@ export default function ShopError({ reset }: { error: Error; reset: () => void }
       // load when what had actually failed might be their tap. Saying "this
       // screen ran into a problem" covers both without claiming which — and
       // the sentence after it is the one that matters either way, because the
-      // client genuinely cannot know whether a write landed (issue #819).
+      // client genuinely cannot know whether a write landed.
       body="This screen ran into a problem. Your last change may not have saved — tap to try again."
       resetLabel="Try again"
       onReset={reset}

@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import type { ShopQuestion } from "@/lib/waiver-questions";
+import type { ShopQuestion } from "@/lib/waivers/waiver-questions";
 import {
   SHOP_QUESTIONS_ANCHOR,
   ShopQuestionsSection,

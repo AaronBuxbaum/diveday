@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Copyable } from "@/components/Copyable";
+import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { DoorChevron, LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import { SettledCheck } from "@/components/ui/SettledCheck";
-import { shopPath } from "@/lib/staff-notices";
+import { shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * A new, real shop's Today is otherwise an empty work queue. This replaces
@@ -31,15 +32,16 @@ import { shopPath } from "@/lib/staff-notices";
  *   seven next actions, which is none.
  *
  * Everything the shipped checklist already owned is unchanged underneath: the
- * six persisted facts, the `countShopTrips === 0` condition, the demo
- * exclusion, `FIRST_RUN_STEP_COUNT`, `Copyable` on the schedule-link row, the
+ * persisted facts, the demo exclusion, `FIRST_RUN_STEP_COUNT`, `Copyable` on the schedule-link row, the
  * Stripe row's plain `<a>` (its route 302s to Stripe's OAuth authorize URL,
  * which Next's client navigation cannot follow, so that one step is a link
  * beside the row rather than the row itself), and the `data-first-run-primary`
  * hook the onboarding e2e reads to prove there is exactly one.
  *
- * The group exists only while the shop has no departure at all, and never
- * comes back. One step outlives it: `ReleaseStillSample`.
+ * The group stands until every step is done or the owner hides it
+ * (desk-ops-01), whether or not a departure exists: a shop that typed a
+ * boat at sign-up still has everything else to do. Once gone it never comes
+ * back. One step outlives it: `ReleaseStillSample`.
  */
 
 export type FirstRunChecklistCopy = {
@@ -73,6 +75,20 @@ export type FirstRunChecklistCopy = {
   tripTitle: string;
   tripBody: string;
   tripAction: string;
+  tripDone: string;
+  /** The private departure sign-up made: its own title, body and door. */
+  tripPrivateTitle: string;
+  tripPrivateBody: string;
+  tripPrivateAction: string;
+  diversTitle: string;
+  diversBody: string;
+  diversAction: string;
+  diversDone: string;
+  teamTitle: string;
+  teamBody: string;
+  teamAction: string;
+  teamDone: string;
+  hide: string;
   scheduleTitle: string;
   scheduleBody: string;
   scheduleCopy: string;
@@ -188,7 +204,13 @@ export function FirstRunChecklist({
   unitsDone,
   releaseDone,
   emergencyDone,
+  tripDone = false,
+  privateTrip = null,
+  diversDone = false,
+  teamDone = false,
+  switchingFrom = null,
   stripeDone,
+  hideAction,
   copy,
 }: {
   shopSlug: string;
@@ -202,26 +224,54 @@ export function FirstRunChecklist({
   releaseDone: boolean;
   /** The emergency card carries a number to dial (`emergencyCardHasNumbers`). */
   emergencyDone: boolean;
+  /** A public departure exists. */
+  tripDone?: boolean;
+  /** The private departure sign-up made, while nothing is on sale. */
+  privateTrip?: { id: string; title: string } | null;
+  /** Any diver is on file. */
+  diversDone?: boolean;
+  /** Anyone besides the owner has been invited. */
+  teamDone?: boolean;
+  /** The switching guide the set-up request named: the import opens on it. */
+  switchingFrom?: string | null;
   stripeDone: boolean;
+  /** Hides the group for the whole shop; absent for a reader who may not. */
+  hideAction?: () => Promise<void>;
   copy: FirstRunChecklistCopy;
 }) {
   const siteDone = diveSiteCount > 0;
-  // The trip row is intentionally the step that keeps this group visible: it
-  // only mounts before the first departure exists. It stays an actionable step
-  // rather than pretending a scheduled trip is complete.
-  const nextStep = !contactDone
-    ? "contact"
-    : !profileDone
-      ? "profile"
-      : !unitsDone
-        ? "units"
-        : !siteDone
-          ? "site"
-          : !releaseDone
-            ? "release"
-            : !emergencyDone
-              ? "emergency"
-              : "trip";
+  // The one primary walks the steps in the order they are listed; Stripe's row
+  // is a plain link of its own and never carries it.
+  const order = [
+    ["contact", contactDone],
+    ["profile", profileDone],
+    ["units", unitsDone],
+    ["site", siteDone],
+    ["release", releaseDone],
+    ["emergency", emergencyDone],
+    ["trip", tripDone],
+    ["divers", diversDone],
+    ["team", teamDone],
+  ] as const;
+  const nextStep = order.find(([, done]) => !done)?.[0] ?? null;
+  // The departure sign-up made is private until the shop prices it, so the step
+  // opens that departure's edit rather than a blank one beside it.
+  const tripStep = privateTrip
+    ? {
+        title: copy.tripPrivateTitle,
+        body: copy.tripPrivateBody,
+        href: `${shopPath(shopSlug, "trips", privateTrip.id)}?view=edit`,
+        action: copy.tripPrivateAction,
+      }
+    : {
+        title: copy.tripTitle,
+        body: copy.tripBody,
+        href: `/shop/${shopSlug}/schedule/board?add=1`,
+        action: copy.tripAction,
+      };
+  const importHref = `${shopPath(shopSlug, "settings", "import")}${
+    switchingFrom ? `?from=${encodeURIComponent(switchingFrom)}` : ""
+  }`;
 
   return (
     <LedgerGroup as="h2" id="first-run-heading" label={copy.groupLabel} meta={copy.progress}>
@@ -251,11 +301,11 @@ export function FirstRunChecklist({
           primary={nextStep === "profile"}
         />
         {/* **The two settings the shop never chose.** Onboarding derives both
-            from the timezone it picked (`src/lib/curated-defaults.ts`), and
+            from the timezone it picked (`src/lib/shop-setup/curated-defaults.ts`), and
             both are expensive to get wrong: `price_cents` counts the *current*
             currency's minor unit, and a depth typed under the wrong unit was
             converted on the way in. So the shop is asked to look, once, before
-            it has priced anything (issue #712). */}
+            it has priced anything. */}
         <ChecklistStep
           title={copy.unitsTitle}
           body={copy.unitsBody}
@@ -297,7 +347,7 @@ export function FirstRunChecklist({
           actionLabel={copy.releaseAction}
           primary={nextStep === "release"}
         />
-        {/* **The numbers the crew dials at sea** (fifth loop, item 3). They ride
+        {/* **The numbers the crew dials at sea**. They ride
             on every manifest, offline too, and DiveDay fills in none of them;
             asked before the first departure so no boat sails with a blank
             card. */}
@@ -312,15 +362,13 @@ export function FirstRunChecklist({
           primary={nextStep === "emergency"}
         />
         <ChecklistStep
-          title={copy.tripTitle}
-          body={copy.tripBody}
-          // The whole group only renders while the shop has no upcoming trip,
-          // so this step is never done at render time.
-          done={false}
-          doneLabel={copy.tripTitle}
+          title={tripStep.title}
+          body={tripStep.body}
+          done={tripDone}
+          doneLabel={copy.tripDone}
           doneBadge={copy.doneBadge}
-          href={`/shop/${shopSlug}/schedule/board?add=1`}
-          actionLabel={copy.tripAction}
+          href={tripStep.href}
+          actionLabel={tripStep.action}
           primary={nextStep === "trip"}
         />
         <LedgerRow
@@ -342,11 +390,10 @@ export function FirstRunChecklist({
           <div className="min-w-0">
             <p className="font-medium">{copy.scheduleTitle}</p>
             <p className="mt-0.5 text-sm text-muted">{copy.scheduleBody}</p>
-            {/* The address as a short door, not a URL in prose (UX review
-                2026-10-10, item 29): the path names the page, the copy control
+            {/* The address as a short door, not a URL in prose: the path names the page, the copy control
                 beside it carries the whole address. The 44px floor overhangs
                 the line (`-my-3`), so the target costs the row no height; the
-                inner span truncates, since a flex box cannot (#2405). */}
+                inner span truncates, since a flex box cannot. */}
             <a
               href={scheduleUrl}
               target="_blank"
@@ -357,6 +404,29 @@ export function FirstRunChecklist({
             </a>
           </div>
         </LedgerRow>
+        {/* **Bring the divers over** (desk-ops-03): a switching shop arrives with
+            thousands of customers. The import opens on the system its set-up
+            request named, which names its switching guide. */}
+        <ChecklistStep
+          title={copy.diversTitle}
+          body={copy.diversBody}
+          done={diversDone}
+          doneLabel={copy.diversDone}
+          doneBadge={copy.doneBadge}
+          href={importHref}
+          actionLabel={copy.diversAction}
+          primary={nextStep === "divers"}
+        />
+        <ChecklistStep
+          title={copy.teamTitle}
+          body={copy.teamBody}
+          done={teamDone}
+          doneLabel={copy.teamDone}
+          doneBadge={copy.doneBadge}
+          href={shopPath(shopSlug, "settings", "team")}
+          actionLabel={copy.teamAction}
+          primary={nextStep === "team"}
+        />
         {/* **The one step that is not the row.** Every other open step is a
             door — the row itself, stretched over a `<Link>`. This one cannot
             be: its route 302s to Stripe's OAuth authorize URL, and Next's
@@ -388,6 +458,16 @@ export function FirstRunChecklist({
           </div>
         </LedgerRow>
       </ol>
+      {hideAction ? (
+        <form action={hideAction} className="mt-2 flex justify-end">
+          <SubmitButton
+            pendingLabel={copy.hide}
+            className={buttonClass({ size: "sm", variant: "ghost" })}
+          >
+            {copy.hide}
+          </SubmitButton>
+        </form>
+      ) : null}
     </LedgerGroup>
   );
 }

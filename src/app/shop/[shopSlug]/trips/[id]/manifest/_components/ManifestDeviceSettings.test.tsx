@@ -4,15 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { t } from "./diver-roll-call-test-fixtures";
 import { ManifestDeviceSettings } from "./ManifestDeviceSettings";
 
-vi.mock("../actions", () => {
-  const action = { bind: () => vi.fn() };
-  return {
-    subscribePushAction: action,
-    unsubscribePushAction: action,
-    isPushSubscribedAction: action,
-    isPushSubscribedAnywhereAction: vi.fn(),
-  };
-});
+vi.mock("../../../../push-device-actions", () => ({
+  subscribePushAction: vi.fn(),
+  unsubscribePushAction: vi.fn(),
+  isPushSubscribedAction: vi.fn(),
+  isPushUsedElsewhereAction: vi.fn(),
+}));
 
 afterEach(cleanup);
 

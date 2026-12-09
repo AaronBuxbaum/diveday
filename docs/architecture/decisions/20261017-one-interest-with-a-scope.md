@@ -23,7 +23,7 @@ Four tables hold one fact, a person who wants a seat: the wait list, invitations
 - Erasure keeps two modes under one `scope` branch: departure and anytime rows are deleted; date rows are blanked by person, email and fuzzy phone, with their departure children.
 - The export's four CSVs become one `interests.csv` with a `scope` column.
 - The concept is **Interest** (H-20261005-one-interest-table-names D-1): table, code and file names.
-- **Mail class follows H-20261006-staff-trip-invitation-service's test** (H-20261005-one-interest-table-names D-2 option b): a seat on the departure the diver waited for, or the reply to their own date request, is service mail; everything the shop chose is commercial (`offerMailClass`, `src/lib/interests.ts`).
+- **Mail class follows H-20261006-staff-trip-invitation-service's test** (H-20261005-one-interest-table-names D-2 option b): a seat on the departure the diver waited for, or the reply to their own date request, is service mail; everything the shop chose is commercial (`offerMailClass`, `src/lib/bookings/interests.ts`).
 
 ## Alternatives considered
 

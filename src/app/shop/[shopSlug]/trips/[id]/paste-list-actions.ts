@@ -1,7 +1,5 @@
 "use server";
 
-import { getDb } from "@/db/client";
-import { requireShopSurface } from "@/features/accounts/session";
 import {
   matchPastedPeople,
   PASTE_CHOICE_FIELD,
@@ -14,7 +12,9 @@ import {
   readPastedList,
   seatPastedList,
 } from "@/features/bookings/paste-list";
-import { isUuid } from "@/lib/uuid";
+import { defineAnswer } from "@/features/platform/server-action";
+import { isUuid } from "@/lib/platform/uuid";
+import { tripBound } from "./trip-config";
 
 /**
  * **Paste a list onto this departure** ("Try it Saturday", item 1). One
@@ -53,59 +53,59 @@ function listText(formData: FormData): string | null {
   return typeof value === "string" ? value : null;
 }
 
-export async function pasteListAction(
-  shopSlug: string,
-  tripId: string,
-  _previous: PasteListState | undefined,
-  formData: FormData,
-): Promise<PasteListState> {
-  const session = (await requireShopSurface(shopSlug)).session;
-  const shopId = session.user.shopId;
-  const text = listText(formData);
-  if (text === null || !isUuid(tripId)) return { step: "refused", reason: "invalid" };
-  const read = readPastedList(text);
-  if (!read.ok) return { step: "refused", reason: read.reason };
-  const db = await getDb();
+export const pasteListAction = defineAnswer({
+  gate: "staff",
+  bound: tripBound,
+  takes: "state",
+  run: async (ctx, _input, tripId): Promise<PasteListState> => {
+    const session = ctx.session;
+    const shopId = session.user.shopId;
+    const text = listText(ctx.form);
+    if (text === null || !isUuid(tripId)) return { step: "refused", reason: "invalid" };
+    const read = readPastedList(text);
+    if (!read.ok) return { step: "refused", reason: read.reason };
+    const db = ctx.db;
 
-  if (formData.get("step") !== "seat") {
-    const matches = await matchPastedPeople(db, shopId, read.people);
-    return {
-      step: "preview",
-      text,
+    if (ctx.form.get("step") !== "seat") {
+      const matches = await matchPastedPeople(db, shopId, read.people);
+      return {
+        step: "preview",
+        text,
+        rows: read.people.map((person, index) => ({
+          ...person,
+          candidates: matches[index]?.candidates ?? [],
+          choice: matches[index]?.choice ?? PASTE_NEW_PERSON,
+        })),
+        skipped: read.skipped,
+        duplicates: read.duplicates,
+      };
+    }
+
+    const choices = ctx.form.getAll(PASTE_CHOICE_FIELD);
+    if (
+      choices.length !== read.people.length ||
+      choices.some((choice) => typeof choice !== "string" || !validChoice(choice))
+    ) {
+      return { step: "refused", reason: "invalid" };
+    }
+    const outcomes = await seatPastedList(db, {
+      shopId,
+      tripId,
+      actorPersonId: session.user.personId,
       rows: read.people.map((person, index) => ({
-        ...person,
-        candidates: matches[index]?.candidates ?? [],
-        choice: matches[index]?.choice ?? PASTE_NEW_PERSON,
+        row: person.row,
+        fullName: person.fullName,
+        email: person.email,
+        phone: person.phone,
+        choice: String(choices[index]),
       })),
-      skipped: read.skipped,
-      duplicates: read.duplicates,
-    };
-  }
-
-  const choices = formData.getAll(PASTE_CHOICE_FIELD);
-  if (
-    choices.length !== read.people.length ||
-    choices.some((choice) => typeof choice !== "string" || !validChoice(choice))
-  ) {
-    return { step: "refused", reason: "invalid" };
-  }
-  const outcomes = await seatPastedList(db, {
-    shopId,
-    tripId,
-    actorPersonId: session.user.personId,
-    rows: read.people.map((person, index) => ({
-      row: person.row,
-      fullName: person.fullName,
-      email: person.email,
-      phone: person.phone,
-      choice: String(choices[index]),
-    })),
-  });
-  // Not revalidated here: a refreshed page could fill the boat and take the
-  // band, and this result with it, off the screen before it is read. The
-  // panel's Done refreshes the guest list.
-  return { step: "seated", outcomes };
-}
+    });
+    // Not revalidated here: a refreshed page could fill the boat and take the
+    // band, and this result with it, off the screen before it is read. The
+    // panel's Done refreshes the guest list.
+    return { step: "seated", outcomes };
+  },
+});
 
 function validChoice(choice: string): boolean {
   return choice === PASTE_NEW_PERSON || isUuid(choice);

@@ -27,7 +27,7 @@ cap anyway:
 Playwright/visual runtime fleet runs one `next start` server per worker, each with its own
 `PGLITE_DATA_DIR=memory` database, so per-process in-memory PGlite is already a proven, pixel-stable
 isolation pattern in this codebase. The seed is fully deterministic (clock-anchored via
-`src/lib/clock.ts`, fixed IDs), so independent in-memory instances render identical content.
+`src/lib/time/clock.ts`, fixed IDs), so independent in-memory instances render identical content.
 
 ## Decision
 
@@ -94,7 +94,7 @@ get the correct worker count on today's runners.
   this pin if a future `cacheComponents`-adjacent change shifts the render cost again, in either
   direction.
 - **Revisited**: part of that contention's root cause was fixable, not just a scheduling cost to
-  absorb. `src/lib/format.ts` constructed a fresh `Intl.DateTimeFormat`/`Intl.NumberFormat`/
+  absorb. `src/lib/time/format.ts` constructed a fresh `Intl.DateTimeFormat`/`Intl.NumberFormat`/
   `Intl.RelativeTimeFormat` on every call instead of reusing one, and nearly every render touches
   at least one of them; memoizing them (#305) cut the same 18-test contended set used above from a
   repeatable 6/18 failures down to 0/18, 2/18, and 1/18 across three reruns at 2 workers — real

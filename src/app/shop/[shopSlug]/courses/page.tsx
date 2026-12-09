@@ -22,17 +22,17 @@ import {
 import { CERTIFICATION_LEVEL_KEYS } from "@/i18n/readiness-labels";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { courseTotalCents } from "@/lib/courses";
-import { formatMoneyScanned, formatShortDate, joinFacts } from "@/lib/format";
-import { toShopCurrency } from "@/lib/money";
-import { publicCoursesPath } from "@/lib/public-routes";
+import { toShopCurrency } from "@/lib/money/money";
+import { publicCoursesPath } from "@/lib/public-site/public-routes";
+import { formatMoneyScanned, formatShortDate, joinFacts } from "@/lib/time/format";
+import { courseTotalCents } from "@/lib/training/courses";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
 import { LadderNotice } from "./_components/CourseFollowUps";
 import { CourseRoster, type CourseRosterRow } from "./_components/CourseRoster";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -53,8 +53,8 @@ const COURSE_VIEW_KEYS: Record<CourseListView, StaffMessageKey> = {
  * The staff course roster: every course including the hidden ones, as one
  * ledger grouped by agency (ADR 20260827-the-shops-shelves, decision 1 — the
  * library pattern). Each row opens its course's editor, whole; Schedule, on a
- * course the shop runs, is a header action on that editor (visual review
- * 2026-10-24, A39), and this header holds the one door to the diver-facing
+ * course the shop runs, is a header action on that editor, and this header holds the one door to
+ * the diver-facing
  * catalog. Hiding a course from that catalog lives on the course's own editor,
  * beside Save: it is a rare act, and 55 standing Hide buttons were 55 controls
  * nobody was reaching for. Staff-only, like everything else under
@@ -77,7 +77,7 @@ export default async function CoursesPage({
   await connection(); // visibility can change between requests — render per request
   const { shopSlug } = await params;
   const { page, q, view: viewParam, notice } = await searchParams;
-  // **Find a course in one line** (third UX review, item 35): 55 courses over
+  // **Find a course in one line**: 55 courses over
   // three pages had paging and nothing else.
   const query = q?.trim() ?? "";
   const view = courseListViewParam(viewParam);
@@ -106,7 +106,7 @@ export default async function CoursesPage({
   //
   // The agency's forms a template set up with no text yet: nobody signs
   // them until the shop pastes the wording in. Said once above the list,
-  // shop-wide, with a door to the first (UX review 2026-10-10, item 16);
+  // shop-wide, with a door to the first;
   // under every row it was the same amber sentence nearly twenty times.
   const { coursePage, can, nextSessions, formsAwaitingText } = await getCoursesPage(
     db,

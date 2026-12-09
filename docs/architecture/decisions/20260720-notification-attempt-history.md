@@ -24,7 +24,7 @@ reads. Staff can retry a failed booking confirmation from the dashboard
 (`retryBookingConfirmation`), which appends a new attempt and updates the latest state; waiver links
 re-issue instead, since their one-time token is never stored. Attempt rows are never mutated or
 deleted for a still-active booking. See `src/db/schema.ts` (`notificationDeliveries`,
-`notificationDeliveryAttempts`) and `src/db/notifications.ts`.
+`notificationDeliveryAttempts`) and `src/db/messages/notifications/`.
 
 ## Alternatives considered
 
@@ -49,8 +49,8 @@ or multi-channel history arrive — those would likely promote the trail into a 
 
 `notification_delivery_attempts` is dropped. `notification_deliveries` now holds one row per send,
 so the attempt trail is its rows and the latest status is the newest row per booking and kind
-(`latestDeliveryOnly`, `src/db/latest-delivery.ts`). The once-only kinds
-(`ONCE_ONLY_DELIVERY_KINDS` in `src/lib/once-only-delivery-kinds.ts`: the confirmation, both
+(`latestDeliveryOnly`, `src/db/messages/latest-delivery.ts`). The once-only kinds
+(`ONCE_ONLY_DELIVERY_KINDS` in `src/lib/messages/once-only-delivery-kinds.ts`: the confirmation, both
 reminders, the recap) keep one row per booking under the partial unique index
 `notification_deliveries_once_only_unique`, and a retry, including a staff
 `retryBookingConfirmation`, updates that row in place. The `is_retry` flag went with the table.

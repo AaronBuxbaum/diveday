@@ -22,7 +22,7 @@ export default defineConfig({
     // domain-logic file was measurable dead weight.
     environment: "node",
     // Passing tests keep their console output to themselves; a failing test still prints
-    // every line it wrote. `src/lib/log.ts` writes a structured JSON line per event on the
+    // every line it wrote. `src/lib/platform/log.ts` writes a structured JSON line per event on the
     // money and cron paths, and the suite exercises those paths hard — so a green run used
     // to interleave hundreds of `{"time":...,"event":"checkout.retired_stale_quote",...}`
     // lines and their `stdout | file > test name` banners through the dot reporter, which
@@ -134,7 +134,7 @@ export default defineConfig({
       "**/vite.config.*/**",
       "**/drizzle/**",
     ],
-    // Freezes `nowDate()` (src/lib/clock.ts) for test-worker processes; see
+    // Freezes `nowDate()` (src/lib/time/clock.ts) for test-worker processes; see
     // src/test/frozen-clock.ts for why global-setup.ts also sets this
     // directly rather than relying on this config alone.
     env: {
@@ -146,7 +146,7 @@ export default defineConfig({
       // went red while `pnpm dev` held it (issue #2101). Tests that build their
       // own database through src/test/db.ts never read this.
       PGLITE_DATA_DIR: "memory",
-      // Set-but-empty is this repo's "off" switch (src/lib/configured.ts), and
+      // Set-but-empty is this repo's "off" switch (src/lib/platform/configured.ts), and
       // the DSN needs one now that it is compiled in rather than supplied by
       // the environment: `register()` is called directly by
       // instrumentation.test.ts, so without this the unit suite initializes

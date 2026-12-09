@@ -1,9 +1,9 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate } from "@/lib/format";
-import type { TripManifest } from "@/lib/manifests";
+import type { TripManifest } from "@/lib/boarding/manifests";
+import { formatShortDate } from "@/lib/time/format";
 
 /**
- * **A drafted emergency text** (issue #4256). Under an emergency contact on
+ * **A drafted emergency text**. Under an emergency contact on
  * the manifest's person sheet, one link opens the phone's message app with a
  * draft that already says which shop, which captain and which departure, so a
  * stressed crew member is not composing it from nothing. A person reads it,

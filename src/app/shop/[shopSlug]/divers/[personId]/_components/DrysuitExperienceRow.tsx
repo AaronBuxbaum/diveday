@@ -2,13 +2,16 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { DRYSUIT_EXPERIENCE_NOTE_MAX, drysuitExperienceRecordable } from "@/lib/drysuit-card";
-import { formatShortDate } from "@/lib/format";
+import {
+  DRYSUIT_EXPERIENCE_NOTE_MAX,
+  drysuitExperienceRecordable,
+} from "@/lib/safety/drysuit-card";
+import { formatShortDate } from "@/lib/time/format";
 import { clearDrysuitExperienceAction, recordDrysuitExperienceAction } from "../card-actions";
 import type { DiverProfile, Shop } from "./shared";
 
 /**
- * **A staffer's "seen diving dry"** (issue #2136), as one list item in the
+ * **A staffer's "seen diving dry"**, as one list item in the
  * certifications group. Deliberately not a `CardRow`: it is staff-observed, not
  * a card, and must never read as one. It quiets the roster's drysuit-card
  * advisory and nothing else.
@@ -21,14 +24,12 @@ import type { DiverProfile, Shop } from "./shared";
 export function DrysuitExperienceRow({
   diver,
   shop,
-  shopSlug,
   personId,
   locale,
   t,
 }: {
   diver: DiverProfile;
   shop: Shop;
-  shopSlug: string;
   personId: string;
   locale: string;
   t: StaffTranslator;
@@ -51,7 +52,7 @@ export function DrysuitExperienceRow({
             <p className="mt-1 text-sm">{diver.person.drysuitExperienceSeenNote}</p>
           ) : null}
         </div>
-        <form action={clearDrysuitExperienceAction.bind(null, shopSlug, personId)}>
+        <form action={clearDrysuitExperienceAction.bind(null, personId)}>
           <SubmitButton
             pendingLabel={t("divers.certifications.clearingDrysuitSeen")}
             className={buttonClass({ variant: "secondary", size: "sm" })}
@@ -71,7 +72,7 @@ export function DrysuitExperienceRow({
     <li className="flex flex-col gap-3 px-5 py-4 sm:px-6">
       <p className="min-w-0 text-sm text-muted">{t("divers.certifications.drysuitSeenHint")}</p>
       <form
-        action={recordDrysuitExperienceAction.bind(null, shopSlug, personId)}
+        action={recordDrysuitExperienceAction.bind(null, personId)}
         className="flex flex-col gap-2 sm:flex-row sm:items-end"
       >
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">

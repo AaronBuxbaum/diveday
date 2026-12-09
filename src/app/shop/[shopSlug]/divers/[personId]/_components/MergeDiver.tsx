@@ -1,9 +1,9 @@
 import { sectionCardClass } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { DiverMergeCandidate, DiverMergeCandidateReason } from "@/db/diver-merge";
+import type { DiverMergeCandidate, DiverMergeCandidateReason } from "@/db/people/diver-merge";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
-import { displayStoredPhoneWhole } from "@/lib/forgiving-fields";
-import { shopPath } from "@/lib/staff-notices";
+import { displayStoredPhoneWhole } from "@/lib/people/forgiving-fields";
+import { shopPath } from "@/lib/platform/staff-notices";
 import { MergeCandidateList } from "./MergeCandidateList";
 import { DiverFormStatus, type DiverNotice } from "./NoticeBanner";
 

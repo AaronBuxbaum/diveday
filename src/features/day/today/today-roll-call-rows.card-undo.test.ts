@@ -1,20 +1,20 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createPerson } from "@/db/people";
 import {
   createCertification,
   reviewCertification,
   unreviewCertification,
   upsertTripRequirements,
-} from "@/db/readiness";
+} from "@/db/boarding/readiness";
+import { createPerson } from "@/db/people/people";
 import { bookings as bookingsTable } from "@/db/schema";
+import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,
   returnedTrip,
-} from "../../../test/substrate-fixtures/db/roll-call-test-fixtures";
-import { shopClock } from "../shop-clock";
+} from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { getTodayWork } from "./today-reader";
 
 const EN = staffTranslator("en-US");

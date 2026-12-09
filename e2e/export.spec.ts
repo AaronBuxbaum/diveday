@@ -196,7 +196,7 @@ test("the crew sheet never leaves without a staff session", { tag: READ_ONLY }, 
  * any other per-test mutation (AGENTS.md's RESET_KEEPS list is shop-wide
  * settings, not this). The stronger "no other diver's name anywhere in the
  * bundle" property is proven with full control over a shared party and buddy
- * team in src/db/diver-export.test.ts; this proves the real HTTP route and
+ * team in src/db/demo/diver-export.test.ts; this proves the real HTTP route and
  * the file-level shape it serves.
  */
 test.describe("one diver's own record export", () => {

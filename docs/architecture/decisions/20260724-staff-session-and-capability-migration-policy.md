@@ -17,7 +17,7 @@ ADR records the reasoning so a future agent doesn't rediscover it or "fix" eithe
 ## Decision
 
 - **Staff JWT revocation window: accept Auth.js's own default, make no change.**
-  `src/lib/auth.config.ts` sets `session: { strategy: "jwt" }` with no `maxAge`/`updateAge`
+  `src/lib/accounts/auth.config.ts` sets `session: { strategy: "jwt" }` with no `maxAge`/`updateAge`
   override, so the session already uses Auth.js's documented defaults — `maxAge: 2592000` (30
   days), `updateAge: 86400` (1 day). The `jwt()` callback only copies `roles` from `user` at
   sign-in and never re-reads the database on refresh, so a disabled or demoted staff member's

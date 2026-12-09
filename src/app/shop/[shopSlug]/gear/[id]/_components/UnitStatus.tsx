@@ -1,18 +1,18 @@
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
-import type { GearItemDetail } from "@/db/gear";
+import type { GearItemDetail } from "@/db/gear/gear";
 import { gearStatusLabel } from "@/i18n/gear-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { benchReturnConcerns } from "@/lib/gear";
+import { benchReturnConcerns } from "@/lib/gear/gear";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { deleteGearItemAction, setGearItemStatusAction } from "../actions";
 import { PullForServiceButton } from "./PullForServiceButton";
 
 /**
- * The first line of the unit's summary panel (visual review 2026-10-24, A19):
+ * The first line of the unit's summary panel:
  * its status, the bench note that put it there, and any concern a diver
- * raised returning it while it sat on the bench (#2540), which never
+ * raised returning it while it sat on the bench, which never
  * overwrites the technician's note.
  */
 export function UnitStatusLine({

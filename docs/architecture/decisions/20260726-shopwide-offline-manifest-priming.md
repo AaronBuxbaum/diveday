@@ -44,6 +44,12 @@ manifest.
 **Amended 2026-10-23:** "a fetch failure" now includes no answer within four seconds when the device
 has the shell saved ([20260718](20260718-offline-manifest-snapshots.md), amendment of the same day).
 
+**Amended 2026-12-04 (mobile-dock-01):** the installed app's start address is `/shop`, and an
+installed app opened at sea showed the browser's offline error. Every `/shop/**` navigation now
+falls back to that list too, but only when the request fails outright: a slow desk page is still
+waited for, since only the roll call, the counter and `/` have a saved copy worth cutting the wait
+short for.
+
 **Every trip in a 48-hour rolling window auto-saves, not just the one page open.** A new client
 component (`OfflineManifestAutoSave`) mounts in the staff shop layout — present on *every* `/shop/**`
 page a signed-in staff member visits, not only the manifest page — and fetches
@@ -93,7 +99,7 @@ trip — not "saves while the browser or tab is fully closed." A shop where no s
 today's single-trip design already depends on someone having the manifest open at some point.
 
 **A device that changes shops gets its previous shop's copies purged, not just outgrown.** The
-encrypted IndexedDB store (`src/lib/offline-manifest-store.ts`) has never been shop-scoped — it is
+encrypted IndexedDB store (`src/features/boarding/offline/`) has never been shop-scoped — it is
 keyed purely by trip id, per browser origin, with no notion of which shop saved a given record. Before
 this change that was a narrow gap (reaching another shop's cached roster required already knowing its
 trip's UUID); the list view turns that into a zero-knowledge, zero-auth browse of every record on the
@@ -225,13 +231,13 @@ previous shop's roster — both directions of the bug this check exists to preve
 
 **Amendment (2026-08-06): both routes gate on live roles, not the ones the token was stamped with**
 (F4, security review of this PR). Both handlers checked `isStaff(session.user.roles)` — the roles
-baked into the JWT at sign-in. No `maxAge` is set on the session (`src/lib/auth.config.ts`), so
+baked into the JWT at sign-in. No `maxAge` is set on the session (`src/lib/accounts/auth.config.ts`), so
 NextAuth's 30-day default applies, and `/api/**` is excluded from the edge gate (`src/proxy.ts`), which
 leaves each handler's own `auth()` as the only wall. A staffer removed from a shop therefore kept
 pulling that shop's complete 48-hour board — diver names, emergency contacts, readiness and medical
 blockers — from any device they were still signed in on, for up to a month after they stopped working
 there. Both routes now re-read `loadActiveStaffRoles(db, shop.id, session.user.personId)`
-(`src/db/authz.ts`) and refuse unless it returns live staff roles, closing the same revocation window
+(`src/db/accounts/authz.ts`) and refuse unless it returns live staff roles, closing the same revocation window
 the H-20260724-staff-role-reach surfaces already close: null for a deleted person, a disabled account, or someone who was
 never this shop's.
 
@@ -268,10 +274,10 @@ checked at subscribe time only — bounded by its own `STREAM_TTL_MS` retirement
 `EventSource` reconnects into a fresh `GET` that runs the whole gate again.
 
 Still open, and the reason these fixes were needed one route at a time: `recordRollCall`
-(`src/db/manifests.ts`) authorizes with its own `person_roles` join that checks neither
+(`src/db/boarding/manifests/`) authorizes with its own `person_roles` join that checks neither
 `people.deleted_at` nor `user_accounts.status`, so the *writer* still accepts a deleted person or a
 disabled account holding a stale role row. Every route above it now refuses them, but a future call
-site would inherit the hole. And `src/lib/auth.config.ts` sets no `session.maxAge`, so NextAuth's
+site would inherit the hole. And `src/lib/accounts/auth.config.ts` sets no `session.maxAge`, so NextAuth's
 30-day default is what every one of these gates exists to bound — shortening it would shrink the
 class rather than patching its members.
 
@@ -289,7 +295,7 @@ lives in the store, at the chokepoint, rather than at either call site: a caller
 the callers that remember to write one, and putting it in the one function every path must go through
 means every present and future caller inherits it. The parameter stays typed `string`, so a caller that
 *knows* it may be holding `undefined` is still a typecheck failure rather than a silent no-op. The
-callers were fixed too — one shared parser (`offlineManifestShopSlug`, in `src/lib/offline-manifests.ts`)
+callers were fixed too — one shared parser (`offlineManifestShopSlug`, in `src/lib/boarding/offline-manifests.ts`)
 reads the tenant out of either route's body, destructuring the route's own declared response type so a
 rename is a build failure rather than a parser that quietly answers null forever, and a round that cannot
 establish its tenant now abandons itself rather than saving a board without purging first.
@@ -327,7 +333,7 @@ contacts and readiness/medical blockers, with no session, indefinitely. An unbou
 retention rule is not a retention rule, and this one sat on the largest personal-data body in the
 product.
 
-`OFFLINE_MANIFEST_PENDING_GRACE_MS` (`src/lib/offline-manifest-store.ts`) is the ceiling: **twice
+`OFFLINE_MANIFEST_PENDING_GRACE_MS` (`src/features/boarding/offline/`) is the ceiling: **twice
 `OFFLINE_MANIFEST_MAX_RETENTION_MS`, so 28 days past the record's own `expiresAt`**, after which it is
 deleted whatever is queued on it. Expressed as a multiple of the retention constant rather than as a
 new number, so shortening retention shortens this with it. It is long enough that a real trip's events

@@ -11,10 +11,10 @@ every other section stands.
 | Rules | Vitest `lib`, colocated `src/lib/**/*.test.ts` | every decision with a branch: cert gating, capacity, pricing, dates; the refusal case is mandatory | rendering |
 | Properties | Vitest via `src/test/property.ts` (fast-check), colocated `*.properties.test.ts` | a rule stated once and attacked with generated cases: admission against readiness, readiness failing closed, money, capacity, roll call, nitrox, the clock ([below](#property-tests)) | re-implementing the rule inside the test |
 | Database | Vitest `db` on PGlite, `src/db/**/*.test.ts` | queries, transactions, erasure, reset | proving a race (PGlite is one connection) |
-| Cross-shop sweep | Vitest `db`, `src/db/cross-shop.sweep.test.ts` over `src/test/cross-shop/` | every exported `src/db` function that takes a shop, called as a second shop with the demo shop's ids: none of the demo shop's rows or marked names may come back or change; one that takes no shop is named with its reason in `not-shop-scoped.ts` ([ADR 20261122](../architecture/decisions/20261122-cross-shop-sweep.md)) | a test written per function for tenancy |
+| Cross-shop sweep | Vitest `db`, `src/db/platform/cross-shop.sweep.test.ts` over `src/test/cross-shop/` | every exported `src/db` function that takes a shop, called as a second shop with the demo shop's ids: none of the demo shop's rows or marked names may come back or change; one that takes no shop is named with its reason in `not-shop-scoped.ts` ([ADR 20261122](../architecture/decisions/20261122-cross-shop-sweep.md)) | a test written per function for tenancy |
 | Real Postgres | Vitest + a `postgres:16` container, `src/db/*.postgres.test.ts` | every lock and race guard; the committed `drizzle/` set applying to a real server ([below](#the-real-postgres-suites)) | anything else |
 | Component | Vitest `ui` + Testing Library, colocated `.test.tsx` | interactive widgets: what a person clicks and sees, by role and label | class names, server pages |
-| Fetch boundary | Vitest + MSW, e.g. `offline-manifest-store.test.ts` | client code calling one of our own `/api/*` routes ([ADR 20260719](../architecture/decisions/20260719-msw-offline-sync-only.md)) | server-side providers |
+| Fetch boundary | Vitest + MSW, e.g. `src/features/boarding/offline/store.test.ts` | client code calling one of our own `/api/*` routes ([ADR 20260719](../architecture/decisions/20260719-msw-offline-sync-only.md)) | server-side providers |
 | Request-level | Playwright's `request` fixture, or a route-handler unit test | redirects, sitemap, feeds, webhooks, status probes, refusals | a browser |
 | Browser | Playwright, `e2e/*.spec.ts` | the [critical journeys](#critical-journeys) and the flows a change touches: the happy path plus the refusals that protect safety or money; found by role and message key | exact wording, layout, edge cases a rules test can carry |
 | Screenshots | reg-suit + S3, `e2e/visual-*.spec.ts` | a surface's populated and trouble states, per [captures.md](../../.claude/skills/e2e-and-visual/captures.md): light at phone and desktop, dark at desktop only, plus print ([ADR 20260729](../architecture/decisions/20260729-reg-suit-visual-regression.md)) | proving behavior |
@@ -51,8 +51,8 @@ class name, a marker order or a JSX count pinned in a unit test is a change dete
 refactor and passes on a broken render. **A geometry fix is proven by a capture**, not a class
 assertion: the screenshot shows the overlap gone.
 
-**No automated accessibility scans in the suite.** The axe scans (`e2e/a11y.spec.ts`,
-`e2e/a11y-map.spec.ts`, `e2e/a11y-scan.ts`) were removed 2026-10-24: the scans were the week's top
+**No automated accessibility scans in the suite.** The axe scans were removed
+2026-10-24: the scans were the week's top
 failure site and the product does not prioritize automated a11y (Aaron, 2026-10-24). Markup fixes
 that are free still land: a name on a control, a label on an input, a real heading. The weekly
 persona walk's axe probe went the same day, and `@axe-core/playwright` with it.
@@ -71,25 +71,25 @@ fail against a broken copy of that rule; one that cannot fail is deleted.
 
 | Rule | File |
 | --- | --- |
-| Admission never refuses an item readiness would clear | `src/lib/trip-admission.properties.test.ts` |
-| Readiness fails closed: no configuration blocks; only a verified card at the level clears; only a verified, confirmed specialty card and a verified nitrox card clear their gates; adding a card never blocks; an uncleared medical blocks; a minor's solo release blocks (by date of birth or the booker's "Under 18"); the guardian rule changes exactly on the 18th birthday on the shop's calendar day; a training mark never lowers a level the trip set; courses in training or ended never clear; under the course minimum age blocks; every blocker is a typed code | `src/lib/readiness.properties.test.ts` |
-| A zero-decimal currency is never divided by 100; minor units round-trip | `src/lib/money.properties.test.ts` |
-| A discount stays between 0 and the price and never rises with the discount; 100% is free; a settled total splits to exactly itself with no share above its ask | `src/lib/payments/settlement.properties.test.ts` |
-| The percent fee is between 0 and the volume and monotonic in it | `src/lib/billing/pricing-plans.properties.test.ts`, `src/features/money/fee-comparison.properties.test.ts` |
-| A cancellation refund never exceeds what was paid and moves money only before the stated deadline; a sequence of external refunds never exceeds what was paid | `src/lib/deposits.properties.test.ts`, `src/lib/payment-marks.properties.test.ts` |
+| Admission never refuses an item readiness would clear | `src/lib/bookings/trip-admission.properties.test.ts` |
+| Readiness fails closed: no configuration blocks; only a verified card at the level clears; only a verified, confirmed specialty card and a verified nitrox card clear their gates; adding a card never blocks; an uncleared medical blocks; a minor's solo release blocks (by date of birth or the booker's "Under 18"); the guardian rule changes exactly on the 18th birthday on the shop's calendar day; a training mark never lowers a level the trip set; courses in training or ended never clear; under the course minimum age blocks; every blocker is a typed code | `src/lib/boarding/readiness.properties.test.ts` |
+| A zero-decimal currency is never divided by 100; minor units round-trip | `src/lib/money/money.properties.test.ts` |
+| A discount stays between 0 and the price and never rises with the discount; 100% is free; a settled total splits to exactly itself with no share above its ask | `src/lib/money/payments/settlement.properties.test.ts` |
+| The percent fee is between 0 and the volume and monotonic in it | `src/lib/money/billing/pricing-plans.properties.test.ts`, `src/features/money/fee-comparison.properties.test.ts` |
+| A cancellation refund never exceeds what was paid and moves money only before the stated deadline; a sequence of external refunds never exceeds what was paid | `src/lib/money/deposits.properties.test.ts`, `src/lib/money/payment-marks.properties.test.ts` |
 | A part's net of refund is between 0 and the part and the parts never sum above what was kept | `src/features/money/trip-money/rules.properties.test.ts` |
-| A trip-credit balance parses only to a safe integer | `src/lib/trip-credit.properties.test.ts` |
-| A payment status only moves forward under provider reconciliation: nothing non-final follows refunded or waived, a provider payment that gave money back is not put back, and a refund or waive is allowed from anywhere; the locked writer agrees for every pair | `src/lib/payment-transition.properties.test.ts`, `src/db/payments.test.ts` |
-| Seating counts everyone against the boat and only divers against the divers-only limit; the manifest's over-capacity counts every boarded passenger and its boat over-capacity boarded crew too; after a dive anyone unanswered or not back is unaccounted for; the divemaster gap is right for a given diver count (that callers pass divers only is their SQL, not pinned); a full boat shows no open seats | `src/lib/participant-types.properties.test.ts`, `src/lib/manifests.properties.test.ts`, `src/lib/trips.properties.test.ts` |
-| Roll call converges in any order and with repeats; a conflict stays one until reconciled; accounted for means unconflicted, stated, and aboard after a dive; agreeing statements merge; replay puts dependencies first; a retry has the same intent key | `src/lib/roll-call-causality.properties.test.ts` |
+| A trip-credit balance parses only to a safe integer | `src/lib/money/trip-credit.properties.test.ts` |
+| A payment status only moves forward under provider reconciliation: nothing non-final follows refunded or waived, a provider payment that gave money back is not put back, and a refund or waive is allowed from anywhere; the locked writer agrees for every pair | `src/lib/money/payment-transition.properties.test.ts`, `src/db/money/payments.test.ts` |
+| Seating counts everyone against the boat and only divers against the divers-only limit; the manifest's over-capacity counts every boarded passenger and its boat over-capacity boarded crew too; after a dive anyone unanswered or not back is unaccounted for; the divemaster gap is right for a given diver count (that callers pass divers only is their SQL, not pinned); a full boat shows no open seats | `src/lib/bookings/participant-types.properties.test.ts`, `src/lib/boarding/manifests.properties.test.ts`, `src/lib/trips/trips.properties.test.ts` |
+| Roll call converges in any order and with repeats; a conflict stays one until reconciled; accounted for means unconflicted, stated, and aboard after a dive; agreeing statements merge; replay puts dependencies first; a retry has the same intent key | `src/lib/boarding/roll-call-causality.properties.test.ts` |
 | Only 22 to 40% O2 has a MOD, which is the deepest whole metre and foot within the ppO2 ceiling and never deepens as O2 rises; a typed fill is air or a whole 21 to 40, never rounded | `src/features/safety/nitrox-mod.properties.test.ts` |
-| The departure phase never moves backward; `hasSailed`/`hasReturned` are monotonic; occurrence dates are strictly increasing, complete, and two rolls equal one | `src/lib/departure-clock.properties.test.ts`, `src/lib/trips.properties.test.ts`, `src/lib/recurrence.properties.test.ts` |
+| The departure phase never moves backward; `hasSailed`/`hasReturned` are monotonic; occurrence dates are strictly increasing, complete, and two rolls equal one | `src/lib/trips/departure-clock.properties.test.ts`, `src/lib/trips/trips.properties.test.ts`, `src/lib/trips/recurrence.properties.test.ts` |
 
 **Not pinned by a property**: capacity under
 concurrent bookings (the booking transaction and the real-Postgres suite), "a clock never decides"
 in roll call (`RollCallEvidence` carries no timestamp, so the type pins it) and "a caller's MOD is
 never trusted" (`nitroxModFor` takes only the mix), a fill needing a verified nitrox card
-(`authorizesNitroxFill`, SQL in `src/db/nitrox.ts`), and a course's required forms
+(`authorizesNitroxFill`, SQL in `src/db/gear/nitrox.ts`), and a course's required forms
 (`courseForms`, not generated). A recreational card does not expire
 (ADR 20260821-a-card-does-not-expire), so readiness has no card-expiry boundary to pin; the guardian
 birthday is the date boundary it has. `netOfRefund` floors each part and is not a conserving
@@ -123,7 +123,7 @@ Renaming a journey's test renames its row in the same change.
 | Journey | Spec | Test |
 | --- | --- | --- |
 | A diver books a seat | `e2e/booking.spec.ts` | full loop: staff schedules, visitor books, staff sees the roster |
-| A diver pays online at booking | `e2e/booking.spec.ts` | a diver's card payment at booking settles their Pay step |
+| A diver pays online at booking | `e2e/booking-shopfront.spec.ts` | a diver's card payment at booking settles their Pay step |
 | A full boat takes a wait list, not a seat | `e2e/booking.spec.ts` | a full boat lets a diver join the wait list without taking a seat |
 | The charter's gate refuses a booking | `e2e/trip-admission.spec.ts` | the public trip page states what the charter requires above the form, and says so again when the booking is refused |
 | A diver signs a waiver with a medical yes | `e2e/waivers.spec.ts` | one waiver button sends a resumable link and a medical yes surfaces follow-up |
@@ -153,7 +153,7 @@ coverage report. A behavior change edits its story in the same PR.
 | When | What runs |
 | --- | --- |
 | Before a commit | the guard you touched, `pnpm lint`, `pnpm typecheck`, `pnpm test <file>`; a changed flow's specs; a changed surface's captures in light (the **verify** skill) |
-| Before a push, optional (CI is the gate) | `pnpm verify:push`: regen and a clean tree, check:repo and `guards`, every source-reading test, `vitest related`, and the specs `pnpm e2e:affected` names ([verifying.md](../agents/verifying.md#the-pre-push-gate)) |
+| Before a push, optional (CI is the gate) | `pnpm verify --push`: regen and a clean tree, check:repo and `guards`, every source-reading test, `vitest related`, and the specs `pnpm verify --plan` names ([verifying.md](../agents/verifying.md#the-pre-push-gate)) |
 | Every pull request | repo checks, lint, typecheck (one job), all unit tests (6 shards) with the coverage floors, the breakage drills when a money or safety file changed, the build, every Playwright spec (6 shards), the light-mode captures `visual-affected` selects (up to 8 shards, 7 for every light capture), the fast lane; real Postgres when `src/db/**`, `src/features/**`, `drizzle/**`, the Postgres test harness or `ci.yml` changed |
 | Push to `main` | all of the above with every capture, light and dark: the next baseline |
 | Nightly | real Postgres (ci.yml's schedule), the one-day simulation, quarantined tests and the flake hunt (`e2e-nightly.yml`), the follow-up scan |
@@ -246,7 +246,7 @@ What a diff runs is decided by reading it, at two places:
   run. The `visual-all` label forces everything, dark included; every surface not captured is
   copied from the baseline before the compare. Locally, `--grep <file>` writes the light-mode
   Playwright grep for the same selection.
-- **Specs before a push**: `scripts/e2e-affected.mjs`, run by `verify:push`. *Strong*: a spec or
+- **Specs before a push**: `scripts/e2e-affected.mjs`, run by `verify --push`. *Strong*: a spec or
   helper the diff edits, a spec quoting text the diff removed (a seeded name included), a spec
   reading an en-US key whose value changed by its full dotted key, a spec naming a seeded record
   or seed constant on a changed seed line when at most three specs name it, a spec visiting a
@@ -261,11 +261,13 @@ What a diff runs is decided by reading it, at two places:
 912 images, down from 1,218. The accepted risk is a dark-only defect that shows only at phone
 width.
 
-The mobile behavior lane (`.github/workflows/mobile-behavior.yml`) runs weekly (Mondays) and on manual
-dispatch, outside PR shards. `playwright.mobile.config.ts` runs only `e2e/mobile*.spec.ts` under
-touch Chromium (Pixel 7) and mobile WebKit (iPhone 13). Tests assert the engine and touch/mobile
-context and use real taps for public navigation, booking, guardian signature and offline manifest
-save/reload/reconciliation. The frozen clock, isolated worker databases and provider isolation
+The mobile behavior lane (`.github/workflows/mobile-behavior.yml`) runs weekly (Mondays), on manual
+dispatch, and on a pull request that touches the worker, the offline Deck and store, the tab bar,
+the web app manifest or the live manifest's roll call (the workflow's `paths` list), outside PR
+shards. `playwright.mobile.config.ts` runs only `e2e/mobile*.spec.ts` under touch Chromium (Pixel 7)
+and mobile WebKit (iPhone 13). Tests assert the engine and touch/mobile context and use real taps
+for public navigation, booking, guardian signature, offline manifest save/reload/reconciliation,
+an installed-app launch with no signal, and a live Deck tap that loses signal. The frozen clock, isolated worker databases and provider isolation
 come from the normal fleet. WebKit gets no Chromium launch flags. Failures retain screenshots
 and traces and open a `ci-red` issue; the first green run closes it.
 
@@ -477,7 +479,10 @@ safety files plus payments, billing, refunds, checkouts, trip credit, promo code
 deposits and payouts), ci.yml's `mutation-diff` job runs `pnpm mutate --diff <base>`: it breaks
 each changed line a few small ways (flip a comparison, swap and/or, drop a condition, skip a call,
 change a number, negate a check, return nothing) and reruns the tests that import the file for
-each break. A hub that more than 40 test files import (`src/db/bookings.ts`) is run against the
+each break. A line counts as changed only when its text did: a line the branch removed
+elsewhere word for word was moved, not changed, and a renamed file is diffed against its old path
+(`git diff -M`, the old path included even when it was outside the scope), so moving a file into
+`src/features` breaks only the lines the move also edited. A hub that more than 40 test files import (`src/db/bookings/bookings/`) is run against the
 tests named after it, since hundreds of database files per break cannot finish. A break no test notices is a survivor, printed as `path:line  <what>: <was> -> <became>  | <line>`.
 While `scripts/mutation/policy.json` sets the file's class to `"block"`, a survivor fails the job.
 
@@ -611,15 +616,15 @@ needs it calls `context({ fresh: true })`, with the reason in a comment beside `
 the last of which is the surprising one:
 
 - **A test that opens its own transaction** gets a savepoint instead of a top-level one — and the
-  outer transaction has already frozen `now()`. `src/db/manifests.test.ts`'s same-transaction,
+  outer transaction has already frozen `now()`. `src/db/boarding/manifests.test.ts`'s same-transaction,
   same-timestamp tie-break tests would still pass and prove less, and so would any test that needs
-  `created_at` to advance between two writes (`src/db/tips.test.ts`'s "most recently started"), or
-  forces a `created_at` tie on purpose (`src/db/waivers-trip-status.test.ts`).
+  `created_at` to advance between two writes (`src/db/money/tips.test.ts`'s "most recently started"), or
+  forces a `created_at` tie on purpose (`src/db/waivers/waivers-trip-status.test.ts`).
 - **Concurrency races** (`Promise.all` of two calls that each write). Inside one transaction their
   nested transactions become interleaved savepoints on one connection, so the race proves nothing
   and can fail for reasons of its own.
 - **A test that builds its fixture twice** and so collides with itself on a unique key
-  (`src/db/diver-merge-preview.test.ts`).
+  (`src/db/people/diver-merge-preview.test.ts`).
 - **A test that provokes a database error and keeps querying.** Postgres aborts the *whole*
   transaction on a failed statement (`current transaction is aborted, commands ignored until end of
   transaction block`, 25P02), so every line after an expected `.rejects.toThrow()` fails too — or
@@ -660,7 +665,7 @@ engine production runs. Two claims are therefore unprovable on it, and both were
 - **No `FOR UPDATE` in `src/db/` had ever been contended.** Two transactions cannot sit in the same
   critical section on one connection, so the oversell guard in `createBookingRecord` and the
   serialization in `withBookingPaymentLock` could both be deleted without a single test failing.
-  `src/db/money-replay.test.ts` states the same limitation from the money side.
+  `src/db/money/money-replay.test.ts` states the same limitation from the money side.
 
 The `src/db/*.postgres.test.ts` suites close those — all opt-in, all skipped unless a server is
 named, and all picked up by that glob rather than by a list anyone has to remember to update:
@@ -877,7 +882,7 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
   behind. It deliberately does not put back the shop's configuration: four shop-scoped tables
   (`shop_backup_destinations`, `shop_backup_deliveries`, `shop_whatsapp_accounts`,
   `media_deletion_attempts`), every `shops` column but three, and the shifts and calendar feeds of
-  the permanent staff. The list is `RESET_KEEPS` in `src/db/delete-path-coverage.test.ts`, and it
+  the permanent staff. The list is `RESET_KEEPS` in `src/db/people/delete-path-coverage.test.ts`, and it
   fails when a new shop-scoped table joins it without a written reason. A test writing any of those
   asks for the `privateShop` fixture (`e2e/fixtures.ts`), which mints a whole seeded shop for that
   one test and signs in as its owner; the next test's reset purges it. See ADR
@@ -895,7 +900,7 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
   guard gives; `seed-routes.test.ts` asserts that shape route by route.
 - **Visual regression freezes the clock, never masks.** The `e2e/visual-*.spec.ts` files photograph each
   surface through `capture()` (or `capturePrint()` for the dock surfaces). Nothing is masked: the
-  server clock is pinned by `DIVEDAY_CLOCK` (read through `runtimeMode()`, `src/lib/runtime-mode.ts`,
+  server clock is pinned by `DIVEDAY_CLOCK` (read through `runtimeMode()`, `src/lib/platform/runtime-mode.ts`,
   which is off whenever `DATABASE_URL` is set) and the browser clock by fixture setup, so
   clock-derived text is pixel-stable and a regression in a date stays visible. Each capture first
   waits on the heading or control it photographs, so a moved heading fails the capture as a test;
@@ -907,7 +912,7 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
 
 Unit: create `thing.test.ts` next to `thing.ts` — Vitest picks it up. Component: same, `.tsx`,
 setup already imports jest-dom matchers. Fetch boundary: same, using `msw/node`'s `setupServer` —
-see `src/lib/offline-manifest-store.test.ts`. E2E: add `e2e/flow.spec.ts`, importing `test`/`expect`
+see `src/features/boarding/offline/store.test.ts`. E2E: add `e2e/<flow>.spec.ts`, importing `test`/`expect`
 from `./fixtures` (not `@playwright/test`) so it gets the per-worker server and per-test reset; the
 config builds and boots the server fleet itself. Request-level: a test in the spec that owns the route, taking
 the `request` fixture instead of `page` (`e2e/seo.spec.ts`), with `maxRedirects: 0` to read a
@@ -930,8 +935,8 @@ and machine before narrowing the conservative fixture fingerprint.
 Form source-policy sweeps live in `src/components/ui/form-source.test.ts`, selected by the
 existing `guards` project. `form.test.tsx` holds the rendered behavior tests. The existing
 `check-form-controls.mjs` guard still owns placeholder labels and action-submit rules, once in
-`check:repo`. Booking diver-detail queries live in `src/db/bookings-diver-details.ts`; callers
-continue importing the stable public exports from `src/db/bookings.ts`.
+`check:repo`. Booking diver-detail queries live in `src/db/bookings/bookings/diver-details.ts`; callers
+continue importing the stable public exports from `src/db/bookings/bookings/`.
 
 ### Request-only browser fixtures
 

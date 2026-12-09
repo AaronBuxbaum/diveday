@@ -113,7 +113,7 @@ server holds something this copy has not seen — and `explicitResultAt` then:
 
 The reason code is therefore a **contract between the writer and the device reader**, not a debug
 string: it is one exported constant, `RETRACTION_SUPERSEDED` in the dependency-free
-`src/lib/roll-call.ts`, so renaming it on the writer side is a `tsc` failure rather than a reader
+`src/lib/boarding/roll-call.ts`, so renaming it on the writer side is a `tsc` failure rather than a reader
 that silently believes a stale value forever.
 
 **3. A retraction naming nothing keeps the old behaviour at `departure` only.** *Amended

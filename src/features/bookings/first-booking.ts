@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
-import type { DbExecutor } from "../../db/client";
-import { queryAll } from "../../db/query-helpers";
-import type { PaymentStatus, WaiverRecord } from "../../db/schema/index";
+import type { DbExecutor } from "@/db/client";
+import { queryAll } from "@/db/platform/query-helpers";
+import type { PaymentStatus, WaiverRecord } from "@/db/schema/index";
 import {
   bookingPayments,
   bookings,
@@ -10,10 +10,10 @@ import {
   trips,
   waiverRecords,
   waiverTemplates,
-} from "../../db/schema/index";
-import { seatIsHeld } from "../../lib/no-show";
-import { hasSailed } from "../../lib/trips";
-import { isCompletedWaiverCurrent } from "../../lib/waivers";
+} from "@/db/schema/index";
+import { seatIsHeld } from "@/lib/boarding/no-show";
+import { hasSailed } from "@/lib/trips/trips";
+import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 
 /**
  * **The shop's first booking, while it is still the only one.**
@@ -54,7 +54,7 @@ export type FirstBooking = {
  *   left is not a moment, and neither is one the counter wrote off. `no_show`
  *   is reachable here, for about an hour, because the two doors do not share a
  *   boundary: the no-show mark opens at the scheduled departure (`noShowGate`,
- *   src/lib/no-show.ts, issue #1209) and the clause below only calls the boat
+ * src/lib/boarding/no-show.ts) and the clause below only calls the boat
  *   gone an hour after it (`hasSailed`). In between, a shop's one booking can
  *   be marked absent while its departure is still ahead by this reader's rule,
  *   and it is this status test — not the clock — that ends the moment.

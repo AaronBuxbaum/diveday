@@ -4,7 +4,7 @@ import type { UndoOffer } from "@/features/platform/undo";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **The Undo a removal declared** (issue #2764), drawn the one way every such
+ * **The Undo a removal declared**, drawn the one way every such
  * Undo is drawn: the page reads the offer its landing carried
  * (`readUndoOffer(searchParams)`) and renders this, which says what was
  * removed and posts the same offer back to the one `undoAction`. A page adds
@@ -14,12 +14,10 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
  * the name of whoever removed a card, when the landing carried it.
  */
 export function OfferedUndo({
-  shopSlug,
   offer,
   by,
   t,
 }: {
-  shopSlug: string;
   offer: UndoOffer;
   by?: string;
   t: StaffTranslator;
@@ -27,7 +25,7 @@ export function OfferedUndo({
   return (
     <UndoToast
       message={undoMessage(offer, by, t)}
-      action={undoAction.bind(null, shopSlug)}
+      action={undoAction}
       fields={{ ...offer }}
       pendingLabel={t("words.busy.undoing")}
       undoLabel={t("shared.undoToast.undo")}

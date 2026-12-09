@@ -25,7 +25,7 @@ instead of converging on the first.
   independent of the transaction that will later hold the local `orders`/`booking_checkouts`/
   `booking_payments` write — that transaction can't exist yet (nothing local is known until Stripe
   responds), and a row that only commits alongside a later write isn't durable against a crash
-  between the two. `startPaymentOperation`/`resolvePaymentOperation` (`src/db/payment-operations.ts`)
+  between the two. `startPaymentOperation`/`resolvePaymentOperation` (`src/db/money/payment-operations.ts`)
   are the only way to create/close one.
 - **The intent's own id is the idempotency-key source.** `idempotencyKeyFor(intentId, step?)`
   produces a deterministic `Idempotency-Key` for every Stripe-mutating call — the create-checkout
@@ -111,10 +111,10 @@ instead of converging on the first.
 
 ## Consequences
 
-- Every Stripe-mutating call in `src/lib/payments/checkout.ts` and `invoicing.ts` now requires an
+- Every Stripe-mutating call in `src/lib/money/payments/checkout.ts` and `invoicing.ts` now requires an
   `idempotencyKey` (or, for `refundInvoice`, takes one as a parameter) — a caller that doesn't route
   through `startPaymentOperation`/`idempotencyKeyFor` won't compile.
-- `refundBookingOnCancellation` (`src/db/refunds.ts`) also now writes an intent before calling
+- `refundBookingOnCancellation` (`src/db/money/refunds/cancellation.ts`) also now writes an intent before calling
   `refundCheckoutSession`, even though that call already had its own deterministic key — the intent
   is what makes an unresolved auto-refund attempt visible to `listStuckPaymentOperations`, not a
   change to how the refund itself is keyed.
@@ -130,6 +130,6 @@ instead of converging on the first.
 ## Amendment 2026-11-03: one reader for unfinished work (issue #2703)
 
 The reconciliation read is now the `payment_operation` kind of `listUnfinished`
-(`src/db/unfinished.ts`), and the five-minute window is `ATTEMPT_RULES.payment_operation` in
-`src/lib/attempts.ts` (`PAYMENT_CLAIM_STALE_AFTER_MS` for the claims). `listStuckPaymentOperations`
+(`src/db/platform/unfinished.ts`), and the five-minute window is `ATTEMPT_RULES.payment_operation` in
+`src/lib/platform/attempts.ts` (`PAYMENT_CLAIM_STALE_AFTER_MS` for the claims). `listStuckPaymentOperations`
 and `STALE_AFTER_MS` are gone; what this ADR says of them holds for their replacements.

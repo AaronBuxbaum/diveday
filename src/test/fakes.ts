@@ -16,29 +16,33 @@
  * instead of buried in a file-local default.
  *
  * Keep a local fake only when its behavior is genuinely different in kind — see
- * `src/db/refunds.test.ts`, whose checkout fake models Stripe's captured-amount
+ * `src/db/money/refunds.test.ts`, whose checkout fake models Stripe's captured-amount
  * ceiling per payment intent (PAY-M3). That is a simulator, not a stub.
  */
 
-import type { ClaudeMessage, ClaudeProvider, ClaudeRequest } from "@/lib/claude/provider";
-import { nowMs } from "@/lib/clock";
-import type { Notification, NotificationDelivery, NotificationProvider } from "@/lib/notifications";
+import type { ClaudeMessage, ClaudeProvider, ClaudeRequest } from "@/lib/ai/claude/provider";
+import type {
+  Notification,
+  NotificationDelivery,
+  NotificationProvider,
+} from "@/lib/messages/notifications";
 import type {
   CourtesyDelivery,
   CourtesyMessage,
   CourtesyProvider,
-} from "@/lib/notifications/courtesy";
-import type { SmsDelivery, SmsMessage, SmsProvider } from "@/lib/notifications/sms";
+} from "@/lib/messages/notifications/courtesy";
+import type { SmsDelivery, SmsMessage, SmsProvider } from "@/lib/messages/notifications/sms";
 import type {
   CheckoutProvider,
   CheckoutSessionLookupResult,
   CreateCheckoutSessionResult,
-} from "@/lib/payments/checkout";
+} from "@/lib/money/payments/checkout";
 import type {
   CreateSessionDiscountResult,
   CreateTripPromotionResult,
   PromotionProvider,
-} from "@/lib/payments/promotions";
+} from "@/lib/money/payments/promotions";
+import { nowMs } from "@/lib/time/clock";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -69,7 +73,7 @@ export function fakeCheckout(overrides: Partial<CheckoutProvider> = {}): Checkou
         ),
         taxAmountCents: null,
         // A fresh session has no Customer yet: Stripe mints one only
-        // `if_required`, i.e. when the session settles (issue #1621).
+        // `if_required`, i.e. when the session settles.
         stripeCustomerId: null,
         expiresAt: request.expiresAt ?? new Date(nowMs() + DAY_MS),
       };

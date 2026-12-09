@@ -3,11 +3,11 @@ import { redirect } from "next/navigation";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatCalendarDateRange, formatTimeZoneGeneric } from "@/lib/format";
-import { PACKET_PAPER } from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
-import { WEEK_PARAM } from "@/lib/week-board";
+import { WEEK_PARAM } from "@/lib/crew-and-boats/week-board";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatCalendarDateRange, formatTimeZoneGeneric } from "@/lib/time/format";
 import { SheetDocument } from "../../print/_components/SheetDocument";
 import { sheetAttribution } from "../../print/_components/ShopSheet";
 import { formatPaperDateTime } from "../../trips/[id]/_components/DeparturePaperIdentity";
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **The crew week as a sheet** (issue #2745): the rota a shop pins to its
+ * **The crew week as a sheet**: the rota a shop pins to its
  * noticeboard, printed from the Crew screen's Print door for the week that
  * screen shows (`?week=`, the same grammar). It reads what the screen reads
  * (`readStaffingWeek`) and is one `PaperSheet` behind `SheetDocument`, as

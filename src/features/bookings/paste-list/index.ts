@@ -1,5 +1,5 @@
 /**
- * **Paste a list onto one departure** ("Try it Saturday", item 1): `read.ts`
+ * **Paste a list onto one departure** ("Try it Saturday"): `read.ts`
  * turns pasted rows into people, `store.ts` finds who is on file and seats
  * everybody, each on a booking of their own.
  */

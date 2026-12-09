@@ -92,10 +92,10 @@ export const lostItems = pgTable(
 /**
  * **A note to everyone on a departure** ("Marina lot closed, park at the
  * Elks"): the record that it went, written once the held send leaves
- * (`src/db/departure-notes.ts`). An Undo inside the hold writes nothing here.
+ * (`src/db/trips/departure-notes.ts`). An Undo inside the hold writes nothing here.
  *
  * The body is the staffer's own words, checked before it is held
- * (`departureNoteProblem`, `src/lib/departure-notes.ts`): one line, short, and
+ * (`departureNoteProblem`, `src/lib/trips/departure-notes.ts`): one line, short, and
  * no link of their own.
  */
 export const departureNotes = pgTable(
@@ -124,7 +124,7 @@ export const departureNotes = pgTable(
 );
 
 /**
- * Where a boarding observation stands (issue #4474). `pending` until the seat
+ * Where a boarding observation stands. `pending` until the seat
  * allocation runs under the departure's lock; `applied` once the seat is held
  * again; `conflict` while the departure cannot take the diver back, which
  * keeps the observation open and counted until someone sorts it out;
@@ -138,14 +138,14 @@ export const boardingObservationState = pgEnum("boarding_observation_state", [
 ]);
 
 /**
- * **"They're here": a released diver seen at the dock** (issue #4474).
+ * **"They're here": a released diver seen at the dock**.
  *
  * Intake and allocation are two steps. The desk's tap writes this row and
  * attempts to commit without explicitly locking the departure or seat. Parent
  * foreign-key checks can still wait behind reset or erasure; a timeout before
  * commit is not a durable receipt. The seat
  * is then allocated under the departure's lock (`settleBoardingObservations`,
- * `src/db/boarding-observations.ts`): at once when the lock is free, otherwise
+ * `src/db/boarding/boarding-observations.ts`): at once when the lock is free, otherwise
  * by the retry after the response and the shop tick.
  *
  * While the row is open (`pending` or `conflict`) the seat counts as held in

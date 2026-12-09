@@ -11,11 +11,11 @@ import { StatusMarkColumn } from "@/components/ui/StatusMark";
 import type { IssuedCard } from "@/features/certifications/agency-processing";
 import { REFERRAL_PAPERS } from "@/features/training/referral-student";
 import { STAFF_RE_ENTRY_KEYS } from "@/features/trips/dive-intent";
-import { COURSE_FORMS_BLOCK_BOARDING } from "@/lib/course-forms";
-import { formatDateTimeTz, formatShortDate } from "@/lib/format";
-import { isDiver } from "@/lib/participant-types";
-import { BLOCKER_CATEGORY } from "@/lib/readiness";
-import { shopPath } from "@/lib/staff-notices";
+import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import { isDiver } from "@/lib/bookings/participant-types";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { formatDateTimeTz, formatShortDate } from "@/lib/time/format";
+import { COURSE_FORMS_BLOCK_BOARDING } from "@/lib/training/course-forms";
 import { CourseFormsRowControl } from "./CourseFormsRowControl";
 import { ElearningCheck } from "./ElearningCheck";
 import { elearningCheckCopy } from "./elearning-check-copy";
@@ -243,7 +243,7 @@ export function rowOutstanding(
     deskPrivateLines,
     textable,
   } = seat;
-  // This seat's training mark on a charter (issue #2275); none on a course session.
+  // This seat's training mark on a charter; none on a course session.
   const trainingMark = trainingMarks?.bySeat.get(booking.id) ?? null;
   // Only a seat in the water on a medical hold: a rider is never held on one.
   const snorkelerMedicalHold =
@@ -252,7 +252,7 @@ export function rowOutstanding(
       ({ blocker }) => blocker.code === "medical_review" || blocker.code === "medical_not_cleared",
     );
   // A solo seat with no email and no text that can reach it can be sent
-  // nothing, so it signs on the counter QR (issues #3984 and #4039, ADR
+  // nothing, so it signs on the counter QR (ADR
   // 20261105-waiver-folds-into-the-thread): its own one-seat queue. Kept once
   // the release waits on a physician, where the desk prints the form.
   const counterSeat =
@@ -318,7 +318,6 @@ export function rowOutstanding(
               defaultOpen={namesakeRefused}
               // The fallback under the row's leading action reads in quiet
               // ink — a teal link out-shouted the bordered send pill above it
-              // (design review 2026-08-29).
               variant="ghost"
             />
           </>
@@ -385,7 +384,7 @@ export function rowOutstanding(
           {/* Every named problem carries its handle. The waiver, payment,
               and identity blockers already do — their controls are on this
               row — but a certification-family blocker's fix lives on the
-              diver's record (design review 2026-08-21).
+              diver's record.
 
               Its 44px box carries 12px nobody sees under the words, and the
               next line's `mt-3` stacked on it: 45px of air between two text
@@ -404,7 +403,7 @@ export function rowOutstanding(
       ) : null}
 
       {/* A course's student is its diver: a snorkeler or a rider on the
-          session is not certified, nudged or ticked off (issue #2226). */}
+          session is not certified, nudged or ticked off. */}
       {isDiver(booking.participantType) ? (
         <SeatCourseControls
           bookingId={booking.id}
@@ -471,7 +470,7 @@ export function rowOutstanding(
           the status and its label is the next action; a signed waiver has
           no control at all — its date line is reference, in the panel. */}
 
-      {/* A training dive on a charter (issue #2275): the mark, or the course
+      {/* A training dive on a charter: the mark, or the course
           seats it may name. Before the forms it brings with it. */}
       {trainingMark ? (
         <TrainingMarkControl

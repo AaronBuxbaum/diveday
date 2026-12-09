@@ -11,10 +11,10 @@ import { readUndoOffer } from "@/features/platform/undo";
 import { resolveDiverNotice } from "@/i18n/diver-notice-text";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { diverPhotoDisplayPath } from "@/lib/person-photo";
-import { noticeForForm, shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
+import { noticeForForm, shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 import { OfferedUndo } from "../../_components/OfferedUndo";
 import { BookActivity } from "./_components/BookActivity";
 import { DiverFile } from "./_components/DiverFile";
@@ -34,7 +34,7 @@ import { deletePersonAction } from "./record-actions";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -45,8 +45,8 @@ export const metadata: Metadata = { title: "Diver — DiveDay" };
 
 /**
  * **The diver record, which answers one question**: can this diver dive with
- * us, and what's the story so far? (ADR 20260827-people-not-lists, decision 1,
- * closing issue #780; the language is 20260827-clearwater-surface-language.)
+ * us, and what's the story so far? (ADR 20260827-people-not-lists; the language
+ * is 20260827-clearwater-surface-language.)
  *
  * The composition, top to bottom, and each part is load-bearing:
  *
@@ -90,14 +90,14 @@ export default async function DiverDetailPage({
     cardType?: string;
     undoFrom?: string;
     by?: string;
-    /** Signed, verified against this route's own `personId` — src/lib/trip-admission-gate.ts. */
+    /** Signed, verified against this route's own `personId` — src/lib/bookings/trip-admission-gate.ts. */
     gate?: string | string[];
     /** Which form on this page the notice answers — see `resolveDiverNotice`. */
     form?: string;
     /** Which card a box-level refusal is about — see `DiverNotice.cardId`. */
     card?: string;
     edit?: string;
-    /** The deleted diver note's id, carried by its Undo offer (never its text, #3701). */
+    /** The deleted diver note's id, carried by its Undo offer (never its text). */
     undoNote?: string;
     /** Which page of the Activity group is being read, independent of the booking picker. */
     activity?: string;
@@ -216,7 +216,6 @@ export default async function DiverDetailPage({
         photo={
           removed ? undefined : (
             <DiverPhotoSlot
-              shopSlug={shopSlug}
               personId={personId}
               name={diver.person.fullName}
               photoPath={diverPhotoDisplayPath(diver.person)}
@@ -232,7 +231,7 @@ export default async function DiverDetailPage({
               photo={
                 !removed && diverPhotoDisplayPath(diver.person)
                   ? {
-                      action: savePersonPhotoAction.bind(null, shopSlug, personId),
+                      action: savePersonPhotoAction.bind(null, personId),
                       label: t("divers.header.photoRemove"),
                       confirm: t("divers.header.photoConfirm"),
                       cancel: t("divers.page.cancel"),
@@ -252,7 +251,7 @@ export default async function DiverDetailPage({
               remove={
                 canDelete && !removed
                   ? {
-                      action: deletePersonAction.bind(null, shopSlug, personId),
+                      action: deletePersonAction.bind(null, personId),
                       label: t("divers.remove.removeDiver"),
                       pendingLabel: t("words.busy.deleting"),
                       confirmMessage: [
@@ -299,18 +298,13 @@ export default async function DiverDetailPage({
       <FoundItemLine shopSlug={shopSlug} items={found.get(personId) ?? []} t={t} />
       {removed ? (
         <RestoreDiver
-          shopSlug={shopSlug}
           personId={personId}
           canRestore={canDelete}
           t={t}
           status={noticeForForm(diverNotice, "restore")}
         />
       ) : null}
-      {undo ? (
-        <OfferedUndo shopSlug={shopSlug} offer={undo} by={by} t={t} />
-      ) : (
-        <NoticeBanner notice={pageNotice} />
-      )}
+      {undo ? <OfferedUndo offer={undo} by={by} t={t} /> : <NoticeBanner notice={pageNotice} />}
       <DiverStatusLedger
         rows={gaps.ledger}
         t={t}

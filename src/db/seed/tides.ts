@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { TidePreference } from "@/lib/tides";
-import type { DbExecutor } from "../client";
-import { diveSites } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { diveSites } from "@/db/schema";
+import type { TidePreference } from "@/lib/sites/tides";
 
 /**
  * **Which NOAA station the demo's Key Largo sites read their tide from**
@@ -13,7 +13,7 @@ import { diveSites } from "../schema";
  * `nextCreatedAt()` counter never moves.
  *
  * **8723583 is Carysfort Reef**, the nearest ocean-side prediction station to
- * both sites — checked against NOAA's station list on 2026-09-07, which has no
+ * both sites — checked against NOAA's station list, which has no
  * station on Molasses Reef itself and puts Vaca Key (the nearest harmonic
  * station) eighty kilometres down the Keys at Marathon. Molasses is a sheltered
  * shallow reef and takes `any`; the Spiegel Grove sits in open water where the

@@ -18,7 +18,7 @@ consulting anyone.
 [ses-email-runbook.md](ses-email-runbook.md). Every destination in this runbook and in
 [monitoring-runbook.md](monitoring-runbook.md) points at it: Sentry issue alerts, Sentry Cron
 Monitor missed check-ins, the uptime monitor below, the app's own new-account alert (`ALERT_EMAIL`
-in `src/lib/platform-mail.ts`), and the AWS budget-threshold and cost-anomaly alerts, whose
+in `src/lib/platform/platform-mail.ts`), and the AWS budget-threshold and cost-anomaly alerts, whose
 `alertEmail` default in `infra/lib/infra-stack.ts` §7 is now that address rather than a personal
 Gmail. The stack default only takes effect on the next `pnpm infra:deploy`; a stack deployed before
 2026-08-06 still carries the old subscription until then, and the SNS email subscription it creates

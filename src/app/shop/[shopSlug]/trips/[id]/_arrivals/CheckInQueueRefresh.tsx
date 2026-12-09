@@ -27,7 +27,7 @@ export function CheckInQueueRefresh({
       <PullToRefresh copy={copy} onRefresh={async () => router.refresh()}>
         {children}
       </PullToRefresh>
-      {/* The queue fills while it sits on the counter (fifth loop, item 8),
+      {/* The queue fills while it sits on the counter,
           never in the seconds after a tap. */}
       <LiveRefresh holdAfterTapMs={CHECK_IN_TAP_HOLD_MS} />
     </div>

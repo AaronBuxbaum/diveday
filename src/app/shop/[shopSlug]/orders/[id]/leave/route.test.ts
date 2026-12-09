@@ -2,20 +2,20 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/shops", () => ({
+vi.mock("@/db/shop-setup/shops", () => ({
   getShopById: vi.fn(async () => ({ id: "shop-1", slug: "blue-mantis" })),
 }));
-vi.mock("@/db/counter-payment-hold", () => ({ commitCounterPaymentHold: vi.fn() }));
+vi.mock("@/db/money/counter-payment-hold", () => ({ commitCounterPaymentHold: vi.fn() }));
 vi.mock("@/features/shop-setup/integrations", () => ({
   dispatchIntegrationsAfterResponse: vi.fn(),
 }));
-vi.mock("../../../../../../features/accounts/step-up", () => ({ hasRequiredStepUp: vi.fn() }));
-vi.mock("../../../../../../features/accounts/session", () => ({
+vi.mock("@/features/accounts/step-up", () => ({ hasRequiredStepUp: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({
   requireStaffSession: vi.fn(async () => ({ user: { shopId: "shop-1", personId: "p-1" } })),
 }));
 
-const { commitCounterPaymentHold } = await import("@/db/counter-payment-hold");
-const { hasRequiredStepUp } = await import("../../../../../../features/accounts/step-up");
+const { commitCounterPaymentHold } = await import("@/db/money/counter-payment-hold");
+const { hasRequiredStepUp } = await import("@/features/accounts/step-up");
 const { dispatchIntegrationsAfterResponse } = await import("@/features/shop-setup/integrations");
 const { POST } = await import("./route");
 
@@ -39,8 +39,8 @@ function post(init: { origin?: string; heldId?: string; slug?: string } = {}) {
 }
 
 /**
- * **The order page left inside a counter payment's hold** (review of #3061,
- * dde-a F2): recorded as the page goes, behind the release action's own gate.
+ * **The order page left inside a counter payment's hold** (dde-a F2): recorded as the page goes,
+ * behind the release action's own gate.
  */
 describe("POST orders/[id]/leave", () => {
   it("records the hold for a staffer of this shop with the money step-up", async () => {

@@ -13,7 +13,7 @@ import { filesUnder } from "./files-under.mjs";
  * (a trip id belongs to one shop) but it is a tenant boundary resting on an
  * id rather than on the column that states it, and it misses the index: the
  * 2026-10-11 review fixed two such roll-call reads, and the next day a new
- * module (`src/db/rehearsals.ts`, run across every shop by a nightly cron)
+ * module (`src/db/demo/rehearsals.ts`, run across every shop by a nightly cron)
  * wrote the same shape again, with three siblings already in the tree. A
  * guard, not a sweep, is what keeps the fourth one out.
  *

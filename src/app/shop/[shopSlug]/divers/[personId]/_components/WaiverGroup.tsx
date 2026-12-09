@@ -12,11 +12,11 @@ import type { DiverStatusRow } from "@/features/people/diver-status";
 import { guardianCoSignedText } from "@/i18n/guardian-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { type WaiverRowState, waiverRowStateText } from "@/i18n/waiver-labels";
-import { calendarDateInTimezone, formatCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
-import { smsRecipient } from "@/lib/notifications/sms";
-import { shopPath } from "@/lib/staff-notices";
+import { smsRecipient } from "@/lib/messages/notifications";
+import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 import {
   markWaiverInPersonAction,
   recordMedicalClearanceAction,
@@ -65,7 +65,7 @@ function waiverDetail(
   const date = (value: Date) => formatCalendarDate(calendarDateInTimezone(value, timezone), locale);
   if (diver.waiver.state === "signed") {
     // Valid today, gone before the trip: the roster blocks that seat, so the
-    // record says why instead of "Good until" (issue #2611).
+    // record says why instead of "Good until".
     const goodUntil = t(
       diver.waiver.runsOutBeforeTrip
         ? "divers.stats.waiverRunsOut"
@@ -88,7 +88,7 @@ function waiverDetail(
   // The date the answer arrived, not the date the hold started, and worded so
   // it adds a fact rather than repeating the row above it: that row already
   // says "Not cleared", so the only thing left for this line to carry is *when*
-  // the shop learned it (issue #1283).
+  // the shop learned it.
   if (diver.waiver.state === "medical_not_cleared") {
     return t("divers.stats.waiverNotClearedOn", { date: date(diver.waiver.declinedAt) });
   }
@@ -137,13 +137,13 @@ function waiverSummary(
     const guardian = diver.waiver.medical?.guardian;
     const goodUntil = guardian ? `${dated} · ${guardianCoSignedText(t, guardian)}` : dated;
     // **A referral the current signature replaced instead of answering**
-    // (issue #1282). "Signed · Good until …" is true and, on its own, the
+    //. "Signed · Good until …" is true and, on its own, the
     // wrong thing to read across a counter: the release standing today stands
     // on a questionnaire the diver re-answered clean after a physician was
     // asked. The closed door is where a staffer decides whether to open it at
     // all, so the door has to carry it.
     // A physician's "no" on an earlier release rides the door the same way
-    // (issue #2158): the release standing today cleared the diver without one.
+    //: the release standing today cleared the diver without one.
     if (earlierRefusal) {
       return `${goodUntil} · ${t("divers.stats.waiverEarlierRefusal", { date: date(earlierRefusal.at) })}`;
     }
@@ -161,7 +161,7 @@ function waiverSummary(
     // The expired word, not `text`: a failed send turns `state` into
     // "failed", whose word is "Not signed", and "Not signed · Last signed …"
     // contradicts itself. The failure rides along, since the door is now the
-    // only status line the group draws (dive-domain review, 2026-10-03).
+    // only status line the group draws.
     const lastSigned = `${waiverRowStateText(t, "lapsed")} · ${t("divers.stats.waiverLastSigned", { date: date(diver.waiver.signedAt) })}`;
     return state === "failed" ? `${lastSigned} · ${t("divers.stats.waiverFailed")}` : lastSigned;
   }
@@ -190,8 +190,8 @@ export function WaiverGroup({
   t: StaffTranslator;
   timezone: string;
   /**
-   * Whether this reader may open the physician's evaluation itself (issue
-   * #1283) — owner or manager, and not the staff who may record a clearance.
+   * Whether this reader may open the physician's evaluation itself — owner or manager, and not the
+   * staff who may record a clearance.
    * The route re-checks the same live roles; this only decides whether the
    * door is drawn.
    */
@@ -211,7 +211,7 @@ export function WaiverGroup({
   // a stale pending link overwrite its word read "Not signed" over a record
   // whose own line underneath said the diver had signed it that morning.
   const hasSigned = diver.waiver.state === "signed" || diver.waiver.state === "guardian_missing";
-  // **A release changed after signing is not "Signed"** (issue #3953): the
+  // **A release changed after signing is not "Signed"**: the
   // departure's blocker says so, and the door takes the same word; with no
   // seat ahead, the person's own seal verdict does (final dock review N2).
   const sealFailed =
@@ -236,7 +236,7 @@ export function WaiverGroup({
   // other bookings, while keeping the open referral visible as a warning.
   const heldForMedical = diver.waiver.state === "medical_review";
   // **The release standing today replaced a referral instead of answering it**
-  // (issue #1282). Sign-once is symmetric — a disclosure at or after the last
+  //. Sign-once is symmetric — a disclosure at or after the last
   // clean signature invalidates it, and a clean signature after a disclosure
   // ends the hold — and the second half lets a diver who was referred to a
   // physician simply be sent a fresh link and answer "no" to everything.
@@ -244,16 +244,16 @@ export function WaiverGroup({
   // is not, and the record is where the staffer who can act is standing.
   const overriddenReferralAt =
     diver.waiver.state === "signed" ? (diver.waiver.medical?.overriddenReferralAt ?? null) : null;
-  // The owner kept that override (2026-10-09, issue #2195, amending H-20261007-after-physician-says-no), so
+  // The owner kept that override (amending H-20261007-after-physician-says-no), so
   // the line links back to the referral, the way the refusal's does below.
   const overriddenReferral =
     diver.waiver.state === "signed" ? (diver.waiver.medical?.overriddenReferral ?? null) : null;
   // **A physician refused an earlier release, and a new one cleared the diver
-  // anyway** (Aaron, 2026-10-07, issue #2158). Allowed, and said out loud with
+  // anyway**. Allowed, and said out loud with
   // the refused record one tap away.
   const earlierRefusal =
     diver.waiver.state === "signed" ? (diver.waiver.medical?.overriddenRefusal ?? null) : null;
-  // **The evaluation the shop stored, and a door to it** (issue #1283). Drawn
+  // **The evaluation the shop stored, and a door to it**. Drawn
   // only when there is a file *and* this reader may open it — a link that
   // 404s for a divemaster teaches them the record is broken rather than that
   // the document is not theirs.
@@ -269,7 +269,6 @@ export function WaiverGroup({
   const clearanceDocument = canOpenClearance && clearance?.documentOnFile ? clearance : null;
   // A physician's "no" is never a plain row: the state row is what draws it
   // in danger ink, and the closed summary would leave it the grey of "Signed"
-  // (dive-domain review, 2026-10-03).
   const notCleared = diver.waiver.state === "medical_not_cleared";
   // Every state but a plain signature already says what is wrong in the
   // summary's own words ("Not signed", "Held for a doctor"), so the gap adds
@@ -296,9 +295,7 @@ export function WaiverGroup({
       notCleared ||
       status,
   );
-  // **The signed release opens onto its own record** (UX review 2026-10-10,
-  // item 27): a plain "Signed" row was the one row in the file with no arrow
-  // and no way to the document a claims adjuster asks for.
+  // **The signed release opens onto its own record**, the document a claims adjuster asks for.
   const signedRecordHref =
     diver.waiver.state === "signed" && diver.waiver.recordId
       ? shopPath(shopSlug, "divers", personId, "waivers", diver.waiver.recordId)
@@ -319,7 +316,7 @@ export function WaiverGroup({
       )}
       // The two facts a closed "Signed" door would hide are the two that stand
       // on somebody's word rather than on a document: a signature that ended a
-      // referral without answering it is the second (issue #1282).
+      // referral without answering it is the second.
       //
       // An unsigned release wears the same ink now that the door is its only
       // status line: the row inside that used to draw it is gone.
@@ -422,14 +419,10 @@ export function WaiverGroup({
               ) : null}
             </p>
           ) : null}
-          {/* **The ways to get it signed, out in the open** (Aaron, 2026-10-03:
-            "This is quite confusing!"). The group used to open onto a state
-            row that repeated the door's own "Not signed", a "Not sent" under
-            it, and one "Send options" button between the staffer and the four
-            routes. The door already says where the release stands, so the
-            body is the routes themselves, each named for what it does. The one
-            sentence the door does not carry — a minor's solo signature, and
-            whose is missing — stays as a line above them. */}
+          {/* **The ways to get it signed, out in the open.** The door already says where the
+            release stands, so the body is the routes themselves, each named for what it does.
+            The one sentence the door does not carry (a minor's solo signature, and whose is
+            missing) stays as a line above them. */}
           {offersSend ? (
             // Focusable so the status ledger's "Send the waiver" (`#waiver-send`)
             // lands the cursor on the row of routes, as it landed on the
@@ -461,7 +454,7 @@ export function WaiverGroup({
               >
                 {heldForMedical ? null : (
                   <PaperWaiverControl
-                    action={markWaiverInPersonAction.bind(null, shopSlug, personId)}
+                    action={markWaiverInPersonAction.bind(null, personId)}
                     copy={paperWaiverCopy(t, "diver")}
                     // A minor's paper release names its co-signer too — measured
                     // on today, the day the staffer records the signature
@@ -469,7 +462,7 @@ export function WaiverGroup({
                     requiresGuardian={guardianSignatureRequired(
                       diver.person.dateOfBirth,
                       signingDate(nowDate(), timezone),
-                      // A booker's "Under 18" on a seat still ahead (#2553).
+                      // A booker's "Under 18" on a seat still ahead.
                       diver.minorDeclared,
                     )}
                     // **No namesake confirmation here, deliberately** —
@@ -488,7 +481,7 @@ export function WaiverGroup({
                     // A page-level notice that landed the staffer back here
                     // re-opens the form. A refused attestation no longer
                     // navigates: it answers under the button with what they
-                    // typed still in the boxes (issue #1674).
+                    // typed still in the boxes.
                     defaultOpen={Boolean(status) && status?.tone !== "success"}
                   />
                 )}
@@ -509,14 +502,13 @@ export function WaiverGroup({
                 {t("divers.waiver.openClearanceDocument")}
               </a>
               {/* The file is the diver's, accepted by staff: never read as
-                  staff-sourced evidence (issue #2797). */}
+                  staff-sourced evidence. */}
               {clearanceDocument.fromDiver ? (
                 <span className="text-muted"> · {t("divers.waiver.evaluationFromDiver")}</span>
               ) : null}
             </p>
           ) : null}
-          {/* **The signed form the diver sent from the doctor's page** (issue
-            #2797), where the answer is recorded. Every staffer who may record
+          {/* **The signed form the diver sent from the doctor's page**, where the answer is recorded. Every staffer who may record
             the answer may open it (`canReadDiverMedicalForm`), so the link is
             drawn for whoever sees this control; each open goes on the trail. */}
           {heldForMedical && diver.diverMedicalForm ? (
@@ -535,7 +527,7 @@ export function WaiverGroup({
                 })}
               </a>
               {/* Turned away: deleted, and the diver may send another. */}
-              <form action={rejectDiverMedicalFormAction.bind(null, shopSlug, personId)}>
+              <form action={rejectDiverMedicalFormAction.bind(null, personId)}>
                 <input type="hidden" name="recordId" value={diver.diverMedicalForm.recordId} />
                 <SubmitButton
                   pendingLabel={t("words.busy.deleting")}
@@ -549,7 +541,7 @@ export function WaiverGroup({
           {heldForMedical ? (
             <div className={FILE_ROW_INSET}>
               <MedicalClearanceControl
-                action={recordMedicalClearanceAction.bind(null, shopSlug, personId)}
+                action={recordMedicalClearanceAction.bind(null, personId)}
                 copy={medicalClearanceCopy(
                   t,
                   diver.medicalEarlierReferral

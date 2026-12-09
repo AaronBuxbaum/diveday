@@ -1,5 +1,5 @@
-import type { DbExecutor } from "../client";
-import { orderLineItems, orders, type people } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { orderLineItems, orders, type people } from "@/db/schema";
 import { at } from "./clock";
 
 /**
@@ -138,8 +138,7 @@ const ORDER_PLANS: SeedOrderPlan[] = [
   // Partly refunded — a boat cut short by weather, half the dives done, half
   // the money back. The commonest partial there is, and the one a shop most
   // needs to see modelled: the order still shows money held, the diver is
-  // still boardable, and the month's revenue counts what was kept (issue
-  // #699).
+  // still boardable, and the month's revenue counts what was kept.
   {
     customer: 14,
     status: "partly_refunded",
@@ -283,7 +282,7 @@ export async function seedOrders(
         // nothing. The seed was writing the original figure, which the new
         // "Refunded / Still held" pair on the detail page rendered literally —
         // a fully refunded order claiming to be sitting on the money it had
-        // just returned (CodeRabbit review on PR #949).
+        // just returned.
         amountPaidCents: plan.status === "refunded" ? 0 : plan.paidCents,
         refundedCents: plan.refundedCents ?? (plan.status === "refunded" ? plan.totalCents : 0),
         description: plan.description,

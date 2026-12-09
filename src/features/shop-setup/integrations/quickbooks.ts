@@ -1,8 +1,9 @@
+import { z } from "zod";
 import type { DbExecutor } from "@/db/client";
-import { orderHasIntegrationEvent } from "@/db/integration-events";
 import type { IntegrationCredentials, IntegrationEvent, ShopIntegration } from "@/db/schema";
-import { nowMs } from "@/lib/clock";
-import { minorToMajor } from "@/lib/money";
+import { orderHasIntegrationEvent } from "@/db/shop-setup/integration-events";
+import { minorToMajor } from "@/lib/money/money";
+import { nowMs } from "@/lib/time/clock";
 import {
   combineDeliverySignals,
   IntegrationDeliveryDeadlineError,
@@ -54,21 +55,21 @@ export type QuickBooksCredentials = {
   expiresAt: number;
 };
 
-type QuickBooksOrderPayload = {
-  source?: SaleSource;
-  orderId: string;
-  customer: { id: string; name: string; email: string | null } | null;
-  currency: string;
-  totalCents: number;
-  refundedCents: number;
-  refundCents?: number;
-  createdAt: string;
-  lineItems: Array<{
-    description: string;
-    quantity: number;
-    unitAmountCents: number;
-  }>;
-};
+const quickBooksOrderPayload = z.object({
+  source: z.enum(["order", "checkout", "tip"]).optional(),
+  orderId: z.string(),
+  customer: z.object({ id: z.string(), name: z.string(), email: z.string().nullable() }).nullable(),
+  currency: z.string(),
+  totalCents: z.number().int(),
+  refundedCents: z.number().int(),
+  refundCents: z.number().int().optional(),
+  createdAt: z.string(),
+  lineItems: z.array(
+    z.object({ description: z.string(), quantity: z.number(), unitAmountCents: z.number().int() }),
+  ),
+}) satisfies z.ZodType<{ source?: SaleSource }>;
+
+type QuickBooksOrderPayload = z.infer<typeof quickBooksOrderPayload>;
 
 export function quickBooksConfigFromEnvironment(
   env: Readonly<Record<string, string | undefined>> = process.env,
@@ -518,7 +519,10 @@ export async function deliverQuickBooksEvent(
   const incomeAccountId = integration.settings.incomeAccountId?.trim();
   if (!incomeAccountId)
     return { status: "failed", code: "quickbooks_income_account_missing", retryable: false };
-  const payload = event.payload as unknown as QuickBooksOrderPayload;
+  const parsed = quickBooksOrderPayload.safeParse(event.payload);
+  if (!parsed.success)
+    return { status: "failed", code: "quickbooks_payload_invalid", retryable: false };
+  const payload = parsed.data;
   const customer = await ensureQuickBooksCustomer(
     db,
     integration,
@@ -543,7 +547,7 @@ export async function deliverQuickBooksEvent(
   /**
    * A sales receipt happens once per order, so the order is its identity. A
    * refund receipt does not: `partly_refunded -> partly_refunded` is a
-   * supported transition (issue #699), `refundOrder` emits one event per slice
+   * supported transition, `refundOrder` emits one event per slice
    * carrying that slice's delta, and `quickBooksRefundReceipt` posts the delta.
    * Keying the guard on the order made the *second* slice look already
    * delivered, so it was closed as successful with no API call and no error --
@@ -594,7 +598,7 @@ export async function deliverQuickBooksEvent(
 }
 
 /**
- * Void the sales receipt this order booked (issue #2309). QuickBooks voids in
+ * Void the sales receipt this order booked. QuickBooks voids in
  * place, zeroing the receipt and keeping it for the audit trail; it wants the
  * receipt's current `SyncToken`, so it is read first. An order whose sale was
  * never booked here (no `sales_receipt` record) has nothing to undo, and a

@@ -5,16 +5,21 @@ import { ShopIdentityMenu } from "@/components/ShopIdentityMenu";
 import { localeEndonym } from "@/i18n/language-labels";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import {
   type StaffDestinationGates,
   type StaffNavOffers,
   staffDestination,
   staffNavSections,
   staffShopRoot,
-} from "@/lib/staff-destinations";
+} from "@/lib/platform/staff-destinations";
 import { commandPaletteCopy, signOutAction } from "./command-palette-props";
-import { type ShopSectionNavCopy, ShopSidebar, ShopTabBar } from "./ShopSectionNav";
+import {
+  type NavBlockedCount,
+  type ShopSectionNavCopy,
+  ShopSidebar,
+  ShopTabBar,
+} from "./ShopSectionNav";
 import { CommandPalette, type SettingsShortcut } from "./search/CommandPalette";
 import type { PaletteTodayBoat } from "./search/palette-start-rows";
 
@@ -22,10 +27,7 @@ import type { PaletteTodayBoat } from "./search/palette-start-rows";
  * The words both forms of the section nav read — the sidebar and the phone's
  * tab bar — resolved once so the two cannot call a section two things.
  */
-function sectionNavCopy(
-  t: ReturnType<typeof staffTranslator>,
-  blockers: number,
-): ShopSectionNavCopy {
+function sectionNavCopy(t: ReturnType<typeof staffTranslator>): ShopSectionNavCopy {
   return {
     navAriaLabel: t("shared.shopSections.navAriaLabel"),
     sections: {
@@ -41,7 +43,7 @@ function sectionNavCopy(
       settings: t("shared.shopSections.settings"),
     },
     more: t("shared.shopSections.more"),
-    blockedLabel: t("shared.shopNavLinks.badgeBlocked", { count: blockers }),
+    savedBoats: t("shared.shopSections.savedBoats"),
   };
 }
 
@@ -54,13 +56,13 @@ export function ShopNavSidebar({
   shopSlug,
   navGates,
   navOffers,
-  navCounts,
+  navBlocked,
   locale,
 }: {
   shopSlug: string;
   navGates: StaffDestinationGates;
   navOffers: StaffNavOffers;
-  navCounts?: { blockers: number };
+  navBlocked?: Promise<NavBlockedCount>;
   locale: string;
 }) {
   const t = staffTranslator(locale);
@@ -69,8 +71,8 @@ export function ShopNavSidebar({
       root={staffShopRoot(shopSlug)}
       gates={navGates}
       items={staffNavSections(navGates, navOffers)}
-      blocked={navCounts?.blockers}
-      copy={sectionNavCopy(t, navCounts?.blockers ?? 0)}
+      blocked={navBlocked}
+      copy={sectionNavCopy(t)}
     />
   );
 }
@@ -84,7 +86,7 @@ export function ShopNav({
   readerId,
   navGates,
   navOffers,
-  navCounts,
+  navBlocked,
   locale,
   setLocale,
   createDiverAction,
@@ -95,7 +97,7 @@ export function ShopNav({
   logoUrl?: string;
   /** Today's next departure's boarding, when the shop has a boat out today. */
   boatBoardingHref?: string;
-  /** Today's departures, for ⌘K before anything is typed (fifth loop, item 13). */
+  /** Today's departures, for ⌘K before anything is typed. */
   todayBoats?: readonly PaletteTodayBoat[];
   /** The signed-in staffer, so ⌘K's "Recent" on a shared device is theirs alone. */
   readerId?: string;
@@ -103,8 +105,8 @@ export function ShopNav({
   navGates: StaffDestinationGates;
   /** Whether the shop teaches and keeps a fleet, so Courses and Gear show. */
   navOffers: StaffNavOffers;
-  /** Divers held back by medical review, drawn on Today (task 83). */
-  navCounts?: { blockers: number };
+  /** Divers held back by medical review, drawn on Today. */
+  navBlocked?: Promise<NavBlockedCount>;
   locale: string;
   /**
    * Remembers a language the reader picked (`setLocaleAction`). Passed in
@@ -126,7 +128,7 @@ export function ShopNav({
     locale: value,
     label: localeEndonym(value),
   }));
-  const sectionCopy = sectionNavCopy(t, navCounts?.blockers ?? 0);
+  const sectionCopy = sectionNavCopy(t);
   return (
     <>
       {/* The one bar both shells wear (ADR 20260827-clearwater-surface-language,
@@ -197,7 +199,7 @@ export function ShopNav({
         root={root}
         gates={navGates}
         items={staffNavSections(navGates, navOffers)}
-        blocked={navCounts?.blockers}
+        blocked={navBlocked}
         copy={sectionCopy}
       />
     </>

@@ -21,7 +21,7 @@ import {
 } from "@/features/shop-setup/shop-contact-email";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 import { confirmContactEmail } from "./actions";
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Where the shop's front desk lands from the confirmation email (issue #1288).
+ * Where the shop's front desk lands from the confirmation email.
  * Deliberately does not confirm on the bare GET: a corporate link pre-scanner
  * fetching this URL would otherwise burn the one-time token before anyone
  * clicked (same reasoning as `/verify/[token]`). The button's own submit is
@@ -75,8 +75,8 @@ export default async function ConfirmContactPage({
   const check = await checkShopContactEmailConfirmation(db, { token });
   if (!check) return <ShoreConfirmation token={token} t={t} />;
 
-  // One question, one button — a panel around a single control is chrome
-  // (docs/design/principles.md #10), so the shell renders none.
+  // One question, one button: a panel around a single control is chrome
+  // (docs/design/principles.md, principle 10), so the shell renders none.
   return (
     <EntryShell
       wordmark

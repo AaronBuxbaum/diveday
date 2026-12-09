@@ -12,8 +12,8 @@ import {
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
-import { SUPPORT_EMAIL } from "@/lib/platform-mail";
-import { openGraphSite } from "@/lib/site-metadata";
+import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
+import { openGraphSite } from "@/lib/public-site/site-metadata";
 
 // `instant = true`: navigating here paints immediately, with this segment's
 // `loading.tsx` standing in while the request-scoped locale read streams.
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     // link-preview image of its own and does not want the marketing card, so it
     // spreads only the site-level fields. Next merges `metadata` shallowly, so
     // a page-level `openGraph` block that omitted this would silently drop
-    // `og:site_name` and `og:type` (src/lib/site-metadata.ts).
+    // `og:site_name` and `og:type` (src/lib/public-site/site-metadata.ts).
     ...openGraphSite,
     title: "How DiveDay handles data",
     description: "What we hold, where it lives, and how it leaves.",
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * The data-handling page, published 2026-08-14.
+ * The data-handling page.
  *
  * ## Why it exists at all
  *
@@ -64,10 +64,10 @@ export const metadata: Metadata = {
  * code: the sub-processors off `src/app/observability-client.tsx` and the
  * notification adapters, the retention windows off `RETENTION_DAYS`
  * (`src/features/records/retention/rules.ts`), the capability-URL redaction off
- * `src/lib/capability-urls.ts`. Nothing is aspirational, and where a policy is
+ * `src/lib/platform/capability-urls.ts`. Nothing is aspirational, and where a policy is
  * genuinely unsettled the page says *that* rather than inventing a number.
  *
- * The operator and Massachusetts governing law are confirmed on #4323 (Aaron, 2026-11-11).
+ * The operator and Massachusetts governing law are settled.
  * One policy remains deliberately unsettled:
  *
  *  - **No retention period for waivers and medical answers.** H-20260730-evidence-retention-period-deletion is open. The
@@ -79,17 +79,11 @@ export const metadata: Metadata = {
  * ## Reachable, not promoted
  *
  * `MarketingFooter` links here and to `/terms`, and is the only route to
- * either page from anywhere on the site (2026-09-10). Before that both were
- * reachable by typed URL alone, while the SES production-access case named
- * both by URL and told the reviewer this page states that AWS processes our
- * mail — a claim a reviewer checks by looking for the link.
- *
- * That overturned half of the owner's 2026-08-14 call, which was that the
- * pages exist and are reachable but are not advertised. The half still
- * standing is the funnel: neither the marketing nav nor `/onboard` links
- * them, and the shop-facing footer (`PublicShopFooterSection`) deliberately
- * does not either — that one carries a shop's own phone and email, and
- * DiveDay's legal pages are not a shop's.
+ * either page from anywhere on the site: a reviewer checks a claim about who
+ * processes our mail by looking for the link. Neither the marketing nav nor
+ * `/onboard` links them, and the shop-facing footer (`PublicShopFooterSection`)
+ * deliberately does not either: that one carries a shop's own phone and email,
+ * and DiveDay's legal pages are not a shop's.
  *
  * So the rule to follow is **reachable, not promoted**. Anyone who wants the
  * policy can reach it from the bottom of any marketing page; nothing in the
@@ -168,7 +162,7 @@ async function PrivacyBody({ locale }: { locale: DiverLocale }) {
             // first draft's derivation stopped. Sentry mounts from
             // `instrumentation.ts` and `instrumentation-client.ts`; the push
             // vendors are the endpoint allowlist in
-            // `src/lib/notifications/web-push.ts`. (Note: embedded maps use
+            // `src/lib/messages/notifications/web-push.ts`. (Note: embedded maps use
             // Esri imagery tiles, which process no
             // personal data).
             // A list that reads as exhaustive has to actually be exhaustive —
@@ -187,8 +181,8 @@ async function PrivacyBody({ locale }: { locale: DiverLocale }) {
       {/* The Chrome Web Store listing's privacy URL is this anchor
           (extension/store/listing.md), so the id is part of a published
           address. Every sentence is readable off extension/ and
-          src/lib/agency-check.ts: what agencyCheckQuery sends, the signed-in
-          excerpt in fill.js, and the review note a match writes. */}
+          src/lib/certifications/agency-check/: what agencyCheckQuery sends, the signed-in
+          excerpt in excerpt.js, and the review note a match writes. */}
       <LegalSection id="extension" heading={p("extension.heading")}>
         <p>{p("extension.intro")}</p>
         <LegalTermList
@@ -240,7 +234,7 @@ async function PrivacyBody({ locale }: { locale: DiverLocale }) {
         {/* The one action on the page, so it is a real mailto rather than an
             address a reader has to select and copy. `t.rich` because the link
             has to wrap the address *inside* the sentence — the address itself
-            stays `SUPPORT_EMAIL` (src/lib/platform-mail.ts) rather than being
+            stays `SUPPORT_EMAIL` (src/lib/platform/platform-mail.ts) rather than being
             typed into two locale bundles where it could drift. */}
         <p>
           {t.rich("marketing.privacy.contact.body", {

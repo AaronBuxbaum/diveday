@@ -157,6 +157,18 @@ describe("what the token scan buys over a regex", () => {
 });
 
 describe("the scanner's own blind spots", () => {
+  it("reads a regex literal as one token, and still finds the fan-out after it", () => {
+    const findings = findTransactionFanOut(`
+      async function f(tx: DbExecutor, query: string): Promise<void> {
+        const ticket = /^#?\\d{1,9}$/.test(query) ? Number(query) : null;
+        const half = ticket / 2;
+        await Promise.all([tx.select(), tx.select()]);
+      }
+    `);
+
+    expect(findings).toHaveLength(1);
+  });
+
   it("does not match a Promise.all named inside a comment", () => {
     // The guard's docblock has always promised this, and it was false. A
     // template literal with a substitution left the scanner mid-template, so
@@ -228,9 +240,9 @@ describe("a real-Postgres suite", () => {
   it("is refused in a file the real-postgres job never selects", () => {
     // The 2026-10-13 shape: seat-locks.test.ts held two describePostgres races
     // that skipped in every unit shard and were never picked up by the job.
-    expect(lines(findMisplacedRealServerSuites("src/db/seat-locks.test.ts", suite))).toEqual([
-      2, 3, 5,
-    ]);
+    expect(
+      lines(findMisplacedRealServerSuites("src/db/bookings/seat-locks.test.ts", suite)),
+    ).toEqual([2, 3, 5]);
   });
 
   it("is refused outside src/db even with the right suffix", () => {
@@ -266,7 +278,9 @@ describe("a real-Postgres suite", () => {
   });
 
   it("leaves alone a *.postgres.test.ts in src/db, and the harness that defines it", () => {
-    expect(findMisplacedRealServerSuites("src/db/seat-locks.postgres.test.ts", suite)).toEqual([]);
+    expect(
+      findMisplacedRealServerSuites("src/db/bookings/seat-locks.postgres.test.ts", suite),
+    ).toEqual([]);
     expect(
       findMisplacedRealServerSuites("src/db/seed/boat-at-sea.postgres.test.ts", suite),
     ).toEqual([]);
@@ -282,7 +296,9 @@ describe("a real-Postgres suite", () => {
        * See postgresTestDb.
        */
     `;
-    expect(findMisplacedRealServerSuites("src/db/seat-locks.test.ts", comment)).toEqual([]);
+    expect(findMisplacedRealServerSuites("src/db/bookings/seat-locks.test.ts", comment)).toEqual(
+      [],
+    );
   });
 });
 

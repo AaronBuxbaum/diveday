@@ -5,7 +5,7 @@
   waivers, boats, trip tags and the pre-departure checklist are registers. A register is edited
   whenever the world changes (a hull is bought, a site is added), lives at `/shop/<slug>/<noun>`
   beside dive sites and gear, and carries a permission of its own rather than borrowing Settings':
-  `canManageBoats`, `canManageTripTags` and `canManageSafetyChecklist` (`src/lib/authz.ts`) are owner
+  `canManageBoats`, `canManageTripTags` and `canManageSafetyChecklist` (`src/lib/accounts/authz.ts`) are owner
   and manager today, the same people who held the Settings gate before the move. Delete is soft and
   worded Delete. Decided by Aaron on 2026-10-17 (issue #2659), who moved boats, trip tags and the
   safety checklist out of Settings; Team stays in Settings because it is a connection to people's
@@ -28,7 +28,7 @@
   by one (`?lens=<slug>`, whose slug is derived on create and never rewritten, so a shared link
   survives a rename).
   **It is never a safety label and never an eligibility signal.** Nothing in
-  `src/lib/trip-admission.ts` or `src/lib/readiness.ts` reads it, and it is deliberately kept
+  `src/lib/bookings/trip-admission.ts` or `src/lib/boarding/readiness/` reads it, and it is deliberately kept
   structurally separate from the requirement markers it sits beside on a schedule row: "First time
   back in a while" next to a certification marker, in the same tint or weight, would read as a rule
   about who may board rather than as the shop describing its own morning (the trap issue #1162's
@@ -69,7 +69,7 @@
   `shops.safety_record_enabled` in Settings → Features. Never inside the embed. Component in
   `src/app/s/[shopSlug]/_components/SafetyRecord.tsx`.
 - **The shop's year** — the twelve months from the shop's season start
-  (`shops.season_start_month`/`season_start_day`), as `ShopSeason` in `src/lib/season.ts`: the
+  (`shops.season_start_month`/`season_start_day`), as `ShopSeason` in `src/lib/reports/season.ts`: the
   year page on Reports, its card, the year's money and CSV, and **Our year** all read this one
   window, named "2026" for a January start and "2026–27" for any other (issue #2657). Its
   "divers" are different people, never seats: the count the home's season line takes

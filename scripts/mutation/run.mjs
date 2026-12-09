@@ -34,7 +34,7 @@ import { runBoundedAsync, SUBPROCESS_TIMEOUTS } from "../subprocess.mjs";
 import { changedLines, gitChangedFiles, gitDiff, gitHead } from "./diff.mjs";
 import { applyMutant, chooseMutants, isSkippedFile, mutantsFor } from "./engine.mjs";
 import { checkFloor, nextFloors, readFloors, score, writeFloors } from "./floors.mjs";
-import { classifyScope, scopeFiles } from "./scope.mjs";
+import { classifyScope } from "./scope.mjs";
 import { buildTestIndex } from "./select-tests.mjs";
 
 const ROOT = path.join(import.meta.dirname, "..", "..");
@@ -145,11 +145,21 @@ export function planTargets(root, { mode, base, files }) {
       changedLines: readFileSync(path.join(root, file), "utf8").split("\n").length,
     }));
   }
-  const inScope = scopeFiles(gitChangedFiles(root, base));
-  const changed = changedLines(gitDiff(root, base, inScope));
+  // Every changed source file goes into the diff, so a line moved out of a file that is no longer
+  // in scope (a split's old file) still excuses its copy. A renamed file brings its old path from
+  // wherever it was, so git diffs it against that path and a move breaks only its edited lines.
+  const sources = gitChangedFiles(root, base)
+    .filter(({ path: file }) => /^src\/(?:lib|db|features)\//.test(file))
+    .flatMap(({ path: file, from }) => (from ? [from, file] : [file]));
+  const changed = changedLines(gitDiff(root, base, sources));
   return [...changed.entries()]
     .filter(([file]) => classifyScope(file) !== null)
-    .map(([file, lines]) => ({ file, class: classifyScope(file), lines, changedLines: lines.size }))
+    .map(([file, lines]) => ({
+      file,
+      class: classifyScope(file),
+      lines,
+      changedLines: lines.size,
+    }))
     .sort((a, b) => a.file.localeCompare(b.file));
 }
 
@@ -165,7 +175,13 @@ function emptyReport({ mode, base, head, policy }) {
     timeBoxed: false,
     eligible: 0,
     tried: 0,
-    totals: { killed: 0, survived: 0, uncompilable: 0, accepted: 0, notTried: 0 },
+    totals: {
+      killed: 0,
+      survived: 0,
+      uncompilable: 0,
+      accepted: 0,
+      notTried: 0,
+    },
     files: [],
   };
 }
@@ -206,7 +222,9 @@ export async function runDrills({
   for (const target of plan) {
     const source = readFileSync(path.join(root, target.file), "utf8");
     sources.set(target.file, source);
-    const found = mutantsFor(target.file, source, { lines: target.lines ?? undefined });
+    const found = mutantsFor(target.file, source, {
+      lines: target.lines ?? undefined,
+    });
     if (found.refused.length > 0) {
       const at = found.refused.map((entry) => `${target.file}:${entry.line}`).join(", ");
       report.notRun = `A bare \`// mutation-ok\` at ${at}: give the reason, at least 8 characters, after a colon.`;
@@ -263,7 +281,13 @@ export async function runDrills({
         report.files = [];
         report.eligible = 0;
         report.capped = false;
-        report.totals = { killed: 0, survived: 0, uncompilable: 0, accepted: 0, notTried: 0 };
+        report.totals = {
+          killed: 0,
+          survived: 0,
+          uncompilable: 0,
+          accepted: 0,
+          notTried: 0,
+        };
         log(run.log.split("\n").slice(-30).join("\n"));
         return { report, outcomes: [] };
       }
@@ -350,7 +374,10 @@ export function describe(report) {
   const lines = [];
   if (report.notRun) {
     lines.push(`Breakage drills: ${report.notRun}`);
-    return { lines, blocking: /^baseline red|bare `\/\/ mutation-ok`/.test(report.notRun) };
+    return {
+      lines,
+      blocking: /^baseline red|bare `\/\/ mutation-ok`/.test(report.notRun),
+    };
   }
   const t = report.totals;
   lines.push(

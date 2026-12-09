@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMarineLifeSlug } from "@/db/marine-life-catalog";
+import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import { DIVE_AREA_BY_CODE } from "./dive-areas";
 import { DIVE_SITE_TEMPLATES } from "./dive-site-templates";
 
@@ -74,7 +74,7 @@ describe("the dive-site catalog", () => {
         found.push(`${slug}: no depth`);
         return found;
       }
-      // The depth is two numbers in metres (issue #2426); a shop reads them in
+      // The depth is two numbers in metres; a shop reads them in
       // its own unit, so the template carries no prose that could name another.
       if (briefing.depthRange !== undefined) found.push(`${slug}: depth prose, not numbers`);
       const min = briefing.depthMinMeters;
@@ -87,7 +87,7 @@ describe("the dive-site catalog", () => {
   });
 
   // Two sites on one point stack their map pins and read as one place to the
-  // distance logic (issue #4597).
+  // distance logic.
   it("gives no two sites in an area the same point", () => {
     const byPoint = new Map<string, string[]>();
     for (const { slug, area, briefing } of DIVE_SITE_TEMPLATES) {

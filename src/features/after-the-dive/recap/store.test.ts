@@ -1,12 +1,13 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { createBookingParty } from "../../../db/bookings";
-import { upsertExecutedDive } from "../../../db/executed-dives";
-import { recordCrewRollCall, recordRollCall } from "../../../db/manifests";
-import { recordDiverOwnLocale } from "../../../db/people";
-import { issueShopCertification } from "../../../db/readiness";
-import { crewSubject } from "../../../db/roll-call-subject";
+import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
+import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
+import { issueShopCertification } from "@/db/boarding/readiness";
+import { crewSubject } from "@/db/boarding/roll-call-subject";
+import { createBookingParty } from "@/db/bookings/bookings";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
+import { startTipCheckout } from "@/db/money/tips";
+import { recordDiverOwnLocale } from "@/db/people/people";
 import {
   bookings,
   cards,
@@ -17,39 +18,36 @@ import {
   recapPhotos,
   tripAssignments,
   trips,
-} from "../../../db/schema/index";
-import { setShopCurrency, setShopReviewUrl } from "../../../db/shops";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "../../../db/stripe-accounts";
-import { startTipCheckout } from "../../../db/tips";
-import { createTrip, getTripRoster, listStaff } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { toDiverLocale } from "../../../i18n/settings";
-import { nowDate, nowMs } from "../../../lib/clock";
-import { fileScopedShopContext, seededShopContext } from "../../../test/db";
-import { fakeCheckout, fakeCourtesy, fakeEmail, fakeSms } from "../../../test/fakes";
-import { sendDueRecaps, sendTripRecaps } from "../../../test/words-wiring";
-import { listRollCallGaps } from "../../boarding/roll-call-gaps";
-import { recordCourseNextStep } from "../../training/course-next-step";
+} from "@/db/schema/index";
+import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
+import { setShopCurrency, setShopReviewUrl } from "@/db/shop-setup/shops";
+import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
+import { recordCourseNextStep } from "@/features/training/course-next-step";
+import { toDiverLocale } from "@/i18n/settings";
+import { nowDate, nowMs } from "@/lib/time/clock";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { fakeCheckout, fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
+import { sendDueRecaps, sendTripRecaps } from "@/test/words-wiring";
 import {
   addCrewRecapPhoto,
   addRecapPhoto,
-  bookingsLeftAtTheDock,
   canAddCrewRecapPhoto,
   canAddRecapPhoto,
   deleteCrewRecapPhoto,
   deleteRecapPhoto,
-  getRecapPageData,
-  getRecapPageState,
-  hasSentTripRecap,
-  isRecapOpen,
   listCrewRecapPhotosForTrips,
   listRecapPhotosForTrips,
-  MAX_RECAP_CAPTION_LENGTH,
-  MAX_RECAP_PHOTOS_PER_BOOKING,
+} from "./recap-photos.store";
+import {
+  hasSentTripRecap,
   pauseTripRecapAutoSend,
   setTripRecapShoutout,
   unpauseTripRecapAutoSend,
-} from "./store";
+} from "./recap-send.store";
+import { MAX_RECAP_CAPTION_LENGTH, MAX_RECAP_PHOTOS_PER_BOOKING } from "./recap-types";
+import { bookingsLeftAtTheDock, getRecapPageData, getRecapPageState, isRecapOpen } from "./store";
 
 import { recapFixtureContext, recordObservedRecapMark } from "./store.test-support";
 
@@ -186,8 +184,8 @@ describe("getRecapPageData", () => {
     // phantom day does not blur a milestone — it skips it permanently.
     expect((await getRecapPageData(db, bookingId))?.visitCount).toBe(1);
 
-    // …unless the crew logged a dive on it before the call (H-20260916-may-diveday-assert-about, issue
-    // #1694): a logged dive is the same affirmative evidence the counter's
+    // …unless the crew logged a dive on it before the call (H-20260916-may-diveday-assert-about):
+    // a logged dive is the same affirmative evidence the counter's
     // name-match prompt and the fly-safe advisory already trust, so the
     // diver's own count may not refuse a day the counter names.
     const [logged] = await db
@@ -214,13 +212,13 @@ describe("getRecapPageData", () => {
   });
 
   it("still counts a day the roll call left them ashore while the seat stayed booked", async () => {
-    // **Pinned as it stands, not as settled** (domain review of issue #1694,
-    // 2026-10-10). `diveDay()` reads the seat's status and the departure's,
+    // **Pinned as it stands, not as settled**. `diveDay()` reads the seat's
+    // status and the departure's,
     // never the roll call: a seat the crew recorded `not_boarded` at the dock
     // and nobody then marked `no_show` is still `booked`, so the day counts.
     // Only the fly-safe reader consults the roll call, and only to *add* a
     // day a later desk word struck. If this should change, it changes in
-    // `src/db/dive-days.ts` for every reader at once, and this test with it.
+    // `src/db/trips/dive-days.ts` for every reader at once, and this test with it.
     const { db, shop, reef, bookingId } = await recapContext();
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("no staff");
@@ -293,8 +291,8 @@ describe("getRecapPageData", () => {
 
     // Stripe reporting something else for the connected account is advisory
     // (`stripeCurrencyMismatch` surfaces it in settings) and never overrides
-    // what the shop declared — task 60 read `default_currency` here, which
-    // let one booking be quoted in two currencies across its own pages.
+    // what the shop declared — reading `default_currency` here would let one
+    // booking be quoted in two currencies across its own pages.
     await upsertShopStripeAccount(db, shop.id, "acct_usd");
     await setShopStripeAccountStatus(db, "acct_usd", {
       chargesEnabled: true,
@@ -360,12 +358,10 @@ async function pendingTipContext() {
 
 /**
  * The dead-link tier, decided in `src/features/after-the-dive/recap/store.ts` rather than in the page, so
- * no branch up there can widen what a dead recap URL discloses (ADR
- * 20260827-first-light, decision 3; issue #1119).
+ * no branch up there can widen what a dead recap URL discloses (ADR 20260827-first-light).
  */
 /**
- * **A recap never implies a credential nobody issued** (issues #1196 and
- * #1205, delight reports D36 and D45).
+ * **A recap never implies a credential nobody issued** (delight reports D36 and D45).
  *
  * The reader may print a certification only for a row this shop issued, from
  * *this* departure, standing as verified. The four negatives below are the
@@ -587,9 +583,9 @@ describe("getRecapPageState", () => {
 
 /**
  * A diver the crew marked **not boarded at departure** never left the dock
- * (`src/lib/roll-call.ts`): they turned up, so nobody marks a no-show, and the
+ * (`src/lib/boarding/roll-call.ts`): they turned up, so nobody marks a no-show, and the
  * boat left without them. "Here's what you dived" that evening would thank them
- * for a day they did not have (issue #2105). The departure result is the test,
+ * for a day they did not have. The departure result is the test,
  * read the way the manifest reads it — newest event wins, `cleared` drops out —
  * and any after-dive result that says they sailed outranks it.
  */
@@ -658,7 +654,7 @@ describe("a diver who never left the dock", () => {
     await sendDueRecaps(db, sendOptions(afterTrip, email));
 
     expect(recapsTo(email, boarded)).toHaveLength(1);
-    expect(recapsTo(email, noRollCall)).toHaveLength(0); // issue #3822: never counted, so never owed
+    expect(recapsTo(email, noRollCall)).toHaveLength(0); // Never counted, so never owed
     expect(recapsTo(email, ashore)).toHaveLength(0);
     expect(await rowsFor(db, ashore)).toHaveLength(0);
   });
@@ -697,7 +693,7 @@ describe("a diver who never left the dock", () => {
 
   it("gives the recap back after an observed departure correction", async () => {
     const { db, ashore, record, afterTrip } = await dockContext();
-    await record(ashore, "cleared"); // unsaid on a counted departure: still shut (issue #3822)
+    await record(ashore, "cleared"); // unsaid on a counted departure: still shut
     expect(await getRecapPageData(db, ashore)).toBeNull();
 
     await record(ashore, "not_boarded");
@@ -745,7 +741,7 @@ describe("a diver who never left the dock", () => {
 });
 
 /**
- * **The recap waits while somebody is "not back aboard"** (issue #2123). A
+ * **The recap waits while somebody is "not back aboard"**. A
  * diver counted back after dive one and then marked "not back aboard" after
  * dive two read as sailed, and four hours after the boat was due home the cron
  * emailed them "welcome back, here's your dive log". If that word is a real
@@ -931,7 +927,7 @@ describe("a departure with somebody not back aboard", () => {
   });
 
   it("stops waiting once a later dive's boarding settles an earlier not-back word", async () => {
-    // The latest checkpoint speaks (#2404): counted back after dive two settles
+    // The latest checkpoint speaks: counted back after dive two settles
     // dive one's word, as Today's row and the manifest already read it.
     const { db, missing, record, afterTrip } = await missingContext();
     await record(missing, "not_boarded", "after_dive_1", true);
@@ -968,7 +964,7 @@ describe("a departure with somebody not back aboard", () => {
     expect(recapsTo(email, boatmate)).toHaveLength(1);
   });
 
-  // Security review of #2123: "your recap isn't ready yet" is a promise that
+  // "your recap isn't ready yet" is a promise that
   // correcting somebody else's roll call keeps. For a seat whose own recap is
   // dead it would be a lie, and it would tell a held seat's bearer the boat had
   // somebody missing.
@@ -1008,7 +1004,7 @@ describe("a departure with somebody not back aboard", () => {
     expect(await isRecapOpen(db, boatmate, afterTrip)).toBe(true);
   });
 
-  // Domain review of #2123: the hold and Today's alarm are one reading, so a
+  // The hold and Today's alarm are one reading, so a
   // departure whose plan shrinks below the checkpoint the word was spoken at
   // stops raising the row — and stops holding the recap — together.
   it("stops waiting with Today's row when the planned dive count shrinks", async () => {
@@ -1023,7 +1019,7 @@ describe("a departure with somebody not back aboard", () => {
     expect(await isRecapOpen(db, missing, afterTrip)).toBe(true);
   });
 
-  // Domain review of #2123: a "not back aboard" that was corrected may still
+  // A "not back aboard" that was corrected may still
   // have been an incident. The automatic send stops the moment it is said, and
   // only a staffer releases it — the hold above lifts on the correction alone.
   describe("pauses the automatic send", () => {
@@ -1099,7 +1095,7 @@ describe("a departure with somebody not back aboard", () => {
     });
   });
 
-  // Domain review of #2123: a hold that outlives the cron's 48-hour lookback
+  // A hold that outlives the cron's 48-hour lookback
   // must not lose the recap. Once a staffer releases it, it goes.
   it("still sends once released, days after the boat came home", async () => {
     const { db, shop, reef, missing, boatmate, staffId, afterTrip } = await missingContext();
@@ -1142,7 +1138,7 @@ describe("a departure with somebody not back aboard", () => {
 });
 
 describe("a held seat's recap", () => {
-  // Issue #2082: the recap is about the matched diver record and goes to its
+  // The recap is about the matched diver record and goes to its
   // address, and whoever took the seat may be someone else.
   it("waits for staff to confirm who it is, and is not owed meanwhile", async () => {
     const { db, shop, reef, bookingId, afterTrip } = await recapContext();
@@ -1227,7 +1223,7 @@ describe("getRecapPageData tip reconciliation", () => {
   });
 
   // The page's reads now go out before the gate answers (code review
-  // 2026-10-13b, item 32); Stripe is the one read that waits for it, so a
+  // 2026-10-13b); Stripe is the one read that waits for it, so a
   // closed recap never reaches out to reconcile a tip nobody will be shown.
   it("never asks Stripe about a tip on a recap the gate closed", async () => {
     const { db, bookingId, shop } = await pendingTipContext();
@@ -1518,8 +1514,8 @@ describe("sendDueRecaps", () => {
   });
 
   /**
-   * The email carries the same fly-safe instant the after-state renders
-   * (issue #1425): counted from the last exit the crew recorded, by the
+   * The email carries the same fly-safe instant the after-state renders:
+   * counted from the last exit the crew recorded, by the
    * fixed hours (`DEFAULT_FLY_SAFE_HOURS`) — and nothing at all when nothing was recorded and the
    * scheduled return is what the clock would have to guess from.
    */
@@ -1566,7 +1562,7 @@ describe("sendDueRecaps", () => {
 
   /**
    * **A departure past no-decompression limits gets no flying sentence**
-   * (H-20260916-may-diveday-assert-about, issue #1555): the email and the page both say nothing, rather
+   * (H-20260916-may-diveday-assert-about): the email and the page both say nothing, rather
    * than the recreational interval beside DAN's name.
    */
   it("says nothing about flying after a departure the shop marked past no-decompression limits", async () => {
@@ -1597,7 +1593,7 @@ describe("sendDueRecaps", () => {
   });
 
   /**
-   * **The regression test the per-booking memo exists for** (issue #1439).
+   * **The regression test the per-booking memo exists for**.
    *
    * "Dived on an earlier day" is a fact about a *person*, so two divers on one
    * boat may honestly read different hours. `flySafeByTrip` — one entry per
@@ -2079,7 +2075,7 @@ describe("sendDueRecaps", () => {
  * The demo shop's own board carries a 7:30–11:00 PM night dive, so this is not
  * an edge case some market avoids — it is any shop that dives after dark. And
  * the daily reminder batch was worse: a fixed 14:00 UTC pass reached Singapore
- * at 22:00, Sydney at midnight, and Fiji at 03:00, every day (issue #697).
+ * at 22:00, Sydney at midnight, and Fiji at 03:00, every day.
  *
  * Held, never dropped. A recap is due from `endsAt + 4h` onwards with no upper
  * bound, so the condition stays true until the hourly pass next runs inside the

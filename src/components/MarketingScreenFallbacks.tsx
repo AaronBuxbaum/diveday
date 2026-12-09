@@ -20,8 +20,8 @@ import {
   PROFILE_MAX_METERS,
   PROFILE_MINUTES,
   SAMPLE_PROFILE,
-} from "@/lib/dive-profile-sample";
-import { STAGE_WORD_KEYS } from "@/lib/trip-stages";
+} from "@/lib/after-the-dive/dive-profile-sample";
+import { STAGE_WORD_KEYS } from "@/lib/trips/trip-stages";
 
 /**
  * Each fallback takes `locale` as a plain prop rather than reading
@@ -290,7 +290,7 @@ export function FrontDeskReadinessFallback({
   const readyCount = unsigned ? 7 : 8;
   const blockedCount = unsigned ? 2 : 1;
   // The stage chip is the staff chip's own word, read from the staff bundle by
-  // the same key, so the picture cannot drift from the product (#2402).
+  // the same key, so the picture cannot drift from the product.
   const stageWord = staffTranslator(locale)(STAGE_WORD_KEYS.boarding);
   const rows = [
     // Her row is the one the finished screen drops: drawn collapsed (`walk-shrink`) it closes in the
@@ -513,7 +513,7 @@ export function ImportPreviewFallback({ locale }: { locale: DiverLocale }) {
 export function ExportBundleFallback({ locale }: { locale: DiverLocale }) {
   const t = diverTranslator(locale);
   // **Numbers, not pre-grouped strings.** `fallback.export.rowCount` is an ICU
-  // plural now (issue #778), and ICU formats `#` with the locale's own number
+  // plural now, and ICU formats `#` with the locale's own number
   // format — so `1204` renders as "1,204" here and "1204" for a reader in
   // Spanish, which the hard-coded English grouping never did. Passing the
   // string instead renders **NaN**, because a comma is not a number: that is
@@ -568,7 +568,7 @@ export function ExportBundleFallback({ locale }: { locale: DiverLocale }) {
   );
 }
 
-/** One of the review's five stars, empty or filled (the real form's, visual review 2026-10-24, B48). */
+/** One of the review's five stars, empty or filled (the real form's). */
 function ReviewStar({ filled }: { filled: boolean }) {
   return (
     <svg
@@ -610,7 +610,7 @@ function ReviewStar({ filled }: { filled: boolean }) {
  */
 /** The report page as the walk draws it (scrolled in a window) or as everyone else does (all of it). */
 function ScrollIf({ scroll, children }: { scroll: boolean; children: React.ReactNode }) {
-  return scroll ? <WalkScroll ms={9000}>{children}</WalkScroll> : <>{children}</>;
+  return scroll ? <WalkScroll ms={9000}>{children}</WalkScroll> : children;
 }
 
 export function RecapPageFallback({

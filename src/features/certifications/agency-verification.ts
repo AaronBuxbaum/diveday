@@ -1,4 +1,4 @@
-import type { CERTIFICATION_AGENCIES } from "../../lib/certification-options";
+import type { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 
 type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];
 
@@ -10,10 +10,11 @@ type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];
  * and marks the card sighted. This registry is the shortcut to that portal and
  * nothing more. The staff UI renders each entry as a plain link that opens the
  * agency's page in a new tab; DiveDay's servers never fetch, scrape or post to
- * any of these addresses, which is what keeps it inside H-20261007-request-supported-c-card (market audit
- * 2026-10-07, item 30). Since H-20261008-cert-check-extension the DiveDay browser extension may open the
+ * any of these addresses, which is what keeps it inside H-20261007-request-supported-c-card.
+ * Under H-20261008-cert-check-extension the DiveDay browser extension may open
+ * the
  * same page from the staffer's own browser and fill it in for them
- * (`src/lib/agency-check.ts`, `extension/agencies.js`, which must name the same
+ * (`src/lib/certifications/agency-check/`, `extension/agencies.js`, which must name the same
  * addresses).
  *
  * **Public pages, and one sign-in said out loud.** Every URL below answers
@@ -64,8 +65,8 @@ export type AgencyVerificationPage = {
 export const AGENCY_VERIFICATION_PAGES: Readonly<
   Partial<Record<CertificationAgency, AgencyVerificationPage>>
 > = {
-  // MySSI "Online Diver Check": the diver's name and certification number, or
-  // the card's QR code. robots.txt keeps crawlers off my.divessi.com, so this
+  // MySSI "Online Diver Check": the diver's name and birth date, typed by the
+  // extension's manual fill, and the staffer reads the answer on SSI's page. robots.txt keeps crawlers off my.divessi.com, so this
   // one was confirmed from three shop guides that link it as public rather
   // than by fetching it directly.
   ssi: {
@@ -115,7 +116,7 @@ export const AGENCY_VERIFICATION_PAGES: Readonly<
   // pros to (its sign-in page and 2024 member brochure); pros.padi.com also
   // answers, and the extension reads either (`origins` in
   // `extension/agencies.js`). DiveChek's path is a best guess until a
-  // signed-in PADI Pro has tried it (#2259).
+  // signed-in PADI Pro has tried it.
   padi: {
     url: "https://pro.padi.com/",
     searchesBy: "card_number_or_name_and_birth_date",

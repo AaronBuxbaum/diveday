@@ -1,15 +1,15 @@
 import { and, eq } from "drizzle-orm";
-import type { DiveIntent } from "@/lib/dive-intent";
-import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
-import { bookings, people, trips } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { bookings, people, trips } from "@/db/schema";
+import { demoEmail } from "@/lib/messages/simulator-email";
+import type { DiveIntent } from "@/lib/trips/dive-intent";
 import { demoTodayDepartureStart } from "./clock";
 
 /**
  * **Five divers on today's reef boat who said what would make their day** —
  * the one line the day station and the buddy-teams panel render from
  * `bookings.dive_intent` (ADR 20260821-currency-is-what-catches-people's
- * sibling; `src/lib/dive-intent.ts`).
+ * sibling; `src/lib/trips/dive-intent.ts`).
  *
  * Without this the feature ships inert on the demo. `staffDiveIntentLine`
  * renders only for departures that carry at least one answer, so the seeded

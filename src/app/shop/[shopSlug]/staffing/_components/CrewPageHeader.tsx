@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 
 /**
  * The Crew view's header, and its one door: Print, to the week's rota as a
- * sheet of the shop's paper (`staffing/print`, issue #2745). The screen is
+ * sheet of the shop's paper (`staffing/print`). The screen is
  * never the paper; the noticeboard gets the sheet.
  */
 export function CrewPageHeader({

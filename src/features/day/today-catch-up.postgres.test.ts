@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { recordDeskLine } from "../../db/operations";
-import { activityEvents, people, todayReadMarkEvents, todayReadMarks } from "../../db/schema/index";
-import { createTrip } from "../../db/trips";
-import { HOUR_MS } from "../../lib/clock";
-import { describePostgres, postgresTestDb, waitForLockWaiters } from "../../test/postgres";
-import { raceShop } from "../../test/postgres-shop";
+import { recordDeskLine } from "@/db/platform/operations";
+import { activityEvents, people, todayReadMarkEvents, todayReadMarks } from "@/db/schema/index";
+import { createTrip } from "@/db/trips/trips";
+import { HOUR_MS } from "@/lib/time/clock";
+import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { raceShop } from "@/test/postgres-shop";
 import {
   acknowledgeTodayCatchUp,
   initializeTodayCatchUp,

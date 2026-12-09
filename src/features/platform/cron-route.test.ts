@@ -4,11 +4,11 @@ vi.mock("@/features/platform/log-shipping", () => ({ flushLogs: vi.fn() }));
 vi.mock("@/features/platform/sentry-server", () => ({
   sentry: { captureCheckIn: vi.fn(), captureException: vi.fn() },
 }));
-vi.mock("../../lib/log", () => ({ log: vi.fn() }));
+vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
 const { flushLogs } = await import("@/features/platform/log-shipping");
 const { sentry } = await import("@/features/platform/sentry-server");
-const { log } = await import("../../lib/log");
+const { log } = await import("@/lib/platform/log");
 const { cronRoute } = await import("./cron-route");
 
 const SECRET = "cron-route-secret";

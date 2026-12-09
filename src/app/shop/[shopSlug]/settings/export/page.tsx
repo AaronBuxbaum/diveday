@@ -9,16 +9,16 @@ import { canPersonExportShopData, loadShopExportCounts } from "@/db/export";
 import { requireShopSurface } from "@/features/accounts/session";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { addMonths, type MonthRef, monthKey, monthLabel } from "@/lib/calendar";
-import { nowDate } from "@/lib/clock";
-import { utcToWallTime } from "@/lib/zoned";
+import { addMonths, type MonthRef, monthKey, monthLabel } from "@/lib/time/calendar";
+import { nowDate } from "@/lib/time/clock";
+import { utcToWallTime } from "@/lib/time/zoned";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { DownloadAcknowledgmentLink } from "./DownloadAcknowledgmentLink";
 import { EXPORT_PURPOSE_KEYS } from "./file-index";
 
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
@@ -50,9 +50,8 @@ export default async function DataOutSettingsPage({
 
   // ORDER IS LOAD-BEARING: the gate is awaited to completion, alone, before a
   // single one of this page's own reads is *started*. Checked against the
-  // database, not the JWT — see the download route. Bounced to Today with an
-  // explanatory notice rather than teleporting silently (task 82, UX persona
-  // 11 "Kai") — Today already renders `shopHome.notice.*` codes.
+  // database, not the JWT; see the download route. Refused staff land on Today with a notice
+  // rather than a silent redirect.
   //
   // Do not hoist a read above or alongside this await: `redirect()` throws,
   // which unwinds this render, but a load already in flight would have touched

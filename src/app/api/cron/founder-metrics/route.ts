@@ -1,4 +1,5 @@
 import { getDb } from "@/db/client";
+import { countDraftUses } from "@/features/ai/draft-use";
 import { listEmailBounces } from "@/features/messages/email-bounces";
 import { cronRoute } from "@/features/platform/cron-route";
 import {
@@ -14,8 +15,8 @@ import {
   countSetupRequestsBySource,
   countUnnotifiedSetupRequests,
 } from "@/features/reports/funnel";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
+import { notify } from "@/lib/messages/notifications";
+import { founderDigestRecipient } from "@/lib/platform/platform-mail";
 import {
   activationStall,
   countDiveDays,
@@ -23,9 +24,9 @@ import {
   isDigestDay,
   previousWeek,
   rankSources,
-} from "@/lib/founder-metrics";
-import { notify } from "@/lib/notifications";
-import { founderDigestRecipient } from "@/lib/platform-mail";
+} from "@/lib/reports/founder-metrics";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /** A handful of grouped reads and, on Mondays, one mail. */
 export const maxDuration = 60;
@@ -88,15 +89,23 @@ async function sendDigest(now: Date): Promise<DigestOutcome> {
 
   try {
     const range = { startsAt: week.startsAt, endsAt: week.endsAt };
-    const [events, demoEntries, setupRequests, unnotifiedSetupRequests, activation, bounces] =
-      await Promise.all([
-        departureRollCallEvents(db, { from: week.startDate, to: week.endDate }),
-        countDemoEntriesBySource(db, range),
-        countSetupRequestsBySource(db, range),
-        countUnnotifiedSetupRequests(db, range),
-        listShopActivation(db),
-        listEmailBounces(db, range),
-      ]);
+    const [
+      events,
+      demoEntries,
+      setupRequests,
+      unnotifiedSetupRequests,
+      activation,
+      bounces,
+      inboxDrafts,
+    ] = await Promise.all([
+      departureRollCallEvents(db, { from: week.startDate, to: week.endDate }),
+      countDemoEntriesBySource(db, range),
+      countSetupRequestsBySource(db, range),
+      countUnnotifiedSetupRequests(db, range),
+      listShopActivation(db),
+      listEmailBounces(db, range),
+      countDraftUses(db, range),
+    ]);
     const northStar = countDiveDays(events);
     const stalls = activation.flatMap((shop) => {
       const stall = activationStall(shop.reached, now);
@@ -115,6 +124,7 @@ async function sendDigest(now: Date): Promise<DigestOutcome> {
       demoEntries: rankSources(demoEntries),
       setupRequests: rankSources(setupRequests),
       unnotifiedSetupRequests,
+      inboxDrafts,
       stalls: stalls.map(({ shop, stall }) => ({
         shopName: shop.shopName,
         shopSlug: shop.shopSlug,

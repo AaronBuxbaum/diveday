@@ -1,18 +1,19 @@
 import { NextResponse } from "next/server";
-import { redactCapabilityUrl } from "@/app/observability";
 import { flushLogs } from "@/features/platform/log-shipping";
-import { log } from "@/lib/log";
+import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
+import { log } from "@/lib/platform/log";
 import {
   mutationDurationLogContext,
   normalizeBeaconPath,
   webVitalsLogContext,
-} from "@/lib/observability/web-vitals";
+} from "@/lib/platform/observability/web-vitals";
 import {
   mutationDurationBeaconSchema,
   webVitalsBeaconSchema,
-} from "@/lib/observability/web-vitals-beacon";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
-import { clientIp } from "@/lib/request-ip";
+} from "@/lib/platform/observability/web-vitals-beacon";
+import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { clientIp } from "@/lib/platform/request-ip";
+import { utf8ByteLength } from "@/lib/platform/text";
 
 /**
  * Where the browser's Core Web Vitals land — DiveDay's own Speed Insights
@@ -31,24 +32,13 @@ import { clientIp } from "@/lib/request-ip";
 /** Bodies are a few hundred bytes; this is the guard against the one that isn't. */
 const MAX_BODY_BYTES = 8_192;
 
-/**
- * UTF-8 bytes, not `String.length`. The two differ by up to 3x on non-ASCII
- * input, so measuring characters against a limit named in bytes lets a
- * multi-byte payload through at several times the intended size — raised in
- * review, and worth fixing on a public endpoint even though the cap is
- * generous.
- */
-function byteLength(value: string): number {
-  return new TextEncoder().encode(value).length;
-}
-
 export async function POST(request: Request): Promise<NextResponse> {
   const ip = await clientIp();
   const limit = await checkRateLimit(rateLimitKey("web-vitals", ip), RATE_LIMITS.webVitalsBeacon);
   if (!limit.allowed) return new NextResponse(null, { status: 204 });
 
   const raw = await request.text().catch(() => "");
-  if (raw.length === 0 || byteLength(raw) > MAX_BODY_BYTES) {
+  if (raw.length === 0 || utf8ByteLength(raw) > MAX_BODY_BYTES) {
     return new NextResponse(null, { status: 204 });
   }
 

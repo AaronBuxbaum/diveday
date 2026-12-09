@@ -36,7 +36,7 @@ Only the canonical fixture ages — and it is the one a marketing page points th
 A daily pass, `GET /api/cron/demo-refresh` (`8 9 * * *` in `vercel.json`, before the demo shop's
 morning; it was `45 3 * * *` until issue #2440 found the today pass putting a boat at 11:46 PM, and
 the minute is the one after the usage pass so the 09:xx wake stays a single wake), calling
-`refreshCanonicalDemoSchedule` (`src/db/demo-refresh.ts`):
+`refreshCanonicalDemoSchedule` (`src/db/demo/demo-refresh.ts`):
 
 - **Measure the runway** — days between now and the furthest-out upcoming departure. One indexed
   aggregate; on most nights the pass writes nothing at all.

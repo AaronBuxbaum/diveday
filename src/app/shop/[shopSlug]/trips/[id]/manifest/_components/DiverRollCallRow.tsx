@@ -1,8 +1,8 @@
 import { RollCallMark } from "@/components/RollCallMark";
 import { rollCallRowTone } from "@/components/row-tones";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
-import { diverRowId, scopedId } from "@/lib/element-id";
-import { rollCallLabel, type TripManifest } from "@/lib/manifests";
+import { rollCallLabel, type TripManifest } from "@/lib/boarding/manifests";
+import { diverRowId, scopedId } from "@/lib/trips/element-id";
 import { diverCapsule, diverTypeBadge } from "./DiverRowCapsule";
 import { DiverRowPanel } from "./DiverRowPanel";
 import { DiverRowPrint } from "./DiverRowPrint";
@@ -75,7 +75,7 @@ export function DiverRollCallRow({
   // (`DiverRollCall`), so on paper the DOM order *is* the manifest order
   // by construction. `break-inside-avoid` (in `ROLL_CALL_ROW_CLASS`) keeps
   // a diver's row off a page boundary — a name split in half on the sheet
-  // a coastguard reads is a defect (dive-domain review 20260828).
+  // a coastguard reads is a defect.
   const rowClass = `${ROLL_CALL_ROW_CLASS} ${alarmed ? "order-first" : ""} ${rollCallScrollMargin(isDeparture)} ${
     // Aboard over a block wears the blocked tone (`rollCallRowTone`).
     rollCallRowTone(recordedTone, blockedAtDock)
@@ -210,7 +210,7 @@ export function DiverRollCallRow({
               />
             ) : (
               // No tap, but still what was recorded: aboard or
-              // ashore before the held ring (review of #1840). The ring only
+              // ashore before the held ring. The ring only
               // where the dock withheld the tap, never on a closed roll call
               // (dive-domain review D8).
               <RollCallMark

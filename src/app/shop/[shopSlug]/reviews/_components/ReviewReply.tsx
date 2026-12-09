@@ -4,7 +4,7 @@ import { useActionState, useId, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { textareaClassFor } from "@/components/ui/form";
-import { MAX_REVIEW_REPLY_LENGTH } from "@/lib/reviews";
+import { MAX_REVIEW_REPLY_LENGTH } from "@/lib/after-the-dive/reviews";
 import { type ReviewReplyResult, reviewReplyAction } from "../actions";
 
 /** Every word the reply block shows, translated by the page. */

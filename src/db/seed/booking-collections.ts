@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { fareCheckout } from "../checkout-purpose";
-import type { DbExecutor } from "../client";
-import { recordCheckoutCollection } from "../collection-ledger";
+import type { DbExecutor } from "@/db/client";
+import { fareCheckout } from "@/db/money/checkout-purpose";
+import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import {
   bookingCheckoutBookings,
   bookingCheckouts,
@@ -9,7 +9,7 @@ import {
   bookingPayments,
   collectionEntries,
   orders,
-} from "../schema";
+} from "@/db/schema";
 
 /** Cash-like marks and the completed promo checkout, without counting a fare twice. */
 export async function seedBookingCollections(
@@ -76,7 +76,7 @@ export async function seedBookingCollections(
       !checkoutSeats.has(payment.bookingId),
   );
   if (!manual.length) return;
-  // One statement for every manual mark rather than one per seat (#4763).
+  // One statement for every manual mark rather than one per seat.
   const marks = sql.join(
     manual.map(
       (payment) =>

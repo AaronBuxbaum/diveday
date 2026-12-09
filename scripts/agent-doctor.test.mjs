@@ -242,6 +242,25 @@ describe("the scheduled-runs row", () => {
     );
   });
 
+  it("sends a run waiting on an approval to the person who can approve it", () => {
+    const waiting = [
+      {
+        name: "Restore drill",
+        path: ".github/workflows/restore-drill.yml",
+        waiting: true,
+        since: "2026-12-02",
+        url: "https://github.com/o/r/actions/runs/40",
+      },
+    ];
+    const row = checks({ ...healthy, redScheduled: waiting }).find(
+      (r) => r.name === "scheduled runs",
+    );
+    expect(row.status).toBe("info");
+    expect(row.detail).toBe("scheduled Restore drill waiting for approval (since 2026-12-02)");
+    expect(row.fix).toContain("https://github.com/o/r/actions/runs/40");
+    expect(row.fix).toContain("required reviewer");
+  });
+
   it("is ok when none is red, unknown when GitHub could not answer, and absent unless asked", () => {
     expect(
       checks({ ...healthy, redScheduled: [] }).find((r) => r.name === "scheduled runs"),

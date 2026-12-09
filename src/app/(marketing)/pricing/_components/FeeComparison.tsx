@@ -10,8 +10,8 @@ import {
   FEE_ASSUMPTIONS,
   type SystemCost,
 } from "@/features/money/fee-comparison";
-import { formatMoneyScanned } from "@/lib/format";
-import { cachedFormatter } from "@/lib/intl-cache";
+import { formatMoneyScanned } from "@/lib/time/format";
+import { cachedFormatter } from "@/lib/time/intl-cache";
 import { MoneySlider } from "./MoneySlider";
 
 /** Words resolved on the server; `totalNote` holds a percent, `otaFootnote` the share of bookings. */

@@ -1,14 +1,14 @@
 import { getDb } from "@/db/client";
-import { recheckWaiverSeals, waiverSealPassHealthy } from "@/db/waiver-seal-checks";
+import { recheckWaiverSeals, waiverSealPassHealthy } from "@/db/waivers/waiver-seal-checks";
 import { cronRoute } from "@/features/platform/cron-route";
-import { nowDate } from "@/lib/clock";
-import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waiver-integrity";
+import { nowDate } from "@/lib/time/clock";
+import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waivers/waiver-integrity";
 
 /** A capped pass's few thousand HMACs take seconds; the rest is the row reads. */
 export const maxDuration = 60;
 
 /**
- * **Every signed release's seal, re-checked nightly** (issue #2562): the
+ * **Every signed release's seal, re-checked nightly**: the
  * verdict the signature log's "Unsealed or changed" view filters on
  * (`recheckWaiverSeals`). A pass that checked any broken release, one changed
  * after signing or stripped of its seal, checks in as an error

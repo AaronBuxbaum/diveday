@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
-import { bookings, courses } from "../../db/schema/index";
-import { markTrainingDive } from "../../db/training-marks";
-import { createTrip, listStaff } from "../../db/trips";
-import { HOUR_MS } from "../../lib/clock";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { bookings, courses } from "@/db/schema/index";
+import { markTrainingDive } from "@/db/training/training-marks";
+import { createTrip, listStaff } from "@/db/trips/trips";
+import { HOUR_MS } from "@/lib/time/clock";
 
 /**
  * **A charter carrying two students of different courses** (`mixedDepth`),
@@ -14,7 +14,7 @@ import { HOUR_MS } from "../../lib/clock";
 export async function markTwoDepthsOnOneCharter(db: AppDb, shop: { id: string }, now: Date) {
   const catalog = await db.select().from(courses).where(eq(courses.shopId, shop.id));
   // The demo seeds two intro courses; an unordered read returned either one,
-  // whichever the planner liked (#2737). By title, it is always the same one.
+  // whichever the planner liked. By title, it is always the same one.
   const intro = catalog
     .filter((course) => course.isIntroCourse)
     .sort((a, b) => a.title.localeCompare(b.title, "en"))[0];

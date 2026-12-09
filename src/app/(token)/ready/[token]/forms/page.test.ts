@@ -5,17 +5,17 @@ import {
   issueBookingCapability,
   revokeBookingCapabilities,
   verifyBookingCapability,
-} from "@/db/booking-capabilities";
+} from "@/db/bookings/booking-capabilities";
+import { bookings, courseFormRecords, people, shops, tripAssignments, trips } from "@/db/schema";
 import {
   createCourseForm,
   getCourseFormsForBooking,
   listCourseForms,
   recordCourseFormVersion,
   setCourseFormRequirements,
-} from "@/db/course-forms";
-import { bookings, courseFormRecords, people, shops, tripAssignments, trips } from "@/db/schema";
-import { listStaff } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+} from "@/db/training/course-forms";
+import { listStaff } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -51,14 +51,14 @@ vi.mock("@/i18n/request", () => ({
   requestLocale: vi.fn(async () => "en-US"),
   requestFirstHandLocale: vi.fn(async () => null),
 }));
-vi.mock("@/lib/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
-vi.mock("@/lib/rate-limit", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/rate-limit")>();
+vi.mock("@/lib/platform/request-ip", () => ({ clientIp: vi.fn(async () => "203.0.113.9") }));
+vi.mock("@/lib/platform/rate-limit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/platform/rate-limit")>();
   return { ...actual, checkRateLimit: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) };
 });
 
 const { getDb } = await import("@/db/client");
-const { checkRateLimit } = await import("@/lib/rate-limit");
+const { checkRateLimit } = await import("@/lib/platform/rate-limit");
 const { default: CourseFormsPage } = await import("./page");
 const { saveDayOfDetailsFromReady } = await import("../day-of-actions");
 const { signCourseFormFromReady } = await import("../paperwork-actions");

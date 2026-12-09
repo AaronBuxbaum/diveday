@@ -9,20 +9,20 @@ import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow, controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { StatusInView } from "@/components/ui/StatusInView";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import { staleBookingCapabilityForToken } from "@/db/booking-capabilities";
+import { staleBookingCapabilityForToken } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
+import { getShopById } from "@/db/shop-setup/shops";
 import {
   courseFormDisplayDigest,
   getCourseFormsForBooking,
   verifyCourseFormsLink,
-} from "@/db/course-forms";
-import { getShopById } from "@/db/shops";
+} from "@/db/training/course-forms";
 import { diverGuardianRelationshipOptions } from "@/i18n/guardian-labels";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
-import { nowDate } from "@/lib/clock";
-import { isYouthForm } from "@/lib/course-forms";
-import { guardianSignatureRequired, signingDate } from "@/lib/guardian";
+import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
+import { nowDate } from "@/lib/time/clock";
+import { isYouthForm } from "@/lib/training/course-forms";
 import { signCourseFormFromReady } from "../paperwork-actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -98,7 +98,7 @@ export default async function CourseFormsPage({
   // A forms-only link cannot open the prep page, so it is never offered one.
   const offerPrep = !capability.formsOnly;
 
-  // Visual review 2026-10-24, B28: a course that asks for no forms has no forms
+  // A course that asks for no forms has no forms
   // page; the link goes back to the thread. A course whose forms are all signed
   // keeps its done page. `outstanding` is never non-empty here, so no unsigned
   // form is hidden. A forms-only link cannot open the thread, so it stays.

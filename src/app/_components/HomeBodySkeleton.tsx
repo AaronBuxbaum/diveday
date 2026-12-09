@@ -32,7 +32,7 @@ const TITLE_LINES = [
  *
  * **The hero is drawn a line box per line, as the page sets it** (K-393). The
  * numbers are read off the hero in src/app/(marketing)/page.tsx and move with its copy;
- * the 2026-10-05 rewrite (H-20261005-public-pages-sell) shortened the title and lengthened the lede:
+ * the hero is a short title over a long lede (H-20261005-public-pages-sell):
  *   - the eyebrow, `MARKETING_EYEBROW_CLASS`: one 20px `text-sm` line;
  *   - the title, `mt-4`: `TITLE_LINES` above;
  *   - the description, `mt-4`, `leading-8`: reserve five 32px lines on a phone
@@ -40,7 +40,7 @@ const TITLE_LINES = [
  *   - the doors, `mt-6`: a 48px demo button and a 44px setup link on one wrapping row;
  *   - the demo note (`mt-3`): 20px lines, two on a phone and one from `sm`;
  *   - the diver's line (`mt-6`): one 20px line, "Booked a dive? Find your
- *     booking" (fourth review, item 50), only while `HOME_DIVER_DOOR` is on;
+ *     booking", only while `HOME_DIVER_DOOR` is on;
  *   - the boat: a trip header, a 3:2 illustration, and a dockside card check.
  *
  * **The first step is drawn at its height**, the same way: the band's title

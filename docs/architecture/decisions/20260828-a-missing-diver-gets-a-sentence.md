@@ -44,7 +44,7 @@ tamper-evident document. An unexplained missing-diver mark reads far worse than 
 
 **The note comes back, and only where a person is unaccounted for.**
 
-1. **After-dive checkpoints only.** `rollCallNoteAllowed` (`src/lib/roll-call.ts`) is the one rule,
+1. **After-dive checkpoints only.** `rollCallNoteAllowed` (`src/lib/boarding/roll-call.ts`) is the one rule,
    and it is `checkpoint !== "departure"`. At the dock `not_boarded` means "never left", which is
    a clerical fact that has never needed a sentence. After a dive it means "did not come back",
    which is the only state in the product that does. Both writers apply the predicate, so a note

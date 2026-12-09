@@ -87,7 +87,7 @@ The legacy schema was the inconsistent one. All 266 foreign keys here are `_fkey
 older convention. Harmless while replaying everything was the only route to the schema — and a real
 divergence the moment a baseline exists, because a shop provisioned fresh would carry different
 constraint names from a shop that upgraded into it. That is the exact condition
-`src/db/migrations.postgres.test.ts` compares the two paths to catch.
+`src/db/platform/migrations.postgres.test.ts` compares the two paths to catch.
 
 So `20260904190000_converge-prior-gear-fk-names` renames the three, each guarded by `IF EXISTS` so
 it is a no-op on the fresh path. Nothing in `src/` or `scripts/` names those constraints.
@@ -151,7 +151,7 @@ Both paths were applied to a real Postgres 16 and their catalog fingerprints dif
 differing rows**. The upgrade run took 34 ms — the baseline skipped by name, only the convergence
 migration executing, which is the mechanism demonstrating itself.
 
-`pnpm test src/db/migrations.postgres` against that server: 2 passed, not skipped. Its second test
+`pnpm test src/db/platform/migrations.postgres` against that server: 2 passed, not skipped. Its second test
 is the fresh-install-versus-previous-release comparison this ADR turns on. PGlite executes the
 `DO $$` block too (`gear.test.ts` + `shops.test.ts`, 59 passed, including the exclusion constraint
 carried by hand).

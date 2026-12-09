@@ -1,26 +1,35 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { z } from "zod";
 import { redeemOwnTripCredit } from "@/features/money/trip-credit";
-import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { base, bounceTarget, contextFor, refuseWhileHeld } from "./action-helpers";
+import { defineTokenAction, go } from "@/features/platform/token-action";
+import { base } from "./action-helpers";
+import { readyWriteDoor } from "./ready-doors";
 
-export async function spendTripCreditFromReady(
-  token: string,
-  attemptId: string,
-  currency: string,
-  expectedFareCents: number,
-) {
-  const ctx = await contextFor(token);
-  if (!ctx.ok) redirect(bounceTarget(token, ctx.reason));
-  refuseWhileHeld(token, ctx.data);
-  if (!ctx.delivered) redirect(`${base(token)}?error=pay`);
-  const result = await redeemOwnTripCredit(ctx.db, {
-    token,
-    attemptId,
-    currency,
-    expectedFareCents,
-  });
-  if (!result.ok) redirect(`${base(token)}?error=pay`);
-  revalidateAndRedirect(base(token), `${base(token)}?pay=paid`);
-}
+/**
+ * Pay the fare from the diver's own trip credit, only through a link that
+ * reached them on the contact on file. The page binds the attempt and the
+ * fare it drew.
+ */
+export const spendTripCreditFromReady = defineTokenAction({
+  door: {
+    bound: z.tuple([z.string(), z.string(), z.string(), z.number()]),
+    open: async ([token, attemptId, currency, expectedFareCents]) => {
+      const opening = await readyWriteDoor.open(token);
+      if (!opening.ok) return opening;
+      return { ok: true, opened: { ...opening.opened, attemptId, currency, expectedFareCents } };
+    },
+  },
+  run: async (ctx) => {
+    const { token } = ctx;
+    if (!ctx.delivered) return go(`${base(token)}?error=pay`);
+    const result = await redeemOwnTripCredit(ctx.db, {
+      token,
+      attemptId: ctx.attemptId,
+      currency: ctx.currency,
+      expectedFareCents: ctx.expectedFareCents,
+    });
+    if (!result.ok) return go(`${base(token)}?error=pay`);
+    return go(`${base(token)}?pay=paid`, { revalidate: [base(token)] });
+  },
+});

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { requestLocale } from "@/i18n/request";
-import { formatShortDate } from "@/lib/format";
-import { publicTripPath } from "@/lib/public-routes";
-import { openGraphSite, shopSearchListingRobots } from "@/lib/site-metadata";
-import { uuidParam } from "@/lib/uuid";
+import { uuidParam } from "@/lib/platform/uuid";
+import { publicTripPath } from "@/lib/public-site/public-routes";
+import { openGraphSite, shopSearchListingRobots } from "@/lib/public-site/site-metadata";
+import { formatShortDate } from "@/lib/time/format";
 import { publicTripRecord } from "./page-reads";
 
 /**

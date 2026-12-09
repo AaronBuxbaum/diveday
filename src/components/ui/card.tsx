@@ -104,8 +104,8 @@ type SectionCardElement = "section" | "div" | "article" | "aside" | "ul" | "li" 
  * `font-medium`, bare `font-semibold` — is gone.
  */
 const TITLE_CLASS = {
-  // The app's one section rung (#1966): every hand-spelled section heading
-  // reads the same constant, so the two cannot drift apart again (#1229).
+  // The app's one section rung: every hand-spelled section heading
+  // reads the same constant, so the two cannot drift apart again.
   h2: SECTION_TITLE_CLASS,
   h3: "text-base font-semibold",
 } as const;
@@ -162,7 +162,7 @@ export function SectionCard({
   /**
    * Draw the card's resting shell for a `loading.tsx`: the same radius, border and
    * `padding` as the real card, from the same class string, so a skeleton cannot
-   * drift from the card it stands for (#1857, #2769). Its `children` are the
+   * drift from the card it stands for. Its `children` are the
    * bars inside; `title`, `description` and `actions` are not drawn.
    */
   pending?: boolean;
@@ -193,15 +193,10 @@ export function SectionCard({
   }
   // **Prefixed, so this id can never be a `Field`'s.** Under `cacheComponents`
   // a client navigation renders in two passes and each restarts React's server
-  // `useId` counter at 1, so two subtrees can be handed the same `_S_n_`
-  // (issue #1022). `scopedFieldId` (./form.tsx) answers that for fields by
-  // folding the control's `name` in — and its own note argues that
-  // `_S_2_-maxDepthMeters` and `_S_2_-title` therefore cannot collide. They
-  // cannot; but this card minted `${useId()}-title` too, and the trip's own
-  // Overview has both a `Field name="title"` (DetailsSection) and several of
-  // these. Same string, two namespaces, duplicate id — caught by the
-  // duplicate-id net in the suite's axe scan (removed 2026-10-24) on the
-  // departure-tabs scan.
+  // `useId` counter at 1, so two subtrees can be handed the same `_S_n_`.
+  // `scopedFieldId` (./form.tsx) answers that for fields by folding the
+  // control's `name` in, but a card minting `${useId()}-title` beside a
+  // `Field name="title"` would still collide.
   //
   // A different *suffix* would only move the coincidence: a control may legally
   // be named anything, so no suffix is provably unreachable. A prefix is.
@@ -213,10 +208,8 @@ export function SectionCard({
   // streamed content, which is what the departure's Overview does. So the
   // title is folded in as well, the same move `scopedFieldId` makes with a
   // control's `name`: a stable, content-derived discriminator that both passes
-  // compute identically. Its residue is the one that comment names too — two
-  // cards sharing *both* a counter value and a heading would still collide,
-  // and since the suite's duplicate-id net went with its axe scan on
-  // 2026-10-24, nothing automated would notice.
+  // compute identically. Two cards sharing *both* a counter value and a heading
+  // would still collide, and nothing automated would notice.
   const headingId = title != null ? `card-${generatedId}-${titleSlug(title)}` : undefined;
   return (
     <Tag

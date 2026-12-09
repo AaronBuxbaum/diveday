@@ -1,5 +1,5 @@
 /**
- * **Booking lead time** (glossary; fifth loop, item 34): how many days before
+ * **Booking lead time** (glossary): how many days before
  * a departure its seats were booked. Pure reading of the per-weekday figures
  * `bookingLeadTimes` (src/features/reports/reporting/store.ts) returns.
  *

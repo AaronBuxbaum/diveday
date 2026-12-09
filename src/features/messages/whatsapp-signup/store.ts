@@ -1,4 +1,4 @@
-import type { AppDb } from "../../../db/client";
+import type { AppDb } from "@/db/client";
 import {
   claimWhatsAppNumber,
   connectShopWhatsAppAccount,
@@ -8,7 +8,7 @@ import {
   SETUP_INCOMPLETE_TEMPLATE,
   type WhatsAppConnectRefusal,
   type WhatsAppSenderOptions,
-} from "../../../db/whatsapp-accounts";
+} from "@/db/messages/whatsapp-accounts";
 import {
   type CourtesyTemplateCopy,
   confirmNumberInWaba,
@@ -29,6 +29,7 @@ export type WhatsAppSignupInput = {
   templateName: string;
   templateLanguage: string;
   templateCopy: CourtesyTemplateCopy;
+  otherLanguages?: { language: string; copy: CourtesyTemplateCopy }[];
 };
 
 /** How a Connect ended, as a code; the settings page picks the words. */
@@ -61,8 +62,7 @@ function registerMayHaveBound(failure: { step: SignupStep; errorCode?: string })
 }
 
 /**
- * **Finish an Embedded Signup, in the one order that is safe** (issues #1766
- * and #1769).
+ * **Finish an Embedded Signup, in the one order that is safe**.
  *
  * 1. **Exchange the code**, **read the posted WABA with the token it
  *    returns**, and **find the posted number among that WABA's numbers**, with
@@ -70,7 +70,7 @@ function registerMayHaveBound(failure: { step: SignupStep; errorCode?: string })
  *    junk code, a token whose business cannot see the WABA, or a number that is
  *    not that WABA's fails here as `signup_failed_exchange` — before anyone
  *    learns whether another DiveDay shop holds that number. That is what
- *    closes #1766's existence oracle: the answer now costs access, at Meta, to
+ *    closes the existence oracle: the answer costs access, at Meta, to
  *    the account being asked about.
  * 2. **Claim** the shop, the WABA and the number (`claimWhatsAppNumber`): a
  *    Connect already in flight for any of them is refused as `signup_busy`
@@ -146,6 +146,7 @@ export async function completeWhatsAppSignup(
           templateName: input.templateName,
           templateLanguage: input.templateLanguage,
           templateCopy: input.templateCopy,
+          otherLanguages: input.otherLanguages,
           registrationPin,
           accessToken: exchanged.accessToken,
         },

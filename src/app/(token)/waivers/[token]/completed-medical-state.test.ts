@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/medical";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { type CompletedMedicalRecord, completedMedicalState } from "./completed-medical-state";
 
 const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);

@@ -4,7 +4,7 @@ import { staffSession } from "@/test/staff-session";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("@/db/dive-site-photos", () => ({
+vi.mock("@/db/sites/dive-site-photos", () => ({
   diveSitePhotoUrlsHeldByShop: vi.fn(async () => new Set()),
 }));
 vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
@@ -174,8 +174,8 @@ it("previews repeated and unplaced field-guide rows as skipped", async () => {
 });
 
 it("previews the field-guide size limit in source position order", async () => {
-  const { MARINE_LIFE_CATALOG } = await import("@/db/marine-life-catalog");
-  const { MAX_SITE_CREATURES } = await import("@/lib/dive-site-field-guide");
+  const { MARINE_LIFE_CATALOG } = await import("@/lib/sites/marine-life-catalog");
+  const { MAX_SITE_CREATURES } = await import("@/lib/sites/dive-site-field-guide");
   vi.mocked(previewDiveSiteImport).mockResolvedValueOnce([
     { rowNumber: 2, outcome: "create", issues: [] },
   ]);

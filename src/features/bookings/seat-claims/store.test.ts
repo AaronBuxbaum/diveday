@@ -1,11 +1,14 @@
 // @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { issueBookingCapability, verifyBookingCapability } from "../../../db/booking-capabilities";
-import { cancelBooking, createBookingParty } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
-import { mergeDiverRecords } from "../../../db/diver-merge";
-import { getBookingReadiness } from "../../../db/readiness";
+import { getBookingReadiness } from "@/db/boarding/readiness";
+import {
+  issueBookingCapability,
+  verifyBookingCapability,
+} from "@/db/bookings/booking-capabilities";
+import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
 import {
   bookingCapabilities,
   bookings,
@@ -17,17 +20,17 @@ import {
   tripRequirements,
   trips,
   waiverRecords,
-} from "../../../db/schema/index";
-import { createTrip, listStaff, setTripCrew } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { getWaiverSignerOnFile } from "../../../db/waiver-signing";
-import { issueWaiverRequest, recordWaiverTemplate } from "../../../db/waivers";
-import { getWaiverForToken } from "../../../db/waivers-completion";
-import { nowMs } from "../../../lib/clock";
-import type { CertificationLevel } from "../../../lib/readiness";
-import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "../../../lib/waivers";
-import { fileScopedShopContext } from "../../../test/db";
-import { createDiver } from "../../people/divers/store";
+} from "@/db/schema/index";
+import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { getWaiverSignerOnFile } from "@/db/waivers/waiver-signing";
+import { issueWaiverRequest, recordWaiverTemplate } from "@/db/waivers/waivers";
+import { getWaiverForToken } from "@/db/waivers/waivers-completion";
+import { createDiver } from "@/features/people/divers/store";
+import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { nowMs } from "@/lib/time/clock";
+import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
+import { fileScopedShopContext } from "@/test/db";
 import {
   claimPartySeat,
   getClaimPageData,
@@ -197,8 +200,8 @@ describe("issuePartySeatClaims", () => {
   });
 
   /**
-   * **A held seat goes by the name it was booked under** (security review of
-   * issue #2125). A party seat typed with somebody else's email is matched to
+   * **A held seat goes by the name it was booked under**. A party seat typed with somebody else's
+   * email is matched to
    * that person's record and held; the organizer's /ready panel reads this
    * list, so printing the matched record's name told whoever typed the email
    * whose record it reached.
@@ -250,7 +253,7 @@ describe("issuePartySeatClaims", () => {
   });
 
   /**
-   * **The one reader on issue #1753's list production reaches.** Every row
+   * **The one party reader production reaches.** Every row
    * this query returns is one party, and `createBookingParty` writes the whole
    * party in a single transaction with `createBooking` stamping `nowDate()`
    * per seat at millisecond resolution — so two seats typed into one form
@@ -472,7 +475,7 @@ describe("claimPartySeat", () => {
     expect(claimant).toMatchObject({
       fullName: "Milo Actual",
       email: "milo@example.com",
-      // Stored E.164, not as the claimant typed it (src/db/person-phone.ts).
+      // Stored E.164, not as the claimant typed it (src/db/people/person-phone.ts).
       phone: "+13055550142",
     });
     const roles = await db
@@ -565,7 +568,7 @@ describe("claimPartySeat", () => {
 
     // Not the bare national number the claimant typed. A public form is exactly
     // where an unnormalised row comes from, and a bare row's meaning follows
-    // the shop's address field rather than the row (src/db/person-phone.ts).
+    // the shop's address field rather than the row (src/db/people/person-phone.ts).
     const [sasha] = await db.select().from(people).where(eq(people.id, existing.id));
     expect(sasha?.phone).toBe("+13055550142");
   });
@@ -648,7 +651,7 @@ describe("claimPartySeat", () => {
       .values({ name: "Other Shop", slug: "other-shop-claims", timezone: "UTC" })
       .returning();
     if (!other) throw new Error("shop setup failed");
-    // Nothing legitimate drifts a row's shop (it is immutable, issue #2711): rewrite it.
+    // Nothing legitimate drifts a row's shop (it is immutable): rewrite it.
     const rows = await db
       .delete(bookingCapabilities)
       .where(eq(bookingCapabilities.bookingId, memberOne.bookingId))
@@ -750,7 +753,7 @@ describe("claimPartySeat", () => {
   });
 
   it("asks a rider's seat for no card: a claimant with a lower card on file still claims it", async () => {
-    // Regression (dive-domain review, PR #2224): the claim re-ran the trip's
+    // Regression: the claim re-ran the trip's
     // card gate as if every seat were a diver's, so a rider holding an Open
     // Water card was refused an Advanced trip she was never going to dive.
     const { db, shop, open } = await seededContext();
@@ -1490,7 +1493,7 @@ describe("a parent signs a minor seat's release", () => {
   });
 
   /**
-   * Issue #2743: the lead's key to a child's release is the panel's door, re-read every
+   * The lead's key to a child's release is the panel's door, re-read every
    * time; another lead's, an adult's or the lead's own seat reaches nothing.
    */
   it("keys only the lead's own open door, and only the receipt once referred", async () => {

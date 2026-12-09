@@ -1,7 +1,7 @@
-import { canPersonReplyToReviews } from "@/db/authz";
+import { canPersonReplyToReviews } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_REVIEW_REPLY_LENGTH } from "@/lib/reviews";
+import { MAX_REVIEW_REPLY_LENGTH } from "@/lib/after-the-dive/reviews";
 import type { ReviewReplyCopy } from "./ReviewReply";
 
 /** What each review row needs to show the shop's reply, and to write one. */

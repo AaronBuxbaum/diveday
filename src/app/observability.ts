@@ -3,25 +3,15 @@
  *
  * Errors keep their message, stack, route, query string and breadcrumbs: an
  * error you cannot read cannot be fixed. Only what is a credential or a
- * capability link is taken out: the capability URLs below, cookies, and the
+ * capability link is taken out: capability URLs, cookies, and the
  * authorization and signature headers.
  *
- * Telemetry redaction for the browser SDKs.
- *
- * The definition of a capability URL, and the redaction itself, live in
- * `src/lib/capability-urls.ts` — framework-free string logic that
- * `src/lib/analytics.ts` also needs for the server-side seam, and `src/lib`
- * may not import `src/app`. Re-exported here so every existing import (and
- * `observability.test.ts`, which anchors the route list to the `src/app`
- * directories on disk) keeps resolving from the same place it always did.
+ * The definition of a capability URL, and its redaction, live in
+ * `src/lib/platform/capability-urls.ts`: `src/lib/platform/analytics.ts` needs
+ * them server-side, and `src/lib` may not import `src/app`.
  */
-export {
-  CAPABILITY_ROUTE_PREFIXES,
-  redactCapabilityUrl,
-} from "@/lib/capability-urls";
-
 import type * as Sentry from "@sentry/nextjs";
-import { redactCapabilityUrl } from "@/lib/capability-urls";
+import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 
 /**
  * Capability URLs taken out of Sentry breadcrumbs (navigation, fetch, xhr).

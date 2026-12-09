@@ -5,12 +5,12 @@ import { getWorkOrderDetail } from "@/features/gear/work-orders";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone, formatCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatShortDate } from "@/lib/format";
-import { PACKET_PAPER } from "@/lib/print-sheets";
-import { shopPath } from "@/lib/staff-notices";
-import { uuidParam } from "@/lib/uuid";
+import { PACKET_PAPER } from "@/lib/platform/print-sheets";
+import { shopPath } from "@/lib/platform/staff-notices";
+import { uuidParam } from "@/lib/platform/uuid";
+import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatShortDate } from "@/lib/time/format";
 import { SheetDocument } from "../../../../print/_components/SheetDocument";
 import { ShopSheet, sheetPrinted } from "../../../../print/_components/ShopSheet";
 import { ClaimTag } from "./_components/ClaimTag";
@@ -33,7 +33,7 @@ export const metadata: Metadata = { title: "Claim tag — DiveDay" };
  * page is a list of pieces, one sentence and one date, under the ticket's
  * number, with the shop's phone at the foot for the call that asks after it.
  *
- * One sheet of the shop's paper (issue #2745), the same on screen as on paper:
+ * One sheet of the shop's paper, the same on screen as on paper:
  * the way back and Print sit above it, and `AutoPrint` opens the dialog,
  * because the ticket's door said "Print claim tag".
  */

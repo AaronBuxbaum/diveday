@@ -12,7 +12,7 @@ export type TripPageSearchParams = {
   form?: string;
   /** The shop-local day a notice names, a hull's yard day — see `resolveTripNotice`. */
   on?: string;
-  /** Signed, and verified against this route's own `id` — src/lib/trip-admission-gate.ts. */
+  /** Signed, and verified against this route's own `id` — src/lib/bookings/trip-admission-gate.ts. */
   gate?: string | string[];
   rf?: string;
   /** The deleted booking note's id, for its Undo. */
@@ -22,19 +22,22 @@ export type TripPageSearchParams = {
   confirmPhone?: string;
   /** `edit` opens Edit trip; anything else is a phase. */
   view?: string;
-  /** The phase on screen (`src/lib/trip-clock.ts`); the current one when absent. */
+  /** The phase on screen (`src/lib/trips/trip-clock.ts`); the current one when absent. */
   phase?: string;
   /** A booking id: the page is that booking's paper pass, to print and hand over. */
   pass?: string;
   /** With `pass`: the pass is drawn for a receipt roll (58 or 80 mm thermal) rather than an A6 card. */
   receipt?: string;
-  /** `1`: the page is the departure's packet, the sheets a captain prints and carries (#2736). */
+  /** `1`: the page is the departure's packet, the sheets a captain prints and carries. */
   print?: string;
   /** `1`: the page is the departure's blow-out, the call-off confirmation or its record. */
   blowout?: string;
   /**
    * `1` opens the Trip page with the cursor in its add band: where every
-   * "Add a booking" door that knows the departure lands (#2737).
+   * "Add a booking" door that knows the departure lands. It stays in the URL
+   * while the band is open, because every refresh draws the page from the URL:
+   * a staff action whose session cookie renews mid-paste refreshes the page,
+   * and that refresh closed the band under the staffer.
    */
   add?: string;
   /**
@@ -51,13 +54,13 @@ export type TripPageSearchParams = {
   person?: string;
   /**
    * A refused Paid mark's status, amount (in cents) and method, so the sheet
-   * reopens holding them (issue #2607). Read through `readMarkRetry`, never raw.
+   * reopens holding them. Read through `readMarkRetry`, never raw.
    */
   markStatus?: string;
   markAmount?: string;
   markMethod?: string;
   /**
-   * A party payment waiting to be confirmed (issue #2605): the lead's seat, the
+   * A party payment waiting to be confirmed: the lead's seat, the
    * amount in cents and the method. The page works the split out again from the
    * database; none of these is shown as typed.
    */
@@ -76,7 +79,6 @@ export type TripPageSearchParams = {
 /** Transient outcomes cleared after this route has shown them once. */
 const TRIP_FLASH_PARAMS = [
   "notice",
-  "add",
   "count",
   "form",
   "on",

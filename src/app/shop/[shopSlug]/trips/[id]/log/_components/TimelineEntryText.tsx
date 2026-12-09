@@ -1,17 +1,17 @@
 import { rollCallCheckpointText, rollCallLabelText } from "@/i18n/manifest-labels";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import {
   hasRollCallEntries,
   type IncidentExportDocument,
   type IncidentRosterChangeAction,
   type IncidentTimelineEntry,
-} from "@/lib/incident-export";
-import type { RollCallCheckpoint } from "@/lib/manifests";
+} from "@/lib/safety/incident-export";
 import { groupTimeline, type RollCallTimelineEntry, type TimelineGroup } from "./timeline-groups";
 
 /**
  * What each act on a buddy team reads as in the timeline. Codes come from
- * `src/lib/incident-export.ts`; the words live here, like every other status
+ * `src/lib/safety/incident-export.ts`; the words live here, like every other status
  * this page prints.
  */
 const BUDDY_TEAM_ACTION_KEYS: Record<
@@ -24,7 +24,7 @@ const BUDDY_TEAM_ACTION_KEYS: Record<
   member_removed: "incidentExport.timelineBuddyMemberRemoved",
 };
 
-/** What a seat or crew change after the start reads as (safety sheet 2026-10-15, item 7). */
+/** What a seat or crew change after the start reads as. */
 const ROSTER_CHANGE_KEYS: Record<
   Exclude<IncidentRosterChangeAction, "erased" | "turned_away">,
   StaffMessageKey
@@ -73,8 +73,8 @@ export function TimelineEntryText({
           })}
         </span>
       ) : null}
-      {/* Issue 2808: the recorder vouched that everyone on the team is 18 or
-          over, where nothing on file said so. */}
+      {/* The recorder vouched that everyone on the team is 18 or over, where nothing on file
+          said so. */}
       {entry.kind === "buddy_team" && entry.adultsConfirmed ? (
         <span className="text-muted">{t("incidentExport.timelineBuddyAdultsConfirmed")}</span>
       ) : null}
@@ -89,8 +89,8 @@ export function TimelineEntryText({
 }
 
 /**
- * **The timeline, one heading per run of marks at a checkpoint** (visual
- * review 2026-10-24, B05): "Before departure · Oct 24, 5:30 AM EDT ·
+ * **The timeline, one heading per run of marks at a checkpoint**: "Before departure · Oct 24, 5:30
+ * AM EDT ·
  * recorded by Sal Moretti", then a line per person. A line recorded by
  * somebody else or at another minute says so on itself, so grouping hides no
  * discrepancy; everything that is not a mark stands alone where it fell
@@ -176,8 +176,7 @@ function RollCallLineExtras({ entry, t }: { entry: RollCallTimelineEntry; t: Sta
 
 /**
  * "No roll-call entries", said whenever the timeline holds no diver or crew
- * mark, though seat, crew or buddy lines stand on it (auditor review
- * 2026-10-16, item 9).
+ * mark, though seat, crew or buddy lines stand on it.
  */
 export function NoRollCallNote({
   timeline,
@@ -239,7 +238,7 @@ function rollCallActText(entry: RollCallTimelineEntry, t: StaffTranslator): stri
 }
 
 /**
- * **The roster's note, and the seats the desk turned away** (issue #2907):
+ * **The roster's note, and the seats the desk turned away**:
  * a turned-away seat is off the boat and out of every count on this page,
  * and still stated, so a turn-away before the first dock count leaves a
  * sentence in the record. The category only, in the timeline's own words,

@@ -31,7 +31,7 @@ discount that does not exist.
   `last_minute_list_enabled` and `tips_enabled`. A new shop sees what every shop saw before. Unlike
   the crew schedule, none of these adds empty rows or standing warnings, so leaving them on costs a
   new shop nothing it has to learn to ignore.
-- `src/lib/shop-features.ts` names the features. Each switch is a Settings row with the same
+- `src/lib/shop-setup/shop-features.ts` names the features. Each switch is a Settings row with the same
   shape as the crew schedule's: the row reads On or Off, and opening it shows one checkbox and what
   it covers. All four post to one action, `saveShopFeatureAction`. Each row sits in the group its
   feature belongs to (reviews under Messages, beside the review link; date requests and the
@@ -100,7 +100,7 @@ discount that does not exist.
     codes off keeps the booking's code box for a trip's last-minute deal while the last-minute
     list is on, and refuses a shop-wide code. Hotel pickups off hides the pickup from the roster,
     Prep, the manifest and every diver page, including one a seat already holds.
-  - **The guard**: `src/lib/feature-coverage.ts` maps every staff destination and every boolean
+  - **The guard**: `src/lib/shop-setup/feature-coverage.ts` maps every staff destination and every boolean
     on `shops` to its switch (or to several, `{ anyOf }`, for Money's Discounts tab, which holds
     three of them) or to `{ core: why }`. A new destination fails typecheck and a new boolean
     fails `feature-coverage.test.ts` until it is classified, and a destination mapped to a switch
@@ -188,12 +188,16 @@ discount that does not exist.
     still sends, because the switch never silences a safety message a booked diver needs. A queued
     retry of a hello (`open` 0, no medical review) is refused while off. The night-before reminder
     always sends.
-  - **Public conditions** off: **only the automated outlook goes**, and none is fetched. The crew's
+  - **Marine forecast** (`publicConditions`) off: **only the automated outlook goes**, and none is fetched. The crew's
     own read, their conditions updates in the change ledger and a booked diver's "conditions
     changed since you booked" notice stay for every reader: `/ready` sends a booked diver to that
     page and a held departure's notice says "see the conditions update above", and the page cannot
     tell a booked diver from a browser outside the embed. Link previews and structured data never
     carried a forecast. The conditions hold and every staff surface stay.
+  - **Morning Report** (`morningReport`) starts **off**, like the seat-sold email: it publishes
+    the crew's own words under the shop's name. Off, `/s/<shop>/conditions` is not found, its link
+    leaves the sitemap and the Dock Board settings, and the dive record drops its "Shown on your
+    public Morning Report" hint. The crew's records stay.
   - **Field guide** off: `listSiteFieldGuides` reads none, so public site and trip pages, the recap
     and the manifest's species shortlist show none (a site's own prose speaks instead). The site
     editor draws no field-guide section, and neither the form's save nor a catalog template pull

@@ -14,7 +14,7 @@ import {
 import type {
   RecoveryActivityEventCode,
   RecoveryActivitySnapshot,
-} from "@/lib/recovery-activities";
+} from "@/lib/trips/recovery-activities";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
 import { tripBlowoutDivers, tripBlowouts } from "./dive-day";

@@ -1,17 +1,16 @@
 import { ImageResponse } from "next/og";
 import { CARD_STYLE, OG_COLORS, OG_WORDMARK, ogFooter } from "@/app/_og/card";
+import { openRecapLink } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
-import { openRecapLink } from "@/db/recap-links";
 import { getRecapPageData } from "@/features/after-the-dive/recap";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
-import { formatShortDate } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
+import { formatShortDate } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 
 // i18n-exempt-file: link-preview card rendered for crawlers with no visitor
 // locale context, the same carve-out as `src/app/link-card/route.tsx`.
 /**
- * The unfurl card for a shared recap link (task 59 — `recap-links.ts` calls
- * the link "shareable" but nothing made it shareable before this). This is a
+ * The unfurl card for a shared recap link. This is a
  * *bearer-token* page: the token in the URL is the only credential, so
  * anyone holding the link already sees the full page — but an unfurl preview
  * (Slack, iMessage, ...) renders for bystanders in that channel who never

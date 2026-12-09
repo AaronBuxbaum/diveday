@@ -1,14 +1,14 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { signPayload, tagMatches } from "../../lib/signed-token";
+import { signPayload, tagMatches } from "@/lib/platform/signed-token";
 
 /**
  * **A browser the founder has marked as his own, so his demo tries stay out
- * of his inbox** (docs ADR 20260805-demo-try-alerts, amendment 2026-10-06).
+ * of his inbox** (docs ADR 20260805-demo-try-alerts).
  *
  * A demo visitor is anonymous by design, and entering a demo signs the browser
  * in as the minted shop's generated owner, so neither a session nor an account
- * can say "this is Aaron" at the moment the alert fires. What can is a secret
- * only he holds: `DEMO_QUIET_KEY`. Opening `/api/demo/quiet?key=<key>` once in
+ * can say "this is the owner" at the moment the alert fires. What can is a
+ * secret only the owner holds: `DEMO_QUIET_KEY`. Opening `/api/demo/quiet?key=<key>` once in
  * a browser leaves this cookie behind, and `enterDemoAction` skips the founder
  * alert and the funnel event for any entry that carries it. His own clicks are
  * neither news nor a prospect.

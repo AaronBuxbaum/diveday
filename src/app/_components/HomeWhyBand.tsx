@@ -4,7 +4,7 @@ import { ARROW_LINK_CLASS } from "@/components/ui/button";
 import type { DiverTranslator } from "@/i18n/messages";
 
 /**
- * **Why the roll call is by name**, after the practical home journey (Aaron, 2026-11-11).
+ * **Why the roll call is by name**, after the practical home journey.
  * The Lonergan story, cut to what the public record holds, then what the roll
  * call does, then a link to `/about`, which tells it in full. It keeps every
  * limit that page keeps: no operator or skipper named, and no sentence saying

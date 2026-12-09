@@ -1,6 +1,6 @@
 import type { captureRequestError } from "@sentry/nextjs";
 import { SENTRY_DSN } from "@/features/platform/sentry-dsn";
-import { runtimeMode } from "@/lib/runtime-mode";
+import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
  * Runs once per server instance before it accepts requests. APP_HOST is
@@ -11,7 +11,7 @@ import { runtimeMode } from "@/lib/runtime-mode";
  *
  * `checkPublicHost` is imported dynamically, not at module scope: this file
  * is compiled for both the Node and Edge instrumentation entry points, and
- * `@/lib/notifications` transitively reaches `@/lib/waivers`'s `node:crypto`
+ * `@/lib/messages/notifications` transitively reaches `@/lib/waivers/waivers`'s `node:crypto`
  * usage — a static import would pull that into the Edge bundle even though
  * the runtime guard below means it never actually runs there.
  */
@@ -27,12 +27,12 @@ export async function register() {
   const [{ after }, { recordLogLine, setFlushDeferrer }, { setLogSink }] = await Promise.all([
     import("next/server"),
     import("@/features/platform/log-shipping"),
-    import("@/lib/log"),
+    import("@/lib/platform/log"),
   ]);
   setFlushDeferrer((task) => {
     after(task);
   });
-  // And the shipper itself, for the same reason one line up. `src/lib/log.ts`
+  // And the shipper itself, for the same reason one line up. `src/lib/platform/log.ts`
   // used to import `recordLogLine` directly, which put
   // `@aws-sdk/client-cloudwatch-logs` in the browser: `src/i18n/on-error.ts` is
   // the ICU error handler every translator carries, so every Client Component
@@ -48,8 +48,8 @@ export async function register() {
   // and unit tests have no database to share, so they keep the in-process store.
   if (runtimeMode().realDatabase) {
     const [{ setDefaultRateLimitStore }, { postgresRateLimitStore }] = await Promise.all([
-      import("@/lib/rate-limit"),
-      import("@/db/rate-limit-buckets"),
+      import("@/lib/platform/rate-limit"),
+      import("@/db/platform/rate-limit-buckets"),
     ]);
     setDefaultRateLimitStore(postgresRateLimitStore(), "postgres");
   }
@@ -57,7 +57,7 @@ export async function register() {
   // Validates the *effective* origin, not the raw variable: with the default
   // compiled in, an override is the only thing that can be malformed, and it
   // is still the thing that must fail the boot rather than mis-link.
-  const { appHost, checkPublicHost } = await import("@/lib/notifications");
+  const { appHost, checkPublicHost } = await import("@/lib/messages/notifications");
   const result = checkPublicHost(appHost(), process.env.NODE_ENV === "production");
   if (result.status === "invalid") {
     throw new Error(`Invalid APP_HOST configuration: ${result.reason}`);
@@ -67,8 +67,8 @@ export async function register() {
 }
 
 /**
- * **Sentry on the server, as much of it as this app uses** (code review
- * 2026-10-11, item 22). Errors only: `tracesSampleRate` is 0, so none of the
+ * **Sentry on the server, as much of it as this app uses**. Errors only: `tracesSampleRate` is 0,
+ * so none of the
  * SDK's OpenTelemetry instrumentation (HTTP, fetch, the frameworks), console
  * breadcrumbs, local variables, process sessions or module lists has anything
  * to do here but cost a cold start. `defaultIntegrations: false` and the list

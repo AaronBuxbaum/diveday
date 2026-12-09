@@ -22,7 +22,7 @@ found while evaluating work against `personas.md` belong here too, not back in t
 attestation checkbox on the booking form, `minimumAge` rendered on course trip pages); the actual
 gate is still open.
 
-**Left to do:** `course_min_age` is still not enforced for public actors in `src/db/bookings.ts`.
+**Left to do:** `course_min_age` is still not enforced for public actors in `src/db/bookings/bookings/`.
 Making it a hard gate means persisting a submitted birth date, which reopens the H-20260724-minimum-age-gate-fail probing
 vector the attestation checkbox was chosen specifically to avoid — this needs its own
 `docs/product/human-decisions/README.md` entry (a policy call, not just an engineering change) before any

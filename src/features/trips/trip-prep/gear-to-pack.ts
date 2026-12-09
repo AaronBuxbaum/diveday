@@ -1,5 +1,5 @@
-import type { DivePrepChecklist, HotelPickupRun } from "@/lib/dive-prep";
-import type { LunchSummary } from "@/lib/lunch-aboard";
+import type { DivePrepChecklist, HotelPickupRun } from "@/lib/trips/dive-prep";
+import type { LunchSummary } from "@/lib/trips/lunch-aboard";
 
 export type GearToPackInput = {
   checklist: Pick<

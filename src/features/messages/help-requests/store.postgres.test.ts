@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { createBooking } from "../../../db/bookings";
-import type { AppDb } from "../../../db/client";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
 import {
   people,
   personRoles,
@@ -9,17 +9,12 @@ import {
   tripHelpRequests,
   trips,
   userAccounts,
-} from "../../../db/schema/index";
-import { setTripCrew } from "../../../db/trips";
-import { HOUR_MS, nowDate } from "../../../lib/clock";
-import {
-  describePostgres,
-  holdRowLock,
-  postgresTestDb,
-  waitForLockWaiters,
-} from "../../../test/postgres";
-import { raceShop, withinOrParked } from "../../../test/postgres-shop";
-import { removeStaffMember } from "../../accounts/staff-accounts";
+} from "@/db/schema/index";
+import { setTripCrew } from "@/db/trips/trips";
+import { removeStaffMember } from "@/features/accounts/staff-accounts";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { raceShop, withinOrParked } from "@/test/postgres-shop";
 import { assignHelpRequestHelper, recordHelpRequest } from "./store";
 
 /** A statement trigger parks removal after request cleanup but before assignment tuple locks. */

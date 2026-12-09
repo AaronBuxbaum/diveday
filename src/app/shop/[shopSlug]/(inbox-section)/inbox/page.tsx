@@ -13,9 +13,9 @@ import {
 } from "@/features/messages/inbox-page";
 import { requestLocale } from "@/i18n/request";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
-import { nowDate } from "@/lib/clock";
-import { formatTimeZoneGeneric } from "@/lib/format";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { nowDate } from "@/lib/time/clock";
+import { formatTimeZoneGeneric } from "@/lib/time/format";
 import { InboxRow } from "../../inbox/_components/InboxRow";
 import {
   deleteInboxMessageAction,
@@ -27,7 +27,7 @@ import { draftInboxResponseAction } from "../../inbox/assist-actions";
 /**
  * `?notice=` codes this page redirects back to itself with. Read through
  * `noticeFromParam`, never a bare `NOTICES[notice]` — the param is
- * attacker-supplied (src/lib/staff-notices.ts).
+ * attacker-supplied (src/lib/platform/staff-notices.ts).
  *
  * A delete has two outcomes: the row went, or it was not there to go. `gone`
  * covers a second click on a row a colleague already deleted, an id belonging
@@ -76,23 +76,20 @@ export default async function InboxPage({
 }) {
   const { shopSlug } = await params;
   const { page, notice } = await searchParams;
-  // No gate of its own since 2026-09-10 (issues #1505/#1518): every live staff
-  // role may read this and answer it. `requireShopSurface` is still the whole
-  // check — `requireStaffSession` re-reads the account's live roles on every
-  // request and sends a disabled, deleted or fully demoted staffer to
-  // `/sign-in?session=ended`, and the tenant assert follows it — so a stale
-  // 30-day token buys nobody the shop's messages.
+  // No gate of its own: every live staff role may read this and answer it. `requireShopSurface`
+  // is still the whole check: `requireStaffSession` re-reads the account's live roles on every
+  // request and sends a disabled, deleted or fully demoted staffer to `/sign-in?session=ended`,
+  // so a stale 30-day token buys nobody the shop's messages.
   const { db, shop } = await requireShopSurface(shopSlug);
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
 
   // One clock for the read and the stamps: "Today, 7:00 AM" and the seat it
-  // links to are the same today (fourth review, item 45).
+  // links to are the same today.
   const now = nowDate();
   // A non-numeric or missing `?page=` reads as page 1; the query clamps it
   // into range, so a bookmarked page past the end lands on the last real one.
-  // The seats are the departures each message could be about (UX review
-  // 2026-10-13, item 19; fourth review, item 32).
+  // The seats are the departures each message could be about.
   const { messages, assists, seats } = await getInboxPage(db, shop.id, {
     page: Number.parseInt(page ?? "", 10),
     now,

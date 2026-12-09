@@ -2,11 +2,7 @@
 // and what a technician wrote on the card, the shop's own data, never app UI
 // copy.
 import { and, eq } from "drizzle-orm";
-import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import type { GearServiceKind } from "@/lib/gear";
-import type { WorkOrderOutcome, WorkOrderStatus } from "@/lib/work-orders";
-import type { DbExecutor } from "../client";
+import type { DbExecutor } from "@/db/client";
 import {
   customerGearItems,
   gearItems,
@@ -15,7 +11,11 @@ import {
   workOrderItems,
   workOrderLines,
   workOrders,
-} from "../schema";
+} from "@/db/schema";
+import type { GearServiceKind } from "@/lib/gear/gear";
+import type { WorkOrderOutcome, WorkOrderStatus } from "@/lib/gear/work-orders";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The bench, mid-week** (ADR 20261008-gear-work-orders): three customers'

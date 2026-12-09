@@ -21,8 +21,8 @@ list of files that decide boarding, permissions and money.
   to its branch-coverage floor in `scripts/coverage-floors.json`. A floor only rises: `--write`
   banks a rise and refuses a fall; `--absorb "<why>"` records a fall with its reason.
 - **`@stryker-mutator/core` and `@stryker-mutator/vitest-runner` 9.6.1**, run by
-  `.github/workflows/mutation.yml` (weekly once the blocker below is fixed), one module per leg, starting with `src/lib/readiness.ts`
-  and `src/lib/trip-admission.ts`. `scripts/mutation-issues.mjs` files the survivors as one
+  `.github/workflows/mutation.yml` (weekly once the blocker below is fixed), one module per leg, starting with `src/lib/boarding/readiness/`
+  and `src/lib/bookings/trip-admission.ts`. `scripts/mutation-issues.mjs` files the survivors as one
   `needs-triage` issue per module, in the follow-up format, and closes it when none survive. It
   never runs on a pull request and never fails one. Stryker loads `stryker.vitest.config.ts`: the
   `lib` project's pure files only, because the runner forces the threads pool, which the PGlite

@@ -2,7 +2,7 @@ import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import type { CrewedSessionSummary } from "@/features/day/today";
 import { awayDatesText } from "@/i18n/away-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { formatShortDate, formatTime } from "@/lib/format";
+import { formatShortDate, formatTime } from "@/lib/time/format";
 
 /**
  * The instructor's lens over the day spine (20260721-role-aware-landing): the
@@ -14,8 +14,8 @@ import { formatShortDate, formatTime } from "@/lib/format";
  * station, in the spine's own grammar rather than a stack of sunken cards (ADR
  * 20260827-clearwater-surface-language, decision 2).
  *
- * **A session on a day the reader said they are away says so** (fourth
- * review, item 12), in warning ink under the counts: "2 ready · 0 blocked"
+ * **A session on a day the reader said they are away says so**, in warning ink under the counts: "2
+ * ready · 0 blocked"
  * read as all well on a Sunday the instructor would not be there.
  */
 export function YourSessions({

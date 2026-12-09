@@ -6,8 +6,12 @@ pull requests, and on manual dispatch. Keep this directory outside `e2e/` so ord
 runs do not also run throttled measurements.
 
 - `routes.spec.ts` measures cold/warm documents, uncached Next-link navigation and cached history
-  restoration under a fixed phone/network/CPU profile. Timings and payload sizes are reported,
-  not regression thresholds; assertions enforce valid samples and cache attribution.
+  restoration under a fixed phone/network/CPU profile; assertions enforce valid samples and cache
+  attribution. Each route's samples also land in `benchmark-results/routes/<route>.json`, and
+  [`scripts/perf-regression.mjs`](../scripts/perf-regression.mjs) compares its cold document and
+  uncached navigation with the median of the last eight scheduled runs: more than 30% slower fails
+  the weekly run and warns on a pull request. The history travels between scheduled runs as the
+  `perf-history` artifact; a route with fewer than three earlier runs is not judged.
 - `image-delivery.spec.ts` checks optimized image decoding and delivery at phone/desktop widths,
   followed by recap-card rasterization in the same server process.
 - `network-policy.ts` supplies cache-preserving external stubs and request-window attribution;

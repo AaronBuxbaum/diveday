@@ -5,7 +5,7 @@ import { MarketingMockup } from "@/components/MarketingSections";
 import { BANNER_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
-import { fullShopExport } from "@/lib/marketing";
+import { fullShopExport } from "@/lib/public-site/marketing";
 
 /** `/pricing`'s "what happens to my records if I leave?" band. */
 export function PricingExportBand({ locale }: { locale: DiverLocale }) {
@@ -23,8 +23,7 @@ export function PricingExportBand({ locale }: { locale: DiverLocale }) {
           The mockup is a claim, so it mirrors the real Settings → Data export
           element for element — including the "Not included, on purpose:" line
           that says credentials never leave (docs/product/marketing.md). */}
-      {/* The marketing shell's container, like every band on the page
-          (visual review 2026-10-24, B12). */}
+      {/* The marketing shell's container, like every band on the page. */}
       <section id="export" className="scroll-mt-10 border-b border-border">
         <div className="mx-auto grid w-full max-w-7xl gap-10 px-6 py-16 lg:grid-cols-2 lg:items-center lg:py-24">
           <div>
@@ -34,10 +33,10 @@ export function PricingExportBand({ locale }: { locale: DiverLocale }) {
             </h2>
             {/* The export promise, said here only, beside the screen it
                 describes; the drawing carries the detail, so the band
-                lists none of it (visual review 2026-10-24, B10). The door is
+                lists none of it. The door is
                 link-weight, so this band holds no primary and the page's two
                 pairs stay its only ones; it opens the demo as the owner, the
-                role that downloads the export (issue #1955). */}
+                role that downloads the export. */}
             <p className="mt-6 max-w-xl text-base leading-7 text-pretty text-muted">
               {t(fullShopExport.termsKey)}
             </p>

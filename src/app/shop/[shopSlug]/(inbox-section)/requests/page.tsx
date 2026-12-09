@@ -10,11 +10,11 @@ import { adviseRequests, departureShapeFor } from "@/features/bookings/request-a
 import { getRequestsPage } from "@/features/bookings/requests-page";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { canQuoteCharter } from "@/lib/authz";
-import { formatCalendarDate } from "@/lib/calendar-date";
-import { addDepartureHref } from "@/lib/date-requests";
-import { displayStoredPhone } from "@/lib/forgiving-fields";
-import { noticeFromParam, shopPath } from "@/lib/staff-notices";
+import { canQuoteCharter } from "@/lib/accounts/authz";
+import { addDepartureHref } from "@/lib/bookings/date-requests";
+import { displayStoredPhone } from "@/lib/people/forgiving-fields";
+import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { RequestDayGroup, requestAdviceLines } from "../../requests/_components/RequestDayGroup";
 import { RequestDayPlan } from "../../requests/_components/RequestDayPlan";
 import { RequestDoneRow } from "../../requests/_components/RequestDoneRow";
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
  * 20260827-people-not-lists, decision 5; the language is
  * 20260827-clearwater-surface-language).
  *
- * The grouping rules are `groupDateRequests` (src/lib/date-requests.ts) and
+ * The grouping rules are `groupDateRequests` (src/lib/bookings/date-requests.ts) and
  * this page adds none of its own: one group per named date, a request in every
  * group it could make, flexible requests travelling to nearby days, and the
  * ones that named no date at all at the foot.
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
  * the count, the advice and the act** — "Mar 6, 2027 — 2 groups · 5 divers",
  * the hull and the crew the planner would put on it, and the one link into the
  * schedule builder, pre-dated and carrying these interests forward — drawn only
- * for a reader who may create a departure (issue #1831). The rows
+ * for a reader who may create a departure. The rows
  * beneath are hairline ledger rows saying only who asked and what for; the
  * tinted "Planning suggestion" card and the per-row match badges went with it
  * (`RequestLedgerRow`).
@@ -82,14 +82,8 @@ export default async function RequestsPage({
 }) {
   const { shopSlug } = await params;
   const { page, notice, request: noticeRequest } = await searchParams;
-  // **No role gate, since 2026-09-16** (issue #1679, an H-20260724-staff-role-reach amendment). This
-  // read `allow: canPersonViewShopReports` with a refusal notice, on the
-  // written ground that the rows carry contact details for people who have not
-  // booked. The shop inbox renders the same thing — a stranger's address or
-  // number, their subject, their message — to every live staff role and lets
-  // them answer as the shop, and has since 2026-09-10. The gate was deleted
-  // rather than relaxed, the way the inbox's was, so there is nothing left here
-  // to drift out of step with it.
+  // **No role gate** (an H-20260724-staff-role-reach amendment): the shop inbox already shows
+  // every live staff role a stranger's contact and message and lets them answer as the shop.
   const { session, db, shop } = await requireShopSurface(shopSlug);
   // Date requests switched off (the Features page): the tab is gone, and so
   // is the page once no course inquiry is left waiting on it — those still
@@ -97,10 +91,10 @@ export default async function RequestsPage({
   //
   // A non-numeric or missing `?page=` reads as page 1; the query clamps it into
   // range, so a bookmarked page past the end lands on the last real one. The
-  // closed interests (third UX review, item 13) sit off the days, under "Done".
+  // closed interests sit off the days, under "Done".
   //
-  // **Reading a day is every role's; putting a boat on it is not** (issue
-  // #1831). The day's act lands on the schedule builder, whose add panel is
+  // **Reading a day is every role's; putting a boat on it is not.** The day's act lands on the
+  // schedule builder, whose add panel is
   // `canConfigureTrips` — owner, manager, instructor (H-20260724-staff-role-reach). Asked with
   // the same live check the board asks, so the link and the panel cannot
   // disagree; a captain sees the day and its interests, and no act they would
@@ -133,7 +127,7 @@ export default async function RequestsPage({
   // and arrived here, where the interest now lives (`?notice=` via `noticeFromParam`,
   // never a bare index — the param is attacker-supplied).
   const logged = noticeFromParam(notice, { "call-logged": true as const });
-  // A reply's outcome (issue #2555). One that went, or found the request closed,
+  // A reply's outcome. One that went, or found the request closed,
   // is the page's: the row is under Done. One that did not go belongs to its
   // row, which `?request=` names and which opens with the reason under its box.
   const replyNotice = noticeFromParam<{ tone: "success" | "danger"; row: boolean }>(notice, {
@@ -156,7 +150,7 @@ export default async function RequestsPage({
     "reply-quote-not-allowed": t("requests.replyNotice.quoteNotAllowed"),
     "reply-send-limit": t("shared.limits.sendLimit", { thing: "replies" }),
   };
-  const replyAction = replyToRequestAction.bind(null, shopSlug);
+  const replyAction = replyToRequestAction;
   // The form, for a request a reply can reach (`interestReplyRoute`); the
   // address it names is the request's own.
   const replyFor = (request: (typeof undated)[number]) => {
@@ -174,7 +168,7 @@ export default async function RequestsPage({
         send: t("requests.replyForm.send"),
         sending: t("words.busy.sending"),
       },
-      // A private charter is answered with a price for the whole boat (loop 5, row 11).
+      // A private charter is answered with a price for the whole boat.
       // A price is owner and manager work (`canQuoteCharter`); the writer checks again.
       quote:
         request.charter && canQuoteCharter(session.user.roles)
@@ -196,7 +190,7 @@ export default async function RequestsPage({
   // says nothing. Reassigned while mapping the groups, in their render order.
   let previousAdvice = "";
   const pageHref = (target: number) => (target > 1 ? `${base}?page=${target}` : base);
-  const outcomeAction = setRequestOutcomeAction.bind(null, shopSlug);
+  const outcomeAction = setRequestOutcomeAction;
   const done = handled.flatMap((request) =>
     request.closedAt && request.closedAs
       ? [{ ...request, closedAt: request.closedAt, closedAs: request.closedAs }]
@@ -296,7 +290,7 @@ export default async function RequestsPage({
                 {group.entries.map((entry) =>
                   // The full record belongs to one group — the first date this
                   // request named. Everywhere else it reaches, it is a line
-                  // pointing there (`src/lib/date-requests.ts`).
+                  // pointing there (`src/lib/bookings/date-requests.ts`).
                   // The two halves of one fact: a first choice is always its
                   // request's home, and naming it that way is also what lets
                   // the reference row's prop exclude `preferred`.

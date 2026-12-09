@@ -1,6 +1,6 @@
 /**
  * **The week's rows: a day each, except a run of days already gone by with
- * nothing on them, which is one row** (UX review 2026-10-10, item 24).
+ * nothing on them, which is one row**.
  *
  * The week starts Monday, so on a Saturday the desk scrolled past five "No
  * boats" rows to reach today. Those days are settled, have nothing to add to

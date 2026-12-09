@@ -3,17 +3,13 @@ import { DEMO_STARTS, demoStartFrom } from "@/features/demo/demo-starts";
  * **The shop's chrome, as four components a route other than `layout.tsx` can
  * also render.**
  *
- * Every one of these used to live in `src/app/s/[shopSlug]/layout.tsx` and is
- * moved here byte for byte — no prop, no wrapper, no reordering — so the
- * pixels on every live `/s/**` page are identical by construction and a visual
- * diff on one of them means a mistake rather than a decision.
+ * The pixels on every live `/s/**` page come from these, so a visual diff on
+ * one of them means a mistake rather than a decision.
  *
- * The second caller is `src/app/not-found.tsx`. Since the public namespace
- * started refusing dead URLs above the streaming boundary (ADR
- * 20260912-the-public-namespace-refuses-at-the-edge), a diver who taps a link
- * that has outlived its departure is answered by a proxy rewrite to
- * `/_not-found` — which renders under the *root* layout, where the segment
- * layout below this folder never runs. Issue #765's rule is that such a diver
+ * The second caller is `src/app/not-found.tsx`. A dead public URL is answered
+ * by a proxy rewrite to `/_not-found` (ADR
+ * 20260912-the-public-namespace-refuses-at-the-edge), which renders under the
+ * *root* layout, where the segment layout below this folder never runs; a diver
  * still lands somewhere that looks like the shop they were trying to reach, so
  * `/_not-found` composes these four itself for the slug the proxy named.
  *
@@ -32,10 +28,11 @@ import { LazyDemoBanner } from "@/components/LazyDemoBanner";
 import { PublicShopFooter, PublicShopHeader } from "@/components/PublicShopChrome";
 import type { PublicShopNavItem } from "@/components/PublicShopNav";
 import { SkipLink } from "@/components/SkipLink";
+import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
-import { DEMO_SHOP_SLUG } from "@/db/demo-shop";
-import { listPackagesOnSale } from "@/db/dive-packages";
-import { shopPublicWhatsAppNumber } from "@/db/whatsapp-accounts";
+import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
+import { shopPublicWhatsAppNumber } from "@/db/messages/whatsapp-accounts";
+import { listPackagesOnSale } from "@/db/money/dive-packages";
 import { currentDiver } from "@/features/accounts/diver-sign-in";
 import { isLiveShopStaff } from "@/features/accounts/session";
 import { listShopRolesPresent } from "@/features/accounts/shop-roles";
@@ -47,20 +44,16 @@ import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLanguageFallback, requestLocale } from "@/i18n/request";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { auth } from "@/lib/auth";
-import { nowDate } from "@/lib/clock";
-import { whatsAppChatHref } from "@/lib/contact-links";
-import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo-roles";
-import { deskTimeOn } from "@/lib/desk-hours";
+import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo/demo-roles";
+import { whatsAppChatHref } from "@/lib/messages/contact-links";
+import { deskTimeOn } from "@/lib/messages/desk-hours";
 import {
   EMBED_BRAND_HEADER,
   EMBED_FONT_HEADER,
   EMBED_REQUEST_HEADER,
   parseEmbedBrandParam,
   parseEmbedFontParam,
-} from "@/lib/embed-routes";
-import { formatTime } from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
+} from "@/lib/public-site/embed-routes";
 import {
   FIND_YOUR_BOOKING_PATH,
   publicCoursesPath,
@@ -69,7 +62,10 @@ import {
   publicProfilePath,
   publicSchedulePath,
   publicSignInPath,
-} from "@/lib/public-routes";
+} from "@/lib/public-site/public-routes";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime } from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
 import { LazyPublicStaffPreviewBar } from "./LazyPublicStaffPreviewBar";
 import { everHadDepartureRead } from "./schedule-reads";
 
@@ -88,7 +84,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
   const isEmbed = (await headers()).get(EMBED_REQUEST_HEADER) === "1";
   const db = await getDb();
   // Memoized for this render, so the footer and the brand below share this one
-  // row rather than each sending the same `where slug = $1` (issue #1737).
+  // row rather than each sending the same `where slug = $1`.
   const shop = await shopBySlugCached(shopSlug);
   const locale = await requestLocale(shop?.defaultLocale);
   const t = diverTranslator(locale);
@@ -100,7 +96,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
   // this component: an embed is framed by the shop's own site, which has already
   // told the visitor whose page they are on (ADR 20260726-schedule-embed).
   //
-  // **One wave after the shop row** (code review 2026-10-11, item 25), as
+  // **One wave after the shop row**, as
   // `ShopChrome` reads the staff shell: the fallback, the demo roles, the two
   // nav probes and the session each need only the shop, so none waits on
   // another; the live staff check rides its session read. They used to be five
@@ -127,7 +123,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
     // is the page divers buy from, and staff need to be able to look at it. A
     // slim bar says "you work here" and points back at the operations board,
     // so nobody is stranded on a diver surface with no staff chrome (task
-    // 153). Live-checked (issue #966): it discloses nothing sensitive, but
+    // 153). Live-checked: it discloses nothing sensitive, but
     // the same stale-JWT gap the other public surfaces had is worth closing
     // uniformly.
     auth().then(async (session) => ({
@@ -301,13 +297,9 @@ export async function PublicShopFooterSection({
   const db = await getDb();
   const shop = await shopBySlugCached(shopSlug);
   if (!shop) return null;
-  // "We speak …" — every language any active staff member has recorded
-  // (issue #708), named in each language's own endonym (not the reader's
-  // locale) so a diver who reads none of the site's two languages still
-  // recognises their own among the badges. Nothing when nobody has recorded
-  // one — additive, never a placeholder for an empty shop. Read beside the
-  // WhatsApp number and the locale, not after them (code review 2026-10-13,
-  // item 29).
+  // "We speak …": every language any active staff member has recorded, named in each language's
+  // own endonym so a diver who reads none of the site's languages still recognises their own.
+  // Nothing when nobody has recorded one. Read beside the WhatsApp number and the locale.
   const [locale, spokenLanguages, whatsAppNumber] = await Promise.all([
     requestLocale(shop.defaultLocale),
     listShopSpokenLanguages(db, shop.id),

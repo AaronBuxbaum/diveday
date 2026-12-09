@@ -1,7 +1,7 @@
 import { aliasedTable, and, asc, eq, inArray } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import type { AppDb } from "../../db/client";
-import { bookings, courseSessionProgress, courses, people, trips } from "../../db/schema/index";
+import type { AppDb } from "@/db/client";
+import { bookings, courseSessionProgress, courses, people, trips } from "@/db/schema/index";
+import { liveTrip } from "@/db/trips/trips";
 
 export type CourseStepOutcome =
   | { ok: true }

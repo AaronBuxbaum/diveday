@@ -1,7 +1,7 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { NoticeMessages } from "@/lib/staff-notices";
+import type { NoticeMessages } from "@/lib/platform/staff-notices";
 
-/** `/safety/drills`: the drill log's two acts (loop 5, row 2). */
+/** `/safety/drills`: the drill log's two acts. */
 export function drillNoticeMessages(t: StaffTranslator): NoticeMessages {
   return {
     "drill-logged": { tone: "success", text: t("incidents.safety.drills.logged") },

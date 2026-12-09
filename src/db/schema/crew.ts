@@ -37,11 +37,11 @@ export const staffCredentialKind = pgEnum("staff_credential_kind", [
 /**
  * Staff-owned evidence; warning-only and never an assignment/booking gate.
  * Decided permanently, not merely unbuilt — see H-20260825-staff-credentials-renewal-clock in
- * docs/product/human-decisions/README.md. Its 2026-10-07 amendment (issue #1853) lets
+ * docs/product/human-decisions/README.md. Its amendment lets
  * a lapsed `instructor_rating` / `assistant_instructor_rating` /
- * `divemaster_rating` (the last rung's kind added by issue #1850) narrow the **supervision
+ * `divemaster_rating` narrow the **supervision
  * claim** — Today, the staffing week, the trip page — through `lapsedRungs`
- * (src/lib/crew-roles.ts); the booking gate and the crew editor's refusals
+ * (src/lib/crew-and-boats/crew-roles.ts); the booking gate and the crew editor's refusals
  * still never read this table.
  */
 export const staffCredentials = pgTable(
@@ -117,13 +117,13 @@ export const staffCredentialHistory = pgTable(
  * What a person is rostered to do on **one trip**. A deliberate subset of
  * `person_role` — `owner`, `manager`, and `diver` are standing facts about a
  * person, never a job on a boat. Keep aligned with `TRIP_CREW_ROLES` in
- * src/lib/crew-roles.ts.
+ * src/lib/crew-and-boats/crew-roles.ts.
  *
  * `assistant_instructor` is deliberately **not** here either, and for a
  * different reason than those three: it is a *rating* rather than a job, and
  * the job an AI does on a sailing is the one this list already calls
  * `divemaster`. A rating in a list of jobs would also have nothing to narrow,
- * which is the property the whole column exists to hold (issue #1680).
+ * which is the property the whole column exists to hold.
  */
 export const tripAssignmentRole = pgEnum("trip_assignment_role", [
   "instructor",
@@ -152,7 +152,7 @@ export const tripAssignments = pgTable(
      * captain still counted as an in-water certified assistant and raised the
      * supervision-ratio capacity by two per head. Every row written before
      * this column existed is null and must keep counting exactly as it did —
-     * by shop-wide inference (`inWaterCrewRole`, src/lib/crew-roles.ts).
+     * by shop-wide inference (`inWaterCrewRole`, src/lib/crew-and-boats/crew-roles.ts).
      *
      * The role can only ever *narrow* what a person is worth to the ratio: it
      * says which job they are doing, while `person_roles` stays the evidence
@@ -164,8 +164,8 @@ export const tripAssignments = pgTable(
      * Who put this person on the boat in this role: set by each crew writer
      * from its actor, and again whenever the role changes; null for a seed or
      * a system pass, and for every row written before the column existed. A
-     * gate that trusts the roster to say who teaches a session (clearing a
-     * training mark with forms owed, issue #2275) reads it, so nobody can
+     * gate that trusts the roster to say who teaches a session (clearing a training mark with forms
+     * owed) reads it, so nobody can
      * roster themselves into that trust.
      */
     assignedByPersonId: uuid("assigned_by_person_id").references(() => people.id, {
@@ -181,8 +181,7 @@ export const tripAssignments = pgTable(
   (table) => [
     primaryKey({ columns: [table.tripId, table.personId] }),
     // The crew-clash reads ask "which departures is this person on?", by
-    // person first; the primary key leads with the trip (code review
-    // 2026-10-11, item 27).
+    // person first; the primary key leads with the trip.
     index("trip_assignments_person_idx").on(table.personId),
     index("trip_assignments_assigned_by_idx").on(table.assignedByPersonId),
     index("trip_assignments_training_plan_instructor_idx").on(table.trainingPlanInstructorPersonId),
@@ -192,8 +191,8 @@ export const tripAssignments = pgTable(
 
 /**
  * **A repeating trip's standing crew** — who sails with the run, and the job
- * each does, as a fact of the run itself (ADR 20260810-open-ended-recurring-trips,
- * addendum 2026-10-12). The rows are the switch: a run with none has no standing
+ * each does, as a fact of the run itself (ADR 20260810-open-ended-recurring-trips).
+ * The rows are the switch: a run with none has no standing
  * crew. Written whole by `setSeriesStandingCrew` from the date staff applied, and
  * read by the horizon roll for every date it adds, which seats each person only
  * if they are still on the staff and free in that date's hours
@@ -255,14 +254,14 @@ export const staffShifts = pgTable(
  * 20260806-staffing-is-the-shift-roster): it shows who is working and which
  * departure has nobody, and every write on it is the owner's. Nobody on the
  * crew could say "I am away that week" or "I want that one" — which is
- * DiveCrewPro's entire product, at $49/month, and the recurring complaint in
- * the 2026-09-01 owner-sentiment sweep (issue #1235). This is the first half:
+ * DiveCrewPro's entire product, at $49/month, and a recurring owner
+ * complaint. This is the first half:
  * the crew member's own statement about their availability.
  *
  * **Calendar dates, not instants.** "I am away the week of the 14th" has no
  * clock in it — it is the shop's own days, inclusive at both ends, and storing
  * a timestamp would make the range shift under a reader in another zone.
- * `src/lib/calendar-date.ts` is how it meets the week's columns.
+ * `src/lib/time/calendar-date.ts` is how it meets the week's columns.
  *
  * **It informs; it never gates.** A blackout refuses a *request* the crew
  * member themselves makes, and adds a warning word to an assignment that
@@ -277,7 +276,7 @@ export const crewAvailabilityBlocks = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    /** The crew member who is away. They own this row; see `src/db/crew-requests.ts`. */
+    /** The crew member who is away. They own this row; see `src/db/crew-and-boats/crew-requests.ts`. */
     personId: uuid("person_id")
       .notNull()
       .references(() => people.id),
@@ -323,7 +322,7 @@ export const crewAvailabilityBlocks = pgTable(
 );
 
 /**
- * **"Working it anyway"** (issue #2678, decided by Aaron 2026-10-17): a staffer
+ * **"Working it anyway"**: a staffer
  * saying a crew member who is away on a day this departure meets is working it
  * all the same ("we asked Marcus, he is teaching Sunday anyway"). Per crew
  * assignment: it clears the diver-side "to be confirmed" mark and Today's
@@ -333,7 +332,7 @@ export const crewAvailabilityBlocks = pgTable(
  * it (`clearCrewAwayAcknowledgements`, `withdrawCrewAwayAcknowledgement`), so
  * a later re-assignment starts unconfirmed; and a day away added after it is
  * not covered by it (`crewAwayByTrip` compares `created_at`). The person
- * cannot say it about themself (security review of #2678).
+ * cannot say it about themself.
  */
 export const crewAwayAcknowledgements = pgTable(
   "crew_away_acknowledgements",
@@ -386,7 +385,7 @@ export const crewRequestDecision = pgEnum("crew_request_decision", ["approved", 
 /**
  * **A crew member asking to work one departure.**
  *
- * The other half of #1235. It is a *request*, never an assignment: approving
+ * The other half of availability. It is a *request*, never an assignment: approving
  * one runs the ordinary `changeTripCrew` mutation, so the agency training
  * ratio, the course rules and the roll-call guard all apply exactly as they do
  * when the owner assigns somebody directly. Nothing here is a second path onto
@@ -439,7 +438,7 @@ export const crewAssignmentRequests = pgTable(
 
 /**
  * What happened to a crew member's place on one departure, from their side.
- * Keep aligned with `CREW_NOTICE_CHANGES` in src/lib/crew-notices.ts.
+ * Keep aligned with `CREW_NOTICE_CHANGES` in src/lib/crew-and-boats/crew-notices.ts.
  */
 export const crewNoticeChange = pgEnum("crew_notice_change", [
   "assigned",
@@ -452,7 +451,7 @@ export const crewNoticeChange = pgEnum("crew_notice_change", [
   "role_changed",
   /** The departure itself was cancelled (a blow-out, a day call, a plain cancel). */
   "called_off",
-  /** The departure's start time moved (#2283); `previous_starts_at` is when it left before. */
+  /** The departure's start time moved; `previous_starts_at` is when it left before. */
   "time_moved",
 ]);
 
@@ -475,13 +474,13 @@ export const crewNoticeOutcome = pgEnum("crew_notice_outcome", [
  *
  * One row per real change to somebody's place on a departure, written in the
  * same transaction as the change itself by the one write path that makes it
- * (`setTripCrew` / `changeTripCrewOutcome` in src/db/trips-crew.ts, and
+ * (`setTripCrew` / `changeTripCrewOutcome` in src/db/trips/trips-crew.ts, and
  * `decideCrewAssignmentRequest` for an answer to an ask). Never written for the
  * staffer who made the change about their own act.
  *
  * Rows wait until the person's crew has been still for the settle window, then
  * one pass nets them per departure and sends one message
- * (`sendDueCrewNotices`, src/db/crew-notices.ts). `settled_at` is that pass's
+ * (`sendDueCrewNotices`, src/db/crew-and-boats/crew-notices.ts). `settled_at` is that pass's
  * stamp, whether or not anything was left to say after netting.
  */
 export const crewNotices = pgTable(

@@ -69,7 +69,7 @@ export function AutoOpenDetails({
   // this one again on mount shut the sibling the reader chose (/ready streams
   // its thread in, so the tap can land first).
   // Drawn once React owns this disclosure, so a test (or a reader's script) can tell a
-  // toggle made before hydration from one made after it (`settleStaffHydration`, #3750).
+  // toggle made before hydration from one made after it (`settleStaffHydration`).
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
 

@@ -23,7 +23,7 @@ hosting itself.
   Preview deployments get their own branch database by default (see Consequences).
 - **Runtime driver:** `drizzle-orm/node-postgres` (`pg`) against `DATABASE_URL` (Neon's pooled,
   PgBouncer connection string) — real session-based transactions, matching
-  `src/db/bookings.ts`'s multi-step capacity-enforcement transaction, which the HTTP-batch
+  `src/db/bookings/bookings/`'s multi-step capacity-enforcement transaction, which the HTTP-batch
   `neon-http` driver cannot express (no branching on an intermediate query result mid-transaction).
   `src/db/client.ts`'s `getDb()` picks this branch whenever `DATABASE_URL` is set; both adapters
   bootstrap the required seeded demo shop, while PGlite (auto-migrated) remains the fallback when
@@ -79,4 +79,4 @@ hosting itself.
 
 ## Amendment 2026-10-07: pool size on the pooled URL
 
-The request-path `pg` pool (`src/lib/db-pool-config.ts`) defaults to `max: 10` when `DATABASE_URL` is Neon's pooled `-pooler` host, and keeps `max: 5` for any other URL. The cap `max: 5` protected is Postgres's `max_connections`, which a direct connection spends per client; PgBouncer in transaction mode accepts up to 10,000 client connections and multiplexes them onto its own bounded server pool, so on the pooled URL a client connection does not cost a backend. Five was instead throttling single renders whose fifteen-read `Promise.all` fan-outs (the shop home, the trip page, Today's queue) ran in four waves. Capping fan-out width instead was considered and not taken: the pool already queues excess reads, so a per-site limiter would only re-implement that queue while keeping the four waves. `DATABASE_POOL_MAX` still overrides both defaults (app audit 2026-10-07, item 5).
+The request-path `pg` pool (`src/lib/platform/db-pool-config.ts`) defaults to `max: 10` when `DATABASE_URL` is Neon's pooled `-pooler` host, and keeps `max: 5` for any other URL. The cap `max: 5` protected is Postgres's `max_connections`, which a direct connection spends per client; PgBouncer in transaction mode accepts up to 10,000 client connections and multiplexes them onto its own bounded server pool, so on the pooled URL a client connection does not cost a backend. Five was instead throttling single renders whose fifteen-read `Promise.all` fan-outs (the shop home, the trip page, Today's queue) ran in four waves. Capping fan-out width instead was considered and not taken: the pool already queues excess reads, so a per-site limiter would only re-implement that queue while keeping the four waves. `DATABASE_POOL_MAX` still overrides both defaults (app audit 2026-10-07, item 5).

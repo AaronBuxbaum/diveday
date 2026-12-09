@@ -28,11 +28,11 @@ may import a feature:
 
 - **Which head counts are open**: `src/features/boarding/roll-call-gaps.ts` (`listRollCallGaps`), read by Today,
   the close-out, the schedule board, the stale-count alert and the post-trip recap. One detector,
-  so they cannot disagree. Its codes are `src/lib/roll-call-gaps.ts`.
-- **The blocker-to-fix rule**: `blockerDestination` in `src/lib/blockers.ts`, shared with the
+  so they cannot disagree. Its codes are `src/lib/boarding/roll-call-gaps.ts`.
+- **The blocker-to-fix rule**: `blockerDestination` in `src/lib/boarding/blockers.ts`, shared with the
   counter and the palette. The shared readiness pass is `src/features/boarding/blockers.ts`.
-- **Small primitives**: `src/lib/today-kinds.ts` (kinds, audience, severity), `src/features/day/today-urgency.ts`,
-  `src/features/day/today-job.ts`, `src/features/bookings/seat-sailed.ts`, `src/lib/shop-day.ts`, `src/lib/closeout-kinds.ts`.
+- **Small primitives**: `src/lib/day/today-kinds.ts` (kinds, audience, severity), `src/features/day/today-urgency.ts`,
+  `src/features/day/today-job.ts`, `src/features/bookings/seat-sailed.ts`, `src/lib/day/shop-day.ts`, `src/lib/day/closeout-kinds.ts`.
 - **What changed since you last looked**: `src/features/day/today-catch-up.ts`, a read-mark store.
 - **The words**: `src/i18n/today-labels.ts`, `src/i18n/closeout-labels.ts` and `src/i18n/load-out-labels.ts`.
 
@@ -43,7 +43,7 @@ Everything importable from outside is re-exported by `./index.ts`. Deep imports 
 
 ## May import
 
-`@/lib/**`, `@/db/**` (the trips modules through `@/db/trips`), and other feature modules'
+`@/lib/**`, `@/db/**` (the trips modules through `@/db/trips/trips`), and other feature modules'
 `index.ts`. Never `@/app/**`. Nothing in `src/db`, `src/lib`, `src/i18n` or another feature's
 internals may import Today; the weekly digest (`src/features/reports/weekly-digest`) reads it through this
 index.

@@ -8,7 +8,7 @@
 `/shop/**` is the staff namespace: auth-gated at the edge (`src/proxy.ts`) and re-checked in every
 page and action. It was never *entirely* staff, though. The public schedule, each departure's
 booking page, the course catalog, each course page, and the certification paths all lived inside it
-and were carved back out by an allowlist — `isPublicShopRoute` in `src/lib/auth.config.ts`, a
+and were carved back out by an allowlist — `isPublicShopRoute` in `src/lib/accounts/auth.config.ts`, a
 growing set of `$`-anchored patterns with reserved-segment carve-outs so a course slugged `catalog`
 could not impersonate a staff page.
 
@@ -44,7 +44,7 @@ a confirmation email — and every segment costs something there. `/trips/<id>` 
 `/shop/<slug>/trips/<id>` on the same id, which is what makes "the diver's view of this trip" a
 string substitution in both directions.
 
-**Paths live in one place.** `src/lib/public-routes.ts` owns the strings. The framework-free module
+**Paths live in one place.** `src/lib/public-site/public-routes.ts` owns the strings. The framework-free module
 is imported by the edge matcher, `next.config.ts`'s redirect table, the pages, the sitemap,
 structured data, and every notification URL builder, so they agree by construction rather than by
 grep.

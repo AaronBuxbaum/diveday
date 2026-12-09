@@ -1,21 +1,21 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking } from "@/db/bookings";
-import { askAnytime } from "@/db/interests";
-import { setBookingNitrox } from "@/db/nitrox";
+import { cancelBooking } from "@/db/bookings/bookings";
+import { askAnytime } from "@/db/bookings/interests";
+import { setWelcomeConsent } from "@/db/day/welcome-cues";
+import { setBookingNitrox } from "@/db/gear/nitrox";
+import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { boats, bookings, cards, interests, orders, people, shops } from "@/db/schema";
-import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/stripe-accounts";
-import { getTripRoster } from "@/db/trips";
-import { listStaff } from "@/db/trips-crew";
-import { upcomingTripsWithCounts } from "@/db/trips-queries.test-support";
-import { setWelcomeConsent } from "@/db/welcome-cues";
+import { getTripRoster } from "@/db/trips/trips";
+import { listStaff } from "@/db/trips/trips-crew";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { shopClock } from "@/features/day/shop-clock";
+import { getTripOverview } from "@/features/trips/trip-overview";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { nowDate, nowMs } from "@/lib/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
-import { getTripOverview } from "../../trips/trip-overview";
-import { shopClock } from "../shop-clock";
 import { oneRowPerDiver, type TodayAction } from "./today";
 import { pushDepartureRows } from "./today-departure-rows";
 import { getTodayWork } from "./today-reader";
@@ -38,7 +38,7 @@ describe("pushDepartureRows", () => {
     expect(actions).toEqual([]);
   });
 
-  // UX delight sheet 2026-10-22, item 4: "3 people have no emergency contact"
+  // "3 people have no emergency contact"
   // sent the desk to the roster to find out who.
   const trip = {
     id: "t1",
@@ -90,7 +90,7 @@ describe("pushDepartureRows", () => {
     // The packing list reads on the departure (ADR 20260919-one-idea, slice 23c).
     expect(prep?.href).toBe("/shop/blue-mantis/trips/t1/prep#packing-list");
     expect(actions[1]?.detail).toBe("Not asked about kit.");
-    // Two divers with no contact share one row naming both (Aaron 2026-11-13).
+    // Two divers with no contact share one row naming both.
     expect(actions[3]?.detail).toBe("Missing emergency contact: Ana Ruiz, Cara Diaz");
     expect(actions[3]?.href).toBe("/shop/blue-mantis/trips/t1");
     // Orders cannot name a person: one row about the boat.
@@ -107,7 +107,7 @@ describe("pushDepartureRows", () => {
     expect(folded).toHaveLength(4);
   });
 
-  // Aaron 2026-10-23: three divers nobody asked about kit read as three rows
+  // Three divers nobody asked about kit read as three rows
   // saying the same thing. Two or more share one line for the boat.
   it("folds a boat's divers nobody asked about kit into one line naming every one", () => {
     const dev = { personId: "p-dev", fullName: "Dev Shah" };
@@ -253,7 +253,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
   });
 
   it("keeps a diver already waiting on Today after the wait list is switched off", async () => {
-    // Review 2026-10-23, item 8: switched off, nobody new joins, but whoever
+    // Switched off, nobody new joins, but whoever
     // was already waiting stays in front of the desk until someone handles them.
     const { db, shop } = ctx;
     const trips = await upcomingTripsWithCounts(db, shop.id);
@@ -289,7 +289,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     );
   });
 
-  // Dive-domain review of #2656, m2: one tap must not email "a seat opened" to
+  // One tap must not email "a seat opened" to
   // a party the open seats cannot hold whole; the roll already skips them.
   it("offers the one tap to the first party that fits whole, and to nobody when none does", async () => {
     const { db, shop } = ctx;
@@ -438,7 +438,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     expect(work.actions.some((action) => action.id.startsWith("last-minute-fill"))).toBe(false);
   });
 
-  /** The seats to fill are the seats on sale (H-20261009-certificate-caps-seats, #2388), not the stated number. */
+  /** The seats to fill are the seats on sale (H-20261009-certificate-caps-seats), not the stated number. */
   it("counts the seats to fill against the boat's certificate", async () => {
     const { db, shop } = ctx;
     const trips = await upcomingTripsWithCounts(db, shop.id);
@@ -620,7 +620,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       staffTranslator("en-US"),
     );
     // One row for the boat naming every diver, never one per diver or
-    // "3 people have no emergency contact" (Aaron 2026-11-13).
+    // "3 people have no emergency contact".
     const [group, ...others] = contactRows(flagged);
     expect(others).toEqual([]);
     expect(group?.kind).toBe("emergency_contact");
@@ -666,8 +666,8 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     expect(contactRows(cleared)).toEqual([]);
   });
 
-  // Layer 1 review, finding 3: the orders count read every booking on the
-  // departure, so an unpaid invoice on a seat the diver gave up still said
+  // The orders count must not read every booking on the
+  // departure, or an unpaid invoice on a seat the diver gave up still says
   // "1 order awaiting payment" while sizes, nitrox and contacts read only the
   // seats still on the boat. All four now count the same seats.
   it("does not count an open order on a cancelled seat as the boat's work", async () => {
@@ -718,7 +718,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
 });
 
 /**
- * **Saying hello is a line on the card, not a job** (fifth loop, item 10). A
+ * **Saying hello is a line on the card, not a job**. A
  * diver who shared that this is their first trip is named on today's
  * departure, and nothing in the queue (or its count) asks anyone to greet them.
  */

@@ -2,14 +2,14 @@ import Link from "next/link";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import type { DiverTranslator } from "@/i18n/messages";
-import type { NextDivePick } from "@/lib/next-dive";
-import { publicTripPath } from "@/lib/public-routes";
+import type { NextDivePick } from "@/lib/people/next-dive";
+import { publicTripPath } from "@/lib/public-site/public-routes";
 
 /**
- * **One next dive, and one reason it is that one** — delight report D35 (issue
- * #1195), slice 16i of ADR 20260904-reef-all-the-way-down.
+ * **One next dive, and one reason it is that one** — delight report D35, slice 16i of ADR
+ * 20260904-reef-all-the-way-down.
  *
- * The rules live in `src/lib/next-dive.ts` and the reason arrives here already
+ * The rules live in `src/lib/people/next-dive.ts` and the reason arrives here already
  * worded (`buildAfterStateProps`), so this file decides nothing about *which*
  * departure it is showing. What it decides is that the card says **one**
  * reason, in a sentence a reader can check against their own memory of the day,

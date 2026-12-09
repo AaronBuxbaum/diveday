@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { mintCapability } from "../../../db/capabilities";
-import type { DbExecutor } from "../../../db/client";
+import { mintCapability } from "@/db/accounts/capabilities";
+import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   people,
@@ -8,15 +8,15 @@ import {
   shops,
   waiverDrafts,
   waiverRecords,
-} from "../../../db/schema/index";
-import { getTripRoster } from "../../../db/trips";
-import { upcomingTripsWithCounts } from "../../../db/trips-queries.test-support";
-import { claimCounterLink, waiverLinkDoor } from "../../../db/waivers-completion";
-import { recordMedicalEvaluation as recordMedicalEvaluationInShop } from "../../../db/waivers-medical";
-import { openWaiverInThread } from "../../../db/waivers-requests";
-import { getCurrentWaiverTemplate } from "../../../db/waivers-templates";
-import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "../../../lib/medical";
-import { type fileScopedShopContext, seededShopContext } from "../../db";
+} from "@/db/schema/index";
+import { getTripRoster } from "@/db/trips/trips";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { claimCounterLink, waiverLinkDoor } from "@/db/waivers/waivers-completion";
+import { recordMedicalEvaluation as recordMedicalEvaluationInShop } from "@/db/waivers/waivers-medical";
+import { openWaiverInThread } from "@/db/waivers/waivers-requests";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
+import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { type fileScopedShopContext, seededShopContext } from "@/test/db";
 
 /**
  * **What the waiver tests share**: the instant they sign at, the two
@@ -142,7 +142,7 @@ export async function shopStaffer(db: DbExecutor, shopId: string): Promise<strin
   return staffer.personId;
 }
 
-/** Every door's draft of one release (issue #4130): thread, counter, release. */
+/** Every door's draft of one release: thread, counter, release. */
 export async function draftsOf(db: DbExecutor, recordId: string) {
   return db
     .select()
@@ -153,7 +153,7 @@ export async function draftsOf(db: DbExecutor, recordId: string) {
 
 /**
  * What somebody half-typed on every release of a seat, through two doors: the
- * thread and a counter code (issue #4130). For the writers that must clear it.
+ * thread and a counter code. For the writers that must clear it.
  */
 export async function halfTypedDrafts(db: DbExecutor, bookingId: string) {
   const records = await db

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEMO_BYPASS_PASSWORD } from "@/lib/demo-bypass";
+import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 
@@ -41,7 +41,7 @@ vi.mock("next/headers", () =>
     },
   }),
 );
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/db/accounts/auth", () => ({
   auth: vi.fn(),
   getAuth: vi.fn(async () => ({
     api: {
@@ -50,8 +50,8 @@ vi.mock("@/lib/auth", () => ({
     },
   })),
 }));
-vi.mock("../../features/accounts/session", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../features/accounts/session")>();
+vi.mock("@/features/accounts/session", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/accounts/session")>();
   return { ...actual, requireStaffSession: hoisted.requireStaffSession };
 });
 vi.mock("@/db/client", async (importOriginal) => {
@@ -60,9 +60,9 @@ vi.mock("@/db/client", async (importOriginal) => {
 });
 
 const { getDb } = await import("@/db/client");
-const { auth } = await import("@/lib/auth");
+const { auth } = await import("@/db/accounts/auth");
 const { cookies } = await import("next/headers");
-const { DEMO_SEAT_COOKIE, signDemoSeat } = await import("../../features/demo/demo-seat");
+const { DEMO_SEAT_COOKIE, signDemoSeat } = await import("@/features/demo/demo-seat");
 const { resetDemoAction, switchDemoRoleAction } = await import("./demo");
 const { boardingObservations, bookings, people, personRoles, trips, userAccounts } = await import(
   "@/db/schema"

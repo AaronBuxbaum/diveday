@@ -3,11 +3,11 @@ import {
   authorizeOfflineManifestStaff,
   OFFLINE_MANIFEST_NO_STORE,
 } from "@/app/api/offline-manifests/staff-context";
-import { readOfflineReviewIdentity } from "@/db/offline-review-identity";
+import { readOfflineReviewIdentity } from "@/db/boarding/offline-review-identity";
 import {
   offlineRollCallWitnessEnabled,
   verifyRollCallWitness,
-} from "@/lib/offline-roll-call-witness";
+} from "@/lib/boarding/offline-roll-call-witness";
 
 const requestBody = z.object({
   tripId: z.string().uuid(),

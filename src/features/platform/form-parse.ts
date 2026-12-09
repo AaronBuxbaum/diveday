@@ -17,7 +17,7 @@ export type FormParse<T> =
       fields: string[];
       /**
        * The schema's own messages, in issue order. Only meaningful for a schema
-       * whose messages are codes it chose (`onboardSchema`, src/lib/onboarding.ts);
+       * whose messages are codes it chose (`onboardSchema`, src/lib/shop-setup/onboarding.ts);
        * zod's defaults are English sentences and never reach a reader.
        */
       messages: string[];
@@ -50,7 +50,15 @@ export function parseForm<Schema extends z.ZodType>(
   schema: Schema,
   formData: FormData,
 ): FormParse<z.infer<Schema>> {
-  const parsed = schema.safeParse(formFields(formData));
+  return parseValue(schema, formFields(formData));
+}
+
+/** `parseForm` over a value posted bare rather than as a form, its refused fields named the same way. */
+export function parseValue<Schema extends z.ZodType>(
+  schema: Schema,
+  value: unknown,
+): FormParse<z.infer<Schema>> {
+  const parsed = schema.safeParse(value);
   if (parsed.success) return { ok: true, data: parsed.data };
   const fields = [
     ...new Set(

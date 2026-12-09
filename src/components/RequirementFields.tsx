@@ -3,19 +3,19 @@ import { ChoiceFieldset, ChoiceRow, controlClass, Field, FieldGrid } from "@/com
 import type { DiveSpecialty } from "@/db/schema";
 import { REQUIRABLE_CERTIFICATION_LEVEL_KEYS, SPECIALTY_KEYS } from "@/i18n/readiness-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import type { Requirement } from "@/lib/requirement";
+import type { Requirement } from "@/lib/waivers/requirement";
 
 /** The specialty boxes' grid: two across on a phone, three from `sm`. */
 const SPECIALTY_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3";
 
 /**
- * The one form for a requirement (`Requirement`, src/lib/requirement.ts): the
+ * The one form for a requirement (`Requirement`, src/lib/waivers/requirement.ts): the
  * least certification level, each specialty and nitrox. A dive site and a
  * departure both ask exactly this of a diver, so both render it here and both
  * submit the names `readRequirementForm` reads (`minimumCertificationLevel`,
  * repeated `specialty`, `requiresNitrox`).
  *
- * Only the level rungs a shop may demand appear (recreational, issue #630).
+ * Only the level rungs a shop may demand appear (recreational).
  * `legend` captions the specialty boxes as one group; without it they start at
  * the section's own gap. `leading` stands in the level select's grid, ahead of
  * it (the departure form's waiver and payment boxes).

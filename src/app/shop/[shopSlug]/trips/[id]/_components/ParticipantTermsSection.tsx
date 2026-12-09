@@ -3,18 +3,18 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { staffParticipantTypeLabel } from "@/i18n/participant-labels";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
-import { snorkelersOnUnsuitableSites } from "@/lib/dive-site-difficulty";
-import { formatMoneyCents } from "@/lib/format";
+import { MAX_DIVER_SEATS } from "@/lib/bookings/participant-terms";
+import { diverSeatLimit } from "@/lib/bookings/participant-types";
 import {
   currencyFractionDigits,
   maxPriceMajor,
   minorToMajor,
   type ShopCurrency,
   toShopCurrency,
-} from "@/lib/money";
-import { MAX_DIVER_SEATS } from "@/lib/participant-terms";
-import { diverSeatLimit } from "@/lib/participant-types";
-import { type FormNotice, noticeForForm } from "@/lib/staff-notices";
+} from "@/lib/money/money";
+import { type FormNotice, noticeForForm } from "@/lib/platform/staff-notices";
+import { snorkelersOnUnsuitableSites } from "@/lib/sites/dive-site-difficulty";
+import { formatMoneyCents } from "@/lib/time/format";
 import { saveParticipantTermsAction } from "../terms-actions";
 import type { TripAboutRow } from "./TripAboutSection";
 import type { Trip } from "./types";
@@ -148,7 +148,7 @@ export function ParticipantTermsSection({
 /**
  * The Details tab's "Snorkelers and riders" row (ADR 20261007-participant-types),
  * a course session's too: its students are divers, and a priced snorkeler or
- * rider seat sits beside them (issue #2226). Built here so
+ * rider seat sits beside them. Built here so
  * the route stays a list of rows; the editor is offered only to who may
  * configure the departure, and the action re-checks.
  */
@@ -158,24 +158,22 @@ export function participantTermsRows({
   locale,
   tripNotice,
   canConfigure,
-  shopSlug,
   tripDiveList,
 }: {
   trip: Trip;
-  /** The departure's dives; the sites they plan to visit carry the snorkel flag (#2214). */
+  /** The departure's dives; the sites they plan to visit carry the snorkel flag. */
   tripDiveList: readonly { diveSite: { snorkelSuitable: boolean | null } | null }[];
   shop: { currency: string };
   locale: string;
   tripNotice: FormNotice | undefined;
   canConfigure: boolean;
-  shopSlug: string;
 }): TripAboutRow[] {
   const t = staffTranslator(locale);
   const currency = toShopCurrency(shop.currency);
   const status = noticeForForm(tripNotice, "participant-terms");
   const summary = participantTermsSummary(t, trip, currency, locale);
   // Snorkelers on, or able to book, a departure over sites the shop itself
-  // marked no good for snorkeling (issue #2214, domain review F8). A line on
+  // marked no good for snorkeling. A line on
   // the row, never a refusal: the captain picks the site on the day.
   const unsuitable = snorkelersOnUnsuitableSites({
     snorkelerSeatsOpen: trip.snorkelerPriceCents !== null,
@@ -203,7 +201,7 @@ export function participantTermsRows({
       editorOpen: Boolean(status),
       editor: canConfigure ? (
         <ParticipantTermsSection
-          action={saveParticipantTermsAction.bind(null, shopSlug, trip.id)}
+          action={saveParticipantTermsAction.bind(null, trip.id)}
           status={status}
           trip={trip}
           currency={currency}

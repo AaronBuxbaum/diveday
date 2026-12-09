@@ -10,15 +10,15 @@ Run this where the production database connection is set, the same way `pnpm bil
 pnpm preview build https://their-site.example
 ```
 
-The command reads the shop's home page and up to four of its schedule, charter, or boat pages, and prints what it found: the name, color, and town, the times the boats leave, and the boats' names. Then it prints the link. Anything it got wrong can be given by hand, and `none` skips reading a site:
+The command reads the shop's home page and up to four of its schedule, charter, or boat pages, and prints what it found: the name, color, town, and logo, the times the boats leave, and the boats' names. Then it prints the link. Anything it got wrong can be given by hand, and `none` skips reading a site:
 
 ```sh
 pnpm preview build none --name "Reef Line Divers" --color "#0a5c8f" --town "Islamorada" --region "FL" --times "8:30 AM, 1:00 PM" --boats "Reef Runner, Sea Hunter"
 ```
 
-`--times none` or `--boats none` keeps the sample day's times or boat names when the reader found something wrong and you have nothing better.
+`--logo "https://…/logo.png"` gives the logo by hand, and `--logo none` leaves it off. `--times none` or `--boats none` keeps the sample day's times or boat names when the reader found something wrong and you have nothing better.
 
-The demo's upcoming day boats move to the nearest of the shop's times on the same day, as long as that time is no more than three hours away. The dawn boat, the sunset and night dives, courses, and a boat already checking people in keep the sample's hours. The demo has two boats, so it wears the first two names. It keeps its sample divers and bookings. No logo or photograph of theirs is copied.
+The demo's upcoming day boats move to the nearest of the shop's times on the same day, as long as that time is no more than three hours away. The dawn boat, the sunset and night dives, courses, and a boat already checking people in keep the sample's hours. The demo has two boats, so it wears the first two names. It keeps its sample divers and bookings. Their logo is copied into DiveDay's own media; no photograph of theirs is.
 
 Open the link yourself before sending it, in a browser marked as yours (`/api/demo/quiet`), so your look is not counted.
 

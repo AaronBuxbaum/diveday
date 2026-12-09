@@ -5,7 +5,7 @@ import type { Course, Shop } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
 
 /**
- * **The medical questions, read before booking** (issue #4329). The same
+ * **The medical questions, read before booking**. The same
  * questions the waiver asks, read-only: nothing is collected, each question
  * says what a yes means in the waiver's terms, and a course the public cannot
  * see has no questions page either.
@@ -22,14 +22,14 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
-vi.mock("../../../../../../features/training/courses/store", () => ({ getCourseBySlug: vi.fn() }));
-vi.mock("../../../../../../features/platform/shops-cached", () => ({ shopBySlugCached: vi.fn() }));
+vi.mock("@/features/training/courses/store", () => ({ getCourseBySlug: vi.fn() }));
+vi.mock("@/features/platform/shops-cached", () => ({ shopBySlugCached: vi.fn() }));
 vi.mock("@/i18n/request", () => ({
   requestTranslator: async () => ({ locale: "en-US", t: diverTranslator("en-US") }),
 }));
 
-const { getCourseBySlug } = await import("../../../../../../features/training/courses/store");
-const { shopBySlugCached } = await import("../../../../../../features/platform/shops-cached");
+const { getCourseBySlug } = await import("@/features/training/courses/store");
+const { shopBySlugCached } = await import("@/features/platform/shops-cached");
 const { default: CourseMedicalQuestionsPage } = await import("./page");
 
 const t = diverTranslator("en-US");

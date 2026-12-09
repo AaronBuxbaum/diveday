@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, cards, courses, people, personRoles, trips } from "../../../db/schema/index";
-import { DAY_MS, nowDate } from "../../../lib/clock";
-import { fileScopedShopContext } from "../../../test/db";
+import { bookings, cards, courses, people, personRoles, trips } from "@/db/schema/index";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { getCourseLadder, ladderInviteRefusal, nextCourseForDiver } from "./store";
 
 const ctx = fileScopedShopContext();

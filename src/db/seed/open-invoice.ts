@@ -1,5 +1,5 @@
-import type { DbExecutor } from "../client";
-import { type bookings, orderLineItems, orders, type people, type trips } from "../schema";
+import type { DbExecutor } from "@/db/client";
+import { type bookings, orderLineItems, orders, type people, type trips } from "@/db/schema";
 import { at } from "./clock";
 
 /**

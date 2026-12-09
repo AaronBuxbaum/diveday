@@ -307,7 +307,10 @@ describe("CrewSection confirm-then-render", () => {
     // that re-checks the same requirement server-side) could otherwise
     // outrun the mutation. See the handleAssign/handleUnassign comment.
     expect(screen.queryByRole("button", { name: "Remove Marcus Webb from crew" })).toBeNull();
-    expect(pending).toHaveBeenCalledWith("trip-a", { personId: "staff-2", operation: "assign" });
+    expect(pending).toHaveBeenCalledWith({
+      tripId: "trip-a",
+      change: { personId: "staff-2", operation: "assign" },
+    });
 
     resolveAction({ ok: true });
     await waitFor(() => {
@@ -330,7 +333,7 @@ describe("CrewSection per-trip role picker", () => {
   it("posts the job on this sailing through the same assign mutation, and only renders it once the server agrees", async () => {
     const calls: unknown[] = [];
     let resolveAction: (result: { ok: boolean }) => void = () => {};
-    const action = vi.fn((_tripId: string, change: unknown) => {
+    const action = vi.fn(({ change }: { tripId: string; change: unknown }) => {
       calls.push(change);
       return new Promise<{ ok: boolean }>((resolve) => {
         resolveAction = resolve;
@@ -477,8 +480,8 @@ describe("CrewSection shift coverage", () => {
 });
 
 /**
- * **The clash a staffer used to have to open the Move panel to learn about**
- * (issue #1695). Three writes manufacture it, each of which moves the boat
+ * **The clash a staffer used to have to open the Move panel to learn about**.
+ * Three writes manufacture it, each of which moves the boat
  * without reading the roster — `moveTrip`, the Details form two panels above
  * this one, and reinstating a called-off departure (`crewClashes` names all
  * three) — and until this row carried the mark, the only panel that ever warned
@@ -486,10 +489,10 @@ describe("CrewSection shift coverage", () => {
  *
  * Two things are pinned here and both were the point: the other boat is
  * **named** (the question the reader has the instant they see the mark), and
- * the mark refuses nothing — the owner assigns crew (#1345), so every control
+ * the mark refuses nothing — the owner assigns crew, so every control
  * on the row keeps working.
  *
- * The role is `status`, never `alert` (dive-domain-expert review, 2026-09-12).
+ * The role is `status`, never `alert`.
  * The line is rendered with the page, so on a cold load a live region already
  * present at first paint has no change to announce and on a soft navigation an
  * `alert` interrupts — the announcement was a coin flip on how the reader
@@ -547,9 +550,9 @@ describe("CrewSection standing crew clash", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Remove Marisol Vega from crew" }));
     await waitFor(() =>
-      expect(updateCrewAction).toHaveBeenCalledWith("trip-a", {
-        personId: "staff-1",
-        operation: "unassign",
+      expect(updateCrewAction).toHaveBeenCalledWith({
+        tripId: "trip-a",
+        change: { personId: "staff-1", operation: "unassign" },
       }),
     );
   });
@@ -586,8 +589,8 @@ describe("CrewSection standing crew clash", () => {
   });
 
   /**
-   * **Trying to create one is not a network failure** (dive-domain-expert
-   * review, 2026-09-12). Every `ok: false` reached `assignFailed` — "Recheck
+   * **Trying to create one is not a network failure**. Every `ok: false` reached `assignFailed` —
+   * "Recheck
    * your connection or try again" — so the panel that explains this state in
    * exact words told the staffer who had just walked into it to check their
    * signal. At a dock the next move is to tap again, or to go and widen the

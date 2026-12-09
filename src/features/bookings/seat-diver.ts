@@ -1,6 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
-import { hasSailed } from "@/lib/trips";
+import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import {
   type BookingOutcome,
   createBooking,
@@ -9,28 +8,32 @@ import {
   type MoveBookingOutcome,
   moveBooking,
   moveParty as moveWholeParty,
-} from "../../db/bookings";
-import type { AppDb } from "../../db/client";
+} from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
+import {
+  sendCourseSeatConfirmation,
+  sendStaffSeatingConfirmation,
+} from "@/db/messages/notifications";
+import { recordSeatChange, type SeatChangeCode } from "@/db/platform/operations";
 import {
   correctFlySafeForPerson,
   type FlySafeCorrectionOutcome,
-} from "../../db/fly-safe-correction";
-import { publishManifestEvent } from "../../db/manifest-events";
-import { sendCourseSeatConfirmation, sendStaffSeatingConfirmation } from "../../db/notifications";
-import { recordSeatChange, type SeatChangeCode } from "../../db/operations";
-import { people, trips } from "../../db/schema/index";
-import { type SendRescheduleNoticesOptions, sendSeatMoveNotice } from "../../db/trip-rescheduled";
+} from "@/db/safety/fly-safe-correction";
+import { people, trips } from "@/db/schema/index";
+import { type SendRescheduleNoticesOptions, sendSeatMoveNotice } from "@/db/trips/trip-rescheduled";
+import { liveTrip } from "@/db/trips/trips";
 import {
   type IssueAndDeliverWaiverResult,
   issueWaiverOnJoin,
   openJoinSignStep,
   settleJoinWaiverDelivery,
-} from "../../db/waiver-issue";
-import { trackEvent } from "../../lib/analytics";
-import { nowDate } from "../../lib/clock";
-import { log } from "../../lib/log";
-import type { ParticipantType } from "../../lib/participant-types";
-import type { TripAdmissionRefusal } from "../../lib/trip-admission";
+} from "@/db/waivers/waiver-issue";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
+import { trackEvent } from "@/lib/platform/analytics";
+import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
+import { hasSailed } from "@/lib/trips/trips";
 import { textStaffSeatingConfirmation } from "./seat-confirmation-text";
 
 /**
@@ -89,9 +92,9 @@ export type SeatDiverPerson =
    * spread straight into `createBooking` below: it carries the name the
    * staffer typed into the counter's "is this the same diver?" prompt, and
    * that booking decides from the name whether the seat is
-   * identity-unconfirmed (issue #1556). A door seating a diver picked from
+   * identity-unconfirmed. A door seating a diver picked from
    * a search list passes no `fromNameMatch`, and its seat lands released by
-   * decision (H-20260916-unconfirmed-identity-withhold-cost, issue #1790; `BookingPerson.fromNameMatch`).
+   * decision (H-20260916-unconfirmed-identity-withhold-cost, `BookingPerson.fromNameMatch`).
    */
   | { personId: string; fromNameMatch?: { typedName: string } }
   | { fullName: string; email?: string; phone?: string; freshPerson?: FreshPersonDetails };
@@ -141,8 +144,8 @@ export type SeatDiverInput = {
 export type SeatDiverWaiver = "not_needed" | "sent" | "not_delivered" | "failed";
 
 /**
- * Whether the diver was sent the booking confirmation (fourth UX review,
- * item 3), so the door can say "Their confirmation is on its way."
+ * Whether the diver was sent the booking confirmation, so the door can say
+ * "Their confirmation is on its way."
  *
  * - `sent` — the departure has not sailed, and the confirmation (with the waiver
  *   riding in it when one was owed) went out by at least one channel
@@ -151,13 +154,13 @@ export type SeatDiverWaiver = "not_needed" | "sent" | "not_delivered" | "failed"
  *   text can reach, no provider, a provider error. The door's ordinary notice
  *   stands.
  * - `not_needed` — a departure that has sailed, or a held seat, which is owed
- *   nothing until its identity is confirmed (#2125).
+ *   nothing until its identity is confirmed.
  */
 export type SeatDiverConfirmation = "sent" | "not_sent" | "not_needed";
 
 /**
  * A way the seat's confirmation and ready link reached the diver ("Try it
- * Saturday", item 3): their email, and a text by SMS or the shop's own
+ * Saturday"): their email, and a text by SMS or the shop's own
  * WhatsApp. A door names them ("links went out by email and text to …").
  */
 export type SeatDiverChannel = "email" | "sms" | "whatsapp";
@@ -189,7 +192,7 @@ export type SeatDiverResult =
        * The seat is held: `createBooking` attached it to an existing person on
        * something short of proof and stamped `identityUnconfirmedAt`, so the
        * boarding gate refuses it until a staffer confirms the identity
-       * (H-20260724-one-person-per-email, issue #1556).
+       * (H-20260724-one-person-per-email).
        *
        * Carried out to the door for the same reason `waiver` is: this is the
        * one fact a plain "Added" hides, and the staffer otherwise meets it as
@@ -221,7 +224,7 @@ export type SeatDiverResult =
 
 /**
  * Which line the trail gets. The words are picked where the trail is rendered
- * (issue #1655) — this only says which sentence; `recordSeatChange` reads the
+ * — this only says which sentence; `recordSeatChange` reads the
  * name off the seat.
  */
 function activityCode(entry: SeatDiverEntry): SeatChangeCode {
@@ -252,7 +255,7 @@ function collapse(reason: BookingRefusalReason, detail: SeatDiverRefusalDetail):
  * `IssueAndDeliverWaiverResult`, and only `delivery: "sent"` means a diver
  * actually received something — `no_email`, `unconfigured`, `test_recipient`,
  * and `failed` all mean a link exists that only staff can hand over
- * (`WaiverDelivery`, src/db/waiver-issue.ts). `already_completed` reaches here
+ * (`WaiverDelivery`, src/db/waivers/waiver-issue.ts). `already_completed` reaches here
  * as a refusal but is not a problem: the diver's signature is already on file,
  * which is the same nothing-to-do as `null`.
  */
@@ -311,10 +314,10 @@ type SeatPartyMemberFacts = {
 };
 
 /**
- * One person on the new-diver form's party rows (fifth loop, item 9): a name
+ * One person on the new-diver form's party rows: a name
  * typed for somebody new, or the record the staffer picked for that row from
- * the on-file prompt, with the name they had typed for it (`typedName`, which
- * the booking compares the way the single add's prompt does, issue #1556).
+ * the on-file prompt, with the name they had typed for it (`typedName`, which the booking compares
+ * the way the single add's prompt does).
  */
 export type SeatPartyMember = SeatPartyMemberFacts &
   ({ fullName: string; email?: string; phone?: string } | { personId: string; typedName: string });
@@ -327,7 +330,7 @@ export type SeatPartyResult =
     });
 
 /**
- * **A family on the boat in one pass** (fifth loop, item 9). Every
+ * **A family on the boat in one pass**. Every
  * member is booked in one all-or-nothing transaction (`createBookingParty`):
  * the counter never leaves two of four seated and the other two refused, and
  * capacity is checked for the whole party at once. Each seat past the first
@@ -421,23 +424,23 @@ async function seatConsequences(
   const takeWaiver = (issued: IssueAndDeliverWaiverResult | null) => {
     waiver = waiverOutcome(issued);
     // A seat's own release has no token to hand over (its link is the
-    // holder's thread link, issue #2743): the counter QR is the way to sign it.
+    // holder's thread link): the counter QR is the way to sign it.
     if (issued?.ok && issued.delivery !== "sent") {
       waiverPath = issued.path ?? (issued.token ? `/waivers/${issued.token}` : undefined);
     }
   };
 
   // **A staff seating gets the confirmation an online booking gets** (fourth
-  // UX review, item 3): a phone booking (the 1:30 booked at 9 AM included), a
+  // UX review): a phone booking (the 1:30 booked at 9 AM included), a
   // seat from a date request, a regular put on next Saturday. The waiver
   // rides in it as its first step, the way `bookSpot`'s does, so one seating
   // is still one email; when the confirmation cannot go, the waiver goes on
   // its own the old way. The counter confirms too: inside the arrivals window
   // the door cannot tell a diver at the desk from a same-day phone booking, and
   // a diver with no address is simply not mailed. A diver with a phone is
-  // also texted their ready link ("Try it Saturday", item 3), so a phone-only
+  // also texted their ready link ("Try it Saturday"), so a phone-only
   // seat is no longer owed a QR at the desk. A held seat is owed nothing until
-  // its identity is confirmed (#2125).
+  // its identity is confirmed.
   const confirms =
     !outcome.identityUnconfirmed &&
     (await departureOwesConfirmation(db, input.shopId, input.tripId));
@@ -519,12 +522,12 @@ async function seatConsequences(
   }
 
   // Named off the seat rather than whatever was typed: the identity path
-  // submits no name at all, and a held seat reads as it was booked (issue
-  // #2128). After the seat commits, not inside it: `createBooking` is every
+  // submits no name at all, and a held seat reads as it was booked. After
+  // the seat commits, not inside it: `createBooking` is every
   // door's insert, and this is the one consequence path for staff seating.
   //
   // The same line is "Lina Costa took a seat." on the manifest's catch-up
-  // strip (issues #1202, #2701): written here rather than at any of the four
+  // strip: written here rather than at any of the four
   // seating surfaces, so a call site cannot forget it and leave a captain
   // reading a roster with a name on it nobody told them about.
   await recordSeatChange(db, {
@@ -575,7 +578,7 @@ async function departureOwesConfirmation(
   return Boolean(row) && !hasSailed(row.startsAt, now);
 }
 
-export type { MoveBookingRefusal as MoveSeatRefusal } from "../../db/bookings";
+export type { MoveBookingRefusal as MoveSeatRefusal } from "@/db/bookings/bookings";
 
 export type MoveSeatResult =
   | Exclude<MoveBookingOutcome, { ok: true }>
@@ -620,7 +623,7 @@ export type MovePartyResult =
   | { ok: true; seats: (Extract<MoveSeatResult, { ok: true }> & { bookingId: string })[] };
 
 /**
- * **Move a whole party, with every consequence each person is owed** (#2556).
+ * **Move a whole party, with every consequence each person is owed**.
  * The move is one transaction (`moveParty`: all or nobody); after it commits,
  * each person gets exactly what a single moved seat gets, **once**: their own
  * waiver, their own new-time notice, their own fly-safe correction. Both

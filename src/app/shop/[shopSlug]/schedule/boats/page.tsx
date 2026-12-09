@@ -16,10 +16,10 @@ import {
   formatCalendarDate,
   isShopDayParam,
   shiftCalendarDate,
-} from "@/lib/calendar-date";
-import { nowDate } from "@/lib/clock";
-import { formatTime } from "@/lib/format";
-import { ScheduleViews } from "../_components/ScheduleViews";
+} from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { formatTime } from "@/lib/time/format";
+import { ScheduleViews, scheduleViewsCopy } from "../_components/ScheduleViews";
 
 // The staff family's contract (ADR 20260804-instant-navigation): this segment's `loading.tsx`
 // paints first, and nothing above it reads the request.
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * **One day across every boat** (issue #4258). Each boat's departures for the shop's day, with a
+ * **One day across every boat**. Each boat's departures for the shop's day, with a
  * line under any departure that collides with another: a person crewing two boats at overlapping
  * hours, or one boat on two departures. It informs and never blocks; crew are set on the trip.
  */
@@ -105,13 +105,7 @@ export default async function BoatsDayPage({
         shopSlug={shopSlug}
         crewSchedule={shop.crewScheduleEnabled}
         current="boats"
-        copy={{
-          label: t("schedule.views.label"),
-          week: t("schedule.views.week"),
-          boats: t("schedule.views.boats"),
-          crew: t("schedule.views.crew"),
-          plan: t("schedule.views.plan"),
-        }}
+        copy={scheduleViewsCopy(t)}
       />
       {day.departures.length === 0 ? (
         <EmptyState title={t("schedule.boats.empty")} className="mt-8" />

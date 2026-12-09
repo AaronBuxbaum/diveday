@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBooking } from "@/db/bookings";
-import { getBookingPayment, setBookingPayment } from "@/db/payments";
-import { createPerson } from "@/db/people";
+import { cancelBooking, createBooking } from "@/db/bookings/bookings";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
   queueBookingRefundOnShopCancellation,
   refundBookingOnCancellation,
   refundBookingOnShopCancellation,
   shopCancellationPaymentStory,
-} from "@/db/refunds";
+} from "@/db/money/refunds";
+import { createPerson } from "@/db/people/people";
 import {
   bookingPaymentEvents,
   bookings,
@@ -20,8 +20,8 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { setTripStatus } from "@/db/trips";
-import { nowDate } from "@/lib/clock";
+import { setTripStatus } from "@/db/trips/trips";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { grantTripCredit, readTripCredit, redeemTripCredit } from "./store";
@@ -312,7 +312,7 @@ it("rejects malformed journal grant rows at the database boundary", async () => 
 
 it("preserves credit fare coverage when a diver stops diving after departure", async () => {
   const { db, shop, actor, trip, booking, diver, grant, redeem } = await fixture();
-  const { setBookingParticipantType } = await import("@/db/bookings");
+  const { setBookingParticipantType } = await import("@/db/bookings/bookings");
   await grantTripCredit(db, grant);
   await redeemTripCredit(db, redeem);
   await db
@@ -342,7 +342,7 @@ it("preserves credit fare coverage when a diver stops diving after departure", a
 
 it("refuses a higher fare correction and a credit-covered move without changing source evidence", async () => {
   const { db, shop, actor, trip, booking, grant, redeem } = await fixture();
-  const { moveBooking, setBookingParticipantType } = await import("@/db/bookings");
+  const { moveBooking, setBookingParticipantType } = await import("@/db/bookings/bookings");
   await grantTripCredit(db, grant);
   await redeemTripCredit(db, redeem);
   await db.update(trips).set({ snorkelerPriceCents: 15_000 }).where(eq(trips.id, trip.id));
@@ -400,10 +400,10 @@ it("keeps original-currency balances visible after a currency change", async () 
 
 it("refuses another checkout and preserves coverage when a late provider receipt is held for reconciliation", async () => {
   const { db, shop, trip, booking, grant, redeem } = await fixture();
-  const { startBookingCheckout } = await import("@/db/checkouts");
-  const { setBookingPaymentIfNotFinal } = await import("@/db/payments");
+  const { startBookingCheckout } = await import("@/db/money/checkouts");
+  const { setBookingPaymentIfNotFinal } = await import("@/db/money/payments");
   const { upsertShopStripeAccount, setShopStripeAccountStatus } = await import(
-    "@/db/stripe-accounts"
+    "@/db/money/stripe-accounts"
   );
   const { recordingCheckout } = await import("@/test/fakes");
   await grantTripCredit(db, grant);
@@ -455,7 +455,7 @@ it("refuses another checkout and preserves coverage when a late provider receipt
 
 it("merges balances as an audited identity correction without changing economic journal amounts", async () => {
   const { db, shop, actor, diver, grant, redeem } = await fixture();
-  const { mergeDiverRecords } = await import("@/db/diver-merge");
+  const { mergeDiverRecords } = await import("@/db/people/diver-merge");
   const survivor = await createPerson(db, {
     shopId: shop.id,
     fullName: diver.fullName,

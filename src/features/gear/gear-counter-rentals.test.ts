@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import type { AppDb } from "../../db/client";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb } from "@/db/client";
 import {
   checkOutGearReservation,
   deleteGearItem,
@@ -15,10 +15,11 @@ import {
   reserveGearUnit,
   returnGearReservation,
   setGearItemStatus,
-} from "../../db/gear";
-import { gearItems, gearReservations, orders } from "../../db/schema/index";
-import { createTrip } from "../../db/trips-create";
-import { advanceClock } from "../../test/clock";
+} from "@/db/gear/gear";
+import { gearItems, gearReservations, orders } from "@/db/schema/index";
+import { createTrip } from "@/db/trips/trips-create";
+import { deleteDiver } from "@/features/people/divers/store";
+import { advanceClock } from "@/test/clock";
 import {
   heldBy,
   insertShop,
@@ -29,8 +30,7 @@ import {
   staffer,
   TODAY,
   unit,
-} from "../../test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
-import { deleteDiver } from "../people/divers/store";
+} from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
 import {
   COUNTER_RENTAL_MAX_UNITS,
   checkOutCounterRental,
@@ -651,7 +651,7 @@ describe("the whole rental in one act", () => {
     expect(await releaseCounterRental(db, release)).toEqual({ ok: true });
     expect(await getCounterRentalTicket(db, shop.id, rental.ticketId)).toBeNull();
     expect(await getCounterRentalTicket(db, shop.id, other.ticketId)).not.toBeNull();
-    // Stamped, not deleted (issue #2258): the record of the hold survives, and
+    // Stamped, not deleted: the record of the hold survives, and
     // a second release finds nothing left to let go.
     const kept = await db
       .select()
@@ -666,8 +666,8 @@ describe("the whole rental in one act", () => {
   });
 
   /**
-   * **"Pull for service" at the counter too** (issue #2345): the same opt-in,
-   * unticked boxes a departure's set return has (#2205), with the same rules,
+   * **"Pull for service" at the counter too**: the same opt-in,
+   * unticked boxes a departure's set return has, with the same rules,
    * from the same shared step.
    */
   describe("pulling a unit to the bench on a counter return", () => {

@@ -1,22 +1,12 @@
 import { expect, it } from "vitest";
-import type { AppDb } from "../../db/client";
-import { createGearItem } from "../../db/gear-items";
-import {
-  describePostgres,
-  holdRowLock,
-  postgresTestDb,
-  waitForLockWaiters,
-} from "../../test/postgres";
-import {
-  insertInFlight,
-  raceShop,
-  shopCounterLock,
-  withinOrParked,
-} from "../../test/postgres-shop";
+import type { AppDb } from "@/db/client";
+import { createGearItem } from "@/db/gear/gear-items";
+import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertInFlight, raceShop, shopCounterLock, withinOrParked } from "@/test/postgres-shop";
 import { createWorkOrder } from "./work-orders";
 
 /**
- * Work-order numbers under real concurrency (fourth review, rows 16 and 33).
+ * Work-order numbers under real concurrency.
  *
  * `createWorkOrder` reads the shop's highest ticket number and inserts the next
  * under a lock on the shop row. PGlite is single-connection and cannot race
@@ -26,7 +16,7 @@ import { createWorkOrder } from "./work-orders";
  *
  * The second test pins the lock's strength: an insert elsewhere in the shop
  * holds `KEY SHARE` on the row, and a ticket must not wait for it. With the
- * lock taken `for update`, as it was until 2026-10-13, it parks.
+ * lock taken `for update`, it parks.
  */
 
 async function benchUnit(db: AppDb, shopId: string, label: string) {

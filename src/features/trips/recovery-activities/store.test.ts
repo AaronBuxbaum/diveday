@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getDiverMergePreview, mergeDiverRecords } from "../../../db/diver-merge";
-import { createPerson } from "../../../db/people";
-import { publicRecoveryActivity, readRecoveryActivities } from "../../../db/recovery-activities";
+import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
+import { createPerson } from "@/db/people/people";
 import {
   bookingPayments,
   bookings,
@@ -15,11 +14,12 @@ import {
   recoveryActivityParticipants,
   shops,
   trips,
-} from "../../../db/schema";
-import { nowDate } from "../../../lib/clock";
-import { advanceClock } from "../../../test/clock";
-import { fileScopedShopContext } from "../../../test/db";
-import { anonymizeDiver } from "../../records/anonymize";
+} from "@/db/schema";
+import { publicRecoveryActivity, readRecoveryActivities } from "@/db/trips/recovery-activities";
+import { anonymizeDiver } from "@/features/records/anonymize";
+import { nowDate } from "@/lib/time/clock";
+import { advanceClock } from "@/test/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { classroomFixture } from "./fixture.test-support";
 import { createRecoveryActivity, transitionRecoveryActivity } from "./store";
 

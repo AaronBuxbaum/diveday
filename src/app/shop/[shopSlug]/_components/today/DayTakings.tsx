@@ -3,12 +3,12 @@ import { FIGURE_CLASS } from "@/components/ui/typography";
 import type { DayTakings as DayTakingsReading } from "@/features/day/today";
 import { formatReportMoney } from "@/features/reports/reporting";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatTime } from "@/lib/format";
+import { formatTime } from "@/lib/time/format";
 
 /**
  * **What today made** — the evening's one money reading, above the closing
- * block (issue #1930; ADR 20260919-one-idea, decision I · Tide: "a boat is a
- * moment on the day … and money is what the day made").
+ * block (ADR 20260919-one-idea, decision I · Tide: "a boat is a moment on the day … and money is
+ * what the day made").
  *
  * **A reading, not an act, and that is why it sits here.** `ClosingBlock`'s
  * charter is two things and nothing else — the leftovers, each with its own
@@ -17,9 +17,8 @@ import { formatTime } from "@/lib/format";
  * its way past is neither, so it stands beside that component rather than
  * inside it, under the same `assembleEveningClose(...).closing` condition, and
  * ADR 20260827-clearwater-surface-language decision 4 and H-20260827-close-out-remain-own stand
- * unamended. Aaron decided the placement in session on 2026-09-20; the two
- * alternatives — amending the charter by ADR, and a door to `/reports`
- * filtered to the day rather than a figure — are recorded on the issue.
+ * unamended; amending the charter by ADR, or a door to `/reports` filtered to
+ * the day rather than a figure, would each have moved the evening's close.
  *
  * **It links nowhere.** The door was the option that was not taken; a reading
  * that also offered a destination would quietly reintroduce it, and the
@@ -92,10 +91,10 @@ export function DayTakings({
               })}
         </p>
       ) : null}
-      {/* **Which boat the tips came off** (UX review 2026-10-11, item 18): a
+      {/* **Which boat the tips came off**: a
           diver tips "the crew", and this is where the crew of each boat can
           see it. Two or more boats list each; with one, the sentence above
-          names it (issue #2469). */}
+          names it. */}
       {takings.boatTips.length > 1 ? (
         <ul className="mt-1 text-sm text-muted tabular-nums">
           {takings.boatTips.map((boat) => (

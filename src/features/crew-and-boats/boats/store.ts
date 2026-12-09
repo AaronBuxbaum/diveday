@@ -1,46 +1,46 @@
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
-import { liveTrip } from "@/db/trips";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { queueMediaDeletion, retryMediaDeletion } from "@/db/platform/media-deletions";
+import { boats, trips } from "@/db/schema/index";
+import { liveTrip } from "@/db/trips/trips";
 import { tripHasStandingSailedRollCall } from "@/features/boarding/standing-sailed-roll-call";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { queueMediaDeletion, retryMediaDeletion } from "../../../db/media-deletions";
-import { boats, trips } from "../../../db/schema/index";
-import { recordShopActivityWithin } from "../../../db/shop-activity";
 import {
   type BoatPaperRecord,
   type BoatSeatsRefusal,
   boatPaperChanges,
   boatSeatsRefusal,
-} from "../../../lib/boat-safety";
-import { type CalendarDate, calendarDateInTimezone } from "../../../lib/calendar-date";
-import { nowDate } from "../../../lib/clock";
-import type { VesselIdentity } from "../../../lib/emergency-reference";
+} from "@/lib/safety/boat-safety";
+import type { VesselIdentity } from "@/lib/safety/emergency-reference";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
 
 export type Boat = typeof boats.$inferSelect;
 
 /**
  * The certificate's two limits and the boat's four paper dates, as the fleet
  * row edits them. Every field nullable: a shop that has not typed one in has
- * said nothing (`src/lib/boat-safety.ts`).
+ * said nothing (`src/lib/safety/boat-safety.ts`).
  */
 export type BoatPapersInput = {
   certifiedPassengers: number | null;
-  /** Total persons, crew included (#2302); checked at the manifest only. */
+  /** Total persons, crew included; checked at the manifest only. */
   certifiedTotalPersons: number | null;
-  /** The certificate's own expiry, apart from the annual inspection (#2302). */
+  /** The certificate's own expiry, apart from the annual inspection. */
   coiExpiresOn: string | null;
   inspectionDueOn: string | null;
   registrationExpiresOn: string | null;
   insuranceExpiresOn: string | null;
   /**
-   * The boat's radio identity (fourth review, item 11), normalized by the
+   * The boat's radio identity, normalized by the
    * caller. Absent leaves it as it was; the fleet row always sends both.
    */
   callSign?: string | null;
   mmsi?: string | null;
-  /** The boat's working channel (issue #2672), normalized by the caller. */
+  /** The boat's working channel, normalized by the caller. */
   workingChannel?: string | null;
   /**
-   * The hull in the yard (loop 5, row 5): shop-local days, both ends
+   * The hull in the yard: shop-local days, both ends
    * inclusive, and the shop's reason. Absent leaves it as it was; the fleet
    * row always sends all three (`parseServiceWindow`).
    */
@@ -50,8 +50,8 @@ export type BoatPapersInput = {
 };
 
 /**
- * **The boat each departure sails on, as the emergency card names it** (fourth
- * review, item 11): name, call sign, MMSI and working channel (#2672), keyed by trip. A departure on no
+ * **The boat each departure sails on, as the emergency card names it**: name, call sign, MMSI and
+ * working channel, keyed by trip. A departure on no
  * boat is absent, and the card falls back to the shop's own vessel line.
  *
  * History, not the live fleet: a departure that sailed on a hull the shop has
@@ -321,7 +321,7 @@ export type BoatSaveOutcome =
   | { ok: false; reason: "certificate"; refusal: BoatSeatsRefusal };
 
 /**
- * **Save a hull under its certificate, in one transaction** (H-20261009-certificate-caps-seats, #2324).
+ * **Save a hull under its certificate, in one transaction** (H-20261009-certificate-caps-seats).
  *
  * The check and the write used to be two steps in the settings action, so a
  * departure edited between them could slip past the certificate the save had

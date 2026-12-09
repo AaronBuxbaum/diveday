@@ -14,7 +14,7 @@ the promo codes, the waiver template — so cancelling a departure, filling a bo
 charter leaves nothing for the next spec to trip over.
 
 What it does not restore is the shop's **configuration**. The list is `RESET_KEEPS` in
-`src/db/delete-path-coverage.test.ts`, and it is short and specific:
+`src/db/people/delete-path-coverage.test.ts`, and it is short and specific:
 
 - `shop_backup_destinations`, `shop_backup_deliveries`, `shop_whatsapp_accounts`,
   `media_deletion_attempts`;

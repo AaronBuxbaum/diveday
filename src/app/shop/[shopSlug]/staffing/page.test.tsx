@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { StaffingView } from "../../../../features/crew-and-boats/staffing/store";
+import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
 
 const OTHER_ID = "11111111-1111-4111-8111-111111111111";
 const VIEWER_ID = "22222222-2222-4222-8222-222222222222";
@@ -10,9 +10,9 @@ const staffingView = vi.hoisted(() => vi.fn());
 const duplicateStaffRead = vi.hoisted(() => vi.fn());
 const awayRead = vi.hoisted(() => vi.fn());
 
-// The page's one reader (issue #2757), assembled from the same two reads it
+// The page's one reader, assembled from the same two reads it
 // makes, so the roster still comes from the staffing view alone.
-vi.mock("../../../../features/crew-and-boats/staffing/store", () => ({
+vi.mock("@/features/crew-and-boats/staffing/store", () => ({
   getStaffingPage: vi.fn(async () => ({
     view: await staffingView(),
     ...(await awayRead()),
@@ -20,13 +20,13 @@ vi.mock("../../../../features/crew-and-boats/staffing/store", () => ({
     pendingTimeOff: [],
   })),
 }));
-vi.mock("@/db/trips", () => ({ listStaff: duplicateStaffRead }));
-vi.mock("@/db/crew-requests", () => ({
+vi.mock("@/db/trips/trips", () => ({ listStaff: duplicateStaffRead }));
+vi.mock("@/db/crew-and-boats/crew-requests", () => ({
   listCrewAssignmentRequests: vi.fn(async () => []),
   readStaffingWeekAway: awayRead,
 }));
 vi.mock("@/i18n/request", () => ({ requestLocale: vi.fn(async () => "en-US") }));
-vi.mock("../../../../features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
 vi.mock("./actions", () => ({
   createShiftAction: vi.fn(),
   decideAwayAction: vi.fn(),
@@ -46,9 +46,12 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/shop/blue-mantis/staffing",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
-vi.mock("../schedule/_components/ScheduleViews", () => ({ ScheduleViews: () => null }));
+vi.mock("../schedule/_components/ScheduleViews", () => ({
+  ScheduleViews: () => null,
+  scheduleViewsCopy: () => ({}),
+}));
 
-const { requireShopSurface } = await import("../../../../features/accounts/session");
+const { requireShopSurface } = await import("@/features/accounts/session");
 const { default: StaffingPage } = await import("./page");
 
 const roster = [

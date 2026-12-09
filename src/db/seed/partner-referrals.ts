@@ -1,15 +1,15 @@
 import { and, eq } from "drizzle-orm";
-import { demoEmail } from "@/lib/simulator-email";
-import type { DbExecutor } from "../client";
-import { bookings, people } from "../schema";
-import { seatNotCancelled } from "../trips-queries";
+import type { DbExecutor } from "@/db/client";
+import { bookings, people } from "@/db/schema";
+import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { demoEmail } from "@/lib/messages/simulator-email";
 
 /**
  * **Three seats a hotel sent** — what the partner link in the embed catalogue
- * has always promised and nothing has ever shown (issue #1285).
+ * has always promised and nothing has ever shown.
  *
  * A shop hands a resort an attributed link (`partnerLinkUrl`,
- * src/lib/embed-snippets.ts); a diver arriving on it has the partner remembered
+ * src/lib/public-site/embed-snippets.ts); a diver arriving on it has the partner remembered
  * in a cookie at the edge, and their booking carries the slug. Without this the
  * whole path ships invisible: Reports renders nothing about partner arrivals
  * when nobody was credited, which is correct and also means the line has only
@@ -22,8 +22,8 @@ import { seatNotCancelled } from "../trips-queries";
  * head count moves, no readiness blocker reads it, no money changes. Reports'
  * five figures are identical either way; one quiet line appears beneath them.
  *
- * **Two partners, not one — and the report no longer says so.** Issue #1294
- * replaced the per-partner group with a count, because `partnerLinkUrl` writes
+ * **Two partners, not one — and the report does not say so.** The report
+ * shows a count rather than a per-partner group, because `partnerLinkUrl` writes
  * no row and nothing can tell a hotel's slug from one an anonymous visitor
  * invented. So the second partner no longer makes an ordering visible; what
  * these rows still earn is a non-zero number on the `reports` visual capture,

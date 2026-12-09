@@ -5,37 +5,38 @@ import type { listTripLenses } from "@/features/trips/trip-lenses";
 import type { getTripOverview } from "@/features/trips/trip-overview";
 // `instant = true` asserts that navigating *into* this page paints
 // immediately — this segment's `loading.tsx`, with no request read above it.
-// Since the staff shell became synchronous (issue 1446) that holds for a cold,
+// Since the staff shell became synchronous that holds for a cold,
 // direct visit too: the shell's session, shop row and nav stream in beside the
 // page from `ShopChrome` rather than above it, so the route gets a static
 // shell and its own reads are the only ones the reader waits on. See ADR
 // 20260804-instant-navigation.
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { calendarDateInTimezone } from "@/lib/calendar-date";
-import { perDiverBookingPriceCents } from "@/lib/courses";
-import { type DepthUnit, depthInUnit } from "@/lib/depth-units";
+import { toShopCurrency } from "@/lib/money/money";
+import { type FormNotice, noticeForForm, shopPath } from "@/lib/platform/staff-notices";
+import { type DepthUnit, depthInUnit } from "@/lib/sites/depth-units";
+import {
+  type TemperatureUnit,
+  temperatureInUnit,
+  temperatureUnitFor,
+} from "@/lib/sites/temperature-units";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import {
   formatMoneyCents,
   formatMoneyScanned,
   formatTimeTz,
   formatWeekdayTime,
-} from "@/lib/format";
-import { cachedListFormat } from "@/lib/intl-cache";
-import { meetingPointLine, meetingPointOfRows } from "@/lib/meeting-point";
-import { toShopCurrency } from "@/lib/money";
-import { type FormNotice, noticeForForm, shopPath } from "@/lib/staff-notices";
-import {
-  type TemperatureUnit,
-  temperatureInUnit,
-  temperatureUnitFor,
-} from "@/lib/temperature-units";
-import { laterMeetingDates, laterMeetingHours } from "@/lib/trip-days";
+} from "@/lib/time/format";
+import { cachedListFormat } from "@/lib/time/intl-cache";
+import { perDiverBookingPriceCents } from "@/lib/training/courses";
+import { meetingPointLine, meetingPointOfRows } from "@/lib/trips/meeting-point";
+import { laterMeetingDates, laterMeetingHours } from "@/lib/trips/trip-days";
 import { clearConditionsAction, saveConditionsAction } from "../conditions-actions";
 import { moveTripCrewAction, updateTripCrewAction } from "../crew-actions";
 import type { DepartureDetailsSection } from "../departure-detail-sections";
 import { saveDetailsSection } from "../details-actions";
 import { saveRequirementsAction } from "../terms-actions";
 import { admissionDisplay } from "./admission-display";
+import { ConditionsNotice } from "./ConditionsNotice";
 import { ConditionsOutlookSlot, ConditionsSection } from "./ConditionsSection";
 import { CrewAwayWorkingList } from "./CrewAwayWorkingList";
 import { CrewMoveForm } from "./CrewMoveForm";
@@ -81,7 +82,7 @@ export function assignedCrewNames(overview: TripOverview): string[] {
 /**
  * The crew's published read as the Conditions row's facts, in the shop's own
  * units: their sentence, the surface, the water and the visibility. The water
- * is half of what a diver dresses for (fourth review, item 54).
+ * is half of what a diver dresses for.
  */
 function crewConditionFacts(
   trip: {
@@ -124,18 +125,7 @@ function crewConditionFacts(
  * sort) renders open.
  */
 function departureEditor(context: TripAboutRowsContext, section: DepartureDetailsSection) {
-  const {
-    overview,
-    shop,
-    shopSlug,
-    tripId,
-    locale,
-    tripNotice,
-    shopBoats,
-    shopLenses,
-    held,
-    tell,
-  } = context;
+  const { overview, shop, tripId, locale, tripNotice, shopBoats, shopLenses, held, tell } = context;
   const { trip, diveSiteList, tripDiveList, startWall, endWall, scheduleDays, canConfigure } =
     overview;
   return canConfigure && context.detailsEditable !== false ? (
@@ -145,7 +135,7 @@ function departureEditor(context: TripAboutRowsContext, section: DepartureDetail
       held={held?.section === section ? held.id : undefined}
       tell={tell}
       context={{
-        action: saveDetailsSection.bind(null, shopSlug, tripId, section),
+        action: saveDetailsSection.bind(null, { tripId, section }),
         status: noticeForForm(tripNotice, section),
         trip,
         diveSiteList,
@@ -153,8 +143,8 @@ function departureEditor(context: TripAboutRowsContext, section: DepartureDetail
         startWall,
         endWall,
         dayCount: Math.max(1, scheduleDays.length),
-        // The later days' own dates when the run has gaps (third UX
-        // review, item 10), so a save keeps a course's weekends apart.
+        // The later days' own dates when the run has gaps, so a save keeps a course's weekends
+        // apart.
         laterHours: laterMeetingHours(scheduleDays, shop.timezone),
         laterDates: laterMeetingDates(
           scheduleDays.map((day) => calendarDateInTimezone(day.startsAt, shop.timezone)),
@@ -235,6 +225,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
     shopLenses,
     automatedForecast,
     tideLines,
+    held,
   } = context;
   const {
     trip,
@@ -361,7 +352,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
       /* Who's aboard is manifest accuracy (glossary): open to all staff.
    Per-person assign/unassign (updateTripCrewAction), the same mutation
    the schedule board uses, so two staff editing crew at once cannot
-   clobber each other (Lens 17 task 139). */
+   clobber each other. */
       editor: (
         <>
           <CrewSection
@@ -376,7 +367,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
             clashes={liveClashes}
             crewGapCode={cancelled ? "none" : crewGap.code}
             bookingInstructorPresent={crew.rosterInWaterCrew.instructorCount > 0}
-            updateCrewAction={updateTripCrewAction.bind(null, shopSlug)}
+            updateCrewAction={updateTripCrewAction}
             copy={{
               heading: t("trips.crew.heading"),
               courseNeedsInstructor: t("trips.crew.courseNeedsInstructor"),
@@ -403,15 +394,10 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
               manageShifts: shop.crewScheduleEnabled ? t("trips.crew.manageShifts") : null,
             }}
           />
-          {/* One step to another boat that day (issue #4474). */}
+          {/* One step to another boat that day. */}
           {crewMoveFormFor(context)}
-          {/* "No longer working it" (#2678, dock review S2). */}
-          <CrewAwayWorkingList
-            shopSlug={shopSlug}
-            tripId={tripId}
-            people={crew.awayWorking}
-            t={t}
-          />
+          {/* "No longer working it". */}
+          <CrewAwayWorkingList tripId={tripId} people={crew.awayWorking} t={t} />
         </>
       ),
     },
@@ -465,7 +451,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
       editorOpen: Boolean(requirementsStatus) || requirement === null,
       editor: canConfigure ? (
         <RequirementsSection
-          action={saveRequirementsAction.bind(null, shopSlug, tripId)}
+          action={saveRequirementsAction.bind(null, tripId)}
           status={requirementsStatus}
           trip={trip}
           requirement={requirement}
@@ -485,35 +471,48 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
    forces the remount `defaultValue` needs on any actual change (ADR
    20260802-cache-components-cross-render-state). */
       editor: (
-        <ConditionsSection
-          key={[
-            trip.waterTemperatureC,
-            trip.visibilityMeters,
-            trip.surfaceConditions,
-            trip.conditionsSummary,
-          ].join("|")}
-          saveAction={saveConditionsAction.bind(null, shopSlug, tripId)}
-          clearAction={clearConditionsAction.bind(null, shopSlug, tripId)}
-          status={conditionsStatus}
-          trip={trip}
-          locale={locale}
-          timezone={shop.timezone}
-          temperatureUnit={temperatureUnit}
-          depthUnit={shop.depthUnit}
-          outlook={
-            <ConditionsOutlookSlot
-              locale={locale}
-              timezone={shop.timezone}
-              temperatureUnit={temperatureUnit}
-              depthUnit={shop.depthUnit}
-              automatedForecast={automatedForecast}
-              tideLines={tideLines}
-            />
-          }
-        />
+        <>
+          <ConditionsSection
+            key={[
+              trip.waterTemperatureC,
+              trip.visibilityMeters,
+              trip.surfaceConditions,
+              trip.conditionsSummary,
+            ].join("|")}
+            saveAction={saveConditionsAction.bind(null, tripId)}
+            clearAction={clearConditionsAction.bind(null, tripId)}
+            status={conditionsStatus}
+            trip={trip}
+            locale={locale}
+            timezone={shop.timezone}
+            temperatureUnit={temperatureUnit}
+            depthUnit={shop.depthUnit}
+            outlook={
+              <ConditionsOutlookSlot
+                locale={locale}
+                timezone={shop.timezone}
+                temperatureUnit={temperatureUnit}
+                depthUnit={shop.depthUnit}
+                automatedForecast={automatedForecast}
+                tideLines={tideLines}
+              />
+            }
+          />
+          {held?.section === "conditions" ? (
+            <div className="mt-3">
+              <ConditionsNotice
+                shopId={shop.id}
+                tripId={tripId}
+                heldId={held.id}
+                t={t}
+                locale={locale}
+              />
+            </div>
+          ) : null}
+        </>
       ),
     },
-    ...participantTermsRows({ ...overview, shop, locale, tripNotice, shopSlug }),
+    ...participantTermsRows({ ...overview, shop, locale, tripNotice }),
     {
       id: "departure-details",
       label: t("trips.about.nameAndDescription"),
@@ -549,7 +548,7 @@ export const MORE_SETTINGS_ROWS: ReadonlySet<string> = new Set([
 
 /** "Move to another boat": the crew here and the day's other boats, while the departure is editable. */
 function crewMoveFormFor(context: TripAboutRowsContext) {
-  const { overview, shop, shopSlug, tripId, locale, t } = context;
+  const { overview, shop, tripId, locale, t } = context;
   if (overview.cancelled || context.detailsEditable === false) return null;
   const { crewIds } = overview.crew;
   return (
@@ -562,7 +561,7 @@ function crewMoveFormFor(context: TripAboutRowsContext) {
         id: target.id,
         label: `${formatTimeTz(target.startsAt, locale, shop.timezone)} · ${target.title}`,
       }))}
-      action={moveTripCrewAction.bind(null, shopSlug, tripId)}
+      action={moveTripCrewAction.bind(null, tripId)}
       copy={{
         trigger: t("trips.crew.move.trigger"),
         who: t("trips.crew.move.who"),

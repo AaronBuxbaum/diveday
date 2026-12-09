@@ -2,8 +2,8 @@
 
 import { useReportWebVitals } from "next/web-vitals";
 import { useEffect, useRef } from "react";
-import { WEB_VITAL_NAMES, type WebVitalName } from "@/lib/observability/web-vitals";
-import { redactCapabilityUrl } from "./observability";
+import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
+import { WEB_VITAL_NAMES, type WebVitalName } from "@/lib/platform/observability/web-vitals";
 
 /**
  * Reports Core Web Vitals to `/api/vitals` — the browser half of DiveDay's

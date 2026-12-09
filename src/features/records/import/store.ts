@@ -1,7 +1,7 @@
 /**
  * Applies a prepared contact import to one shop (ADR 20260723-contact-importer,
  * ADR 20260724-import-waiver-acceptance). The safety normalization already
- * happened in src/lib/import.ts — this layer only writes what that plan
+ * happened in src/lib/records/import/ — this layer only writes what that plan
  * allows, and never more:
  *   - cards insert `verified` and flagged imported (`importedAt`), awaiting a
  *     one-tap staff confirm — DiveDay trusts a card the shop's own system
@@ -33,13 +33,12 @@
 
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { ingestImageUrl } from "@/features/platform/storage";
-import { readActiveStaffRoles } from "../../../db/authz";
-import { specialtyCardSpecialty } from "../../../db/card-columns";
-import type { AppDb } from "../../../db/client";
-import { contactReplaced, revokeLinksSentToOldContact } from "../../../db/contact-change";
-import { createPerson } from "../../../db/people";
-import { isUniqueConstraintViolation } from "../../../db/query-helpers";
+import { readActiveStaffRoles } from "@/db/accounts/authz";
+import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
+import type { AppDb } from "@/db/client";
+import { contactReplaced, revokeLinksSentToOldContact } from "@/db/people/contact-change";
+import { createPerson } from "@/db/people/people";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookings,
   cards,
@@ -50,19 +49,23 @@ import {
   rentalFitProfiles,
   shops,
   waiverRecords,
-} from "../../../db/schema/index";
-import { getCurrentWaiverTemplate } from "../../../db/waivers";
-import { DEFAULT_DIVER_LOCALE } from "../../../i18n/settings";
-import { canImportShopData } from "../../../lib/authz";
-import { calendarDateToUtcMidnight } from "../../../lib/calendar-date";
-import { nowDate } from "../../../lib/clock";
-import type { RentalItemKind } from "../../../lib/dive-prep";
-import { type PreparedImport, type PreparedRow, parseImportedMoney } from "../../../lib/import";
-import { importIdentityConflicts, sameImportIdentity } from "../../../lib/import-identity";
-import { phoneForStorage } from "../../../lib/phone";
-import { NOTHING_RENTED } from "../../../lib/rentals";
-import { storeImportReceiptDocument, storeImportWaiverDocument } from "../../../lib/storage/index";
-import { isCompletedWaiverCurrent, isUnclearedReferral } from "../../../lib/waivers";
+} from "@/db/schema/index";
+import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import { ingestImageUrl } from "@/features/platform/storage";
+import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { canImportShopData } from "@/lib/accounts/authz";
+import { NOTHING_RENTED } from "@/lib/gear/rentals";
+import { phoneForStorage } from "@/lib/people/phone";
+import {
+  storeImportReceiptDocument,
+  storeImportWaiverDocument,
+} from "@/lib/platform/storage/index";
+import { type PreparedImport, type PreparedRow, parseImportedMoney } from "@/lib/records/import";
+import { importIdentityConflicts, sameImportIdentity } from "@/lib/records/import-identity";
+import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import type { RentalItemKind } from "@/lib/trips/dive-prep";
+import { isCompletedWaiverCurrent, isUnclearedReferral } from "@/lib/waivers/waivers";
 
 export type ImportSummary = {
   peopleCreated: number;
@@ -111,7 +114,7 @@ export type ImportSummary = {
   notesAdded: number;
   /**
    * Sizes the file carried that no size box could hold, filed as staff notes
-   * instead (issue #1801). Counted on the result screen because the per-row
+   * instead. Counted on the result screen because the per-row
    * warnings live in the preview, and a shop importing four hundred rows will
    * not catch twelve of them there.
    */
@@ -306,8 +309,8 @@ export async function commitContactImport(
       currency: shops.currency,
       country: shops.addressCountry,
       // The shop's own language. `commitContactImport` takes no locale — it is
-      // not a request — and the one line it words through the caller's function (a declined size,
-      // issue #1801) lands in a note a staffer reads later, so the shop's
+      // not a request — and the one line it words through the caller's function (a declined size)
+      // lands in a note a staffer reads later, so the shop's
       // default is the only honest answer. Same reading `push-subscriptions.ts`
       // takes for a message with no reader in front of it.
       defaultLocale: shops.defaultLocale,
@@ -419,7 +422,7 @@ export async function commitContactImport(
       .where(and(eq(cards.shopId, shopId), eq(cards.kind, "specialty"), isNull(cards.deletedAt)));
     // Numberless rows drop out, the same way the nitrox map below drops its
     // own: a row with no identifier is a card nobody has read a number off —
-    // a shop-issued one awaiting its agency number (issue #975) — and it
+    // a shop-issued one awaiting its agency number — and it
     // cannot be what an incoming numbered card is a duplicate of.
     const seenSpecialty = new Map(
       liveSpecialty
@@ -486,7 +489,7 @@ export async function commitContactImport(
       // the numbers are somebody else's export — a bare national column out of
       // the incumbent system is the ordinary case, not the odd one — and a bare
       // number in `people.phone` means whatever the shop's address says today
-      // (`storedPhone`, src/db/person-phone.ts). The shop's country is read
+      // (`storedPhone`, src/db/people/person-phone.ts). The shop's country is read
       // once for the whole file, above, rather than per row.
       const phone = phoneForStorage(row.phone, shop?.country);
 
@@ -525,8 +528,8 @@ export async function commitContactImport(
           })
           .where(and(eq(people.id, id), eq(people.shopId, shopId)));
         // A file that replaces a diver's phone takes the links texted to the
-        // old number with it, as a staff edit does (#3902); filling a missing
-        // one takes nothing (#4057).
+        // old number with it, as a staff edit does; filling a missing
+        // one takes nothing.
         if (
           before &&
           contactReplaced({ email: null, phone: before.phone }, { email: null, phone })
@@ -547,7 +550,7 @@ export async function commitContactImport(
         // a failed statement aborts the whole enclosing `tx` until an
         // explicit rollback, and a plain try/catch here would poison `tx`
         // for the reread below instead of converging on the winner
-        // (see src/db/people.ts's findOrCreatePerson for the same pattern).
+        // (see src/db/people/people.ts's findOrCreatePerson for the same pattern).
         try {
           const inserted = await tx.transaction(async (tx2) => {
             return await createPerson(tx2, {
@@ -755,16 +758,15 @@ async function writeEvidence(
     };
     await tx
       .insert(rentalFitProfiles)
-      // **A new profile claims nothing**, and only on the insert path —
-      // issue #1755's rule, reached through the importer, which the
-      // `security-reviewer` pass over both changes found still open here.
+      // **A new profile claims nothing**, and only on the insert path — the
+      // same rule as every other writer, reached through the importer.
       //
       // Five of the eleven `rents_*` columns were `not null default true` when
       // this landed, so a row created here with sizes and no flags stated a fit
       // claiming a BCD, a regulator, a wetsuit, a mask, fins and weights — for
       // up to 20,000 divers in one action, at a shop whose catalog may hold
       // none of them, and the packing-list reader applies no catalog filter.
-      // Those defaults are `false` now (issue #1793), so this spread no longer
+      // Those defaults are `false` now, so this spread no longer
       // has a default to beat. It stays because it is a *claim*: a file carries
       // none about which pieces a diver wants — a size column says what fits,
       // not what they asked for — and saying so out loud is the same reading
@@ -839,7 +841,7 @@ async function writeEvidence(
     // Verified and flagged imported, like a level card — but the specialty gate
     // itself stays shut until a staffer taps confirm and stamps `reviewedAt`
     // (ADR 20260725-import-specialty-cards). That hold lives in
-    // `specialtyBlocker` (src/lib/readiness.ts), which is where every specialty
+    // `specialtyBlocker` (src/lib/boarding/readiness/), which is where every specialty
     // requirement is evaluated; nothing here needs to weaken the status to
     // express it, and weakening it would lose the fact that the prior system did
     // check this card.
@@ -906,7 +908,7 @@ async function writeEvidence(
   // a fresh signature per the shop's own currency rule, so a row with a
   // more current claim should fill that gap, not be silently dropped.
   //
-  // **Superseding never ends a hold** (glossary: Medical hold, issue #3780):
+  // **Superseding never ends a hold** (glossary: Medical hold):
   // a refusal the owner retired, or a referral a rider's fresh link moved off
   // its seat, still outranks every signature older than it, so an uncleared
   // referral blocks the import superseded or not. A superseded record counts
@@ -985,8 +987,8 @@ async function writeEvidence(
    * **A declined size becomes a staff note, not a rental-fit note.**
    *
    * `rental_fit_profiles.note` is the diver's own words to the crew: it is
-   * diver-visible and diver-editable on their gear form (`recordRentalFitNote`,
-   * issue 627). A prior shop's staff shorthand there is words put in the
+   * diver-visible and diver-editable on their gear form (`recordRentalFitNote`). A prior shop's
+   * staff shorthand there is words put in the
    * diver's mouth that the diver can then delete. `internal_notes` is the
    * staff-side record, shared across the diver record and the live boat
    * manifest — which is exactly where "prefers 5mm not 3mm" belongs and where

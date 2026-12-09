@@ -5,7 +5,7 @@ import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { type TripAlternative, TripAlternatives } from "./TripAlternatives";
 
 /**
- * D01's surface (#1161): at most two other departures, each printing the
+ * D01's surface: at most two other departures, each printing the
  * visible fact that put it there. Guidance, never a gate — and silent whenever
  * the comparator found nothing genuinely relevant, which is most departures.
  */

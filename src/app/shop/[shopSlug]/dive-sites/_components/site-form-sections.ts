@@ -3,7 +3,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
  * Section order and ids drive `SiteFields`, anchors, refusal reopening, and the
- * unsaved note (ADR 20260827-the-shops-shelves; visual review 2026-10-24, A11).
+ * unsaved note (ADR 20260827-the-shops-shelves).
  * Keep ids prefixed to avoid collisions with form controls such as `site-photos`.
  */
 export const SITE_FORM_SECTION_IDS = {
@@ -37,7 +37,7 @@ export const SITE_FORM_SECTION_ORDER = [
   "fieldGuide",
 ] as const satisfies readonly SiteFormSection[];
 
-/** Sections opened by default after visual review (2026-10-24, A11). */
+/** Sections opened by default after visual review. */
 export const SITE_FORM_OPEN_SECTIONS: ReadonlySet<SiteFormSection> = new Set([
   "about",
   "dive",

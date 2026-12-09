@@ -39,13 +39,13 @@ export type AccountSessionsLabels = {
   showAll: string;
 };
 
-type RevokeAction = (shopSlug: string, formData: FormData) => void | Promise<void>;
+type RevokeAction = (formData: FormData) => void | Promise<void>;
 
 const SUMMARY_CLASS =
   "flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 py-2 text-sm font-medium text-primary focus-visible:focus-ring-inset [&::-webkit-details-marker]:hidden";
 
 /**
- * Every active session, one row per device (visual review 2026-10-24, A03):
+ * Every active session, one row per device:
  * "Chrome · Linux", how many sessions and when one was last seen, and each
  * session's own Revoke inside the row's "Show sessions". The five most
  * recently seen devices show; "Show all" opens the rest. A Server Component,
@@ -54,12 +54,10 @@ const SUMMARY_CLASS =
 export function AccountSessionsList({
   rows,
   labels,
-  shopSlug,
   revokeAction,
 }: {
   rows: readonly AccountSessionDisplayRow[];
   labels: AccountSessionsLabels;
-  shopSlug: string;
   revokeAction: RevokeAction;
 }) {
   const groups = groupSessions(rows);
@@ -72,7 +70,6 @@ export function AccountSessionsList({
           key={group.deviceLabel}
           group={group}
           labels={labels}
-          shopSlug={shopSlug}
           revokeAction={revokeAction}
         />
       ))}
@@ -97,12 +94,10 @@ export function AccountSessionsList({
 function SessionGroupRow({
   group,
   labels,
-  shopSlug,
   revokeAction,
 }: {
   group: SessionGroup<AccountSessionDisplayRow>;
   labels: AccountSessionsLabels;
-  shopSlug: string;
   revokeAction: RevokeAction;
 }) {
   const tag = groupDeviceTag(group);
@@ -138,7 +133,7 @@ function SessionGroupRow({
                   <p>{labels.networkLine(row.ipAddress ?? labels.unknownIp)}</p>
                 </div>
               </div>
-              <form action={revokeAction.bind(null, shopSlug)} className="shrink-0">
+              <form action={revokeAction} className="shrink-0">
                 <input type="hidden" name="sessionId" value={row.id} />
                 <SubmitButton
                   pendingLabel={labels.revoking}

@@ -1,5 +1,5 @@
 /**
- * **Active sessions, one row per device** (visual review 2026-10-24, A03).
+ * **Active sessions, one row per device**.
  *
  * A staffer who signs in from the same laptop every morning collects a session
  * a day, and the list read as thirty identical "Chrome · Linux" rows. Rows
@@ -54,8 +54,8 @@ export function groupSessions<T extends GroupableSession>(rows: readonly T[]): S
 }
 
 /**
- * **Which words a group's row says about this device** (dive-domain review,
- * visual review 2026-10-24). "This device" marks a session, so on a row that
+ * **Which words a group's row says about this device**. "This device" marks a session, so on a row
+ * that
  * stands for several it would claim every one of them; that row says
  * "Includes this device", and only a group of one may carry "This device".
  */

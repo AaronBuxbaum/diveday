@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { CompactDisclosureRow } from "@/components/ui/disclosure";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { formatDateTimeTz } from "@/lib/format";
+import { formatDateTimeTz } from "@/lib/time/format";
 import { GuestFact } from "./GuestFact";
 import type { RosterPrivateNote } from "./roster-model";
 

@@ -6,15 +6,15 @@ import { inputsFingerprint } from "./db-template-inputs";
 /**
  * The reader's half of the template snapshots, apart from the builder
  * (`./db-template`) so a test of the read path does not import the app's whole
- * seed graph to get at a function that reads a file (#2568: that import, cold
- * under CPU contention, was the 20 seconds `templateBytes`' first test spent).
+ * seed graph to get at a function that reads a file (that import, cold
+ * under CPU contention, costs a first test 20 seconds).
  */
 
 /**
  * The three database shapes tests ask for. `lean` is the small controlled
  * demo dataset unit tests are calibrated to; `history` adds seed/index.ts's
  * trailing-quarter back-fill, which the reporting-shaped assertions in
- * src/db/orders.test.ts, export/index.test.ts and search.test.ts read numbers out of.
+ * src/db/money/orders.test.ts, export/index.test.ts and search.test.ts read numbers out of.
  * `empty` is migrated and nothing else — what {@link unseededTestDb} hands a
  * test that seeds for itself, or whose subject *is* seeding.
  *
@@ -23,7 +23,7 @@ import { inputsFingerprint } from "./db-template-inputs";
  * ~3.5s for `empty` — and the second number is why `empty` is here at all.
  * It was the only shape still paying `initdb + migrate` per test, which made
  * `src/db/seed/index.test.ts`'s atomic-rollback test 5.4s of which 3.5s was the
- * migration replay rather than the seed it is about (issue #1271).
+ * migration replay rather than the seed it is about.
  */
 export type TemplateVariant = "lean" | "history" | "empty";
 

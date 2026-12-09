@@ -2,11 +2,11 @@ import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { mergeDiverRecords } from "@/db/diver-merge";
+import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { cards, people, personRoles, shops, userAccounts } from "@/db/schema";
+import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { redirectedTo, staffSession } from "@/test/staff-session";
-import { anonymizeDiver } from "../../../../../features/records/anonymize";
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((to: string) => {
@@ -21,24 +21,24 @@ vi.mock("@/db/client", async (original) => ({
   ...(await original<typeof import("@/db/client")>()),
   getDb: vi.fn(),
 }));
-vi.mock("../../../../../features/accounts/session", async () =>
+vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { erasePersonAction, mergeDiverAction, deletePersonAction } = await import(
   "@/app/shop/[shopSlug]/divers/[personId]/record-actions"
 );
 const { undoAction } = await import("@/app/actions/undo");
 
 /** The record's restore card, posted: the removal's Undo, taken from the record. */
-function restorePersonAction(slug: string, personId: string) {
+function restorePersonAction(personId: string) {
   const form = new FormData();
   form.set("undo", "diver-removal");
   form.set("undoPerson", personId);
   form.set("undoFrom", "record");
-  return undoAction(slug, form);
+  return undoAction(form);
 }
 const { savePersonAction } = await import(
   "@/app/shop/[shopSlug]/divers/[personId]/details-actions"
@@ -213,7 +213,7 @@ describePostgres("diver erasure racing a merge", () => {
     );
     const eraseForm = new FormData();
     eraseForm.set("confirmName", "Example Diver");
-    const erasure = redirectedTo(() => erasePersonAction(slug, source.id, eraseForm));
+    const erasure = redirectedTo(() => erasePersonAction(source.id, eraseForm));
     try {
       await Promise.race([
         gate.read,
@@ -221,11 +221,11 @@ describePostgres("diver erasure racing a merge", () => {
           throw new Error(`erasure ended before its transaction: ${notice}`);
         }),
       ]);
-      const restored = await redirectedTo(() => restorePersonAction(slug, source.id));
+      const restored = await redirectedTo(() => restorePersonAction(source.id));
       expect(restored).toContain("restored");
       const mergeForm = new FormData();
       mergeForm.set("survivorId", survivor.id);
-      const merged = await redirectedTo(() => mergeDiverAction(slug, source.id, mergeForm));
+      const merged = await redirectedTo(() => mergeDiverAction(source.id, mergeForm));
       expect(merged).toContain("merged");
     } finally {
       gate.release();
@@ -298,7 +298,7 @@ describePostgres("diver erasure racing a merge", () => {
     );
     const eraseForm = new FormData();
     eraseForm.set("confirmName", "Example Diver");
-    const erasure = redirectedTo(() => erasePersonAction(slug, source.id, eraseForm));
+    const erasure = redirectedTo(() => erasePersonAction(source.id, eraseForm));
     try {
       await Promise.race([
         gate.read,
@@ -306,7 +306,7 @@ describePostgres("diver erasure racing a merge", () => {
           throw new Error(`erasure ended before its transaction: ${notice}`);
         }),
       ]);
-      const restored = await redirectedTo(() => restorePersonAction(slug, source.id));
+      const restored = await redirectedTo(() => restorePersonAction(source.id));
       expect(restored).toContain("restored");
     } finally {
       gate.release();
@@ -373,7 +373,7 @@ describePostgres("diver erasure racing a merge", () => {
     );
     const eraseForm = new FormData();
     eraseForm.set("confirmName", "Example Diver");
-    const erasure = redirectedTo(() => erasePersonAction(slug, source.id, eraseForm));
+    const erasure = redirectedTo(() => erasePersonAction(source.id, eraseForm));
     try {
       await Promise.race([
         gate.read,
@@ -381,7 +381,7 @@ describePostgres("diver erasure racing a merge", () => {
           throw new Error(`erasure ended before its transaction: ${notice}`);
         }),
       ]);
-      const restored = await redirectedTo(() => restorePersonAction(slug, source.id));
+      const restored = await redirectedTo(() => restorePersonAction(source.id));
       expect(restored).toContain("restored");
       const details = new FormData();
       for (const [field, value] of Object.entries({
@@ -394,9 +394,9 @@ describePostgres("diver erasure racing a merge", () => {
         dateOfBirth: "",
       }))
         details.set(field, value);
-      const changed = await redirectedTo(() => savePersonAction(slug, source.id, details));
+      const changed = await redirectedTo(() => savePersonAction(source.id, details));
       expect(changed).toContain("saved");
-      const deleted = await redirectedTo(() => deletePersonAction(slug, source.id, new FormData()));
+      const deleted = await redirectedTo(() => deletePersonAction(source.id, new FormData()));
       expect(deleted).toContain("deleted");
     } finally {
       gate.release();

@@ -20,7 +20,7 @@ export type DeckCountCopy = {
 };
 
 /**
- * **The count on deck** (issue #4248): one number box and one save, for the
+ * **The count on deck**: one number box and one save, for the
  * heads the captain counted at this checkpoint. Saving records it and the
  * manifest compares; nothing here gates the roll call.
  */

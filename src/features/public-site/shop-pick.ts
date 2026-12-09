@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { shops } from "@/db/schema";
-import { pagedUpcomingTripsWithCounts, upcomingSessionsByCourse } from "@/db/trips";
+import { pagedUpcomingTripsWithCounts, upcomingSessionsByCourse } from "@/db/trips/trips";
 import { getShelfCourse, listActiveCourses } from "@/features/training/courses";
-import { seatsOnSale } from "@/lib/trips";
-import { shopDayBounds } from "@/lib/zoned";
+import { shopDayBounds } from "@/lib/time/zoned";
+import { seatsOnSale } from "@/lib/trips/trips";
 
 /** How many upcoming departures the profile page offers to pick from. */
 const PICK_CHOICE_TRIPS = 40;

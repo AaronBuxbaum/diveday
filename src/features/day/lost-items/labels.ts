@@ -1,7 +1,7 @@
-import type { StaffTranslator } from "../../../i18n/staff-messages";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
- * **What is waiting for this diver** (fifth loop, item 7), on their check-in
+ * **What is waiting for this diver**, on their check-in
  * row and their record: "In lost and found: Blue mask, black strap". The
  * descriptions are the crew's own words, which carry commas of their own, so
  * several are set apart with a middle dot rather than a list conjunction.

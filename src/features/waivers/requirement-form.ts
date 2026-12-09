@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type DiveSpecialty, diveSpecialty } from "../../db/schema/index";
+import { type DiveSpecialty, diveSpecialty } from "@/db/schema/index";
 
 const specialtiesSchema = z.array(z.enum(diveSpecialty.enumValues));
 

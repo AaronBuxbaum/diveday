@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field } from "@/components/ui/form";
-import type { GearItemKind } from "@/lib/gear";
+import type { GearItemKind } from "@/lib/gear/gear";
 import type { CartWords, PickerUnit } from "./CounterRentalCart";
 
 function lookupText(value: string): string {

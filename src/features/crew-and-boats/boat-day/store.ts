@@ -1,8 +1,8 @@
 import { and, asc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { boats, people, tripAssignments, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips";
-import { shopDaysBounds } from "@/lib/zoned";
+import { liveTrip } from "@/db/trips/trips";
+import { shopDaysBounds } from "@/lib/time/zoned";
 import { type DayCollision, dayCollisions } from "./rules";
 
 /** One departure of the day, with the boat it is on and who is crewing it. */
@@ -17,7 +17,7 @@ export type BoatDayDeparture = {
 };
 
 /**
- * **Every departure of one shop day across all its boats** (issue #4258), with the collisions
+ * **Every departure of one shop day across all its boats**, with the collisions
  * between them: one person crewing two overlapping departures, or one boat on two. The shop's
  * day, in its own time zone. A collision informs and never blocks (`src/lib/day-collisions.ts`).
  * Scoped by shop.

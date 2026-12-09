@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { createBooking } from "../../db/bookings";
-import { recordNotificationDelivery } from "../../db/notifications";
-import { shops } from "../../db/schema/index";
-import { upcomingTripsWithCounts } from "../../db/trips-queries.test-support";
-import { advanceClock } from "../../test/clock";
-import { fileScopedShopContext } from "../../test/db";
+import { createBooking } from "@/db/bookings/bookings";
+import { recordNotificationDelivery } from "@/db/messages/notifications";
+import { shops } from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { advanceClock } from "@/test/clock";
+import { fileScopedShopContext } from "@/test/db";
 import { personSentMessages } from "./person-sent-messages";
 
 /**
- * **What the shop sent a diver** (issue #3660): one line per send, newest first,
+ * **What the shop sent a diver**: one line per send, newest first,
  * through the person's own bookings and the shop's scope.
  */
 const ctx = fileScopedShopContext();
@@ -53,7 +53,7 @@ describe("personSentMessages", () => {
     ]);
     // No address, subject or provider id rides along.
     expect(Object.keys(sent[0] ?? {}).sort()).toEqual(
-      ["attemptedAt", "id", "kind", "providerStatus", "status"].sort(),
+      ["attemptedAt", "channel", "id", "kind", "providerStatus", "sendErrorCode", "status"].sort(),
     );
   });
 

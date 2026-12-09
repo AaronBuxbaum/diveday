@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { NO_REQUIREMENT } from "@/lib/requirement";
+import { NO_REQUIREMENT } from "@/lib/waivers/requirement";
 import { admissionDisplay } from "./admission-display";
 
 const t = staffTranslator("en-US");

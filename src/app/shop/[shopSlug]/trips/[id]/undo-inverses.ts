@@ -1,17 +1,17 @@
 import { revalidatePath } from "next/cache";
-import { requireShopSurface } from "@/features/accounts/session";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
+import type { ActionContext } from "@/features/platform/server-action";
 import type { UndoOfferOf } from "@/features/platform/undo";
 import { recordTripConservation } from "@/features/sites/conservation";
 import { recordCourseTeachingNote } from "@/features/training/course-pulse";
-import { noticeUrl, shopPath } from "@/lib/staff-notices";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 
 /** Registry-only inverses: every store rechecks the live audience, feature and CAS. */
 export async function restoreConservationRecord(
-  shopSlug: string,
+  ctx: ActionContext,
   offer: UndoOfferOf<"trip-conservation">,
 ): Promise<never> {
-  const { session: staff, db } = await requireShopSurface(shopSlug);
+  const { session: staff, db } = ctx;
   const result = await recordTripConservation(db, {
     shopId: staff.user.shopId,
     personId: staff.user.personId,
@@ -20,7 +20,7 @@ export async function restoreConservationRecord(
     id: offer.undoRecord,
     revision: Number(offer.undoRevision),
   });
-  const base = shopPath(shopSlug, "trips", offer.undoTrip);
+  const base = ctx.path("trips", offer.undoTrip);
   revalidatePath("/ready/[token]", "page");
   revalidatePath("/recap/[token]", "page");
   revalidateAndRedirect(
@@ -33,10 +33,10 @@ export async function restoreConservationRecord(
 }
 
 export async function restoreTeachingNote(
-  shopSlug: string,
+  ctx: ActionContext,
   offer: UndoOfferOf<"course-teaching-note">,
 ): Promise<never> {
-  const { session: staff, db } = await requireShopSurface(shopSlug);
+  const { session: staff, db } = ctx;
   const result = await recordCourseTeachingNote(db, {
     shopId: staff.user.shopId,
     personId: staff.user.personId,
@@ -45,6 +45,6 @@ export async function restoreTeachingNote(
     expectedNote: null,
     restoreRevision: Number(offer.undoRevision),
   });
-  const base = shopPath(shopSlug, "trips", offer.undoTrip);
+  const base = ctx.path("trips", offer.undoTrip);
   revalidateAndRedirect(base, result.ok ? base : noticeUrl(base, "teaching-note-undo-failed"));
 }

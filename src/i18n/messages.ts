@@ -19,7 +19,7 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./setting
  * resolve. If the set ever grows past a handful of locales, switch to dynamic
  * `import()` per locale.
  *
- * Each locale's bundle is two halves composed into one (issue #2773):
+ * Each locale's bundle is two halves composed into one:
  * `diver.json` is the diver's chrome (trip, booking, ready, recap, waiver…),
  * and `content/` is DiveDay's own content (the marketing site and the
  * switching guides), one section per file. Composing them here keeps every key

@@ -1,11 +1,11 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
-import type { AppDb } from "../../db/client";
-import { people, trips } from "../../db/schema/index";
-import { seatDiver } from "../../features/bookings/seat-diver";
+import type { AppDb } from "@/db/client";
+import { people, trips } from "@/db/schema/index";
+import { seatDiver } from "@/features/bookings/seat-diver";
 
 /**
- * **A seat the counter's own name prompt produced** (H-20260724-one-person-per-email, issues #1556 and
- * #1696) — a walk-in tapped off "Is this the same Zoe Bennett?", so the booking
+ * **A seat the counter's own name prompt produced** (H-20260724-one-person-per-email) — a walk-in
+ * tapped off "Is this the same Zoe Bennett?", so the booking
  * carries an existing diver's record on a guess and `identity_unconfirmed`
  * refuses it at the rail until a staffer vouches for the person.
  *

@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, cards, orders, people, personRoles, waiverRecords } from "@/db/schema";
-import { PAPER_WAIVER_IDLE } from "@/lib/paper-waiver-form";
+import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -35,13 +35,13 @@ vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
   return { ...actual, getDb: vi.fn() };
 });
-vi.mock("../../../../../features/accounts/session", async () =>
+vi.mock("@/features/accounts/session", async () =>
   (await import("@/test/staff-session")).sessionMockOverStaffSession(),
 );
-vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/platform/analytics", () => ({ trackEvent: vi.fn() }));
 
 const { getDb } = await import("@/db/client");
-const { requireStaffSession } = await import("../../../../../features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { markWaiverInPersonAction } = await import("./waiver-actions");
 
 /** A seeded person who owes a signature — exactly who this control is for. */
@@ -114,12 +114,12 @@ function attested() {
 
 /**
  * The action is a `useActionState` reducer now, so every call carries the
- * previous state (issue #1674). Success still redirects; a refusal answers with
+ * previous state. Success still redirects; a refusal answers with
  * a state carrying what the staffer typed, which is what the two refusal tests
  * below read.
  */
-function recordPaper(shopSlug: string, personId: string, formData: FormData) {
-  return markWaiverInPersonAction(shopSlug, personId, PAPER_WAIVER_IDLE, formData);
+function recordPaper(personId: string, formData: FormData) {
+  return markWaiverInPersonAction(personId, PAPER_WAIVER_IDLE, formData);
 }
 
 /**
@@ -140,7 +140,7 @@ describe("the last thing clearing", () => {
       const { db, shop, personId } = await context();
       await clearEverythingElse(db, shop.id, personId);
 
-      const to = await redirectedTo(() => recordPaper(shop.slug, personId, attested()));
+      const to = await redirectedTo(() => recordPaper(personId, attested()));
 
       // No `&form=`: the moment belongs to the masthead, which is where
       // `NOTICE_KEYS` files `diver-clear`.
@@ -157,7 +157,7 @@ describe("the last thing clearing", () => {
       // One thing left undone is enough — the moment is about the whole record.
       await db.update(people).set({ emergencyContactPhone: "" }).where(eq(people.id, personId));
 
-      const to = await redirectedTo(() => recordPaper(shop.slug, personId, attested()));
+      const to = await redirectedTo(() => recordPaper(personId, attested()));
 
       expect(to).toBe(
         `/shop/${shop.slug}/divers/${personId}?notice=waiver-paper-recorded&form=waiver#waiver`,
@@ -171,7 +171,7 @@ describe("recording a paper waiver from the diver record", () => {
   it("files the release against the diver and no seat", async () => {
     const { db, shop, personId } = await context();
 
-    const to = await redirectedTo(() => recordPaper(shop.slug, personId, attested()));
+    const to = await redirectedTo(() => recordPaper(personId, attested()));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${personId}?notice=waiver-paper-recorded&form=waiver#waiver`,
@@ -202,7 +202,7 @@ describe("recording a paper waiver from the diver record", () => {
       0,
     );
 
-    const to = await redirectedTo(() => recordPaper(shop.slug, person.id, attested()));
+    const to = await redirectedTo(() => recordPaper(person.id, attested()));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${person.id}?notice=waiver-paper-recorded&form=waiver#waiver`,
@@ -213,9 +213,9 @@ describe("recording a paper waiver from the diver record", () => {
   it("refuses without the medical attestation, and writes nothing", async () => {
     const { db, shop, personId } = await context();
 
-    const state = await recordPaper(shop.slug, personId, new FormData());
+    const state = await recordPaper(personId, new FormData());
 
-    // In the form, not down a redirect (issue #1674): the tick is the one thing
+    // In the form, not down a redirect: the tick is the one thing
     // the staffer has to go back and do, and the form has to still be there.
     expect(state).toEqual({
       status: "refused",
@@ -226,7 +226,7 @@ describe("recording a paper waiver from the diver record", () => {
   });
 
   /**
-   * **The regression this issue is about** (issue #1674).
+   * **The regression this issue is about**.
    *
    * A staffer recording a paper release for a minor types three things — the
    * medical attestation, the co-signer's name, the relationship. Every refusal
@@ -249,7 +249,7 @@ describe("recording a paper waiver from the diver record", () => {
     const form = new FormData();
     form.set("guardianName", "Ama Boateng");
     form.set("guardianRelationship", "parent");
-    const state = await recordPaper(shop.slug, personId, form);
+    const state = await recordPaper(personId, form);
 
     expect(state).toEqual({
       status: "refused",
@@ -267,7 +267,7 @@ describe("recording a paper waiver from the diver record", () => {
   });
 
   /**
-   * **The last door before somebody writes something untrue** (issue 1539).
+   * **The last door before somebody writes something untrue**.
    *
    * A family who share a legal name are refused online, take the paper release
    * instead, and hand it to the front desk — which until now answered "that
@@ -276,8 +276,8 @@ describe("recording a paper waiver from the diver record", () => {
    * itself does not move: it is what stops a minor signing as their own
    * guardian. Only what the staffer is told about it.
    *
-   * And what they are left holding. The three typed values come back with it
-   * (issue #1674), which matters most here of all three refusals: on the two
+   * And what they are left holding. The three typed values come back with it,
+   * which matters most here of all three refusals: on the two
    * surfaces that offer the namesake confirmation it appears only on this
    * second pass, so retyping the lot was the price of reaching the one new box.
    */
@@ -291,7 +291,7 @@ describe("recording a paper waiver from the diver record", () => {
     const form = attested();
     form.set("guardianName", diver.fullName);
     form.set("guardianRelationship", "parent");
-    const state = await recordPaper(shop.slug, personId, form);
+    const state = await recordPaper(personId, form);
 
     // Its own refusal, not the generic one, which is the whole point of 1539.
     expect(state).toEqual({
@@ -308,9 +308,9 @@ describe("recording a paper waiver from the diver record", () => {
 
   it("does not stack a second record on a diver who already holds a current one", async () => {
     const { db, shop, personId } = await context();
-    await redirectedTo(() => recordPaper(shop.slug, personId, attested()));
+    await redirectedTo(() => recordPaper(personId, attested()));
 
-    const to = await redirectedTo(() => recordPaper(shop.slug, personId, attested()));
+    const to = await redirectedTo(() => recordPaper(personId, attested()));
 
     // Idempotent, and it still reports success: the shop's question ("is this
     // diver's release on file?") is answered either way.
@@ -332,7 +332,7 @@ describe("recording a paper waiver from the diver record", () => {
       .returning();
     if (!removed) throw new Error("failed to insert a removed diver");
 
-    const state = await recordPaper(shop.slug, removed.id, attested());
+    const state = await recordPaper(removed.id, attested());
 
     // The generic refusal, and the right one: the form marks every field
     // required, so reaching this means the request did not come from it.
@@ -345,7 +345,7 @@ describe("recording a paper waiver from the diver record", () => {
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     await db.delete(personRoles).where(eq(personRoles.personId, owner));
 
-    const to = await redirectedTo(() => recordPaper(shop.slug, personId, attested()));
+    const to = await redirectedTo(() => recordPaper(personId, attested()));
 
     expect(to).toBe(
       `/shop/${shop.slug}/divers/${personId}?notice=not-authorized-waiver&form=waiver#waiver`,

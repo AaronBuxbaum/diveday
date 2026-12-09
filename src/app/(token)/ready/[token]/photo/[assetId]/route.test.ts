@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/db/client", () => ({ getDb: vi.fn(async () => ({})) }));
 vi.mock("@/features/people/person-photo", () => ({ getDiverPhotoForCapability: vi.fn() }));
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/platform/storage", () => ({
   mediaStorageConfigFromEnvironment: vi.fn(() => ({ success: true, data: {} })),
   readS3Object: vi.fn(),
 }));
 
 import { getDiverPhotoForCapability } from "@/features/people/person-photo";
-import { readS3Object } from "@/lib/storage";
+import { readS3Object } from "@/lib/platform/storage";
 import { GET } from "./route";
 
 const url = "https://media.example/private-person-photos/AAAAAAAAAAAAAAAAAAAAAA.jpg";

@@ -1,12 +1,13 @@
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, afterEach, beforeAll, beforeEach, inject, onTestFinished } from "vitest";
 import { type AppDb, createTestDb } from "@/db/client";
-import { closePglite } from "@/db/close-pglite";
-import { getShopBySlug } from "@/db/shops";
+import { closePglite } from "@/db/platform/close-pglite";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { templateBytes as readTemplateBytes, type TemplateVariant } from "./db-template";
 import { openRollbackTransaction } from "./rollback-transaction";
 
@@ -48,7 +49,7 @@ function closeWhenTestFinishes(client: PGlite): void {
  * hydration's fraction of a second. That was invisible while it looked like a
  * seeding cost — `src/db/seed/index.test.ts`'s atomic-rollback test measured 5.4s, of
  * which the migration replay was 3.5s and the two seeds the test is actually
- * about were 1.0s each (issue #1271).
+ * about were 1.0s each.
  *
  * Prefer this over importing `createTestDb` from `@/db/client` directly: that
  * factory has no lifecycle hook, so a test using it pins its ~250MB embedded
@@ -69,7 +70,7 @@ async function unseededTestDbWithoutTeardown(): Promise<AppDb> {
   }
   const client = new PGlite({
     loadDataDir: templateBlob("empty", bytes),
-    extensions: { pg_trgm, btree_gist },
+    extensions: { pg_trgm, btree_gist, unaccent },
   });
   return drizzle({ client });
 }
@@ -154,7 +155,7 @@ export async function seededTestDb(options: { history?: boolean } = {}): Promise
   }
   const client = new PGlite({
     loadDataDir: templateBlob(variant, bytes),
-    extensions: { pg_trgm, btree_gist },
+    extensions: { pg_trgm, btree_gist, unaccent },
   });
   closeWhenTestFinishes(client);
   return drizzle({ client });
@@ -173,9 +174,8 @@ export async function seededShopContext(options: { history?: boolean } = {}) {
  * afterwards.
  *
  * `seededShopContext()` hydrates a fresh database per test at ~0.6-0.9s each,
- * and that hydration is most of the unit suite's wall-clock: measured on
- * 2026-09-01, the 38 database-backed files under `src/db` accounted for 849 of
- * 988 test-seconds. The template already made this ten times cheaper than
+ * and that hydration is most of the unit suite's wall-clock (once measured at
+ * 849 of 988 test-seconds). The template already made this ten times cheaper than
  * migrating per test; what is left is structural, and the only way past it is
  * to stop hydrating per test.
  *
@@ -323,7 +323,7 @@ async function seededTestDbWithoutTeardown(options: { history?: boolean } = {}):
   return drizzle({
     client: new PGlite({
       loadDataDir: templateBlob(variant, bytes),
-      extensions: { pg_trgm, btree_gist },
+      extensions: { pg_trgm, btree_gist, unaccent },
     }),
   });
 }
@@ -332,7 +332,7 @@ async function seededTestDbWithoutTeardown(options: { history?: boolean } = {}):
  * "Now" as *Postgres* sees it.
  *
  * Columns declared `defaultNow()` are stamped by the database's own clock,
- * which `DIVEDAY_CLOCK` does not reach — `src/lib/clock.ts` only freezes the
+ * which `DIVEDAY_CLOCK` does not reach — `src/lib/time/clock.ts` only freezes the
  * application. So a test that bounds one of those columns ("has this row sat
  * unresolved long enough to count as stuck?") cannot express the bound with
  * `nowMs()`: that compares a frozen instant against a live one, and the row is

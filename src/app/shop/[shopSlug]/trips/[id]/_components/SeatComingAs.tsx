@@ -4,7 +4,7 @@ import { CompactDisclosureRow } from "@/components/ui/disclosure";
 import { controlClass, Field } from "@/components/ui/form";
 import { staffParticipantTypeLabel } from "@/i18n/participant-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { PARTICIPANT_TYPES } from "@/lib/participant-types";
+import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { GuestFact } from "./GuestFact";
 import type { RosterEntry } from "./types";
 

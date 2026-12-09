@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { and, count, eq, gte, lt, sql } from "drizzle-orm";
-import { nowDate } from "@/lib/clock";
-import type { AppDb } from "../../../db/client";
-import { shopWhatsappAccounts, whatsAppDeliveredUsage } from "../../../db/schema";
-import { retentionCutoff } from "../../records/retention";
+import type { AppDb } from "@/db/client";
+import { shopWhatsappAccounts, whatsAppDeliveredUsage } from "@/db/schema";
+import { retentionCutoff } from "@/features/records/retention";
+import { nowDate } from "@/lib/time/clock";
 import type { WhatsAppDeliveryEvent } from "./rules";
 
 /** Called only after signature verification. Resolves the account again inside the write,

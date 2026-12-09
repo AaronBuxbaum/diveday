@@ -1,9 +1,9 @@
 import { and, desc, eq, inArray, isNotNull, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { AppDb, DbExecutor } from "../../../db/client";
-import { recordDiverActivity } from "../../../db/operations";
-import { queryAll } from "../../../db/query-helpers";
-import { seatMarks } from "../../../db/roll-call-subject";
+import { seatMarks } from "@/db/boarding/roll-call-subject";
+import type { AppDb, DbExecutor } from "@/db/client";
+import { recordDiverActivity } from "@/db/platform/operations";
+import { queryAll } from "@/db/platform/query-helpers";
 import {
   activityEvents,
   bookingArrivalEvents,
@@ -14,16 +14,16 @@ import {
   rollCallEvents,
   trips,
   waiverRecords,
-} from "../../../db/schema/index";
-import { nowDate } from "../../../lib/clock";
-import { isUuid } from "../../../lib/uuid";
+} from "@/db/schema/index";
+import { isUuid } from "@/lib/platform/uuid";
+import { nowDate } from "@/lib/time/clock";
 import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from "./rules";
 
 /** The page's gate, re-exported so the sheet page reads through this one module. */
-export { canPersonExportDisputeSheet } from "../../../db/authz";
+export { canPersonExportDisputeSheet } from "@/db/accounts/authz";
 
 /**
- * **The reader behind a seat's dispute sheet** (issue #2390).
+ * **The reader behind a seat's dispute sheet**.
  *
  * Every select here names its columns. That is the privacy control, not a
  * style choice: the sheet leaves the shop, and `waiver_records` holds the
@@ -237,7 +237,7 @@ export async function getDisputeSheet(
 
 /**
  * **Opening the sheet is on the diver's trail**, beside the record export that
- * also hands a diver's data to someone outside the shop (issue #2390). The line
+ * also hands a diver's data to someone outside the shop. The line
  * lands on the booked person's record; a held seat writes none, because the
  * record it would land on is the matched person's, who may not be who booked.
  * Best effort and never throws: the sheet is already on screen.

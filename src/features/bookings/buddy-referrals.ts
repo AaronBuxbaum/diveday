@@ -1,9 +1,9 @@
 import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { liveTrip, seatNotCancelled } from "@/db/trips";
+import type { DbExecutor } from "@/db/client";
+import { bookingReferrals, bookings, people, shops, trips } from "@/db/schema/index";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { bookingIdFromBuddyReferral } from "@/features/bookings/buddy-tokens";
-import type { DbExecutor } from "../../db/client";
-import { bookingReferrals, bookings, people, shops, trips } from "../../db/schema/index";
 
 /**
  * **Which diver's link brought this seat** (ADR 20260908-one-hand, decision 6,
@@ -117,8 +117,8 @@ export async function buddyReferredSeatsForWindow(
 }
 
 /**
- * **How many friends this person brought to the shop** (fifth-loop ideas,
- * items 36 and 41): distinct people, other than them, holding a live seat that
+ * **How many friends this person brought to the shop**: distinct people,
+ * other than them, holding a live seat that
  * arrived on a link from one of their bookings. People, not seats: a friend who
  * came back on the same link three times was brought once.
  */

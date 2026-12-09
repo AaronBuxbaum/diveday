@@ -1,17 +1,17 @@
 import { and, eq, sql } from "drizzle-orm";
-import { seatNotCancelled } from "@/db/trips";
+import { getBookingReadiness } from "@/db/boarding/readiness";
+import type { AppDb } from "@/db/client";
+import { bookings, people } from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips";
 import {
   type SeatDiverRefusal,
   type SeatDiverWaiver,
   seatDiver,
 } from "@/features/bookings/seat-diver";
 import { latestTripStage } from "@/features/trips/trip-stages";
-import type { AppDb } from "../../db/client";
-import { getBookingReadiness } from "../../db/readiness";
-import { bookings, people } from "../../db/schema/index";
-import { isPlausibleDateOfBirth } from "../../lib/age";
-import { isValidCalendarDate } from "../../lib/calendar-date";
-import { BLOCKER_CATEGORY } from "../../lib/readiness";
+import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
+import { isPlausibleDateOfBirth } from "@/lib/people/age";
+import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
  * **A rider the crew adds at the boat** (batch 4, D6).

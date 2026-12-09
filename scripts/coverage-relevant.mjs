@@ -13,7 +13,11 @@ import { SAFETY_FILES } from "./coverage-safety-files.mjs";
  * Reads changed paths on stdin, one per line; prints the relevant ones.
  */
 
-/** A safety file and its siblings: `readiness.ts` -> `readiness.test.ts`, `readiness.*.test.ts`. */
+/**
+ * A safety file and its siblings: `readiness.ts` -> `readiness.test.ts`, `readiness.*.test.ts`. A
+ * safety file inside a folder module (`readiness/calculate.ts`) also counts the tests that sit
+ * beside the folder (`readiness.test.ts`, `readiness-edges.test.ts`), where its door's tests live.
+ */
 const SAFETY_STEMS = SAFETY_FILES.map((file) => file.replace(/\.[cm]?[jt]sx?$/, ""));
 
 /** Config and harness that decide what is measured or how the tests run. */
@@ -31,10 +35,12 @@ export function coverageRelevant(file) {
   if (SHARED.some((pattern) => pattern.test(file))) return true;
   const dir = path.posix.dirname(file);
   const base = path.posix.basename(file);
+  const sibling = (name) =>
+    base === `${name}.ts` || base.startsWith(`${name}.`) || base.startsWith(`${name}-`);
   return SAFETY_STEMS.some((stem) => {
-    if (path.posix.dirname(stem) !== dir) return false;
-    const name = path.posix.basename(stem);
-    return base === `${name}.ts` || base.startsWith(`${name}.`) || base.startsWith(`${name}-`);
+    const stemDir = path.posix.dirname(stem);
+    if (stemDir === dir) return sibling(path.posix.basename(stem));
+    return path.posix.dirname(stemDir) === dir && sibling(path.posix.basename(stemDir));
   });
 }
 

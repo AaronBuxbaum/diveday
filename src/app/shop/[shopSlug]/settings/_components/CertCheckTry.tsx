@@ -2,10 +2,10 @@
 "use client";
 
 import { useState } from "react";
-import { Copyable } from "@/components/Copyable";
+import { sendCertCheckTryReportAction } from "@/app/actions/agency-check-report";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
-import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
-import { SummaryCaret } from "@/components/ui/disclosure";
+import { buttonClass } from "@/components/ui/button";
+import { FormStatus } from "@/components/ui/form";
 import {
   requestDryRun,
   requestExtensionHello,
@@ -19,22 +19,14 @@ import {
   type ExtensionHello,
   MIN_EXTENSION_VERSION,
   type PadiSession,
-} from "@/lib/cert-check-extension";
-import { nowDate } from "@/lib/clock";
+} from "@/lib/certifications/cert-check-extension";
+import { nowDate } from "@/lib/time/clock";
 
 export type CertCheckTryCopy = {
   run: string;
   running: string;
-  extension: string;
   samples: string;
   padi: string;
-  report: string;
-  viewReport: string;
-  /** A template: `{version}`. */
-  added: string;
-  notAdded: string;
-  /** A template: `{version}` and `{minimum}`. */
-  outdated: string;
   passed: string;
   failed: string;
   notListed: string;
@@ -46,17 +38,14 @@ export type CertCheckTryCopy = {
   noAccess: string;
   /** A template: `{agency}`. The next step when Chrome keeps the extension off that agency's site. */
   allowSite: string;
-  /** The next step beside any other failed sample: send the report. */
+  /** The next step beside any other failed sample: send what the steps came to. */
   failedNext: string;
   /** The shop's PADI switch is off. */
   padiOff: string;
-  /** Under the report: what to do with it. */
-  reportHint: string;
-  /** The support address's link words ("Email support@dive.day"). */
-  email: string;
-  copy: string;
-  copied: string;
-  copyFailed: string;
+  send: string;
+  sending: string;
+  sent: string;
+  sendFailed: string;
 };
 
 /** What one sample lookup came to: run, not in this copy, or not sent because the extension did not answer. */
@@ -72,10 +61,9 @@ type Session = {
 };
 
 /**
- * The session report a staffer copies and sends back: versions, each step's
- * outcome and each sample page's shape (form words only), the browser. Never
- * a diver, a staffer or the shop: the sample diver is made up, and nothing
- * was looked up with any agency. Plain JSON, unwrapped, so it pastes whole.
+ * What "Send to DiveDay" sends: versions, each step's outcome, the browser.
+ * Never a diver, a staffer or the shop: the sample diver is made up, and
+ * nothing was looked up with any agency.
  */
 function certCheckTryReport(session: Session, installed: string | null): string {
   const samples = Object.fromEntries(
@@ -93,26 +81,21 @@ function certCheckTryReport(session: Session, installed: string | null): string 
                 submitted: outcome.run.submitted,
                 hostAccess: outcome.run.hostAccess,
                 missing: outcome.run.missing,
-                pageShape: outcome.run.pageShape ?? null,
               }
             : { result: "failed", reason: outcome.run.reason },
     ]),
   );
-  return JSON.stringify(
-    {
-      report: "diveday-cert-check-try",
-      at: session.at.toISOString(),
-      extension: session.hello?.version ?? installed,
-      minimum: MIN_EXTENSION_VERSION,
-      agencies: session.hello?.agencies ?? null,
-      elearning: session.hello?.elearning ?? null,
-      samples,
-      padi: session.padi ?? "no_answer",
-      browser: session.browser,
-    },
-    null,
-    2,
-  );
+  return JSON.stringify({
+    report: "diveday-cert-check-try",
+    at: session.at.toISOString(),
+    extension: session.hello?.version ?? installed,
+    minimum: MIN_EXTENSION_VERSION,
+    agencies: session.hello?.agencies ?? null,
+    elearning: session.hello?.elearning ?? null,
+    samples,
+    padi: session.padi ?? "no_answer",
+    browser: session.browser,
+  });
 }
 
 function Step({ heading, children }: { heading: string; children: React.ReactNode }) {
@@ -125,38 +108,36 @@ function Step({ heading, children }: { heading: string; children: React.ReactNod
 }
 
 /**
- * **Try the checks** (H-20261008-cert-check-extension): the extension's own steps, run in this browser
- * against nothing real. The extension is here and current; each agency's
- * sample page (which the extension carries) is found, typed into and sent by
- * the real filler, with a made-up diver, and goes nowhere; and an open PADI
- * Pros' Site tab is read only for whether it is signed in. Each sample also
- * says whether Chrome lets the extension on that agency's own site, without
- * which a real check there fails. A failed step says what to do next, and the
- * report is copied into an email to DiveDay's support address. It is what a
- * staffer runs alone before a first real check, so a broken install shows
- * here and not on a diver.
+ * **The steps behind the Card checks line**, under its Details: the
+ * extension's own steps, run in this browser against nothing real. Each
+ * agency's sample page (which the extension carries) is found, typed into and
+ * sent by the real filler, with a made-up diver, and goes nowhere; an open
+ * PADI Pros' Site tab is read only for whether it is signed in. Each sample
+ * also says whether Chrome lets the extension on that agency's own site. A
+ * failed step says what to do next, and one tap sends what the steps came to
+ * to DiveDay.
  */
 export function CertCheckTry({
   agencies,
   copy,
   padiOn,
-  supportEmail,
 }: {
   /** The agencies with a sample page, by key, with their names. PADI has none. */
   agencies: readonly { key: string; name: string }[];
   copy: CertCheckTryCopy;
   /** This shop's "PADI checks (beta)" switch (H-20261014-padi-divechek). */
   padiOn: boolean;
-  supportEmail: string;
 }) {
   const presence = useCertCheckExtensionPresence();
   const [running, setRunning] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
+  const [sent, setSent] = useState<"sending" | "sent" | "failed" | null>(null);
   const installed = presence.state === "absent" ? null : presence.version;
 
   async function run() {
     setRunning(true);
     setSession(null);
+    setSent(null);
     const hello = await requestExtensionHello();
     const samples: Record<string, SampleOutcome> = {};
     // No answer to hello: nothing else would be answered either, so nothing more is sent.
@@ -172,12 +153,16 @@ export function CertCheckTry({
     setRunning(false);
   }
 
-  const extensionText =
-    presence.state === "absent"
-      ? copy.notAdded
-      : presence.state === "outdated"
-        ? fill(copy.outdated, { version: presence.version, minimum: MIN_EXTENSION_VERSION })
-        : fill(copy.added, { version: presence.version });
+  async function send(current: Session) {
+    setSent("sending");
+    try {
+      const answer = await sendCertCheckTryReportAction(certCheckTryReport(current, installed));
+      setSent(answer.ok ? "sent" : "failed");
+    } catch {
+      setSent("failed");
+    }
+  }
+
   const badge = (tone: BadgeTone, text: string) => <Badge tone={tone}>{text}</Badge>;
   const padiText: Record<PadiSession, string> = {
     signed_in: copy.signedIn,
@@ -194,20 +179,11 @@ export function CertCheckTry({
         onClick={run}
         disabled={running || presence.state !== "current"}
         aria-busy={running}
-        className={buttonClass({ variant: "primary" })}
+        className={buttonClass({ variant: "secondary" })}
       >
         {running ? copy.running : copy.run}
       </button>
-      {/* Nested-step status alignment (#2887): Extension and PADI badges
-          answer their outer steps; sample badges answer each nested agency.
-          Its 64px label and 12px gap place that mark 76px deeper. Each pill
-          centers its own mark; the outer steps do not share an icon column. */}
       <ul className="mt-4 divide-y divide-border">
-        <Step heading={copy.extension}>
-          {presence.state === "current"
-            ? badge("success", extensionText)
-            : badge("warning", extensionText)}
-        </Step>
         <Step heading={copy.samples}>
           <ul className="space-y-2" aria-label={copy.samples}>
             {agencies.map((agency) => {
@@ -258,36 +234,25 @@ export function CertCheckTry({
             )
           ) : null}
         </Step>
-        <Step heading={copy.report}>
-          {session ? (
-            <>
-              <Copyable
-                value={certCheckTryReport(session, installed)}
-                layout="inline"
-                copyLabel={copy.copy}
-                copiedLabel={copy.copied}
-                failedLabel={copy.copyFailed}
-              />
-              <details className="group/report mt-2">
-                <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary">
-                  {copy.viewReport}
-                  <SummaryCaret className="ms-2 size-3 group-open/report:rotate-90" />
-                </summary>
-                <pre className="mt-2 whitespace-pre-wrap wrap-anywhere rounded-inset bg-surface-sunken p-3 text-xs">
-                  {certCheckTryReport(session, installed)}
-                </pre>
-              </details>
-              <p className="mt-2 text-muted">{copy.reportHint}</p>
-              <a
-                href={`mailto:${supportEmail}`}
-                className={`${tapTargetLinkClass} font-medium text-primary hover:underline`}
-              >
-                {copy.email}
-              </a>
-            </>
-          ) : null}
-        </Step>
       </ul>
+      {session ? (
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+          {sent === "sent" ? (
+            <span className="text-success-strong">{copy.sent}</span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void send(session)}
+              disabled={sent === "sending"}
+              aria-busy={sent === "sending"}
+              className={buttonClass({ variant: "secondary", size: "sm" })}
+            >
+              {sent === "sending" ? copy.sending : copy.send}
+            </button>
+          )}
+          {sent === "failed" ? <FormStatus tone="danger">{copy.sendFailed}</FormStatus> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

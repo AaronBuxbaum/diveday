@@ -11,7 +11,7 @@ import { ChoiceRow, DateField, Field, FieldGrid } from "@/components/ui/form";
 import { groupLabelClass } from "@/components/ui/group-label";
 import type { MovePreflight, MovePreflightSection } from "@/features/bookings/move-preflight";
 import { fill, pluralForm } from "@/i18n/fill";
-import { shiftCalendarDate } from "@/lib/calendar-date";
+import { shiftCalendarDate } from "@/lib/time/calendar-date";
 import { AddPanel, type AddPanelBuilder } from "./AddPanel";
 import type {
   BuilderActions,
@@ -124,7 +124,7 @@ function RemovePanel({
 
 /**
  * **What moving this departure will cost**, above the two fields that would do
- * it (issue #1203, D43).
+ * it.
  *
  * Fetched when the panel mounts rather than shipped with the board: a page of
  * departures times seven counts, for panels that are all closed, is a query
@@ -170,7 +170,7 @@ function MoveImpact({
   // every server action on this page refreshes the route (the session read
   // re-sets its cookie cache), which hands in a fresh function object, so a
   // dependency on it re-asked after each answer and a panel left open polled
-  // the server without end (issues #2197, #2223).
+  // the server without end.
   const ask = useEffectEvent((id: string, to: { date: string; startTime: string } | null) =>
     loadPreflight(id, to),
   );
@@ -198,18 +198,13 @@ function MoveImpact({
   // `composeMovePreflight`, because the section union already says which kind
   // is a reason to stop and a `severity` field would restate it in data.
   //
-  // The crew clash is the one consequence the move *manufactures*: a person on
-  // two overlapping departures is a state `setTripCrew`/`changeTripCrew` both
-  // refuse outright, and it is the manifest the coastguard reads that prints
-  // it twice. Issue #1345 asked whether `moveTrip` should refuse; the answer
-  // was no — the owner assigns crew — but a line saying so in muted grey, at
-  // the same weight as a gear count, is not the shop being told. So it wears
-  // the blocked line's weight and is announced, without becoming a gate.
+  // The crew clash is the one consequence the move *manufactures*: a person on two overlapping
+  // departures is a state `setTripCrew`/`changeTripCrew` both refuse, and the manifest the
+  // coastguard reads prints it twice. The owner assigns crew, so it is no gate, but it wears the
+  // blocked line's weight and is announced. `crewAway` stays in the muted list: a blackout is
+  // the crew member's own note and informs.
   //
-  // `crewAway` deliberately stays in the muted list: a blackout is the crew
-  // member's own note and informs, and the owner's answer named the clash.
-  //
-  // The boat clash (H-20260916-may-one-hull-carry, issue #1780) wears the same weight for the same
+  // The boat clash (H-20260916-may-one-hull-carry) wears the same weight for the same
   // reason, and leads: one hull on two departures at once is the bigger fact.
   const isAlert = (section: MovePreflightSection) =>
     section.kind === "boat" || section.kind === "crew";
@@ -266,11 +261,9 @@ function MoveImpact({
  */
 function impactLines(section: MovePreflightSection, copy: BuilderCopy): string[] {
   switch (section.kind) {
-    // One line per person, which is why neither crew section has a plural
-    // pair. A joined list would need a locale in a component that deliberately
-    // takes every word preformatted, and naming them one at a time is the more
-    // specific reading anyway — the whole point of #1310 is that a *count* of
-    // crew told a reader nothing.
+    // One line per person, which is why neither crew section has a plural pair: a joined list
+    // would need a locale in a component that takes every word preformatted, and a *count* of
+    // crew tells a reader nothing.
     //
     // The clash names the other departure too. Without it the reader has to
     // leave the panel to find out whether "another departure" is the 07:00 or
@@ -285,7 +278,7 @@ function impactLines(section: MovePreflightSection, copy: BuilderCopy): string[]
       );
     case "crewAway":
       return section.names.map((name) => fill(copy.impactCrewAway, { name }));
-    // Advice, never a gate (issue #2141): muted with the costs, under every
+    // Advice, never a gate: muted with the costs, under every
     // clash line, naming the other departure and the minutes between them.
     case "turnaround":
       return section.items.map((item) =>
@@ -355,7 +348,7 @@ function MovePanel({
   onCancel: () => void;
 }) {
   // **The date and the time are state here only because two lines of the
-  // preview depend on them** (issue #1310): whether this boat's crew are
+  // preview depend on them**: whether this boat's crew are
   // already on another whose window overlaps where this one is going, and
   // whether any of them said they are away then. Everything else the panel
   // shows is a property of the departure and the same wherever it lands.
@@ -463,7 +456,7 @@ function CopyPanel({
           copy={{ typedAs: copy.typedAs }}
         />
       </Field>
-      {/* **The crew comes along unless unticked** (fifth-loop ideas, item 53):
+      {/* **The crew comes along unless unticked**:
           Thursday's boat copied to Friday was crewed again by hand. Someone
           already on another boat then, or the course's rules, refuse the crew
           as a whole and the copy says so. */}
@@ -743,8 +736,8 @@ export function ScheduleBuilder({ context }: { context: ScheduleBuilderContext }
     // board finished streaming?" with — true whether or not the week has
     // anything on it, which `data-week-board` is not. The `aria-label` beside
     // it is localised, so a Spanish run cannot name the region; that is the
-    // same finding `data-day-stream` and `data-week-board` already carry
-    // (#1923), and the Spanish visual captures are where it bites.
+    // same gap `data-day-stream` and `data-week-board` already carry, and the
+    // Spanish visual captures are where it bites.
     <section data-schedule-builder="" aria-label={copy.ariaLabel} className="mb-8">
       {/* No top "Add a departure" band: that control lives in the page
           header's action cluster (a Link to `?add=1` in page.tsx) rather than

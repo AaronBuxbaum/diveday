@@ -1,5 +1,5 @@
 import { arrivalCardFacts, arrivalDockCallLine } from "@/components/arrival-card-facts";
-import type { TripChangeEvent } from "@/db/trip-change-events";
+import type { TripChangeEvent } from "@/db/trips/trip-change-events";
 import {
   arrivalCardDocument,
   escapeHtml,
@@ -9,22 +9,22 @@ import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { PERSONAL_GEAR_KEYS } from "@/i18n/packing-labels";
 import { CHECKLIST_DETAIL_KEYS } from "@/i18n/readiness-summary-labels";
 import { tripChangeEntries } from "@/i18n/trip-change-entries";
-import type { PersonalGearCode } from "@/lib/diver-planning";
-import { type PlannedFlySafe, plannedFlySafeMessageKey } from "@/lib/fly-safe";
+import type { ChecklistDetailCode } from "@/lib/boarding/readiness-summary";
+import { type ReadySnapshot, readyCopyKeepUntil } from "@/lib/boarding/ready-offline";
+import { type PlannedFlySafe, plannedFlySafeMessageKey } from "@/lib/safety/fly-safe";
+import type { ShopAddressParts } from "@/lib/shop-setup/shop-address";
+import type { PersonalGearCode } from "@/lib/sites/diver-planning";
+import { siteRunsLine } from "@/lib/sites/site-runs";
 import {
   formatDateTimeTz,
   formatPlannedDateTimeTz,
   formatShortDate,
   formatTime,
   formatTimeRangeTz,
-} from "@/lib/format";
-import type { ChecklistDetailCode } from "@/lib/readiness-summary";
-import { type ReadySnapshot, readyCopyKeepUntil } from "@/lib/ready-offline";
-import type { ShopAddressParts } from "@/lib/shop-address";
-import { siteRunsLine } from "@/lib/site-runs";
+} from "@/lib/time/format";
 
 /**
- * **Everything the offline copy may say, and nothing else** (issue #3225).
+ * **Everything the offline copy may say, and nothing else**.
  * The route reads these fields off the verified booking one by one; there is
  * no page, no booking row and no token to serialize by accident. A field not
  * named here cannot reach a phone's Cache Storage.

@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookingArrivalEvents, bookings } from "@/db/schema";
-import { nowDate } from "@/lib/clock";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * **Check a seat in, for a test that needs one standing**, by appending the
- * `arrived` row every reader reads (issue #2702: arrival is a trail, never a
+ * `arrived` row every reader reads (arrival is a trail, never a
  * seat status). A direct insert, not `checkInBooking`: that writer re-reads
  * readiness and refuses a sailed boat, which is right for a desk and in the
  * way of a fixture. A test about the check-in itself calls the writer.

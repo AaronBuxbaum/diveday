@@ -1,9 +1,9 @@
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { contrastRatio } from "@/lib/brand";
-import type { ShopYearSummary } from "../../features/reports/shop-year";
-import { yearCardPalette } from "../../features/reports/year-card";
+import type { ShopYearSummary } from "@/features/reports/shop-year";
+import { yearCardPalette } from "@/features/reports/year-card";
+import { contrastRatio } from "@/lib/shop-setup/brand";
 import { YEAR_CARD_SIZE, YearCard } from "./year-card";
 
 const year = {

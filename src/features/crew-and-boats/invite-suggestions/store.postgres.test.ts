@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { interests, people, personRoles, shops, trips } from "../../../db/schema/index";
-import { DAY_MS, nowDate } from "../../../lib/clock";
-import { describePostgres, postgresTestDb } from "../../../test/postgres";
+import { interests, people, personRoles, shops, trips } from "@/db/schema/index";
+import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { createInvitationUnderCooldown } from "./store";
 
 /**

@@ -5,11 +5,11 @@ import {
   SHOP_QUESTIONS_FIELD_MAX,
   SHOP_QUESTIONS_MAX,
   type ShopQuestion,
-} from "@/lib/waiver-questions";
+} from "@/lib/waivers/waiver-questions";
 
 /**
  * **What a refused publish hands back to the release editor** (dive-domain
- * review 2, S2), on the pattern of `src/lib/paper-waiver-form.ts`.
+ * review 2, S2), on the pattern of `src/lib/waivers/paper-waiver-form.ts`.
  *
  * A refusal used to redirect to `?notice=` and re-render the page from the
  * published version, so an owner who had rewritten two paragraphs and added
