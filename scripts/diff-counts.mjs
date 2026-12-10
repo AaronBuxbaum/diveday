@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { readBounded } from "./subprocess.mjs";
 
 /**
  * The shared body of a guard that lets a count only fall across a change: it diffs the branch
@@ -10,12 +10,12 @@ import process from "node:process";
 
 function git(root, args) {
   try {
-    return execFileSync("git", args, {
+    return readBounded("git", args, {
       cwd: root,
       encoding: "utf8",
       maxBuffer: 256 * 1024 * 1024,
       stdio: ["ignore", "pipe", "ignore"],
-      timeout: 60_000,
+      timeoutMs: 60_000,
     });
   } catch {
     return null;
