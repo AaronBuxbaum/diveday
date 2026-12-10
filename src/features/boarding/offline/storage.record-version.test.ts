@@ -118,6 +118,22 @@ describe("loadOfflineManifest", () => {
   });
 });
 
+describe("saveOfflineManifest over a copy it can read", () => {
+  it("keeps the chosen meeting day and the unsynced marks, and writes no notice", async () => {
+    const envelope = await savedWithPendingRollCall();
+    await resealUnder(OFFLINE_MANIFEST_RECORD_VERSION, {
+      ...envelope,
+      selectedRollCallMeetingDay: 2,
+    });
+
+    const refreshed = await saveOfflineManifest(freshPayload());
+
+    expect(refreshed.selectedRollCallMeetingDay).toBe(2);
+    expect(refreshed.events).toEqual(envelope.events);
+    expect(await readDiscardedOfflineRecords()).toEqual([]);
+  });
+});
+
 describe("saveOfflineManifest over a copy of another record version", () => {
   it("carries every unsynced queue onto the refreshed copy", async () => {
     const envelope = await savedWithPendingRollCall();
