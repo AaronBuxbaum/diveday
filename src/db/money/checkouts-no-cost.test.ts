@@ -80,7 +80,7 @@ function stripeAnswers(session: Partial<CheckoutSessionSnapshot>) {
           amountTotalCents: null,
           taxAmountCents: null,
           stripeCustomerId: null,
-          expiresAt: null,
+          expiresAt: new Date("2099-01-01T00:00:00Z"),
           ...session,
         },
       };

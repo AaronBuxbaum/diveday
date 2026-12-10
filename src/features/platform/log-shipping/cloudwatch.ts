@@ -73,7 +73,7 @@ const timerDeferrer: FlushDeferrer = (task) => {
   // Node holds the event loop open for a pending timer. A log flush must never
   // be the reason a script does not exit; the buffer is drained by an explicit
   // `flushLogs()` or lost, and losing it costs nothing the console did not keep.
-  (timer as unknown as { unref?: () => void }).unref?.();
+  if (typeof timer === "object" && "unref" in timer) timer.unref();
 };
 
 let deferFlush: FlushDeferrer = timerDeferrer;

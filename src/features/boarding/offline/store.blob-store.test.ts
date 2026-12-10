@@ -117,6 +117,20 @@ describe("the offline manifest store on a non-IndexedDB adapter", () => {
     setOfflineBlobStore(store);
     expect((await loadOfflineManifest(tripId))?.snapshot.manifests[0].divers).toHaveLength(1);
   });
+
+  it("aborts a refresh blocked once instead of reading the copy a second way", async () => {
+    const store = memoryBlobStore();
+    await setAndSave(store);
+    let blocks = 1;
+    setOfflineBlobStore({
+      ...store,
+      encryptionKey: () =>
+        blocks-- > 0 ? Promise.reject(new OfflineStorageBlocked()) : store.encryptionKey(),
+    });
+    await expect(saveOfflineManifest(payload("blue-mantis"))).rejects.toBeInstanceOf(
+      OfflineStorageBlocked,
+    );
+  });
 });
 
 describe("a discard notice the device cannot write", () => {

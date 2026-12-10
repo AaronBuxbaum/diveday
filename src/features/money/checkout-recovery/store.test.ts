@@ -66,7 +66,7 @@ const alreadyPaid: CheckoutProvider["retrieveCheckoutSession"] = async () => ({
     amountTotalCents: 18_000,
     taxAmountCents: null,
     stripeCustomerId: "cus_recovered",
-    expiresAt: null,
+    expiresAt: NOW,
   },
 });
 
@@ -80,7 +80,7 @@ const alreadyPaidWithTax: CheckoutProvider["retrieveCheckoutSession"] = async ()
     amountTotalCents: 19_800,
     taxAmountCents: 1_800,
     stripeCustomerId: "cus_recovered_with_tax",
-    expiresAt: null,
+    expiresAt: NOW,
   },
 });
 
@@ -521,7 +521,7 @@ describe("sendDueCheckoutRecoveries", () => {
           amountTotalCents: 0,
           taxAmountCents: null,
           stripeCustomerId: null,
-          expiresAt: null,
+          expiresAt: NOW,
         },
       })),
     });
@@ -587,17 +587,16 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(row?.abandonedRecoverySentAt).toBeNull();
   });
 
-  it("lets a checkout Stripe gave no expiry age out once no session could still be open", async () => {
-    const { db, checkoutId } = await pendingCheckoutContext(25);
+  it("never scans a checkout whose Stripe session has already closed", async () => {
+    const { db, checkoutId } = await pendingCheckoutContext(3);
     await db
       .update(bookingCheckouts)
-      .set({ expiresAt: null })
+      .set({ expiresAt: NOW })
       .where(eq(bookingCheckouts.id, checkoutId));
-    const failing: CheckoutProvider["retrieveCheckoutSession"] = async () => ({ status: "failed" });
     const summary = await sendDueCheckoutRecoveries(db, {
       now: NOW,
       emailProvider: fakeEmail().provider,
-      checkoutProvider: fakeCheckoutProvider(failing),
+      checkoutProvider: fakeCheckoutProvider(stillOpen),
     });
     expect(summary.scanned).toBe(0);
   });

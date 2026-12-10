@@ -121,6 +121,7 @@ describe("each departure's net (item 26)", () => {
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId,
         tripId: reef,
         status: "completed",

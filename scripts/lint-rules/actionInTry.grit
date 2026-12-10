@@ -1,0 +1,22 @@
+// A Client Component does not await an imported server action inside a try whose catch swallows
+// Next's sentinels: an action that redirects to sign-in throws one, and a bare catch turns an
+// expired session into a generic failure. Scoped in biome.json to src/app and src/components,
+// tests excluded; only a file that opens with "use client" is read.
+language js
+
+or {
+  JsTryStatement(body=$body, catch_clause=$catch),
+  JsTryFinallyStatement(body=$body, catch_clause=$catch)
+} where {
+  $program <: r"(?s)\s*[\"']use client[\"'].*",
+  not $catch <: contains `unstable_rethrow($_)`,
+  $body <: contains bubble($program) `await $fn($args)` as $call where {
+    $fn <: JsIdentifierExpression() as $name,
+    $program <: contains JsImport() as $import where {
+      $import <: contains JsModuleSource() as $source,
+      $source <: r"[\"'](?:[^\"']*/)?(?:[\w-]+-)?actions(?:/[\w-]+)?[\"']",
+      $import <: contains JsIdentifierBinding() as $binding where { $binding <: $name }
+    },
+    register_diagnostic(span=$call, message="actionInTry: call this server action through callAction from @/components/call-action, which lets a sign-in redirect through, instead of a try whose catch swallows it.", severity="error")
+  }
+}

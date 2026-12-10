@@ -54,6 +54,7 @@ async function fixture({ onlineSettled = true } = {}) {
   const [checkout] = await db
     .insert(bookingCheckouts)
     .values({
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId: shop.id,
       tripId: trip.id,
       currency: "usd",
@@ -571,6 +572,7 @@ describe("mixed Stripe deposit and external balance", () => {
       const [extra] = await f.db
         .insert(bookingCheckouts)
         .values({
+          expiresAt: new Date("2099-01-01T00:00:00Z"),
           shopId: f.shop.id,
           tripId: f.booking.tripId,
           stripeAccountId: "acct_mixed",

@@ -433,7 +433,7 @@ describe("the recovery cron and the completion webhook, in every order that can 
             amountTotalCents: REEF_PRICE_CENTS,
             taxAmountCents: null,
             stripeCustomerId: null,
-            expiresAt: null,
+            expiresAt: new Date("2099-01-01T00:00:00Z"),
           },
         };
       },

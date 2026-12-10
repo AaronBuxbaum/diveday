@@ -12,12 +12,10 @@ import { HOUR_MS } from "@/lib/time/clock";
 /** How long a checkout sits unpaid before it's worth a recovery nudge. */
 export const RECOVERY_DELAY_HOURS = 2;
 
-export const STRIPE_SESSION_MAX_LIFETIME_HOURS = 24;
-
 export type RecoveryCheckout = {
   status: "pending" | "completed" | "expired";
   createdAt: Date;
-  expiresAt: Date | null;
+  expiresAt: Date;
   customerEmail: string | null;
   abandonedRecoverySentAt: Date | null;
 };
@@ -32,16 +30,7 @@ export function dueCheckoutRecovery(checkout: RecoveryCheckout, now: Date): bool
   if (checkout.status !== "pending") return false;
   if (checkout.abandonedRecoverySentAt !== null) return false;
   if (!checkout.customerEmail) return false;
-  if (sessionClosesAt(checkout) <= now) return false;
+  if (checkout.expiresAt <= now) return false;
   const dueAt = new Date(checkout.createdAt.getTime() + RECOVERY_DELAY_HOURS * HOUR_MS);
   return now >= dueAt;
-}
-
-export function sessionClosesAt(checkout: Pick<RecoveryCheckout, "createdAt" | "expiresAt">): Date {
-  if (checkout.expiresAt) return checkout.expiresAt;
-  return new Date(checkout.createdAt.getTime() + STRIPE_SESSION_MAX_LIFETIME_HOURS * HOUR_MS);
-}
-
-export function oldestOpenableCreatedAt(now: Date): Date {
-  return new Date(now.getTime() - STRIPE_SESSION_MAX_LIFETIME_HOURS * HOUR_MS);
 }

@@ -62,7 +62,7 @@ const NO_ENTRY_LEVEL_CARD = ["nss_cds", "nacd"] as const satisfies readonly Cert
 export const SELF_DECLARED_AGENCIES = CERTIFICATION_AGENCIES.filter(
   (agency): agency is SelfDeclaredAgency =>
     !(NO_ENTRY_LEVEL_CARD as readonly string[]).includes(agency),
-) as unknown as readonly [SelfDeclaredAgency, ...SelfDeclaredAgency[]];
+);
 
 export type SelfDeclaredAgency = Exclude<CertificationAgency, (typeof NO_ENTRY_LEVEL_CARD)[number]>;
 

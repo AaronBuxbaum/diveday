@@ -1,4 +1,11 @@
-import type { LatLng, Layer, Map as LeafletMap, MapOptions, ZoomPanOptions } from "leaflet";
+import type {
+  LatLng,
+  Layer,
+  Map as LeafletMap,
+  MaplibreGL,
+  MapOptions,
+  ZoomPanOptions,
+} from "leaflet";
 import {
   arcgisApiKey,
   BASEMAP_ATTRIBUTION,
@@ -130,7 +137,7 @@ function addVectorLabels(
         interactive: false,
       } as Parameters<typeof maplibreGL>[0]);
       layer = labels;
-      guardLateFrames(L, labels);
+      guardLateFrames(L, map, labels);
       labels.addTo(map);
       labels
         .getMaplibreMap()
@@ -140,17 +147,18 @@ function addVectorLabels(
 }
 
 /** The parts of the MapLibre layer's internals that `guardLateFrames` touches. */
-type LabelLayerInternals = {
-  _map: LeafletMap | null;
-  _glMap: {
-    _actualCanvas: HTMLElement;
-    once(event: string, handler: () => void): void;
-    jumpTo(options: { center: LatLng; zoom: number }): void;
-  } | null;
-  _resizeContainer(): void;
-  _zoomEnd(): void;
-  _transitionEnd(event?: unknown): void;
-};
+declare module "leaflet" {
+  interface MaplibreGL {
+    _glMap: {
+      _actualCanvas: HTMLElement;
+      once(event: string, handler: () => void): void;
+      jumpTo(options: { center: LatLng; zoom: number }): void;
+    } | null;
+    _resizeContainer(): void;
+    _zoomEnd(): void;
+    _transitionEnd(event?: unknown): void;
+  }
+}
 
 /**
  * **The layer redraws a frame after a resize, and the map may be gone by then.**
@@ -160,20 +168,18 @@ type LabelLayerInternals = {
  * `Cannot read properties of null (reading 'getZoom')` (Sentry). The same
  * redraw, skipped when the layer or its map is already gone.
  */
-function guardLateFrames(L: typeof import("leaflet"), layer: Layer): void {
-  const label = layer as unknown as LabelLayerInternals;
-  label._transitionEnd = function (this: LabelLayerInternals) {
+function guardLateFrames(L: typeof import("leaflet"), map: LeafletMap, label: MaplibreGL): void {
+  label._transitionEnd = function (this: MaplibreGL) {
     L.Util.requestAnimFrame(() => {
-      const map = this._map;
       const gl = this._glMap;
-      if (!map || !gl) return;
+      if (!map.hasLayer(this) || !gl) return;
       const zoom = map.getZoom();
       const center = map.getCenter();
       const offset = map.latLngToContainerPoint(map.getBounds().getNorthWest());
       this._resizeContainer();
       L.DomUtil.setTransform(gl._actualCanvas, offset, 1);
       gl.once("moveend", () => {
-        if (this._map) this._zoomEnd();
+        if (map.hasLayer(this)) this._zoomEnd();
       });
       gl.jumpTo({ center, zoom: zoom - 1 });
     }, this);

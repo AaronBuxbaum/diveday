@@ -74,13 +74,7 @@ describe("anonymizeDiver — the roll-call note (ADR 20260828-a-missing-diver-ge
    */
   it("clears what a crew member wrote about a diver who is erased", async () => {
     const { db, shop, owner } = await erasureFixtures();
-    // A booking `recordRollCall` will actually accept, picked
-    // deterministically. This used to take the shop's *first* booking row —
-    // unordered, unfiltered — and never read the recorder's outcome, so
-    // whenever heap order handed back a cancelled seat, an unscheduled trip,
-    // or a session with no after-dive checkpoint, the recorder refused
-    // silently and the test failed three asserts later with no diagnostic
-    // (flaked on CI the day the unit shards re-shuffled).
+    // A booking `recordRollCall` will actually accept, picked deterministically.
     const [booking] = await db
       .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
       .from(bookings)
@@ -587,6 +581,7 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
       .values({
         shopId: shop.id,
         tripId: trip.id,
+        maxRedemptions: 10,
         discountPercent: 20,
         code: "LASTCALL20",
         expiresAt: new Date("2099-01-01T00:00:00.000Z"),
@@ -1187,14 +1182,9 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId,
-        // The shape of a row settled before
-        // `20260911222255_checkout-stripe-customer` added the column: money
-        // took, and no pointer, because there was nowhere to put one. A
-        // `completed` row is never read from Stripe again, so unlike a pending
-        // one it never self-heals — nothing here will ever tell this null from
-        // an abandoned session's.
         status: "completed",
         stripeAccountId: "acct_test",
         stripeSessionId: "cs_pre_column",
@@ -1251,6 +1241,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId,
         stripeAccountId: "acct_test",
@@ -1311,6 +1302,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId,
         stripeAccountId: "acct_test",
@@ -1390,6 +1382,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId,
         stripeAccountId: "acct_test",
@@ -1447,6 +1440,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId,
         stripeAccountId: "acct_test",
@@ -1505,6 +1499,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId,
         stripeAccountId: "acct_test",

@@ -161,6 +161,7 @@ async function makeDepositCheckout(
   const [checkout] = await db
     .insert(bookingCheckouts)
     .values({
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
       currency: "usd",
       tripId,
@@ -249,6 +250,7 @@ describe("getMonthlyReport", () => {
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId: trip,
         status: "completed",
@@ -879,10 +881,7 @@ describe("getMonthlyReport partner referrals (issue #1285)", () => {
   });
 
   it("cannot hold a referred seat whose own shop_id doesn't match the trip's (CR-007)", async () => {
-    // The booking-side `shop_id` filter in the report used to be pinned by hanging a
-    // hostile row off this shop's trip while carrying another shop's id. The
-    // `bookings_trip_shop_fk` composite key now refuses that row in the
-    // database, so the inconsistency the report distrusted can no longer be stored.
+    // The `bookings_trip_shop_fk` composite key refuses a seat carrying another shop's id.
     const { db, shop } = ctx;
     const [otherShop] = await db
       .insert(shops)

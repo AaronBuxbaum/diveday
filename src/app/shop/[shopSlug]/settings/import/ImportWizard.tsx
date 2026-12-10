@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
@@ -192,12 +193,9 @@ export function ImportWizard({
     data.set("manual", JSON.stringify(manual));
     if (mapped) data.set("assist", JSON.stringify(mapped));
     startCheckingMatches(async () => {
-      try {
-        const result = await previewContactImportAction(data);
-        if (generation === fileGeneration.current) setMatches(result);
-      } catch {
-        if (generation === fileGeneration.current) setMatches({ status: "error" });
-      }
+      const call = await callAction(() => previewContactImportAction(data));
+      if (generation === fileGeneration.current)
+        setMatches(call.ok ? call.value : { status: "error" });
     });
   }
 

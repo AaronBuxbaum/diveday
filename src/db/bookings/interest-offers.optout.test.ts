@@ -826,6 +826,7 @@ describe("invitableSeats and the deal", () => {
       .values({
         shopId: shop.id,
         tripId: trip.id,
+        maxRedemptions: 10,
         code: "LASTMIN-R2",
         discountPercent: 20,
         expiresAt: trip.startsAt,

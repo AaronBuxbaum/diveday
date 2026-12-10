@@ -210,9 +210,7 @@ function signedMetadata(record: WaiverSealedFields): { [key: string]: IntegrityV
   return {
     // Spread first and only when present: an absent key, not a null one, is
     // what keeps a seal written before shop questions existed verifying.
-    ...(record.shopAnswers != null
-      ? { shopAnswers: record.shopAnswers as unknown as IntegrityValue }
-      : {}),
+    ...(record.shopAnswers != null ? { shopAnswers: record.shopAnswers } : {}),
     ...(record.medicalAlert != null ? { medicalAlert: record.medicalAlert } : {}),
     ...signedViaKey(record),
     id: record.id,

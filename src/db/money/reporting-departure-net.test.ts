@@ -103,6 +103,7 @@ describe("each departure's net", () => {
     const [party] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId: reef,
         status: "completed",
@@ -136,6 +137,7 @@ describe("each departure's net", () => {
     const [depositCheckout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId: reef,
         status: "completed",

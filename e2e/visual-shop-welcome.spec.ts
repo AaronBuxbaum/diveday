@@ -12,8 +12,11 @@ installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
 test.use(VISUAL_STEP_BOUNDS);
 
+const pickSelect = (page: Page) => page.getByLabel(staffCopy("settings.main.profile.pick"));
+
 async function saveWelcome(page: Page, slug: string) {
   await page.goto(`/shop/${slug}/settings/profile`);
+  await expect(pickSelect(page)).toBeVisible();
   await page
     .getByLabel(staffCopy("settings.main.profile.welcomeText"))
     .fill("Join us for a day on the reef. We look forward to diving with you.");
@@ -40,6 +43,7 @@ for (const scheme of ["light", "dark"] as const) {
           const scrollY = await page.evaluate(() => window.scrollY);
           const status = page.getByRole("status");
           await expect(status).toBeHidden();
+          await expect(pickSelect(page)).toBeVisible();
           await page
             .getByRole("button", { name: staffCopy("settings.main.profile.submit") })
             .click();

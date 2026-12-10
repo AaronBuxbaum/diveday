@@ -11,7 +11,13 @@ import {
 } from "@/features/accounts/session";
 import { parseForm, parseValue } from "@/features/platform/form-parse";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { type NoticeCodeOf, noticeCode, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import {
+  type KebabCode,
+  type NoticeCodeOf,
+  noticeCode,
+  noticeUrl,
+  shopPath,
+} from "@/lib/platform/staff-notices";
 
 /* -------------------------------------------------------------------------- *
  * One declared server action
@@ -127,17 +133,6 @@ export type Landing<Code extends string> = {
   readonly extra?: NoticeExtra;
   readonly also?: readonly string[];
 };
-
-type Kebab<Code extends string> = Code extends `${infer Head}_${infer Rest}`
-  ? `${Head}-${Kebab<Rest>}`
-  : Code;
-
-/**
- * A notice code's one spelling, as a type: lower-case kebab. `land` takes its
- * code as `Code & KebabCode<Code>`, which is `never` — a compile error — for
- * an upper-case or snake_case literal (`NOTICE_CODE_PATTERN`, staff-notices.ts).
- */
-export type KebabCode<Code extends string> = Lowercase<Kebab<Code>>;
 
 /**
  * A domain reason (`not_found`) as the notice code it lands with (`not-found`),
@@ -445,10 +440,8 @@ function settle<Code extends string>(ctx: OpenContext, landing: Landing<Code>): 
  */
 export function arrive<Code extends string>(landing: Landing<Code>): never {
   for (const path of landing.also ?? []) revalidatePath(path);
-  const to =
-    landing.notice === undefined
-      ? landing.path
-      : noticeUrl(landing.path, landing.notice, landing.extra);
+  const notice: string | undefined = landing.notice;
+  const to = notice === undefined ? landing.path : noticeUrl(landing.path, notice, landing.extra);
   // A hand-off off-site (a checkout, a provider's consent screen) has no page
   // of ours to mark stale.
   if (/^https?:\/\//.test(landing.path)) redirect(to);

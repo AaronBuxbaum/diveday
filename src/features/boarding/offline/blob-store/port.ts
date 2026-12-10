@@ -13,9 +13,10 @@
 /** One sealed departure. The plaintext fields are non-name metadata the store rechecks without decrypting. */
 export type SealedManifestRecord = {
   tripId: string;
+  version: number;
   expiresAt: string;
   shopSlug?: string;
-  pendingEvents?: number;
+  pendingEvents: number;
   iv: ArrayBuffer;
   ciphertext: ArrayBuffer;
 };

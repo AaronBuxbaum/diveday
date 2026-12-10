@@ -53,6 +53,7 @@ async function checkout(
   const [row] = await db
     .insert(bookingCheckouts)
     .values({
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
       tripId,
       status: "completed",
@@ -95,6 +96,7 @@ describe("lastMinuteDealOutcomes", () => {
       .values({
         shopId,
         tripId,
+        maxRedemptions: 10,
         status: "active",
         discountPercent: 20,
         code: "SAVE20-A1",
@@ -107,6 +109,7 @@ describe("lastMinuteDealOutcomes", () => {
       .values({
         shopId,
         tripId,
+        maxRedemptions: 10,
         status: "active",
         discountPercent: 10,
         code: "SAVE10-B2",
@@ -140,6 +143,7 @@ describe("lastMinuteDealOutcomes", () => {
       .values({
         shopId,
         tripId,
+        maxRedemptions: 10,
         status: "active",
         discountPercent: 20,
         code: "SAVE20-C3",

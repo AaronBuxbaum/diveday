@@ -1,12 +1,14 @@
 import { and, eq } from "drizzle-orm";
-import type { DbExecutor } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import type { BookingCheckout, Order } from "@/db/schema";
 import { bookingCheckouts, orders } from "@/db/schema";
-import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
+import type { PaymentSource, PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { log } from "@/lib/platform/log";
 import { recordCheckoutPaymentIntent } from "./checkouts";
 import { recordOrderPaymentIntent, stripeInvoiceOf } from "./orders";
 import { paymentSourceLookupFromEnvironment } from "./stripe-providers";
+
+type StripePaymentIntentRef = { stripeAccountId: string; paymentIntentId: string };
 
 /**
  * What a Stripe charge DiveDay is told about was for: one of its own orders
@@ -49,33 +51,11 @@ export class PaymentSourceLookupFailed extends Error {
  */
 export async function findStripePaymentTarget(
   db: DbExecutor,
-  input: { stripeAccountId: string; paymentIntentId: string },
+  input: StripePaymentIntentRef,
   lookup: PaymentSourceLookup = paymentSourceLookupFromEnvironment(),
 ): Promise<StripePaymentTarget> {
-  const [order] = await db
-    .select()
-    .from(orders)
-    .where(
-      and(
-        eq(orders.stripePaymentIntentId, input.paymentIntentId),
-        eq(orders.stripeAccountId, input.stripeAccountId),
-      ),
-    )
-    .limit(1);
-  if (order) return { kind: "order", order };
-
-  const [checkout] = await db
-    .select()
-    // diveday:any-checkout-purpose: a tip's charge is found here too, and answered by checkoutTarget.
-    .from(bookingCheckouts)
-    .where(
-      and(
-        eq(bookingCheckouts.stripePaymentIntentId, input.paymentIntentId),
-        eq(bookingCheckouts.stripeAccountId, input.stripeAccountId),
-      ),
-    )
-    .limit(1);
-  if (checkout) return checkoutTarget(checkout);
+  const local = await localStripePaymentTarget(db, input);
+  if (local) return local;
 
   const source = await lookup.findSource(input.stripeAccountId, input.paymentIntentId);
   if (source.status === "failed") throw new PaymentSourceLookupFailed();
@@ -133,6 +113,48 @@ export async function findStripePaymentTarget(
     lookup: source.status,
   });
   return { kind: "none" };
+}
+
+export async function paymentSourceAhead(
+  db: AppDb,
+  input: StripePaymentIntentRef | null,
+  lookup: PaymentSourceLookup,
+): Promise<PaymentSourceLookup> {
+  const source: PaymentSource =
+    input && !(await localStripePaymentTarget(db, input))
+      ? await lookup.findSource(input.stripeAccountId, input.paymentIntentId)
+      : { status: "failed" };
+  return { findSource: async () => source };
+}
+
+async function localStripePaymentTarget(
+  db: DbExecutor,
+  input: StripePaymentIntentRef,
+): Promise<StripePaymentTarget | null> {
+  const [order] = await db
+    .select()
+    .from(orders)
+    .where(
+      and(
+        eq(orders.stripePaymentIntentId, input.paymentIntentId),
+        eq(orders.stripeAccountId, input.stripeAccountId),
+      ),
+    )
+    .limit(1);
+  if (order) return { kind: "order", order };
+
+  const [checkout] = await db
+    .select()
+    // diveday:any-checkout-purpose: a tip's charge is found here too, and answered by checkoutTarget.
+    .from(bookingCheckouts)
+    .where(
+      and(
+        eq(bookingCheckouts.stripePaymentIntentId, input.paymentIntentId),
+        eq(bookingCheckouts.stripeAccountId, input.stripeAccountId),
+      ),
+    )
+    .limit(1);
+  return checkout ? checkoutTarget(checkout) : null;
 }
 
 /**

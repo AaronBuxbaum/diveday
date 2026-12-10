@@ -247,9 +247,7 @@ describe("person-first diver records", () => {
     const { divers: summaries } = await listDiverSummaries(db, shop.id, { query: "Priya Sharma" });
     const priya = summaries.find((row) => row.fullName === "Priya Sharma");
     if (!priya) throw new Error("seed diver missing");
-    // The roster row is the person and nothing more: the card counts and the
-    // level it used to carry went with the columns the ledger retired, and the
-    // three columns below are the ones it must never ship to a browser.
+    // The three columns below are the ones the roster row must never ship to a browser.
     expect(priya).toMatchObject({
       dateOfBirth: null,
       diveInsurance: null,
@@ -1136,6 +1134,7 @@ describe("diver erasure", () => {
       .values({
         shopId: shop.id,
         tripId: trip.id,
+        maxRedemptions: 10,
         status: "active",
         discountPercent: 20,
         code: `ERASURE${nowMs()}`,
@@ -1377,10 +1376,7 @@ describe("diver erasure", () => {
         shopId: shop.id,
         idempotencyKey: "erasure-elena-by-subject",
         // **A `interest_received`**: addressed to the shop's own front desk, about
-        // her. It carries her name, address, phone and free-text message inside
-        // the sealed blob, so before `subject_email` existed neither handle
-        // could see it and a live one outlived the erasure. No
-        // booking either — a public interest is written before any seat is.
+        // her, with no booking — a public interest is written before any seat is.
         recipientEmail: "desk@blue-mantis.example",
         subjectEmail: "ELENA@example.com",
         bookingId: null,
@@ -1960,6 +1956,7 @@ describe("diver erasure", () => {
       const [row] = await db
         .insert(bookingCheckouts)
         .values({
+          expiresAt: new Date("2099-01-01T00:00:00Z"),
           shopId: input.shopId,
           currency: "usd",
           tripId: input.tripId,

@@ -551,13 +551,18 @@ function showManifestNotification(
  * it tells the browser to retry the tag later rather than treating a failed
  * flush as done.
  */
-// "sync" is not in TypeScript's ServiceWorkerGlobalScope event map, so the
-// listener is registered through the untyped overload and the event narrowed
-// here. The shape is stable and specified; only the typings lag.
-self.addEventListener("sync" as keyof ServiceWorkerGlobalScopeEventMap, (event) => {
-  const syncEvent = event as unknown as ExtendableEvent & { tag?: string };
-  if (syncEvent.tag !== MANIFEST_SYNC_TAG) return;
-  syncEvent.waitUntil(flushPendingRollCall());
+declare global {
+  interface BackgroundSyncEvent extends ExtendableEvent {
+    readonly tag: string;
+  }
+  interface ServiceWorkerGlobalScopeEventMap {
+    sync: BackgroundSyncEvent;
+  }
+}
+
+self.addEventListener("sync", (event) => {
+  if (event.tag !== MANIFEST_SYNC_TAG) return;
+  event.waitUntil(flushPendingRollCall());
 });
 
 async function flushPendingRollCall(): Promise<void> {

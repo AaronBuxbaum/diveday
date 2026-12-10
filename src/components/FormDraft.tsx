@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { fill } from "@/i18n/fill";
@@ -117,13 +118,10 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
     const saveAction = actions.save;
     queuedRevision.current = version;
     writes.current = writes.current.then(async () => {
-      try {
-        await saveAction(form, fields);
-        savedRevision.current = version;
-      } catch {
-        // Keep the unsaved snapshot eligible for the next edit, blur or leave.
-        if (queuedRevision.current === version) queuedRevision.current = savedRevision.current;
-      }
+      const call = await callAction(() => saveAction(form, fields));
+      if (call.ok) savedRevision.current = version;
+      // Keep the unsaved snapshot eligible for the next edit, blur or leave.
+      else if (queuedRevision.current === version) queuedRevision.current = savedRevision.current;
     });
     return writes.current;
   });
@@ -243,9 +241,9 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
     const version = revision.current;
     try {
       await writes.current;
-      await actions.discard(form);
+      const discarded = await callAction(() => actions.discard(form));
       // Do not wipe edits made while the discard was in flight.
-      if (version === revision.current) {
+      if (discarded.ok && version === revision.current) {
         forgetFormDraft(key.current);
         element?.reset();
         if (element) latest.current = snapshot(element);
@@ -253,8 +251,6 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
         queuedRevision.current = revision.current;
         setApplied(false);
       }
-    } catch {
-      // Keep both the fields and the recovery line when the discard fails.
     } finally {
       discarding.current = false;
       setDiscardPending(false);

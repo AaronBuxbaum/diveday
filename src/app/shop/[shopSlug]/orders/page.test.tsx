@@ -267,6 +267,7 @@ async function paidAfterCheckoutClosed(db: AppDb, session: DiveDaySession) {
   const [checkout] = await db
     .insert(bookingCheckouts)
     .values({
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId: session.user.shopId,
       tripId: seat.tripId,
       status: "expired",
@@ -653,9 +654,7 @@ describe("imported payment history", () => {
     // An imported row never receives an order detail link just because it is
     // rendered under Orders — its uuid must not be confused for an order id.
     expect(ordersHrefs(element)).not.toContain(`/shop/${SHOP_SLUG}/orders/${source.historyId}`);
-    // The `Unverified` mark rides the disclosure's own summary line now, where
-    // it says once about the whole folded section what it used to repeat on
-    // every row of a permanently open table.
+    // The `Unverified` mark rides the disclosure's own summary line, once for the folded section.
     const disclosure = findElements<{ meta?: unknown; folded?: boolean }>(element, LedgerGroup)[0];
     expect(disclosure?.props.folded).toBe(true);
     expect(

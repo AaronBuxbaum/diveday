@@ -25,7 +25,7 @@ import {
   COURSE_PREVIEW_PARAM,
   coursePreviewIsValid,
 } from "@/features/training/course-preview-gate";
-import { isStaff, type Role } from "@/lib/accounts/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
 import { log } from "@/lib/platform/log";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
@@ -57,13 +57,6 @@ const STAFF_PREFIX = "/shop";
 /** The staff-shaped address of `/offline-manifest`, which needs no shop or session to open offline. */
 const STAFF_SHAPED_OFFLINE_MANIFEST_PATH = /^\/shop\/[^/]+\/offline-manifest\/?$/;
 
-type CachedSessionSnapshot = {
-  personId: string;
-  shopId: string;
-  shopSlug: string;
-  roles: Role[];
-};
-
 /**
  * Route protection at the edge, for redirect convenience only: server code
  * re-checks via requireStaffSession() (ADR-0006). Why, at length:
@@ -80,8 +73,7 @@ async function authGateResponse(req: NextRequest): Promise<Response | undefined>
   }
   const hasSession = getSessionCookie(req) !== null;
   // The same reader as the server-side session read, so the two cannot disagree.
-  const cache = hasSession ? await readSessionCookieCache(req) : null;
-  const session = cache?.session as unknown as CachedSessionSnapshot | undefined;
+  const session = hasSession ? await readSessionCookieCache(req) : null;
   const roles = session?.roles;
   const shopSlug = session?.shopSlug;
 

@@ -60,14 +60,16 @@ export function lintFixtures(files) {
         file: diagnostic.location?.path,
         line: diagnostic.location?.start?.line,
         category: diagnostic.category,
-        rule: diagnostic.message.match(/^(\w+):/)?.[1],
+        rule:
+          diagnostic.category?.match(/^lint\/\w+\/(\w+)$/)?.[1] ??
+          diagnostic.message.match(/^(\w+):/)?.[1],
         message: diagnostic.message,
       };
       if (diagnostic.category === "plugin" && / errored: /.test(diagnostic.message))
         errored.push(entry);
       else if (
         diagnostic.category === "plugin" ||
-        /^(suppressions|parse)/.test(diagnostic.category)
+        /^(suppressions|parse|lint\/style\/noRestrictedImports)/.test(diagnostic.category)
       )
         diagnostics.push(entry);
     }

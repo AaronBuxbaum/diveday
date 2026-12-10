@@ -23,7 +23,7 @@ import {
   userAccounts,
 } from "@/db/schema";
 import { authSecret } from "@/lib/accounts/auth-secret";
-import { isStaff, type Role } from "@/lib/accounts/authz";
+import { isRole, isStaff, type Role } from "@/lib/accounts/authz";
 import {
   passkeyAssertionSchema,
   passkeyCookie,
@@ -494,14 +494,6 @@ export function sessionCookieWriteDue(input: {
   );
 }
 
-type RawSession = SessionSnapshot & {
-  expiresAt: Date;
-  lastHumanActivityAt: Date;
-  personId: string;
-  roles: Role[];
-  name: string;
-};
-
 /**
  * The session read itself, over one better-auth instance and one request's
  * headers. Exported for its test; everything else calls {@link auth}.
@@ -525,28 +517,27 @@ export async function readSessionFrom(
   });
   if (!quiet) return null;
   const checkedAt = now ?? nowMs();
-  const activityAt = new Date(
-    (quiet.session as unknown as RawSession).lastHumanActivityAt,
-  ).getTime();
+  const lastActivity = quiet.session.lastHumanActivityAt;
+  if (!lastActivity) return null;
+  const activityAt = new Date(lastActivity).getTime();
   if (!Number.isFinite(activityAt) || checkedAt - activityAt >= STAFF_IDLE_LIMIT_MS) return null;
   const { sessionConfig } = await instance.$context;
-  const cache = await readSessionCookieCache(headers);
-  const cached = cache?.session as unknown as SessionSnapshot | undefined;
-  const live = quiet.session as unknown as RawSession;
+  const cached = await readSessionCookieCache(headers);
+  const live = quiet.session;
   const result = sessionCookieWriteDue({
     now: checkedAt,
     expiresAt: new Date(live.expiresAt),
     expiresInSec: sessionConfig.expiresIn,
     updateAgeSec: sessionConfig.updateAge,
     live,
-    cached: cached ?? null,
+    cached,
   })
     ? await instance.api.getSession({ headers, query: { disableCookieCache: true } })
     : quiet;
   if (!result) return null;
   const decisionAt = now ?? nowMs();
   if (decisionAt - activityAt >= STAFF_IDLE_LIMIT_MS) return null;
-  const session = result.session as unknown as RawSession;
+  const { session } = result;
   return {
     idleRemainingMs: STAFF_IDLE_LIMIT_MS - (decisionAt - activityAt),
     user: {
@@ -555,7 +546,7 @@ export async function readSessionFrom(
       sessionId: session.id,
       shopId: session.shopId,
       shopSlug: session.shopSlug,
-      roles: session.roles,
+      roles: session.roles.filter(isRole),
       name: session.name,
       email: result.user.email,
     },

@@ -21,6 +21,10 @@ export const ALL_ROLES = [
 
 export type Role = (typeof ALL_ROLES)[number];
 
+export function isRole(value: string): value is Role {
+  return (ALL_ROLES as readonly string[]).includes(value);
+}
+
 export const STAFF_ROLES: readonly Role[] = [
   "owner",
   "manager",

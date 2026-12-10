@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
+import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
 import { fillFormFields } from "./fill-form";
@@ -62,12 +63,8 @@ export function AssistPhotoButton({
       const data = await shrunkJpeg(file);
       // The photo leaves the page with this request and nowhere else.
       field.value = "";
-      let values: Record<string, string> | null = null;
-      try {
-        if (data) values = await read({ data, mediaType: "image/jpeg" });
-      } catch {
-        // A failed read is an empty answer: the boxes stay as they were.
-      }
+      const call = data ? await callAction(() => read({ data, mediaType: "image/jpeg" })) : null;
+      const values = call?.ok ? call.value : null;
       if (!values || Object.keys(values).length === 0) {
         setEmpty(true);
         return;

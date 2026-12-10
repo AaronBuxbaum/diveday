@@ -79,6 +79,7 @@ async function partyCheckout(
   const [row] = await db
     .insert(bookingCheckouts)
     .values({
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
       currency: "usd",
       tripId,

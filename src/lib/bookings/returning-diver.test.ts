@@ -163,6 +163,17 @@ describe("opted-in returning-diver memory", () => {
     expect(storedMemoryCount("blue-mantis")).toBe(1);
   });
 
+  it("never offers, and removes, a stored diver whose expiry is missing or not a number", () => {
+    localStorage.setItem(memoryKey("blue-mantis", "no-expiry"), JSON.stringify(diver));
+    localStorage.setItem(
+      memoryKey("blue-mantis", "text-expiry"),
+      JSON.stringify({ ...diver, expiresAt: "never" }),
+    );
+
+    expect(loadReturningDiver("blue-mantis", NOW)).toBeNull();
+    expect(storedMemoryCount("blue-mantis")).toBe(0);
+  });
+
   it("selects the newest receipt when tabs finish storage writes out of order", () => {
     const generation = snapshotReturningDiverClearGenerations()?.["blue-mantis"] ?? null;
     const expiresAt = NOW.getTime() + RETURNING_DIVER_MEMORY_MS;

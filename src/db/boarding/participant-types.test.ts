@@ -771,6 +771,7 @@ describe("setBookingParticipantType", () => {
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId: trip.id,
         stripeAccountId: "acct_test_participants",
@@ -1128,9 +1129,6 @@ describe("the manifest counts everyone", () => {
 
 describe("the manifest packs each seat its own kit", () => {
   it("names a snorkeler's surface kit only, never the dive kit on file", async () => {
-    // Regression: every manifest copy read the
-    // rental line straight off the person's fit, so a snorkeler was packed a
-    // BCD and a regulator.
     const { db, shop, trip } = await benwood();
     await limits(db, trip.id, 8, null);
     const snorkeler = await seat(db, shop.id, trip.id, "snorkeler");

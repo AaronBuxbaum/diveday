@@ -3,6 +3,13 @@ import { crc32, inflateRawSync } from "node:zlib";
 import type { ComputerParseOptions } from "./options";
 import { COMPUTER_IMPORT_LIMITS as LIMIT, type ParsedComputerDive, refuse } from "./types";
 
+declare module "node:zlib" {
+  function inflateRawSync(
+    buf: InputType,
+    options: ZlibOptions & { info: true },
+  ): { buffer: NonSharedBuffer; engine: Zlib };
+}
+
 const ARCHIVE = { entries: 20, outputBytes: 10 * 1024 * 1024, ratio: 200 } as const;
 type Entry = {
   name: string;
@@ -205,7 +212,7 @@ export function parseComputerArchive(
             Math.min(LIMIT.fileBytes, ARCHIVE.outputBytes - totalOutput),
           ),
           info: true,
-        }) as unknown as { buffer: Uint8Array; engine: { bytesWritten: number } };
+        });
         content = inflated.buffer;
         if (inflated.engine.bytesWritten !== compressed.length) refuse("invalid_archive");
       } catch (error) {

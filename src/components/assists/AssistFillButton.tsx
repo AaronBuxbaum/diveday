@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
 import { fillFormFields, formTextValues } from "./fill-form";
@@ -38,12 +39,8 @@ export function AssistFillButton({
     const form = ref.current?.form ?? null;
     setEmpty(false);
     startTransition(async () => {
-      let values: Record<string, string> | null = null;
-      try {
-        values = await draft(formTextValues(form));
-      } catch {
-        // A failed action is an empty answer: the boxes stay as they were.
-      }
+      const call = await callAction(() => draft(formTextValues(form)));
+      const values = call.ok ? call.value : null;
       if (!values || Object.keys(values).length === 0) {
         setEmpty(true);
         return;

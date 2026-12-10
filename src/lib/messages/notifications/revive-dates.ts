@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 
 /**
  * **Turns a queued payload's date strings back into dates, reading the kind's
@@ -12,68 +12,70 @@ import type { z } from "zod";
  * Only a string at a date position becomes a `Date`; an invalid one is left as
  * it is, so validation refuses the row exactly as it always did.
  */
-export function reviveDates(schema: z.ZodType, value: unknown): unknown {
+export function reviveDates(schema: z.core.$ZodType, value: unknown): unknown {
   if (value === null || value === undefined) return value;
-  const def = (schema as unknown as { _zod: { def: Record<string, unknown> } })._zod.def;
-  const child = (key: string) => def[key] as z.ZodType;
-  switch (def.type) {
-    case "date": {
-      if (typeof value !== "string") return value;
-      const date = new Date(value);
-      return Number.isNaN(date.getTime()) ? value : date;
-    }
-    case "optional":
-    case "nullable":
-    case "default":
-    case "prefault":
-    case "readonly":
-    case "nonoptional":
-      return reviveDates(child("innerType"), value);
-    case "pipe":
-      return reviveDates(child("in"), value);
-    case "object": {
-      if (typeof value !== "object" || Array.isArray(value)) return value;
-      const shape = def.shape as Record<string, z.ZodType>;
-      const copy = { ...(value as Record<string, unknown>) };
-      for (const [key, field] of Object.entries(shape)) {
-        if (key in copy) copy[key] = reviveDates(field, copy[key]);
-      }
-      return copy;
-    }
-    case "array":
-      return Array.isArray(value)
-        ? value.map((item) => reviveDates(child("element"), item))
-        : value;
-    case "intersection":
-      return reviveDates(child("right"), reviveDates(child("left"), value));
-    case "union": {
-      const options = def.options as z.ZodType[];
-      const key = typeof def.discriminator === "string" ? def.discriminator : null;
-      const tag = key && typeof value === "object" ? (value as Record<string, unknown>)[key] : null;
-      // A tagged union names its branch; read that branch, valid payload or not,
-      // so a date is revived whatever else is wrong with the row.
-      const branch = key ? options.find((option) => carriesTag(option, key, tag)) : undefined;
-      if (branch) return reviveDates(branch, value);
-      for (const option of options) {
-        const revived = reviveDates(option, value);
-        if (option.safeParse(revived).success) return revived;
-      }
-      return value;
-    }
-    default:
-      return value;
+  if (schema instanceof z.core.$ZodDate) {
+    if (typeof value !== "string") return value;
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date;
   }
+  if (
+    schema instanceof z.core.$ZodOptional ||
+    schema instanceof z.core.$ZodNullable ||
+    schema instanceof z.core.$ZodDefault ||
+    schema instanceof z.core.$ZodPrefault ||
+    schema instanceof z.core.$ZodReadonly ||
+    schema instanceof z.core.$ZodNonOptional
+  ) {
+    return reviveDates(schema._zod.def.innerType, value);
+  }
+  if (schema instanceof z.core.$ZodPipe) return reviveDates(schema._zod.def.in, value);
+  if (schema instanceof z.core.$ZodObject) {
+    if (typeof value !== "object" || Array.isArray(value)) return value;
+    const copy: Record<string, unknown> = { ...value };
+    for (const [key, field] of Object.entries(schema._zod.def.shape)) {
+      if (key in copy) copy[key] = reviveDates(field, copy[key]);
+    }
+    return copy;
+  }
+  if (schema instanceof z.core.$ZodArray) {
+    const element = schema._zod.def.element;
+    return Array.isArray(value) ? value.map((item) => reviveDates(element, item)) : value;
+  }
+  if (schema instanceof z.core.$ZodIntersection) {
+    const { left, right } = schema._zod.def;
+    return reviveDates(right, reviveDates(left, value));
+  }
+  if (schema instanceof z.core.$ZodUnion) {
+    const { options } = schema._zod.def;
+    const key =
+      schema instanceof z.core.$ZodDiscriminatedUnion ? schema._zod.def.discriminator : null;
+    const tag = key && typeof value === "object" ? tagOf(value, key) : null;
+    // A tagged union names its branch; read that branch, valid payload or not,
+    // so a date is revived whatever else is wrong with the row.
+    const branch = key ? options.find((option) => carriesTag(option, key, tag)) : undefined;
+    if (branch) return reviveDates(branch, value);
+    for (const option of options) {
+      const revived = reviveDates(option, value);
+      if (z.safeParse(option, revived).success) return revived;
+    }
+    return value;
+  }
+  return value;
+}
+
+function tagOf(value: object, key: string): unknown {
+  return Object.entries(value).find(([field]) => field === key)?.[1];
 }
 
 /** Whether a union branch (or a branch of a nested union) is the one tagged `tag` under `key`. */
-function carriesTag(option: z.ZodType, key: string, tag: unknown): boolean {
-  const def = (option as unknown as { _zod: { def: Record<string, unknown> } })._zod.def;
-  if (def.type === "union") {
-    return (def.options as z.ZodType[]).some((inner) => carriesTag(inner, key, tag));
+function carriesTag(option: z.core.$ZodType, key: string, tag: unknown): boolean {
+  if (option instanceof z.core.$ZodUnion) {
+    return option._zod.def.options.some((inner) => carriesTag(inner, key, tag));
   }
-  if (def.type !== "object") return false;
-  const field = (def.shape as Record<string, z.ZodType>)[key];
-  const values = (field as unknown as { _zod: { def: { values?: unknown[] } } } | undefined)?._zod
-    .def.values;
-  return Array.isArray(values) && values.includes(tag);
+  if (!(option instanceof z.core.$ZodObject)) return false;
+  const field = option._zod.def.shape[key];
+  return (
+    field instanceof z.core.$ZodLiteral && field._zod.def.values.some((value) => value === tag)
+  );
 }

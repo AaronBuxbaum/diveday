@@ -246,11 +246,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "open-graph": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "page-length": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-12-05",
@@ -258,11 +253,6 @@
     },
     "person-door": {
       "firstSeen": "2026-11-02",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "redirect-slugs": {
-      "firstSeen": "2026-10-15",
       "lastRefused": null,
       "refusals": 0
     },
@@ -288,11 +278,6 @@
     },
     "scroll-preservation": {
       "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "seat-status": {
-      "firstSeen": "2026-11-02",
       "lastRefused": null,
       "refusals": 0
     },

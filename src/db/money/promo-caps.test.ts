@@ -70,10 +70,37 @@ describe("reserveDiscountUse", () => {
       currency: "usd",
       amountPerDiverCents: 10000,
       totalCents: 9000,
+      expiresAt: new Date(nowDate().getTime() + 60 * 60 * 1000),
     });
 
     const second = await startPaymentOperation(db, { shopId: shop.id, kind: "checkout_session" });
     expect(await reserveDiscountUse(db, { ...ref, intentId: second.id })).toBe("reserved");
+  });
+
+  it.each([
+    ["holds a use for a pending page that can still be paid", 60, "used_up"],
+    ["frees the use once the pending page has expired", -60, "reserved"],
+  ] as const)("%s", async (_name, minutesLeft, outcome) => {
+    const { db, shop, promo } = await cappedCode(1);
+    const [trip] = await db
+      .select({ id: trips.id })
+      .from(trips)
+      .where(eq(trips.shopId, shop.id))
+      .limit(1);
+    if (!trip) throw new Error("seeded shop has no trip");
+    await db.insert(bookingCheckouts).values({
+      shopId: shop.id,
+      tripId: trip.id,
+      stripeAccountId: "acct_caps",
+      stripeSessionId: "cs_caps_pending",
+      dealId: promo.id,
+      currency: "usd",
+      amountPerDiverCents: 10000,
+      totalCents: 9000,
+      expiresAt: new Date(nowDate().getTime() + minutesLeft * 60 * 1000),
+    });
+    const ref = { shopId: shop.id, source: "shop" as const, promoId: promo.id };
+    expect(await reserveInTurn(db, ref, 1)).toEqual([outcome]);
   });
 
   it("holds nothing for an intent that has already resolved", async () => {
@@ -127,12 +154,8 @@ describe("reserveDiscountUse", () => {
   });
 });
 
-/** A last-minute deal on one of the seeded shop's departures, cut to `capacity` seats. */
-async function tripDeal(opts: {
-  maxRedemptions: number | null;
-  createdAt: Date;
-  capacity: number;
-}) {
+/** A last-minute deal on one of the seeded shop's departures. */
+async function tripDeal(maxRedemptions: number) {
   const { db, shop } = ctx;
   const [trip] = await db
     .select({ id: trips.id, startsAt: trips.startsAt })
@@ -140,7 +163,6 @@ async function tripDeal(opts: {
     .where(eq(trips.shopId, shop.id))
     .limit(1);
   if (!trip) throw new Error("seeded shop has no trip");
-  await db.update(trips).set({ capacity: opts.capacity }).where(eq(trips.id, trip.id));
   const [deal] = await db
     .insert(deals)
     .values({
@@ -148,14 +170,13 @@ async function tripDeal(opts: {
       tripId: trip.id,
       status: "active",
       discountPercent: 20,
-      code: `LAST${opts.capacity}${opts.maxRedemptions ?? "X"}`,
-      maxRedemptions: opts.maxRedemptions,
+      code: `LAST${maxRedemptions}`,
+      maxRedemptions,
       expiresAt: new Date(trip.startsAt),
-      createdAt: opts.createdAt,
     })
     .returning({ id: deals.id });
   if (!deal) throw new Error("deal insert failed");
-  return { db, shop, ref: { shopId: shop.id, source: "trip" as const, promoId: deal.id } };
+  return { db, shop, trip, ref: { shopId: shop.id, source: "trip" as const, promoId: deal.id } };
 }
 
 /** Reserve `times` uses in turn, each on a fresh attempt; the outcomes in order. */
@@ -177,7 +198,7 @@ async function reserveInTurn(
 
 describe("a trip deal's cap", () => {
   it("is the cap Stripe was given when the deal went out, and tags the trip column", async () => {
-    const { db, ref } = await tripDeal({ maxRedemptions: 1, createdAt: nowDate(), capacity: 12 });
+    const { db, ref } = await tripDeal(1);
     expect(await reserveInTurn(db, ref, 2)).toEqual(["reserved", "used_up"]);
     const tagged = await db
       .select({ dealId: paymentOperationIntents.dealId })
@@ -186,23 +207,31 @@ describe("a trip deal's cap", () => {
     expect(tagged).toHaveLength(1);
   });
 
-  it("reads an uncapped older deal back as the capacity less seats held before it", async () => {
-    // Nothing was held before the epoch, so the whole two-seat departure is the cap.
-    const { db, ref } = await tripDeal({
-      maxRedemptions: null,
-      createdAt: new Date(0),
-      capacity: 2,
-    });
-    expect(await reserveInTurn(db, ref, 3)).toEqual(["reserved", "reserved", "used_up"]);
+  it("is always stored: a trip deal without one is refused", async () => {
+    const { db, shop, trip } = await tripDeal(1);
+    await expect(
+      db.insert(deals).values({
+        shopId: shop.id,
+        tripId: trip.id,
+        status: "active",
+        discountPercent: 20,
+        code: "LASTNOCAP",
+        expiresAt: new Date(trip.startsAt),
+      }),
+    ).rejects.toMatchObject({ cause: expect.objectContaining({ code: "23514" }) });
+  });
+});
+
+describe("a discount asked for under the other source", () => {
+  it("has nothing to give: a trip deal read as a shop code", async () => {
+    const { db, ref } = await tripDeal(5);
+    expect(await reserveInTurn(db, { ...ref, source: "shop" }, 1)).toEqual(["used_up"]);
   });
 
-  it("never reads back a cap below one, even when every seat was held before the deal", async () => {
-    const { db, ref } = await tripDeal({
-      maxRedemptions: null,
-      createdAt: new Date("2999-01-01T00:00:00Z"),
-      capacity: 1,
-    });
-    expect(await reserveInTurn(db, ref, 2)).toEqual(["reserved", "used_up"]);
+  it("has nothing to give: a shop code read as a trip deal", async () => {
+    const { db, shop, promo } = await cappedCode(null);
+    const ref = { shopId: shop.id, source: "trip" as const, promoId: promo.id };
+    expect(await reserveInTurn(db, ref, 1)).toEqual(["used_up"]);
   });
 });
 

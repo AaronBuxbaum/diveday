@@ -37,6 +37,7 @@ import { assertPrintInk } from "./print-ink";
 import { capturePrintPdfs } from "./print-pdf";
 import { E2E_FROZEN_CLOCK } from "./servers";
 import { auditInitialPaint, INITIAL_PAINT_FALLBACK } from "./visual-audit-initial-paint";
+import { clientFillsSettled } from "./visual-client-fills";
 import { PHONE_VIEWPORT, schemeViewports, VIEWPORTS } from "./visual-viewports";
 
 export { PHONE_VIEWPORT, VIEWPORTS } from "./visual-viewports";
@@ -1864,14 +1865,7 @@ async function readerLanguage(page: Page): Promise<string> {
  * component is covered without a per-capture selector.
  */
 async function waitForClientFills(page: Page) {
-  await page.waitForFunction(
-    () =>
-      !document.querySelector(
-        '[data-section-preview]:not([data-preview-ready]), [data-offline-copy="pending"]',
-      ),
-    undefined,
-    { timeout: 15_000 },
-  );
+  await page.waitForFunction(clientFillsSettled, undefined, { timeout: 15_000 });
 }
 
 export async function capture(

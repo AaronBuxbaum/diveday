@@ -1,0 +1,8 @@
+// A reader of bookings.status names which "not cancelled" it means (issue #2758): seatHeld for
+// the seats somebody still holds, seatNotCancelled for everyone on the list, a no_show included.
+// Scoped in biome.json to src minus tests and src/db/trips/trips-queries.ts, which defines both.
+language js
+
+`ne(bookings.status, "cancelled")` as $clause where {
+  register_diagnostic(span=$clause, message="seatStatus: use seatHeld (seats still held) or seatNotCancelled (everyone not cancelled, a no_show included) from @/db/trips/trips instead of hand-typing ne() on bookings.status.", severity="error")
+}

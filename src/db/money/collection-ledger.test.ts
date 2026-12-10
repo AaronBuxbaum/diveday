@@ -85,6 +85,7 @@ describe("received-money collection ledger", () => {
         amountCents: 10_000,
         currency: "usd",
         provider,
+        providerRef: `ref_${provider}`,
       });
     }
     expect(await db.select().from(collectionEntries)).toEqual([]);
@@ -174,6 +175,7 @@ describe("received-money collection ledger", () => {
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId: booking.tripId,
         stripeAccountId: "acct_discount",
@@ -205,6 +207,7 @@ describe("received-money collection ledger", () => {
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId: booking.tripId,
         stripeAccountId: "acct_tax",
@@ -229,6 +232,7 @@ describe("received-money collection ledger", () => {
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId: booking.tripId,
         stripeAccountId: "acct_late_tax",
@@ -300,6 +304,7 @@ describe("received-money collection ledger", () => {
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId: booking.tripId,
         stripeAccountId: "acct_replayed_tax",
@@ -333,6 +338,7 @@ describe("received-money collection ledger", () => {
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId: booking.tripId,
         stripeAccountId: "acct_missing_total",
@@ -360,6 +366,7 @@ describe("received-money collection ledger", () => {
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId: booking.tripId,
         stripeAccountId: "acct_reread",
@@ -394,6 +401,7 @@ describe("received-money collection ledger", () => {
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         tripId: booking.tripId,
         stripeAccountId: "acct_over",

@@ -1,6 +1,6 @@
 # Now Biome rules
 
-Six guards that were one syntactic pattern each are rules in `pnpm lint` now: a GritQL plugin in `scripts/lint-rules/<rule>.grit`, scoped and exempted by an `overrides` entry in `biome.json`, and tested through that real config by `scripts/lint-rules/lint-rules.test.mjs`. A rule reads the syntax tree, so a comment or a string that only *mentions* the call is no longer refused; nothing else moved. That was checked before the guards were deleted: each old guard and its rule ran over every `.ts`/`.tsx` under `src/` with scopes and exemptions lifted, then over a copy with the refused shapes and their look-alikes injected into every `try` body, `catch` body and function in the tree (from 722 refused lines for `timezone` to 4,733 for `redirectInTry`), and the two sets of refused lines were identical apart from the twelve comment lines `clock` used to count. `pnpm lint:rules` runs these rules alone.
+Nine guards that were one syntactic pattern each are rules in `pnpm lint` now: a GritQL plugin in `scripts/lint-rules/<rule>.grit`, scoped and exempted by an `overrides` entry in `biome.json`, and tested through that real config by `scripts/lint-rules/lint-rules.test.mjs`. A rule reads the syntax tree, so a comment or a string that only *mentions* the call is no longer refused; nothing else moved. That was checked before the guards were deleted: each old guard and its rule ran over every `.ts`/`.tsx` under `src/` with scopes and exemptions lifted, then over a copy with the refused shapes and their look-alikes injected into every `try` body, `catch` body and function in the tree (from 722 refused lines for `timezone` to 4,733 for `redirectInTry`), and the two sets of refused lines were identical apart from the twelve comment lines `clock` used to count. `pnpm lint:rules` runs these rules alone.
 
 The escape hatch is Biome's own, and its reason is required: `// biome-ignore lint/plugin/<rule>: <why>` on the line above. One with nothing after the rule name is itself an error, so the hatch cannot be taken silently. A file-wide exemption is a negated glob in the rule's `biome.json` override, with its reason in this section.
 
@@ -29,3 +29,23 @@ Refuses a delete called anything else in the message bundles under `src/i18n/loc
 ## sentryImports
 
 Refuses a static import of `@sentry/nextjs` that brings in a value (a namespace, a default, or any named binding not marked `type`) under `src/app`, outside tests and `src/app/sentry-browser-sdk.ts`, the browser re-export a Client Component loads dynamically. A route reports through `sentry` from `src/features/platform/sentry-server.ts`, which imports the SDK on first use and only when a DSN is configured, so a cold start does not parse the SDK's server chunk before the route has checked anything. `import type` and a dynamic `import()` pass. Biome's own `noRestrictedImports` was tried first and refuses both, which is why this is a plugin.
+
+## seatStatus
+
+Refuses `ne(bookings.status, "cancelled")` under `src`, outside tests and `src/db/trips/trips-queries.ts`, which defines the two answers (issue #2758). The clause was typed by hand more than 200 times and reads as one thing while meaning two: the seats somebody still holds (`seatHeld`) or everyone not cancelled, a `no_show` included (`seatNotCancelled`). A reader names which.
+
+## openGraph
+
+Refuses an `openGraph: { … }` block under `src/app` that spreads neither `openGraphSite` (`src/lib/public-site/site-metadata.ts`) nor `sharedLinkCard` (`src/lib/public-site/marketing.ts`, which contains it plus the card image). Next merges `metadata` shallowly, so a page-level block *replaces* the root layout's and takes `og:site_name`/`og:type` with it; six pages were in that state before 2026-08-12. The failure only renders in someone else's chat window, and the e2e route lists that assert the tags are hand-maintained, so the rule is what covers a page added tomorrow. A route that must not name the site takes the `biome-ignore` hatch with its reason.
+
+## redirectSlugs
+
+Refuses a `Location` property whose value interpolates a bare `${shopSlug}` in a template literal, in `src/app/shop/**/route.ts` (issue 1569). Next hands a route handler the slug already decoded, so a `?` or `#` in it turns the rest of a hand-built URL into its query or fragment, and `../` walks off the `/shop/` prefix. Build it with `shopPath` from `src/lib/platform/staff-notices.ts`, which escapes each segment.
+
+## actionInTry
+
+Refuses, in a `"use client"` file under `src/app` or `src/components` (tests excluded), an `await` of a server action imported from an `actions` module (`./actions`, `../card-actions`, `@/app/actions/…`) inside a `try` whose `catch` does not call `unstable_rethrow` (issue #5222). An action that finds the session expired calls `redirect()` to sign-in, Next rejects the client's promise with that sentinel, and a bare `catch` painted "couldn't reach" or an empty answer instead of letting it through. Call the action through `callAction` (`src/components/call-action.ts`), which answers `{ ok: true, value }` or `{ ok: false }` and rethrows Next's sentinels; a `try` that also wraps browser calls (the passkey ceremony) calls `unstable_rethrow(error)` first in its `catch`. An action passed in as a prop is invisible to the rule (it reads one file), so the assist buttons, the agency check host and `FormDraft` use `callAction` by convention, and a catch around `localStorage` or the clipboard is left alone.
+
+## e2e spec imports
+
+Not a plugin: Biome's own `style/noRestrictedImports`, in an `e2e/**/*.spec.ts` override, refuses `test` or `expect` imported from `@playwright/test`. `e2e/fixtures.ts`'s `page` fixture filters `getByText`/`getByRole`/`getByLabel`/`getByPlaceholder` by visibility so a spec stays Activity-safe under `cacheComponents` (ADR 20260801-cache-components-e2e-activity-migration), and a spec that imports the bare `test` silently loses it. Other names (`errors`, `type Page`) pass, as do the non-spec helpers that `fixtures.ts` itself imports. This was rule 1 of `check-e2e-fixtures.mjs`.

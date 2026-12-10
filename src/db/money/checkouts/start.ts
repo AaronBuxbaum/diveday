@@ -363,7 +363,7 @@ export async function startBookingCheckout(
     // clause would hand the next caller on those same bookings the page minted
     // for the diver we just told the shop had been erased.
     hasPageFor(existing, input.customerEmail) &&
-    (!existing.expiresAt || existing.expiresAt > nowDate()) &&
+    existing.expiresAt > nowDate() &&
     (await checkoutCoversExactly(db, input.shopId, existing.id, input.bookingIds))
   ) {
     // …and only if the diver would still be charged what it was minted for

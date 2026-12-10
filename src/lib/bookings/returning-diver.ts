@@ -604,8 +604,9 @@ export function loadReturningDiverRecord(
       }
       if (
         !isReturningDiver(parsed) ||
-        typeof (parsed as unknown as { expiresAt?: unknown }).expiresAt !== "number" ||
-        (parsed as unknown as { expiresAt: number }).expiresAt <= now.getTime()
+        !("expiresAt" in parsed) ||
+        typeof parsed.expiresAt !== "number" ||
+        parsed.expiresAt <= now.getTime()
       ) {
         localStorage.removeItem(key);
         continue;

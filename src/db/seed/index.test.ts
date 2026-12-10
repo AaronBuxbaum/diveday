@@ -529,6 +529,7 @@ describe("resetDemoSchedule", () => {
     const [checkout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
         currency: "usd",
         tripId: open.id,

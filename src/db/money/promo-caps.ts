@@ -1,7 +1,6 @@
-import { and, count, eq, gt, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNotNull, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookingCheckouts, bookings, deals, paymentOperationIntents, trips } from "@/db/schema";
-import { seatHeld } from "@/db/trips/trips-queries";
+import { bookingCheckouts, deals, paymentOperationIntents } from "@/db/schema";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 
 /**
@@ -16,53 +15,24 @@ import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 export type DiscountRef = { shopId: string; source: "shop" | "trip"; promoId: string };
 
 /**
- * The most uses this discount allows, or null for no cap at all.
- *
- * - A **shop-wide code** carries its own (`max_redemptions`); none means
- *   uncapped.
- * - A **trip deal** stores the cap Stripe was given when it went out: the
- *   departure's open seats then. A deal sent before that column existed reads
- *   it back as the trip's capacity less the seats held before the deal and
- *   still held.
- *
- * A discount that is not this shop's has nothing to give (zero).
+ * The most uses this discount allows, or null for no cap at all: a shop-wide
+ * code's own `max_redemptions`, or the cap a trip deal gave Stripe when it went
+ * out (always set, `deals_trip_shape`). A discount that is not this shop's has
+ * nothing to give (zero).
  */
 async function discountCap(db: DbExecutor, ref: DiscountRef): Promise<number | null> {
-  if (ref.source === "shop") {
-    const [promo] = await db
-      .select({ maxRedemptions: deals.maxRedemptions })
-      .from(deals)
-      .where(and(eq(deals.id, ref.promoId), eq(deals.shopId, ref.shopId), isNull(deals.tripId)))
-      .limit(1);
-    if (!promo) return 0;
-    return promo.maxRedemptions;
-  }
   const [deal] = await db
-    .select({
-      tripId: trips.id,
-      createdAt: deals.createdAt,
-      maxRedemptions: deals.maxRedemptions,
-      capacity: trips.capacity,
-    })
+    .select({ maxRedemptions: deals.maxRedemptions })
     .from(deals)
-    .innerJoin(trips, and(eq(trips.id, deals.tripId), eq(trips.shopId, ref.shopId)))
-    .where(and(eq(deals.id, ref.promoId), eq(deals.shopId, ref.shopId)))
-    .limit(1);
-  if (!deal) return 0;
-  if (deal.maxRedemptions !== null) return deal.maxRedemptions;
-  const [heldBefore] = await db
-    .select({ total: count() })
-    .from(bookings)
     .where(
       and(
-        eq(bookings.shopId, ref.shopId),
-        eq(bookings.tripId, deal.tripId),
-        lt(bookings.createdAt, deal.createdAt),
-        seatHeld,
+        eq(deals.id, ref.promoId),
+        eq(deals.shopId, ref.shopId),
+        ref.source === "shop" ? isNull(deals.tripId) : isNotNull(deals.tripId),
       ),
-    );
-  // Stripe never mints a cap below one (`createTripPromotion`).
-  return Math.max(1, deal.capacity - Number(heldBefore?.total ?? 0));
+    )
+    .limit(1);
+  return deal ? deal.maxRedemptions : 0;
 }
 
 /**
@@ -79,7 +49,7 @@ async function discountUses(
 ): Promise<number> {
   const livePending = and(
     eq(bookingCheckouts.status, "pending"),
-    or(isNull(bookingCheckouts.expiresAt), gt(bookingCheckouts.expiresAt, now)),
+    gt(bookingCheckouts.expiresAt, now),
   );
   // A paid use is a completed checkout that applied the discount; a pending one
   // whose hosted page can still be paid is held, not yet spent.

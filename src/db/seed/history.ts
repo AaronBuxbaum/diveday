@@ -1172,7 +1172,7 @@ function demoTipRows(
         checkoutUrl: state === "pending" ? "https://checkout.stripe.com/c/pay/demo-tip" : null,
         currency: "usd",
         amountCents: i % 3 === 0 ? 2_500 : 1_500,
-        expiresAt: state === "pending" ? expiresAt : null,
+        expiresAt,
         completedAt: state === "completed" ? new Date(createdAt.getTime() + 15 * 60 * 1000) : null,
         createdAt,
       };

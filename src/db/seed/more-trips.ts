@@ -782,8 +782,8 @@ export async function seedMoreTrips(
         stripeCouponId: "coupon_demo_midweek",
         stripePromotionCodeId: "promo_demo_midweek",
         expiresAt: at(22, 18),
+        maxRedemptions: 6,
         recipientCount: 6,
-        createdByPersonId: null,
         createdAt: nextCreatedAt(),
       })
       .onConflictDoNothing();

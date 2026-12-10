@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { callAction } from "@/components/call-action";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { fillField } from "./AssistDraftButton";
@@ -61,12 +62,8 @@ export function PdfDraftButton({
     setFailed(null);
     setLeftOut([]);
     startTransition(async () => {
-      let answer: PdfDraftAnswer = { status: "failed" };
-      try {
-        answer = await draft(body);
-      } catch {
-        // A failed action is a draft that did not come back.
-      }
+      const call = await callAction(() => draft(body));
+      const answer: PdfDraftAnswer = call.ok ? call.value : { status: "failed" };
       if (answer.status !== "drafted" || !answer.body.trim()) {
         setFailed(answer.status === "too_long" ? words.tooLong : words.failed);
         return;

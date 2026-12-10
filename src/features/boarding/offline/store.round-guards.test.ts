@@ -3,7 +3,10 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
+import {
+  OFFLINE_MANIFEST_RECORD_VERSION,
+  type OfflineManifestPayload,
+} from "@/lib/boarding/offline-manifests";
 import { nowDate } from "@/lib/time/clock";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
@@ -184,7 +187,9 @@ describe("a stored copy that cannot be read", () => {
   it("deletes unreadable bytes past their expiry, and says so", async () => {
     await store.writeRecord({
       tripId,
+      version: OFFLINE_MANIFEST_RECORD_VERSION,
       expiresAt: "2000-01-01T00:00:00.000Z",
+      pendingEvents: 0,
       iv: new ArrayBuffer(12),
       ciphertext: new ArrayBuffer(32),
     });
@@ -196,7 +201,9 @@ describe("a stored copy that cannot be read", () => {
   it("keeps unreadable bytes still inside their expiry", async () => {
     await store.writeRecord({
       tripId,
+      version: OFFLINE_MANIFEST_RECORD_VERSION,
       expiresAt: "2999-01-01T00:00:00.000Z",
+      pendingEvents: 0,
       iv: new ArrayBuffer(12),
       ciphertext: new ArrayBuffer(32),
     });

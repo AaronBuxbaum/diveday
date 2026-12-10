@@ -81,7 +81,7 @@ export type NoticeMessages<Code extends string = string> = Record<Code, NoticeMe
  * rendered no banner at all: the refusal was silent, which is the one outcome
  * a refusal must never be.
  *
- * `scripts/check-notice-codes.mjs` (in `pnpm check:repo`) holds every *literal*
+ * `noticeUrl`'s parameter type and `scripts/check-notice-codes.mjs` hold every *literal*
  * code in the tree to this pattern so the fork cannot reopen; `noticeCode`
  * below holds the *runtime* ones — a `result.reason` the domain layer spells
  * `snake_case` — to it as well.
@@ -111,6 +111,8 @@ export function noticeCode(notice: string): string {
 type Kebab<Code extends string> = Code extends `${infer Head}_${infer Rest}`
   ? `${Head}-${Kebab<Rest>}`
   : Code;
+
+export type KebabCode<Code extends string> = Lowercase<Kebab<Code>>;
 
 /**
  * `noticeCode` at the type level: the kebab spelling of a domain reason union.
@@ -232,9 +234,9 @@ export function safeShopReturnPath(slug: string, value: string | null | undefine
  * end in a `#fragment` — several refusals scroll to the row they are about.
  * Both survive: the notice is merged into the query, ahead of the fragment.
  */
-export function noticeUrl(
+export function noticeUrl<Code extends string>(
   path: string,
-  notice: string,
+  notice: Code & (string extends Code ? unknown : KebabCode<Code>),
   extra?: Record<string, string | number | undefined>,
 ): string {
   const hashAt = path.indexOf("#");

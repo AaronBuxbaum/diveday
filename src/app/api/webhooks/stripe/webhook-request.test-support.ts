@@ -26,7 +26,10 @@ export function eventPayload(event: Record<string, unknown>) {
   return JSON.stringify({ livemode: true, ...event });
 }
 
+const NO_ROWS = { from: () => NO_ROWS, where: () => NO_ROWS, limit: async () => [] };
+
 export const FAKE_DB = {
   fake: "db",
+  select: () => NO_ROWS,
   transaction: <T>(run: (tx: unknown) => Promise<T>): Promise<T> => run(FAKE_DB),
 };
