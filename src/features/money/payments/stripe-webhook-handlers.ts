@@ -29,7 +29,7 @@ import {
 import { checkoutSessionObjectSchema, idOf } from "./stripe-objects";
 import type { StripeWebhookEvent } from "./webhook";
 
-export type StripeWebhookHandlerContext = {
+type StripeWebhookHandlerContext = {
   db: DbExecutor;
   event: StripeWebhookEvent;
   occurredAt: Date;
@@ -38,7 +38,7 @@ export type StripeWebhookHandlerContext = {
   logOutcome: (outcome: string, extra?: LogContext) => void;
 };
 
-export type StripeWebhookHandled = "handled" | "deferred";
+type StripeWebhookHandled = "handled" | "deferred";
 
 type StripeWebhookHandler = (context: StripeWebhookHandlerContext) => Promise<StripeWebhookHandled>;
 

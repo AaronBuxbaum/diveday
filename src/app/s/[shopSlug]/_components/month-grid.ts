@@ -71,7 +71,7 @@ export function monthGridWeekdays(locale: string, weekStartsOn: 0 | 1): string[]
 }
 
 /** How many weeks the grid that starts on this week draws. */
-export const WINDOW_WEEKS = 5;
+const WINDOW_WEEKS = 5;
 
 /**
  * **The grid that starts on this week**: the week holding today, then on for five weeks

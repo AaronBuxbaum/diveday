@@ -2,18 +2,12 @@
 export type {
   HandledHelpRequest,
   HelpRequest,
-  HelpRequestKind,
-  HelpRequestMutationResult,
-  HelpRequestStatus,
-  SaveHelpRequestResult,
   TodayHelpRequest,
 } from "./store";
 export {
   assignHelpRequestHelper,
   completeHelpRequest,
   getHelpRequestForBooking,
-  listHandledHelpRequests,
-  listTodayHelpRequests,
   listTodayHelpWork,
   recordHelpRequest,
   releaseHelpRequestsOfPerson,

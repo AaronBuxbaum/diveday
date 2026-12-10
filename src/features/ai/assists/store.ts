@@ -64,7 +64,7 @@ import { e2eClaudeFixtureProvider } from "./e2e-fixtures";
  * reservation for the same reason.
  */
 
-export type AssistEnvironment = Readonly<Record<string, string | undefined>>;
+type AssistEnvironment = Readonly<Record<string, string | undefined>>;
 
 export type AssistOptions = {
   /** A test's provider. Absent, the provider comes from `ANTHROPIC_API_KEY`. */

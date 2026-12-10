@@ -43,13 +43,6 @@ export type PreDepartureCheckStatus = "checked" | "cleared";
  */
 export const PRE_DEPARTURE_CHECK_RETRACTION_SUPERSEDED = "retraction_superseded";
 
-export type PreDepartureCheckRecord = {
-  state: "checked";
-  occurredAt: Date;
-  recordedByName: string;
-  note: string | null;
-};
-
 /**
  * Reduce one item's append-only history to its current answer: the newest
  * event wins, and a newest `cleared` collapses to "not checked" (`undefined`)

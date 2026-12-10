@@ -9,7 +9,7 @@ import { type AvailabilityTripInput, availabilityWindow } from "./rules";
  * for fourteen days is 168; the cap exists so a runaway seed can never turn
  * a discovery document into a dump, not because any shop approaches it.
  */
-export const AVAILABILITY_TRIP_LIMIT = 200;
+const AVAILABILITY_TRIP_LIMIT = 200;
 
 /**
  * **The rows behind a shop's availability document** — the

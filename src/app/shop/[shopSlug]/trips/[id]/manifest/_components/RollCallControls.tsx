@@ -87,7 +87,6 @@ const MARK_BUTTON_CLASS = ROLL_CALL_MARK_BUTTON_CLASS;
  */
 export {
   type RollCallRecordedTone,
-  type RollCallRowState,
   rollCallRecordedTone,
   rollCallRowState,
 } from "@/lib/boarding/manifests";

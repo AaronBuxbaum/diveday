@@ -26,7 +26,7 @@ import { LLMS_TXT_PATH } from "@/lib/public-site/public-routes";
  * fetch the redirect to follow it and move the ranking across. Auth, not
  * robots, is what gates the staff surfaces themselves.
  */
-export const ROBOTS_DISALLOW = [
+const ROBOTS_DISALLOW = [
   "/api/",
   "/waivers/",
   "/ready/",

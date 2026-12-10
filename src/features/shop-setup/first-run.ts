@@ -8,7 +8,7 @@ import { isSampleRelease } from "@/lib/waivers/waivers";
 import { readShopSetupFacts, type ShopSetupFacts } from "./setup-facts";
 
 /** The persisted facts each first-run step reads, in `FirstRunChecklist`'s props. */
-export type FirstRunSteps = {
+type FirstRunSteps = {
   contactDone: boolean;
   profileDone: boolean;
   unitsDone: boolean;

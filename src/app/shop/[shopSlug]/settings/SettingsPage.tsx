@@ -131,7 +131,7 @@ function GroupFallback({ group, label }: Omit<Parameters<typeof SettingsGroup>[0
 
 // Re-exported so the page test reads the same section registry the page uses,
 // rather than carrying a second list of settings groups.
-export { SECTION_IDS, SETTINGS_GROUPS, SettingsGroup };
+export { SETTINGS_GROUPS, SettingsGroup };
 
 /**
  * **The settings hub** — one component per group in `settings-groups.ts`

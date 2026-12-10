@@ -5,7 +5,7 @@ import { inWaterCrewRole, type TripCrewAssignment } from "@/lib/crew-and-boats/c
  * deliberately pure so a UI, an API, and a future offline editor can all run
  * the same safety ritual before writing.
  */
-export type ManifestChangeRiskCode =
+type ManifestChangeRiskCode =
   | "roster_member_dropped"
   | "capacity_below_roster"
   | "checkpoint_history_orphaned"

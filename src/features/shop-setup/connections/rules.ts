@@ -59,18 +59,18 @@ export type Connection = {
 };
 
 /** The columns of each row shape the state is derived from, and nothing sealed. */
-export type StripeConnectionRow = Pick<
+type StripeConnectionRow = Pick<
   ShopStripeAccount,
   "chargesEnabled" | "paymentsRestrictedAt" | "disconnectedAt" | "connectedAt" | "updatedAt"
 >;
-export type WhatsappConnectionRow = Pick<ShopWhatsappAccount, "connectedAt" | "verifiedAt">;
+type WhatsappConnectionRow = Pick<ShopWhatsappAccount, "connectedAt" | "verifiedAt">;
 export type IntegrationConnectionRow = Pick<
   ShopIntegration,
   "provider" | "status" | "lastSyncedAt" | "connectedAt" | "deletedAt"
 >;
-export type BackupConnectionRow = Pick<ShopBackupDestination, "connectedAt" | "verifiedAt">;
+type BackupConnectionRow = Pick<ShopBackupDestination, "connectedAt" | "verifiedAt">;
 /** A staff calendar feed: live until revoked, seen when a calendar last fetched it. */
-export type CalendarFeedConnectionRow = {
+type CalendarFeedConnectionRow = {
   lastAccessedAt: Date | null;
   revokedAt: Date | null;
 };
@@ -98,7 +98,7 @@ function latest(...instants: readonly (Date | null | undefined)[]): Date | null 
  * Stripe. A deauthorize stamps `disconnected_at`; card payments off (Stripe
  * restricted the account, or onboarding is unfinished) is the shop's to fix.
  */
-export function stripeConnection(row: StripeConnectionRow | null): Connection {
+function stripeConnection(row: StripeConnectionRow | null): Connection {
   if (!row) return { provider: "stripe", state: "notConnected", lastSeenAt: null };
   if (row.disconnectedAt) {
     return { provider: "stripe", state: "disconnected", lastSeenAt: row.disconnectedAt };
@@ -114,7 +114,7 @@ export function stripeConnection(row: StripeConnectionRow | null): Connection {
  * seen": nothing records when Meta last answered, and the test send is a moment
  * the shop did something, not one the connection proved itself.
  */
-export function whatsappConnection(row: WhatsappConnectionRow | null): Connection {
+function whatsappConnection(row: WhatsappConnectionRow | null): Connection {
   if (!row) return { provider: "whatsapp", state: "notConnected", lastSeenAt: null };
   return { provider: "whatsapp", state: "connected", lastSeenAt: null };
 }
@@ -123,7 +123,7 @@ export function whatsappConnection(row: WhatsappConnectionRow | null): Connectio
  * One integration provider. A live row (no `deleted_at`) is the answer when
  * there is one; otherwise the latest disconnected row says it was once on.
  */
-export function integrationConnection(
+function integrationConnection(
   provider: IntegrationConnectionRow["provider"],
   rows: readonly IntegrationConnectionRow[],
 ): Connection {
@@ -145,7 +145,7 @@ export function integrationConnection(
  * The backup bucket. One row, removed on disconnect; last seen is the
  * delivery that actually landed, so a bucket nothing has reached yet says so.
  */
-export function backupsConnection(row: BackupConnectionRow | null): Connection {
+function backupsConnection(row: BackupConnectionRow | null): Connection {
   if (!row) return { provider: "backups", state: "notConnected", lastSeenAt: null };
   return { provider: "backups", state: "connected", lastSeenAt: row.verifiedAt };
 }
@@ -156,7 +156,7 @@ export function backupsConnection(row: BackupConnectionRow | null): Connection {
  * seen": a calendar app fetches when it likes, and a quiet feed is not a broken
  * one.
  */
-export function calendarFeedsConnection(rows: readonly CalendarFeedConnectionRow[]): Connection {
+function calendarFeedsConnection(rows: readonly CalendarFeedConnectionRow[]): Connection {
   const live = rows.filter((row) => !row.revokedAt);
   if (live.length > 0) {
     return {

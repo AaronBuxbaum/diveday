@@ -9,7 +9,7 @@
 export const LEAD_TIME_MIN_SEATS = 20;
 
 /** How many weekdays Reports names, busiest first. */
-export const LEAD_TIME_LINES = 3;
+const LEAD_TIME_LINES = 3;
 
 type LeadTimeRow = {
   isoWeekday: number;

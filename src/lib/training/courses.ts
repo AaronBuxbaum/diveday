@@ -89,8 +89,6 @@ export {
   LEARNING_MATERIAL_LIMITS,
   MAX_FAQS,
   MAX_LEARNING_MATERIALS,
-  MAX_SCHEDULE_DAY_ITEMS,
-  MAX_SCHEDULE_DAYS,
 } from "./course-limits";
 
 const faqInputSchema = z.object({

@@ -16,7 +16,7 @@
  */
 
 /** The lines, in the order the page reads them. */
-export const REVENUE_LINES = [
+const REVENUE_LINES = [
   "courses",
   "funDives",
   "rentals",

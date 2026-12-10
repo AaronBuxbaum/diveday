@@ -32,7 +32,7 @@ export const PAPER_PASS_PAPER: PrintSheetPaper = "A6 portrait";
 export const PAPER_PASS_RECEIPT_PAPER: PrintSheetPaper = "Receipt 58 mm";
 
 /** The sheet's width on a receipt roll, in millimetres: what 58 mm and 80 mm printers both hold. */
-export const RECEIPT_SHEET_WIDTH_MM = 48;
+const RECEIPT_SHEET_WIDTH_MM = 48;
 
 /** The counter card's paper: the same A6, stood on the desk. */
 export const COUNTER_CARD_PAPER: PrintSheetPaper = "A6 portrait";

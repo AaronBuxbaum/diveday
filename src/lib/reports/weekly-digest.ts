@@ -214,7 +214,7 @@ export const NO_EMERGENCY_READS: WeeklyDigestEmergencyReads = {
  * "a diver", "a staffer" or "a departure" instead: one malformed line never
  * stops the owner's email (domain review 1, N4; security L3).
  */
-export type WeeklyDigestEmergencyRead = {
+type WeeklyDigestEmergencyRead = {
   diver: string | null;
   departureTitle: string | null;
   departureStartsAt: Date;
@@ -272,7 +272,7 @@ export function weakestDeparture(
   return weakest;
 }
 
-export type WeeklyDigestOwed = {
+type WeeklyDigestOwed = {
   orderCents: number;
   orderCount: number;
   seatCents: number;

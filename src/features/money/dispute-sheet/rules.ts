@@ -84,13 +84,13 @@ const DIVER_ACTOR_CODES: ReadonlySet<string> = new Set([
   "seat_self_refunded",
 ]);
 
-export type DisputeActivityCode = (typeof DISPUTE_ACTIVITY_CODES)[number];
+type DisputeActivityCode = (typeof DISPUTE_ACTIVITY_CODES)[number];
 
-export function isDisputeActivityCode(value: string): value is DisputeActivityCode {
+function isDisputeActivityCode(value: string): value is DisputeActivityCode {
   return (DISPUTE_ACTIVITY_CODES as readonly string[]).includes(value);
 }
 
-export type DisputeOrderInput = {
+type DisputeOrderInput = {
   description: string;
   status: string;
   currency: string;
@@ -109,7 +109,7 @@ export type DisputeOrderInput = {
 };
 
 /** The signed release, by the fields the sheet may know about and no others. */
-export type DisputeWaiverInput = {
+type DisputeWaiverInput = {
   signedAt: Date | null;
   signedName: string | null;
   signatureMethod: string | null;
@@ -117,7 +117,7 @@ export type DisputeWaiverInput = {
   templateVersion: number;
 };
 
-export type DisputeRollCallEventInput = {
+type DisputeRollCallEventInput = {
   evidenceConflict?: boolean;
   statementStatus: "boarded" | "not_boarded" | "cleared";
   checkpoint: string;
@@ -130,7 +130,7 @@ export type DisputeRollCallEventInput = {
   source: "live" | "offline";
 };
 
-export type DisputeArrivalEventInput = {
+type DisputeArrivalEventInput = {
   status: "arrived" | "cleared";
   occurredAt: Date;
   createdAt: Date;
@@ -139,7 +139,7 @@ export type DisputeArrivalEventInput = {
   source: "live" | "offline";
 };
 
-export type DisputeActivityInput = {
+type DisputeActivityInput = {
   code: string;
   params: unknown;
   occurredAt: Date;

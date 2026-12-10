@@ -28,7 +28,7 @@ import { isUuid } from "@/lib/platform/uuid";
  * so each payload is a strict schema, every id a uuid, and the inverse re-runs
  * the same live gate as the removal it reverses.
  */
-export const UNDO_KINDS = [
+const UNDO_KINDS = [
   "diver-card",
   "diver-note",
   "diver-removal",
@@ -38,7 +38,7 @@ export const UNDO_KINDS = [
 export type UndoKind = (typeof UNDO_KINDS)[number];
 
 /** Where a diver's removal was undone from, so the answer lands on the same page. */
-export const UNDO_REMOVAL_FROM = ["record", "roster"] as const;
+const UNDO_REMOVAL_FROM = ["record", "roster"] as const;
 
 /** Any uuid the rest of the app accepts (`isUuid`), not only an RFC version zod's `z.uuid()` knows. */
 const id = () => z.string().refine(isUuid);

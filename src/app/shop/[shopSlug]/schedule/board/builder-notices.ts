@@ -12,7 +12,7 @@ import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-dat
  * which, not just that nothing happened. The message itself is a lookup into
  * the staff bundle, never English baked into this map (docs `i18n-copy` skill).
  */
-export const BUILDER_NOTICE_KEYS: Record<
+const BUILDER_NOTICE_KEYS: Record<
   string,
   { tone: "success" | "danger" | "warning"; key: StaffMessageKey }
 > = {

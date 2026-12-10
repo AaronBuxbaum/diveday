@@ -15,7 +15,7 @@
  * diving, technical-only, a duplicate name — so dropping one is reviewable
  * rather than silent.
  */
-export type CoverageSite = {
+type CoverageSite = {
   name: string;
   template: string | null;
   /** Latitude, longitude, as the listing source gives it. */

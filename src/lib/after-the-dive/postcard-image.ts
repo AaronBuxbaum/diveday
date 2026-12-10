@@ -34,7 +34,7 @@
 export const POSTCARD_FRAME = { width: 1080, height: 1350 } as const;
 
 /** One recorded fact of the day, already worded and already formatted. */
-export type PostcardFact = { label: string; value: string };
+type PostcardFact = { label: string; value: string };
 
 /**
  * Everything the picture says, and nothing else. Note what is absent: no URL,

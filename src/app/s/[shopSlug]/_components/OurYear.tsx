@@ -119,7 +119,7 @@ export function ourYearSentence(
 }
 
 /** Below this many planned sites the year's sentence leaves the sites out. */
-export const MIN_SITES_TO_PUBLISH = 2;
+const MIN_SITES_TO_PUBLISH = 2;
 
 /** The panel itself: a heading, the range it covers, and the one sentence. */
 export function OurYearPanel({

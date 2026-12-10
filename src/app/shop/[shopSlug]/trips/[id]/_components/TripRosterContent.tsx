@@ -53,7 +53,7 @@ type PasteListAction = (
   formData: FormData,
 ) => Promise<PasteListState>;
 
-export type TripRosterActions = {
+type TripRosterActions = {
   addBookingAction: FormAction;
   addExistingDiverAction: FormAction;
   /** "Paste a list": a reducer, answered in the form (no list travels in a URL). */

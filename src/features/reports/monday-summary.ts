@@ -15,7 +15,7 @@ import { cachedFormatter } from "@/lib/time/intl-cache";
  */
 
 export const MONDAY_READ_FEATURE = "monday_read";
-export const MONDAY_READ_SENTENCES = 3;
+const MONDAY_READ_SENTENCES = 3;
 
 export const MONDAY_READ_SYSTEM = [
   "You write the opening of a dive shop owner's Monday email: at most three sentences, one each about what changed last week, what is coming this week, and what needs a look.",

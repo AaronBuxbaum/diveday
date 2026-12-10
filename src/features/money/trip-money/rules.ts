@@ -6,7 +6,7 @@
  */
 
 /** Payment states whose amount is money the shop holds (as Reports counts it). */
-export const COLLECTED_STATUSES: ReadonlySet<string> = new Set([
+const COLLECTED_STATUSES: ReadonlySet<string> = new Set([
   "paid",
   "deposit_paid",
   "partly_refunded",

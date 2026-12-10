@@ -10,7 +10,7 @@ import {
   withOneSuit,
 } from "@/lib/gear/rentals";
 
-export type GearSelection = { rentedKinds: RentableItemKind[]; wantsNitrox: boolean };
+type GearSelection = { rentedKinds: RentableItemKind[]; wantsNitrox: boolean };
 
 /**
  * What a booking holds and rents at checkout, re-derived from the shop and the departure rather

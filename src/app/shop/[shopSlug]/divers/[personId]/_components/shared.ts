@@ -8,20 +8,13 @@ import {
   cardAwaitingAnchor,
   cardsNeedingLookCount,
   type DiverProfile,
-  firstOpenOrderId,
   unpaidBookingCount,
 } from "@/features/people/diver-profile";
 import { ORDER_STATUS_KEYS, ORDER_STATUS_TONES } from "@/i18n/order-labels";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 
 export type { CardAwaitingKind, DiverProfile };
-export {
-  bookingMoney,
-  cardAwaitingAnchor,
-  cardsNeedingLookCount,
-  firstOpenOrderId,
-  unpaidBookingCount,
-};
+export { bookingMoney, cardAwaitingAnchor, cardsNeedingLookCount, unpaidBookingCount };
 
 export type Shop = NonNullable<Awaited<ReturnType<typeof getShopById>>>;
 export type UpcomingTrip = Awaited<

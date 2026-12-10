@@ -5,18 +5,12 @@
  */
 
 export {
-  HOW_IT_WENT_LOOKBACK_MS,
-  type HowItWentEmailSummary,
-  howItWentEmailWanted,
   readHowItWentEmailChoice,
   sendDueHowItWentEmails,
   setHowItWentEmailChoice,
 } from "./email";
-export {
-  type HowItWent,
-  type HowItWentCount,
-  type HowItWentFix,
-  type HowItWentFixKind,
-  howItWent,
+export type {
+  HowItWent,
+  HowItWentCount,
 } from "./rules";
 export { getHowItWentPage, type HowItWentMeta } from "./store";

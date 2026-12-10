@@ -75,7 +75,7 @@ export type TripAboutRowsContext = {
 };
 
 /** The names of the staff assigned to this departure, in the crew's own order (`getTripCrewAssignmentsByTrip`). */
-export function assignedCrewNames(overview: TripOverview): string[] {
+function assignedCrewNames(overview: TripOverview): string[] {
   return crewNamesOf(overview);
 }
 

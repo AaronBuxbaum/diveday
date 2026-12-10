@@ -5,7 +5,7 @@ import type { StaffNamespace } from "./StaffIntlProvider";
 import type { StaffMessageKey } from "./staff-messages";
 
 /** The keys under one staff namespace, written without the namespace. */
-export type StaffKeyIn<N extends StaffNamespace> = StaffMessageKey extends infer K
+type StaffKeyIn<N extends StaffNamespace> = StaffMessageKey extends infer K
   ? K extends `${N}.${infer Rest}`
     ? Rest
     : never

@@ -31,7 +31,7 @@ import { tripBound } from "./trip-config";
  * the session's shop, and every read and write takes the session's shop id.
  */
 
-export type PasteListPreviewRow = PastedPerson & {
+type PasteListPreviewRow = PastedPerson & {
   candidates: PasteCandidate[];
   choice: string;
 };

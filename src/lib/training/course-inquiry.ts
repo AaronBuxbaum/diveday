@@ -81,21 +81,3 @@ export interface DateRequestCopy {
   charterLabel: string;
   charterHint: string;
 }
-
-export type CourseInquiry = {
-  courseTitle: string;
-  shopName: string;
-  /** Who is writing. Blank until they type it; the message reads fine without. */
-  name: string;
-  /**
-   * Requested timing in the diver's own words. This is a request, never a
-   * booking or held seat.
-   */
-  timing: string;
-  /** Number of divers, including the writer. */
-  divers: number | null;
-  /** Where they are up to, or "" until they pick one. */
-  experience: CourseInquiryExperience | "";
-  /** Anything else they want to say. */
-  message: string;
-};

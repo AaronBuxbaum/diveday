@@ -11,14 +11,14 @@ import { shiftInstantByCalendarDays, shopDayBounds } from "@/lib/time/zoned";
 import { type MorningReportDay, morningReportDays } from "./rules";
 
 /** How many of the shop's own days the page reaches back, today included. */
-export const MORNING_REPORT_DAYS = 7;
+const MORNING_REPORT_DAYS = 7;
 
 /**
  * The next public fun dive not yet gone with a seat to sell, for the line under
  * the report: never a course session, and never a boat on a conditions hold,
  * whose seats are paused for the crew's call.
  */
-export type NextOpenDeparture = { id: string; title: string; startsAt: Date; seatsLeft: number };
+type NextOpenDeparture = { id: string; title: string; startsAt: Date; seatsLeft: number };
 
 export type MorningReport = { days: MorningReportDay[]; next: NextOpenDeparture | null };
 

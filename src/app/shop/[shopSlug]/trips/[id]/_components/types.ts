@@ -16,11 +16,11 @@ export type StaffList = Awaited<ReturnType<typeof listStaff>>;
 export type TripDiveList = Awaited<ReturnType<typeof listTripDives>>;
 export type DiveSiteList = Awaited<ReturnType<typeof listDiveSites>>;
 /** The seat's release; seal state and guardian prefetch facts stay in the server reader. */
-export type WaiverRow = Omit<
+type WaiverRow = Omit<
   Awaited<ReturnType<typeof listTripWaiverStatuses>>[number],
   "personSealFailed" | "minorDeclaredSeats"
 >;
-export type ReadinessRow = Awaited<ReturnType<typeof listTripReadiness>>[number];
+type ReadinessRow = Awaited<ReturnType<typeof listTripReadiness>>[number];
 export type Requirement = Awaited<ReturnType<typeof getTripRequirements>>;
 export type SiteRequirement = Awaited<ReturnType<typeof getTripSiteRequirement>>;
 export type RentalFitByBooking = Map<string, RentalFit | null>;

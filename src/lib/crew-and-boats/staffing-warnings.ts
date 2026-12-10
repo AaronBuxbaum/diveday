@@ -48,7 +48,7 @@ export const LONG_DAY_HOURS = 12;
 
 /** The credentials a departure should have at least one holder of aboard, in the order they are checked. */
 const ABOARD_CREDENTIAL_KINDS = ["oxygen_provider", "first_aid_cpr"] as const;
-export type AboardCredentialKind = (typeof ABOARD_CREDENTIAL_KINDS)[number];
+type AboardCredentialKind = (typeof ABOARD_CREDENTIAL_KINDS)[number];
 
 /** One recorded credential, as much of it as currency needs. */
 export type WarningCredential = { kind: string; issuedAt?: string | null; renewsAt: string | null };
