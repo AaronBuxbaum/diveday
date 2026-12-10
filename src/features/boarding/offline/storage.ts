@@ -653,7 +653,6 @@ export async function saveOfflineManifest(
     // the device's offline copy; its unsynced queues carry over when they open
     // under the copy's own version, and are written to the discard notice when not.
     const { existing, queues, lostPendingEvents } = await savedCopyForRefresh(trip.id);
-    if (lostPendingEvents > 0) await noteDiscardedRecord({ snapshot: payload }, lostPendingEvents);
     const savedAt = nowDate();
     // Snapshot tokens carry a server-authenticated epoch. This local comparison
     // only removes retained text from this device; every sync writer still
@@ -721,6 +720,9 @@ export async function saveOfflineManifest(
     const persisted = await persistEnvelope(envelope, options.tenantRound, "snapshot");
     if (!persisted && options.tenantRound !== undefined)
       throw new OfflineManifestError("shop_changed");
+    if (persisted && lostPendingEvents > 0) {
+      await noteDiscardedRecord({ snapshot: payload }, lostPendingEvents);
+    }
     void askToKeepOfflineCopiesOnce(); // a prompt never holds up the save
     return envelope;
   });

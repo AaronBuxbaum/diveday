@@ -10,7 +10,12 @@ import {
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import { offlineBlobStore } from "./blob-store";
 import { appendOfflineRollCall } from "./queue";
-import { loadOfflineManifest, readDiscardedOfflineRecords, saveOfflineManifest } from "./storage";
+import {
+  beginOfflineTenantVerificationRound,
+  loadOfflineManifest,
+  readDiscardedOfflineRecords,
+  saveOfflineManifest,
+} from "./storage";
 
 const PREVIOUS_VERSION = OFFLINE_MANIFEST_RECORD_VERSION - 1;
 const tripId = "trip-1";
@@ -176,6 +181,22 @@ describe("saveOfflineManifest over a copy it cannot read", () => {
         pendingEvents: 1,
       },
     ]);
+  });
+
+  it("writes no notice when the refresh is refused and the unreadable copy stays", async () => {
+    await savedWithPendingRollCall();
+    await makeUnreadable(OFFLINE_MANIFEST_RECORD_VERSION);
+    const staleRound = await beginOfflineTenantVerificationRound();
+    await beginOfflineTenantVerificationRound();
+
+    await expect(
+      saveOfflineManifest(freshPayload(), { tenantRound: staleRound }),
+    ).rejects.toMatchObject({ code: "shop_changed" });
+    await expect(
+      saveOfflineManifest(freshPayload(), { tenantRound: staleRound }),
+    ).rejects.toMatchObject({ code: "shop_changed" });
+
+    expect(await readDiscardedOfflineRecords()).toEqual([]);
   });
 
   it("replaces a copy with nothing pending without a notice", async () => {
