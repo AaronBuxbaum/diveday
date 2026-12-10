@@ -539,7 +539,7 @@
     },
     "discarded": {
       "heading": "Offline changes were removed",
-      "body": "These changes never reached DiveDay, and the saved copy reached its retention limit. Re-enter anything still needed on the live manifest.",
+      "body": "These changes never reached DiveDay, and this device could not keep the saved copy. Re-enter anything still needed on the live manifest.",
       "item": "{shop} · {trip} · {count, plural, one {# offline change lost} other {# offline changes lost}}",
       "acknowledge": "Got it"
     },

@@ -159,10 +159,47 @@ function erasedSubjectNote(payload: OfflineManifestPayload, tripId: string) {
   };
 }
 
-function additionalData(tripId: string): ArrayBuffer {
-  return new TextEncoder().encode(`${OFFLINE_MANIFEST_RECORD_VERSION}:${tripId}`)
-    .buffer as ArrayBuffer;
+function additionalData(version: number, tripId: string): ArrayBuffer {
+  return new TextEncoder().encode(`${version}:${tripId}`).buffer as ArrayBuffer;
 }
+
+type CopyQueues = Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "arrivalEvents"> & {
+  snapshot: Pick<OfflineManifestPayload, "shop" | "manifests" | "erasureEpochToken">;
+};
+
+function carriedQueues(
+  queues: CopyQueues | null,
+  payload: OfflineManifestPayload,
+  tripId: string,
+): Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "arrivalEvents"> {
+  if (!queues) return { events: [], checklistEvents: [], arrivalEvents: [] };
+  const refresh = refreshForSnapshot(queues.snapshot.erasureEpochToken, payload.erasureEpochToken);
+  return {
+    // A newer epoch clears only the erased person's own roll-call notes; a
+    // checklist note is nobody's own data and stays.
+    events:
+      refresh === "unverified"
+        ? clearSavedNotes(queues.events, "discarded_unverified_snapshot")
+        : refresh === "erasure"
+          ? clearSavedNotes(
+              queues.events,
+              "discarded_erasure_cutoff",
+              erasedSubjectNote(payload, tripId),
+            )
+          : queues.events,
+    checklistEvents:
+      refresh === "unverified"
+        ? clearSavedNotes(queues.checklistEvents, "discarded_unverified_snapshot")
+        : queues.checklistEvents,
+    arrivalEvents: queues.arrivalEvents,
+  };
+}
+
+type SavedCopyForRefresh = {
+  existing: OfflineManifestEnvelope | null;
+  queues: CopyQueues | null;
+  lostPendingEvents: number;
+};
 
 function nextTenantRound(previous: unknown): number | undefined {
   if (previous === undefined) return 1;
@@ -187,13 +224,18 @@ export async function persistEnvelope(
   const key = await blobs().encryptionKey();
   const iv = crypto.getRandomValues(new Uint8Array(12)).buffer as ArrayBuffer;
   const ciphertext = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, additionalData: additionalData(tripId) },
+    {
+      name: "AES-GCM",
+      iv,
+      additionalData: additionalData(OFFLINE_MANIFEST_RECORD_VERSION, tripId),
+    },
     key,
     new TextEncoder().encode(JSON.stringify(envelope)).buffer as ArrayBuffer,
   );
   const persisted = await blobs().writeRecord(
     {
       tripId,
+      version: OFFLINE_MANIFEST_RECORD_VERSION,
       expiresAt: envelope.snapshot.expiresAt,
       shopSlug: envelope.snapshot.shop.slug,
       pendingEvents: pendingOfflineEventCount(envelope),
@@ -260,7 +302,7 @@ async function readNotices(): Promise<DiscardedOfflineRecord[]> {
  * roster because the notice could not be written is the finding.
  */
 async function noteDiscardedRecord(
-  envelope: OfflineManifestEnvelope,
+  envelope: { snapshot: Pick<OfflineManifestPayload, "shop" | "manifests"> },
   pendingEvents: number,
 ): Promise<void> {
   const trip = envelope.snapshot.manifests[0]?.trip;
@@ -349,7 +391,11 @@ export async function loadOfflineManifest(tripId: string): Promise<OfflineManife
   let envelope: OfflineManifestEnvelope;
   try {
     const plaintext = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: record.iv, additionalData: additionalData(tripId) },
+      {
+        name: "AES-GCM",
+        iv: record.iv,
+        additionalData: additionalData(OFFLINE_MANIFEST_RECORD_VERSION, tripId),
+      },
       key,
       record.ciphertext,
     );
@@ -358,7 +404,7 @@ export async function loadOfflineManifest(tripId: string): Promise<OfflineManife
     // Nothing recoverable from ciphertext this key can't open — if it's
     // also past its retention window, clean it up now rather than leaving
     // unreadable bytes behind forever with no delete button to clear them.
-    if (isOfflineManifestExpired(record)) await deleteOfflineManifest(tripId);
+    if (isOfflineManifestExpired(record)) await discardUnreadableRecord(tripId, record, key);
     throw error;
   }
   if (isOfflineManifestExpired(record)) {
@@ -391,6 +437,49 @@ export async function loadOfflineManifest(tripId: string): Promise<OfflineManife
     }
   }
   return envelope;
+}
+
+async function openOtherVersionRecord(
+  tripId: string,
+  record: SealedManifestRecord,
+  key: CryptoKey,
+): Promise<CopyQueues | null> {
+  try {
+    const plaintext = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: record.iv, additionalData: additionalData(record.version, tripId) },
+      key,
+      record.ciphertext,
+    );
+    return JSON.parse(new TextDecoder().decode(plaintext)) as CopyQueues;
+  } catch {
+    return null;
+  }
+}
+
+async function discardUnreadableRecord(
+  tripId: string,
+  record: SealedManifestRecord,
+  key: CryptoKey,
+): Promise<void> {
+  const other = await openOtherVersionRecord(tripId, record, key);
+  if (other) {
+    const pendingEvents = pendingOfflineEventCount(other);
+    if (pendingEvents > 0) await noteDiscardedRecord(other, pendingEvents);
+  }
+  await deleteOfflineManifest(tripId);
+}
+
+async function savedCopyForRefresh(tripId: string): Promise<SavedCopyForRefresh> {
+  const existing = await loadOfflineManifest(tripId).catch((error: unknown) => {
+    if (error instanceof OfflineStorageBlocked) throw error;
+    return null;
+  });
+  if (existing) return { existing, queues: existing, lostPendingEvents: 0 };
+  const record = await blobs().readRecord(tripId);
+  if (!record) return { existing: null, queues: null, lostPendingEvents: 0 };
+  const queues = await openOtherVersionRecord(tripId, record, await blobs().encryptionKey());
+  if (queues) return { existing: null, queues, lostPendingEvents: 0 };
+  return { existing: null, queues: null, lostPendingEvents: record.pendingEvents };
 }
 
 /**
@@ -560,14 +649,11 @@ export async function saveOfflineManifest(
   const trip = payload.manifests[0]?.trip;
   if (!trip || payload.manifests.length === 0) throw new Error("Manifest payload is empty");
   return withManifestLock(trip.id, async () => {
-    // A corrupt or undecryptable existing record (storage corruption, a stale
-    // key, a version/AAD mismatch) must not abort the save — there's no delete
-    // button anymore, so failing here would brick this device's offline copy
-    // for good instead of just losing that record's own queued events.
-    const existing = await loadOfflineManifest(trip.id).catch((error: unknown) => {
-      if (error instanceof OfflineStorageBlocked) throw error;
-      return null;
-    });
+    // A copy this version cannot read never aborts the save, which would brick
+    // the device's offline copy; its unsynced queues carry over when they open
+    // under the copy's own version, and are written to the discard notice when not.
+    const { existing, queues, lostPendingEvents } = await savedCopyForRefresh(trip.id);
+    if (lostPendingEvents > 0) await noteDiscardedRecord({ snapshot: payload }, lostPendingEvents);
     const savedAt = nowDate();
     // Snapshot tokens carry a server-authenticated epoch. This local comparison
     // only removes retained text from this device; every sync writer still
@@ -601,9 +687,6 @@ export async function saveOfflineManifest(
         throw new OfflineManifestError("shop_changed");
       return revoked;
     }
-    const refresh = existing
-      ? refreshForSnapshot(existing.snapshot.erasureEpochToken, payload.erasureEpochToken)
-      : undefined;
     // **The medical alerts' words** (H-20261023-medical-alert-for-the amendment). A payload from the
     // server never carries them, and any it did carry are dropped here. Words
     // an explicit save already put on this copy stay through the background
@@ -630,23 +713,7 @@ export async function saveOfflineManifest(
         savedAt: savedAt.toISOString(),
         expiresAt: offlineManifestExpiresAt(savedAt, new Date(trip.endsAt)).toISOString(),
       },
-      // A newer epoch clears only the erased person's own roll-call notes; a
-      // checklist note is nobody's own data and stays.
-      events:
-        refresh === "unverified"
-          ? clearSavedNotes(existing?.events ?? [], "discarded_unverified_snapshot")
-          : refresh === "erasure"
-            ? clearSavedNotes(
-                existing?.events ?? [],
-                "discarded_erasure_cutoff",
-                erasedSubjectNote(payload, trip.id),
-              )
-            : (existing?.events ?? []),
-      checklistEvents:
-        refresh === "unverified"
-          ? clearSavedNotes(existing?.checklistEvents ?? [], "discarded_unverified_snapshot")
-          : (existing?.checklistEvents ?? []),
-      arrivalEvents: existing?.arrivalEvents ?? [],
+      ...carriedQueues(queues, payload, trip.id),
       ...(carriesWords && existing?.medicalAlertsSavedBy
         ? { medicalAlertsSavedBy: existing.medicalAlertsSavedBy }
         : {}),
