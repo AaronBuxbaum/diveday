@@ -34,19 +34,6 @@ async function lockOwnedTrip(db: DbExecutor, shopId: string, tripId: string): Pr
   return ownedTrip !== undefined;
 }
 
-async function _offlineManifestTripExists(
-  db: AppDb,
-  shopId: string,
-  tripId: string,
-): Promise<boolean> {
-  const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
-    .limit(1);
-  return trip !== undefined;
-}
-
 /**
  * The next revision, unconditionally: for a saver that reads its rows *after*
  * taking it, inside the same fenced transaction (the background board,

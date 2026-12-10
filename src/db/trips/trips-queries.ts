@@ -999,27 +999,6 @@ export async function tripDiveSiteSummaries(
 }
 
 /**
- * How many meeting windows each of these trips has, in one query.
- *
- * The schedule builder needs it to warn before sliding a three-day course as a
- * block; asking per row would be one round trip per departure on the board.
- * Trips with no rows at all are simply absent from the map — callers read that
- * as the single implicit day every trip is created with.
- */
-async function _tripScheduleDayCounts(
-  db: DbExecutor,
-  tripIds: string[],
-): Promise<Map<string, number>> {
-  if (tripIds.length === 0) return new Map();
-  const rows = await db
-    .select({ tripId: tripScheduleDays.tripId, days: count() })
-    .from(tripScheduleDays)
-    .where(inArray(tripScheduleDays.tripId, tripIds))
-    .groupBy(tripScheduleDays.tripId);
-  return new Map(rows.map((row) => [row.tripId, row.days]));
-}
-
-/**
  * Board-wide aggregates for the staff stat tiles, computed in the database so
  * they stay exact when the list itself is paged.
  */

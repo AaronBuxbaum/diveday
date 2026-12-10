@@ -92,15 +92,6 @@ export const GEAR_IMPORT_ALIASES = Object.fromEntries(
 
 export const GEAR_IMPORT_COLUMNS = Object.values(aliases).map((names) => names[0]);
 
-function _gearImportColumn(header: string): string {
-  const normalized = normalizeImportKey(header);
-  return (
-    Object.values(aliases).find((names) =>
-      (names as readonly string[]).includes(normalized),
-    )?.[0] ?? ""
-  );
-}
-
 function text(value: string | undefined) {
   const trimmed = value?.trim();
   return trimmed ? trimmed : null;

@@ -60,10 +60,6 @@ const INTEGRATION_PROVIDER_IDS = Object.keys(
   INTEGRATION_PROVIDER_REGISTRY,
 ) as IntegrationProvider[];
 
-function _integrationProviderDefinition(provider: IntegrationProvider) {
-  return INTEGRATION_PROVIDER_REGISTRY[provider];
-}
-
 export function listIntegrationProviders() {
   return INTEGRATION_PROVIDER_IDS.map((id) => INTEGRATION_PROVIDER_REGISTRY[id]);
 }
