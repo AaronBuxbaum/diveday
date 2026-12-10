@@ -18,6 +18,7 @@ import type {
   AgencyCheckResult,
   AgencyListedAddResult,
 } from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
+import { callAction } from "@/components/call-action";
 import { UndoToast } from "@/components/UndoToast";
 import { proseLinkClass } from "@/components/ui/button";
 import {
@@ -296,8 +297,8 @@ export function AgencyCheckHost({
           settle(null, failure);
           return { outcome: agencyCheckOutcome(null, failure) ?? "unreadable", result: null };
         }
-        try {
-          result = await action(
+        const call = await callAction(() =>
+          action(
             card.personId,
             null,
             // A run repaints the page once, at its end (`runAll`).
@@ -306,13 +307,15 @@ export function AgencyCheckHost({
               cardType: card.cardType,
               ...(names ? { names } : {}),
             }),
-          );
-        } catch {
+          ),
+        );
+        if (!call.ok) {
           // DiveDay's own server did not answer: the card may or may not have
           // been written, and the staffer is told to reload and see.
           settle(null, "transport");
           return { outcome: "transport", result: null };
         }
+        result = call.value;
         pageText = reply.pageText;
       }
       settle(result, null, pageText);
@@ -380,12 +383,10 @@ export function AgencyCheckHost({
       formData.set("certificationId", card.certificationId);
       if (card.cardType) formData.set("cardType", card.cardType);
       formData.set("intent", "undo");
-      let result: AgencyCheckResult;
-      try {
-        result = await action(card.personId, null, formData);
-      } catch {
-        result = { ok: false, reason: "not-undoable" };
-      }
+      const call = await callAction(() => action(card.personId, null, formData));
+      const result: AgencyCheckResult = call.ok
+        ? call.value
+        : { ok: false, reason: "not-undoable" };
       if (!alive.current) return;
       setToast((current) =>
         current?.card.certificationId === card.certificationId ? null : current,

@@ -5,8 +5,8 @@ import { lintFixtures, refusals } from "./lint-fixtures.mjs";
 /**
  * The Biome rules in this folder, run through the repository's real `biome.json` on fixture
  * files, so each case exercises the rule *and* the override that scopes it. They replaced
- * six `check:repo` guards (check-clock, check-intl-cache, check-timezone,
- * check-redirect-in-try, check-soft-delete, check-sentry-imports); the cases below are those guards' cases, and the "leaves alone"
+ * nine `check:repo` guards (check-clock, check-intl-cache, check-timezone,
+ * check-redirect-in-try, check-soft-delete, check-sentry-imports, check-seat-status, check-open-graph, check-redirect-slugs); the cases below are those guards' cases, and the "leaves alone"
  * ones carry as much weight as the refusals.
  */
 
@@ -437,6 +437,180 @@ describe("sentryImports", () => {
             'import * as Sentry from "@sentry/nextjs";\nexport { Sentry };\n',
         },
         "sentryImports",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("seatStatus", () => {
+  it("refuses the clause on one line and split across lines", () => {
+    const file = "src/features/x.ts";
+    expect(
+      refusals(
+        {
+          [file]:
+            'export const a = and(eq(bookings.tripId, id), ne(bookings.status, "cancelled"));\nexport const b = ne(\n  bookings.status,\n  "cancelled",\n);\n',
+        },
+        "seatStatus",
+      ),
+    ).toEqual([`${file}:1`, `${file}:2`]);
+  });
+
+  it("leaves the named predicates, other statuses, the definition and tests alone", () => {
+    expect(
+      refusals(
+        {
+          "src/features/x.ts":
+            'export const a = and(eq(bookings.tripId, id), seatNotCancelled);\nexport const b = ne(bookings.status, "no_show");\n',
+          "src/db/trips/trips-queries.ts":
+            'export const seatNotCancelled = ne(bookings.status, "cancelled");\n',
+          "src/db/x.test.ts": 'export const a = ne(bookings.status, "cancelled");\n',
+        },
+        "seatStatus",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("openGraph", () => {
+  it("refuses a block with its own words and no spread, one diagnostic per block", () => {
+    expect(
+      refusals(
+        {
+          "src/app/s/[shopSlug]/page.tsx":
+            'export const metadata = {\n  title: "x",\n  openGraph: {\n    title: "x",\n    url: "/x",\n  },\n};\n',
+          "src/app/b.ts":
+            'export const a = { openGraph: { url: "/a" } };\nexport const b = { openGraph: { url: "/b" } };\n',
+        },
+        "openGraph",
+      ),
+    ).toEqual(["src/app/b.ts:1", "src/app/b.ts:2", "src/app/s/[shopSlug]/page.tsx:3"]);
+  });
+
+  it("leaves a spread of either constant, a property read and a longer key alone", () => {
+    expect(
+      refusals(
+        {
+          "src/app/a/page.tsx":
+            'export const metadata = { openGraph: { ...openGraphSite, title: "x" } };\n',
+          "src/app/b/page.tsx":
+            'export const metadata = {\n  openGraph: {\n    images: [{ url: "/i", width: 1200 }],\n    ...sharedLinkCard,\n  },\n};\n',
+          "src/app/c.ts":
+            "export const site = (m) => m.openGraph?.siteName;\nexport const r = { resolvedOpenGraph: { title: 1 } };\n",
+          "src/lib/x.ts": 'export const m = { openGraph: { title: "x" } };\n',
+        },
+        "openGraph",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("redirectSlugs", () => {
+  it("refuses a Location template that interpolates the bare slug", () => {
+    expect(
+      refusals(
+        {
+          "src/app/shop/[shopSlug]/a/route.ts":
+            "export const r = () =>\n  new Response(null, { headers: { Location: `/shop/${shopSlug}/waivers?notice=x` } });\n",
+          "src/app/shop/[shopSlug]/b/route.ts":
+            'export const r = () => new Response(null, { headers: { "Location": "/x" + `/${shopSlug}` } });\n',
+        },
+        "redirectSlugs",
+      ),
+    ).toEqual(["src/app/shop/[shopSlug]/a/route.ts:2", "src/app/shop/[shopSlug]/b/route.ts:1"]);
+  });
+
+  it("leaves shopPath, other interpolations and files that are not staff route handlers alone", () => {
+    expect(
+      refusals(
+        {
+          "src/app/shop/[shopSlug]/a/route.ts":
+            'export const r = { Location: shopPath(shopSlug, "waivers") };\nexport const t = { Location: `${target}?x=${encodeURIComponent(token)}` };\n',
+          "src/app/shop/[shopSlug]/a/page.tsx":
+            "export const r = { Location: `/shop/${shopSlug}` };\n",
+          "src/app/s/[shopSlug]/a/route.ts": "export const r = { Location: `/s/${shopSlug}` };\n",
+        },
+        "redirectSlugs",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("e2e specs import test and expect from ./fixtures", () => {
+  it("refuses either name from @playwright/test in a spec, nested or renamed", () => {
+    expect(
+      refusals(
+        {
+          "e2e/a.spec.ts": 'import { test } from "@playwright/test";\ntest("x", async () => {});\n',
+          "e2e/b.spec.ts": 'import { expect } from "@playwright/test";\nexport const e = expect;\n',
+          "e2e/nested/c.spec.ts":
+            'import { test as t } from "@playwright/test";\nt("x", async () => {});\n',
+        },
+        "noRestrictedImports",
+      ),
+    ).toEqual(["e2e/a.spec.ts:1", "e2e/b.spec.ts:1", "e2e/nested/c.spec.ts:1"]);
+  });
+
+  it("leaves other names, type imports, the fixtures and the helpers alone", () => {
+    expect(
+      refusals(
+        {
+          "e2e/a.spec.ts":
+            'import { errors, type Page } from "@playwright/test";\nimport { test } from "./fixtures";\nexport type P = Page;\ntest("x", async () => {\n  void errors;\n});\n',
+          "e2e/b.spec.ts": 'import type { Page } from "@playwright/test";\nexport type P = Page;\n',
+          "e2e/fixtures.ts":
+            'import { test as base, expect } from "@playwright/test";\nexport const test = base;\nexport { expect };\n',
+          "e2e/helpers.ts":
+            'import { expect } from "@playwright/test";\nexport const e = expect;\n',
+        },
+        "noRestrictedImports",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("actionInTry", () => {
+  const client = (body) =>
+    `"use client";\nimport { saveThing, other as save } from "@/app/actions/things";\nexport async function a() {\n${body}\n}\n`;
+
+  it("refuses an imported server action awaited in a try whose catch swallows the redirect", () => {
+    expect(
+      refusals(
+        {
+          "src/components/A.tsx": client(
+            "  try {\n    await saveThing(1);\n  } catch {\n    return null;\n  }",
+          ),
+          "src/app/shop/x/B.tsx": client(
+            "  try {\n    return await save(1);\n  } catch (e) {\n    console.log(e);\n  } finally {\n    console.log(1);\n  }",
+          ),
+          "src/app/shop/x/C.tsx":
+            '"use client";\nimport { saveThing } from "../save-actions";\nexport async function a() {\n  try {\n    await saveThing(1);\n  } catch {}\n}\n',
+        },
+        "actionInTry",
+      ),
+    ).toEqual(["src/app/shop/x/B.tsx:5", "src/app/shop/x/C.tsx:5", "src/components/A.tsx:5"]);
+  });
+
+  it("leaves callAction, a rethrowing catch, unrelated catches, server files and tests alone", () => {
+    expect(
+      refusals(
+        {
+          "src/components/A.tsx": client(
+            "  const call = await callAction(() => saveThing(1));\n  return call;",
+          ),
+          "src/components/B.tsx": client(
+            "  try {\n    await saveThing(1);\n  } catch (e) {\n    unstable_rethrow(e);\n  }",
+          ),
+          "src/components/C.tsx": client(
+            '  try {\n    await navigator.clipboard.writeText("x");\n    localStorage.setItem("a", "b");\n  } catch {}\n  await saveThing(1);',
+          ),
+          "src/components/D.tsx":
+            '"use client";\nimport { saveThing } from "./actions";\nexport async function a(draft: () => Promise<1>) {\n  try {\n    await draft();\n  } catch {}\n  return saveThing;\n}\n',
+          "src/components/E.tsx":
+            'import { saveThing } from "./actions";\nexport async function a() {\n  try {\n    await saveThing(1);\n  } catch {}\n}\n',
+          "src/components/F.test.tsx": client("  try {\n    await saveThing(1);\n  } catch {}"),
+        },
+        "actionInTry",
       ),
     ).toEqual([]);
   });

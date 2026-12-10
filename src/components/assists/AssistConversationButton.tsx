@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { callAction } from "@/components/call-action";
 import { Toast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { fillField, noteDraft } from "./AssistDraftButton";
@@ -47,12 +48,10 @@ export function AssistConversationButton({
     setFailure(null);
     setFollowUp(null);
     startTransition(async () => {
-      let answer: ConversationAssistAnswer = { kind: "none", reason: "unavailable" };
-      try {
-        answer = await run();
-      } catch {
-        // A server action that threw is the same as an assist that is away.
-      }
+      const call = await callAction(run);
+      const answer: ConversationAssistAnswer = call.ok
+        ? call.value
+        : { kind: "none", reason: "unavailable" };
       if (answer.kind === "reply" && answer.text.trim()) {
         fillField(fieldId, answer.text);
         noteDraft(fieldId, answer.text);

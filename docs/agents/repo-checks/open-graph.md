@@ -1,3 +1,0 @@
-# Open-Graph-site
-
-The Open-Graph-site one (`scripts/check-open-graph.mjs`) refuses an `openGraph` block under `src/app` that does not spread `openGraphSite` (or `sharedLinkCard`, which contains it) — Next merges `metadata` shallowly, so a page-level block *replaces* the root layout's and silently takes `og:site_name`/`og:type` with it. Six pages were in that state before 2026-08-12, and the marketing surface had lost its card image the same way in 2026-08-03; the failure only renders in someone else's chat window, and the e2e route lists that assert the tags are hand-maintained, so a page added tomorrow is not on them. A route that genuinely must not name the site says `diveday:allow-bare-open-graph: <why>`

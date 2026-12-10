@@ -195,6 +195,55 @@
         "!**/*.test.tsx"
       ],
       "plugins": ["./scripts/lint-rules/sentryImports.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/trips/trips-queries.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/seatStatus.grit"]
+    },
+    {
+      "includes": ["src/app/**/*.ts", "src/app/**/*.tsx"],
+      "plugins": ["./scripts/lint-rules/openGraph.grit"]
+    },
+    {
+      "includes": ["src/app/shop/**/route.ts"],
+      "plugins": ["./scripts/lint-rules/redirectSlugs.grit"]
+    },
+    {
+      "includes": [
+        "src/app/**/*.ts",
+        "src/app/**/*.tsx",
+        "src/components/**/*.ts",
+        "src/components/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/actionInTry.grit"]
+    },
+    {
+      "includes": ["e2e/**/*.spec.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@playwright/test": {
+                    "importNames": ["test", "expect"],
+                    "message": "Import test and expect from \"./fixtures\" instead, so the Activity-safe page fixture applies."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "css": {

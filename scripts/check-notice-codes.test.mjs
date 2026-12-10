@@ -55,75 +55,12 @@ describe("the raw query string", () => {
   });
 });
 
-describe("the noticeUrl argument", () => {
-  it("reads the code past a nested call in the first argument", () => {
-    expect(codes('redirect(noticeUrl(shopPath(slug, "orders"), "not-authorized"))')).toEqual([
-      "not-authorized",
-    ]);
-  });
-
-  it("refuses snake_case there too — the shape everything migrated onto", () => {
-    expect(
-      refused('redirect(noticeUrl(settings, "packing_invalid", { saved: "packing" }))'),
-    ).toEqual(["packing_invalid"]);
-  });
-
-  it("reads past a template literal first argument carrying its own comma-free query", () => {
-    expect(
-      codes('revalidateAndRedirect(back, noticeUrl(`${back}${anchor}`, "last-minute-sent"))'),
-    ).toEqual(["last-minute-sent"]);
-  });
-
-  it("skips a computed code, which is a runtime value like any other", () => {
-    expect(codes("revalidateAndRedirect(path, noticeUrl(path, notice))")).toEqual([]);
-    expect(codes("noticeUrl(path, outcome.reason)")).toEqual([]);
-  });
-
-  /**
-   * **Both branches of a conditional are codes.** This used to answer nothing
-   * here, on the reading that a ternary is "a runtime value like any other" —
-   * but the value is computed and the *codes* are right there in the source,
-   * and `src/app/shop/**` writes a dozen of them (`noticeUrl(path, deleted ?
-   * "shift-deleted" : "invalid", at)`). Every one was unchecked (issue #1768).
-   */
-  it("reads both branches of a conditional in the notice position", () => {
-    expect(codes('noticeUrl(back, saved ? "conditions" : "invalid")')).toEqual([
-      "conditions",
-      "invalid",
-    ]);
-    expect(refused('noticeUrl(back, saved ? "conditions" : "not_saved")')).toEqual(["not_saved"]);
-  });
-
-  it("leaves a domain reason being compared in that conditional alone", () => {
-    // The condition tests `src/db`'s own snake_case vocabulary, which never
-    // reaches a URL: `outcome.reason === "not_checked_in" ? "not-bookable" :
-    // outcome.reason`. Reading it as a code would refuse eight correct call
-    // sites, and a guard that cries wolf gets routed around.
-    expect(
-      codes('noticeUrl(back, outcome.reason === "not_checked_in" ? "x" : outcome.reason)'),
-    ).toEqual(["x"]);
-    expect(codes('noticeUrl(home, stored.status === "not_configured" ? "a" : "b")')).toEqual([
-      "a",
-      "b",
-    ]);
-  });
-
-  it("leaves a literal one call deeper alone", () => {
-    // At that depth the literal belongs to the inner call's vocabulary.
-    expect(codes('noticeUrl(path, codeFor(outcome, "raw_thing"))')).toEqual([]);
-  });
-
-  it("does not fall over on a call with only one argument", () => {
-    expect(codes("noticeUrl(path)")).toEqual([]);
-  });
-
-  it("reports the line the call starts on", () => {
-    const source = ["const a = 1;", "const b = 2;", 'redirect(noticeUrl(p, "bad_code"));'].join(
-      "\n",
+describe("a literal passed straight to noticeUrl", () => {
+  it("is left to the compiler, whose noticeUrl signature refuses a code that is not kebab", () => {
+    expect(codes('redirect(noticeUrl(settings, "packing_invalid", { saved: "packing" }))')).toEqual(
+      [],
     );
-    expect(findNoticeCodeViolations(source)).toEqual([
-      { code: "bad_code", line: 3, shape: 'noticeUrl(…, "bad_code")' },
-    ]);
+    expect(codes('noticeUrl(back, saved ? "conditions" : "not_saved")')).toEqual([]);
   });
 });
 
@@ -174,7 +111,7 @@ describe("the URL-object spelling", () => {
  * `done(path, notice)` in the WhatsApp settings actions, `done(path, notice,
  * reason?)` in the export actions and `backTo(base, notice, form?, card?)` on
  * the diver record carry about 60 literals between them, and the guard saw none
- * of them: shape 2 reads a literal passed *directly* to `noticeUrl`, and these
+ * of them: the compiler holds a literal passed *directly* to `noticeUrl`, and these
  * pass a variable. A snake_case code sat on the WhatsApp page and worked,
  * because `noticeCode` lower-cases and replaces underscores on the way through
  * — one code with two spellings in the tree, which is the fork this rule exists
@@ -255,6 +192,20 @@ describe("a page-local helper that forwards to noticeUrl", () => {
       'saveThing(path, "not_a_notice");',
     ].join("\n");
     expect(codes(source)).toEqual([]);
+  });
+
+  it("leaves a domain reason being compared in a conditional alone", () => {
+    expect(
+      codes(
+        `${whatsAppShape}\ndone(back, outcome.reason === "not_checked_in" ? "x" : outcome.reason);`,
+      ),
+    ).toEqual(["x"]);
+  });
+
+  it("leaves a literal one call deeper alone, and a call with too few arguments", () => {
+    expect(
+      codes(`${whatsAppShape}\ndone(path, codeFor(outcome, "raw_thing"));\ndone(path);`),
+    ).toEqual([]);
   });
 
   it("exposes the sinks it found, so the rule is inspectable", () => {

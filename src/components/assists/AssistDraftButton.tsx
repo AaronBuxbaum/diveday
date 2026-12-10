@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { callAction } from "@/components/call-action";
 import { Toast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 
@@ -88,12 +89,8 @@ export function AssistDraftButton({
   function run() {
     setEmpty(null);
     startTransition(async () => {
-      let text: string | null = null;
-      try {
-        text = await draft();
-      } catch {
-        // A failed action is an empty answer: the field stays as it was.
-      }
+      const call = await callAction(draft);
+      const text = call.ok ? call.value : null;
       if (!text?.trim()) {
         tries.current += 1;
         setEmpty(tries.current);

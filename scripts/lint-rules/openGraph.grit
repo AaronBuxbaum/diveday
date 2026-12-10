@@ -1,0 +1,14 @@
+// Every openGraph block under src/app spreads openGraphSite or sharedLinkCard. Next merges
+// metadata shallowly, so a page-level openGraph replaces the root layout's and og:site_name and
+// og:type leave with it, a failure that only shows in someone else's chat window.
+language js
+
+JsPropertyObjectMember(name=$key, value=$block) as $member where {
+  $key <: `openGraph`,
+  $block <: JsObjectExpression(),
+  not $block <: contains or {
+    `...openGraphSite`,
+    `...sharedLinkCard`
+  },
+  register_diagnostic(span=$member, message="openGraph: spread openGraphSite (@/lib/public-site/site-metadata) or sharedLinkCard (@/lib/public-site/marketing) in this block, or the page loses og:site_name and og:type.", severity="error")
+}
