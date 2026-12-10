@@ -72,5 +72,7 @@ export function higherCertificationLevel(
 ): CertificationLevel | null {
   if (!a) return b ?? null;
   if (!b) return a;
-  return certificationRank(a) >= certificationRank(b) ? a : b;
+  return CERTIFICATION_LEVELS[
+    Math.max(CERTIFICATION_LEVELS.indexOf(a), CERTIFICATION_LEVELS.indexOf(b))
+  ] as CertificationLevel;
 }
