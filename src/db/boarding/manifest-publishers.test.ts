@@ -56,6 +56,7 @@ describe("writes that announce a manifest change", () => {
     const { db, shop, trip, staffId } = await context();
 
     const outcome = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: trip.id,
       actorPersonId: staffId,

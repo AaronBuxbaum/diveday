@@ -90,6 +90,7 @@ afterEach(() => {
 async function seat(fullName: string) {
   const { db, shop, open, actorPersonId } = await context();
   const result = await seatDiver(db, {
+    participantType: "diver",
     shopId: shop.id,
     tripId: open.id,
     actorPersonId,

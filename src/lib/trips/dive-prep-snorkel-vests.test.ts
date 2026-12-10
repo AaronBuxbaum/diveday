@@ -11,6 +11,7 @@ function diver(
     wantsNitrox: false,
     hasVerifiedNitroxCard: false,
     lastDivedBand: null,
+    participantType: "diver",
     ...overrides,
   };
 }

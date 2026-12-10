@@ -31,6 +31,7 @@ const flaggedFit: RentalFit = {
 };
 
 const seat = (bookingId: string): PrepDiver => ({
+  participantType: "diver",
   bookingId,
   personId: `person-${bookingId}`,
   fullName: "Carlos García",

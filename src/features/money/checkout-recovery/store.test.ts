@@ -587,6 +587,21 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(row?.abandonedRecoverySentAt).toBeNull();
   });
 
+  it("lets a checkout Stripe gave no expiry age out once no session could still be open", async () => {
+    const { db, checkoutId } = await pendingCheckoutContext(25);
+    await db
+      .update(bookingCheckouts)
+      .set({ expiresAt: null })
+      .where(eq(bookingCheckouts.id, checkoutId));
+    const failing: CheckoutProvider["retrieveCheckoutSession"] = async () => ({ status: "failed" });
+    const summary = await sendDueCheckoutRecoveries(db, {
+      now: NOW,
+      emailProvider: fakeEmail().provider,
+      checkoutProvider: fakeCheckoutProvider(failing),
+    });
+    expect(summary.scanned).toBe(0);
+  });
+
   it("never emails a checkout whose trip was canceled since it started", async () => {
     const { db, tripId, checkoutId } = await pendingCheckoutContext(3);
     await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));

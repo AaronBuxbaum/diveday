@@ -375,10 +375,6 @@ export const bookings = pgTable(
      * seat, which mails `people.email`. Never a login or a lookup key.
      */
     deliveryEmail: text("delivery_email"),
-    // `identity_matched_by` (and its `identity_match_kind` type) is retired: a
-    // different name on a known address now gets its own record, so a held
-    // seat has one way in, the counter's name prompt. Undeclared for one
-    // release, dropped in the next.
     /**
      * **An emergency contact for the person on a held seat** (option b). While
      * `identity_unconfirmed_at` is set the

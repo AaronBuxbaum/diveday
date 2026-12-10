@@ -17,6 +17,7 @@ import {
   boardedAt,
   crewMember,
   notBoardedAt,
+  SOLD_AS_DIVER,
   trip,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { buildTripManifest, type ManifestDiverInput, type RollCallRecord } from "./manifests";
@@ -37,6 +38,7 @@ function passenger(
   result: Result,
 ): ManifestDiverInput {
   return {
+    ...SOLD_AS_DIVER,
     bookingId: `booking-${index}`,
     personId: `passenger-${index}`,
     fullName: `Passenger ${index}`,

@@ -7,10 +7,12 @@ import {
   bookingCheckouts,
   bookings,
   integrationEvents,
+  paymentOperationIntents,
 } from "@/db/schema";
 import { setShopCurrency } from "@/db/shop-setup/shops";
 import { setShopFeature } from "@/db/shop-setup/shops.test-support";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCheckout, recordingCheckout } from "@/test/fakes";
@@ -254,6 +256,66 @@ describe("startTipCheckout", () => {
     expect(second).not.toEqual(first);
     const rows = await tipRowsFor(db, bookingId);
     expect(rows).toHaveLength(2);
+  });
+});
+
+describe("startTipCheckout around the Stripe call", () => {
+  it("lets the diver try again at once when the Stripe call throws", async () => {
+    const { db, bookingId } = await tipContext();
+    const throwing = fakeCheckout({
+      async createCheckoutSession() {
+        throw new Error("network reset");
+      },
+    });
+    await expect(startTipCheckout(db, tipInput(bookingId), throwing)).rejects.toThrow();
+
+    const intents = await db
+      .select()
+      .from(paymentOperationIntents)
+      .where(eq(paymentOperationIntents.bookingId, bookingId));
+    expect(intents).toHaveLength(1);
+    expect(intents[0]?.status).toBe("failed");
+    const retried = await startTipCheckout(db, tipInput(bookingId), fakeCheckout());
+    expect(retried.ok).toBe(true);
+  });
+
+  it("refuses a second start while the first is still at Stripe", async () => {
+    const { db, bookingId } = await tipContext();
+    const stripe = recordingCheckout();
+    let second: Awaited<ReturnType<typeof startTipCheckout>> | undefined;
+    const reentrant = fakeCheckout({
+      async createCheckoutSession(request) {
+        second = await startTipCheckout(db, tipInput(bookingId), stripe.provider);
+        return fakeCheckout().createCheckoutSession(request);
+      },
+    });
+    const first = await startTipCheckout(db, tipInput(bookingId), reentrant);
+    expect(first.ok).toBe(true);
+    expect(second).toEqual({ ok: false, reason: "checkout_unavailable" });
+    expect(stripe.requests).toHaveLength(0);
+    expect(await tipRowsFor(db, bookingId)).toHaveLength(1);
+  });
+
+  it("starts afresh once an attempt whose run died has gone stale", async () => {
+    const { db, bookingId } = await tipContext();
+    const throwing = fakeCheckout({
+      async createCheckoutSession() {
+        throw new Error("network reset");
+      },
+    });
+    await expect(startTipCheckout(db, tipInput(bookingId), throwing)).rejects.toThrow();
+    await db
+      .update(paymentOperationIntents)
+      .set({ status: "started" })
+      .where(eq(paymentOperationIntents.bookingId, bookingId));
+    expect(await startTipCheckout(db, tipInput(bookingId), fakeCheckout())).toEqual({
+      ok: false,
+      reason: "checkout_unavailable",
+    });
+    await advanceClock(PAYMENT_CLAIM_STALE_AFTER_MS + 1);
+
+    const retried = await startTipCheckout(db, tipInput(bookingId), fakeCheckout());
+    expect(retried.ok).toBe(true);
   });
 });
 

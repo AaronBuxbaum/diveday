@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
+
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
@@ -28,6 +33,7 @@ const payload: OfflineManifestPayload = {
   manifests: [
     {
       trip: {
+        ...MANIFEST_TRIP_FACTS,
         id: tripId,
         title: "Two-Tank Reef",
         startsAt: "2026-08-01T13:00:00.000Z",
@@ -38,6 +44,7 @@ const payload: OfflineManifestPayload = {
       crew: [],
       divers: [
         {
+          ...SOLD_AS_DIVER,
           bookingId,
           fullName: "Nora Quinn",
           email: null,
@@ -59,6 +66,7 @@ const payload: OfflineManifestPayload = {
         awaiting: 1,
         unaccountedFor: 1,
         overCapacity: 0,
+        overBoatCapacity: 0,
         notHere: 0,
       },
     },

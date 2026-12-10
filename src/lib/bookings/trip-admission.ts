@@ -269,13 +269,13 @@ export type TripAdmissionInput = {
   courseSession?: boolean;
   /**
    * What this person will be doing on the boat (ADR 20261007-participant-types).
-   * Absent is a diver. A snorkeler or a rider is asked for no card at all —
+   * A snorkeler or a rider is asked for no card at all —
    * there is no dive for a certification to qualify — so the requirement this
    * gate composes for them is empty, and it admits. Readiness composes the same
    * empty requirement (`calculateReadiness`), which is what keeps the rule that
    * admission never refuses someone readiness would clear.
    */
-  participantType?: ParticipantType;
+  participantType: ParticipantType;
 };
 
 /**

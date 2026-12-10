@@ -42,6 +42,7 @@ export async function putARehearsalOnTomorrow(
   });
   if (!trip) return null;
   await seatDiver(db, {
+    participantType: "diver",
     shopId,
     tripId: trip.id,
     actorPersonId,

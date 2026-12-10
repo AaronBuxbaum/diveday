@@ -35,6 +35,7 @@ export function prepFor(): TripPrep {
   const checklist = buildDivePrepChecklist({
     divers: [
       {
+        participantType: "diver",
         bookingId: "b1",
         personId: "p1",
         fullName: "Carmen Ruiz",
@@ -51,6 +52,7 @@ export function prepFor(): TripPrep {
         lastDivedBand: null,
       },
       {
+        participantType: "diver",
         bookingId: "b2",
         personId: "p2",
         fullName: "Theo Lindqvist",
@@ -129,6 +131,7 @@ function statedFit(overrides: Partial<RentalFit> = {}): RentalFit {
 
 export function diver(n: number, fullName: string, rest: Partial<PrepDiver> = {}): PrepDiver {
   return {
+    participantType: "diver",
     bookingId: `b${n}`,
     personId: `p${n}`,
     fullName,
@@ -225,6 +228,7 @@ export function heldPrep(): TripPrep {
   prep.checklist = buildDivePrepChecklist({
     divers: [
       {
+        participantType: "diver",
         bookingId: "held",
         personId: "p9",
         fullName: "Tom Marsh",

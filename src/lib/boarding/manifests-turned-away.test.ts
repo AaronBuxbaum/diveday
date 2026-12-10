@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   boardedAt,
   notBoardedAt,
+  SOLD_AS_DIVER,
   trip,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import {
@@ -20,6 +21,7 @@ import {
  * the desk, as it does for every released seat.
  */
 const seat = (bookingId: string, extra: Partial<ManifestDiverInput> = {}): ManifestDiverInput => ({
+  ...SOLD_AS_DIVER,
   bookingId,
   fullName: bookingId,
   email: null,

@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { AppDb } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import type { BookingCheckout, Order } from "@/db/schema";
 import { bookingCheckouts, orders } from "@/db/schema";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
@@ -48,7 +48,7 @@ export class PaymentSourceLookupFailed extends Error {
  * event's `account` is the only statement of whose money this is.
  */
 export async function findStripePaymentTarget(
-  db: AppDb,
+  db: DbExecutor,
   input: { stripeAccountId: string; paymentIntentId: string },
   lookup: PaymentSourceLookup = paymentSourceLookupFromEnvironment(),
 ): Promise<StripePaymentTarget> {

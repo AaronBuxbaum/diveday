@@ -119,17 +119,14 @@ export type ManifestDiverInput = {
    * aboard is still somebody to account for before the lines come off, and a
    * snorkeler in the water is a person in the water — a head count that quietly
    * dropped either would be the one failure this list exists to prevent.
-   *
-   * Optional, and absent means a diver: a snapshot saved before the type
-   * existed, or a manifest assembled by hand, held nobody else.
    */
-  participantType?: ParticipantType;
+  participantType: ParticipantType;
   /**
    * What the seat was sold as. Read with `participantType` by `leftDiving`
    * (src/lib/bookings/participant-types.ts): a seat sold to dive that is snorkeling or
    * riding now carries a warning-toned "booked as diver" on the rail.
    */
-  bookedAs?: ParticipantType;
+  bookedAs: ParticipantType;
   email: string | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
@@ -832,45 +829,31 @@ export type TripManifest = {
      * The passenger capacity stored on this departure. `summary.overCapacity`
      * compares it with the people the crew has counted aboard, independently
      * of the boat certificate.
-     *
-     * **Optional, and its absence says nothing rather than "fine".** A caller
-     * that does not know the number (an offline copy saved before this slice,
-     * a test assembling a manifest by hand) gets `overCapacity: 0` and no line
-     * on screen, which is the same silence the page had before the count
-     * existed. It is not a licence to omit it from a real manifest.
      */
-    capacity?: number;
-    /**
-     * The assigned boat's total-occupant capacity, independent of certificates.
-     * Optional for older saved offline manifests that did not carry this field.
-     */
-    boatCapacity?: number | null;
+    capacity: number;
+    /** The assigned boat's total-occupant capacity, independent of certificates. */
+    boatCapacity: number | null;
     /**
      * The boat's certificate passenger limit (`boats.certified_passengers`),
      * null for no boat or none recorded. The head count turns danger past it
-     * (`passengersAboveCertificateAboard`). Optional for the same reason as
-     * `capacity`: absent says nothing.
+     * (`passengersAboveCertificateAboard`).
      */
-    certifiedPassengers?: number | null;
+    certifiedPassengers: number | null;
     /**
      * The certificate's total persons, crew included
      * (`boats.certified_total_persons`); null for no boat or none
-     * recorded. The head count turns danger past it. Optional like `capacity`.
+     * recorded. The head count turns danger past it.
      */
-    certifiedTotalPersons?: number | null;
+    certifiedTotalPersons: number | null;
     /**
      * A rehearsal (ADR 20261012-rehearsal-departures): the paper manifest says
-     * so beside souls on board. Optional for the same reason as `capacity`.
+     * so beside souls on board.
      */
-    isRehearsal?: boolean;
+    isRehearsal: boolean;
     /** Past no-decompression limits: the roll call reminds crew to check technical cards. */
     exceedsNoDecoLimits?: boolean;
-    /**
-     * A cancelled departure: the dock takes no rider. Optional for the
-     * same reason as `capacity`; absent reads as not cancelled, which only
-     * shows a form whose submit the server refuses.
-     */
-    cancelled?: boolean;
+    /** A cancelled departure: the dock takes no rider. */
+    cancelled: boolean;
   };
   checkpoint: RollCallCheckpoint;
   crew: (ManifestCrewMember & {
@@ -946,7 +929,7 @@ export type TripManifest = {
     unaccountedFor: number;
     /**
      * **How many passengers are aboard beyond this trip's configured
-     * capacity**, 0 when within it or when `trip.capacity` is unknown.
+     * capacity**, 0 when within it.
      *
      * `boarded`, not the roster: a manifest lists every non-cancelled booking,
      * including a seat the counter released as a no-show, so counting rows
@@ -961,11 +944,8 @@ export type TripManifest = {
      * Attention state only — it gates nothing, here or anywhere.
      */
     overCapacity: number;
-    /**
-     * Passengers and crew counted aboard beyond the assigned boat's capacity.
-     * Optional for older saved offline manifests that did not carry this count.
-     */
-    overBoatCapacity?: number;
+    /** Passengers and crew counted aboard beyond the assigned boat's capacity. */
+    overBoatCapacity: number;
     /**
      * **Divers the desk wrote off and nobody at the boat has spoken for** —
      * `notHere` rows with no roll-call result of any kind.
@@ -1149,16 +1129,10 @@ export function buildTripManifest(input: {
       crew.filter((member) => member.historicalReviewRequired),
     ),
     unaccountedFor: awaiting + notBackAboard,
-    // Unknown capacity is silence, never an all-clear — the field's own
-    // docblock says why, and a zero here reads on screen as "no line", not as
-    // "the boat is fine".
-    overCapacity: capacity === undefined ? 0 : Math.max(0, boarded - capacity),
+    overCapacity: Math.max(0, boarded - capacity),
     // Every passenger type holds a seat. Crew are only counted when their
     // standing result at this checkpoint says they are aboard.
-    overBoatCapacity:
-      boatCapacity === undefined || boatCapacity === null
-        ? 0
-        : Math.max(0, aboardPeople - boatCapacity),
+    overBoatCapacity: boatCapacity === null ? 0 : Math.max(0, aboardPeople - boatCapacity),
     // `!rollCall` is what keeps this disjoint from every other entry: the
     // moment anybody at the boat states a result — boarded, which takes the
     // released seat back, or not boarded — that result is the row's answer and

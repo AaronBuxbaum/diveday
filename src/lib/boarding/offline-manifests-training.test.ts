@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import type { TripManifest } from "./manifests";
 import { serializeManifests } from "./offline-manifests";
 
@@ -19,6 +23,7 @@ const shop = {
 function manifestWith(diver: Partial<TripManifest["divers"][number]>): TripManifest {
   return {
     trip: {
+      ...MANIFEST_TRIP_FACTS,
       id: "trip-1",
       title: "Afternoon reef charter",
       startsAt: new Date("2026-07-20T12:00:00.000Z"),
@@ -37,6 +42,7 @@ function manifestWith(diver: Partial<TripManifest["divers"][number]>): TripManif
     },
     divers: [
       {
+        ...SOLD_AS_DIVER,
         bookingId: "booking-1",
         fullName: "Maya Ortiz",
         email: "maya@example.com",
@@ -61,6 +67,7 @@ function manifestWith(diver: Partial<TripManifest["divers"][number]>): TripManif
       awaiting: 1,
       unaccountedFor: 1,
       overCapacity: 0,
+      overBoatCapacity: 0,
       notHere: 0,
     },
   } as TripManifest;

@@ -331,7 +331,7 @@ async function openRelease(
     // (`waiverClockInstant`): a release that runs out before the
     // trip is blocked there, so this door must take a fresh signature for it,
     // not answer "already completed".
-    const heldToMedical = isHeldToMedical(booking?.participantType);
+    const heldToMedical = booking ? isHeldToMedical(booking.participantType) : true;
     const clockAt = booking
       ? waiverClockInstant({ now, startsAt: booking.tripStartsAt, endsAt: booking.tripEndsAt })
       : now;

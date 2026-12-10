@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import type { TripManifest } from "./manifests";
 import { serializeManifests } from "./offline-manifests";
 
@@ -14,6 +18,7 @@ const SHOP = {
 function released(over: { turnedAway?: boolean }): TripManifest {
   return {
     trip: {
+      ...MANIFEST_TRIP_FACTS,
       id: "trip-1",
       title: "Two-Tank Reef",
       startsAt: new Date("2026-07-20T12:00:00.000Z"),
@@ -32,6 +37,7 @@ function released(over: { turnedAway?: boolean }): TripManifest {
     },
     divers: [
       {
+        ...SOLD_AS_DIVER,
         bookingId: "booking-1",
         fullName: "Tess Away",
         email: null,
@@ -57,6 +63,7 @@ function released(over: { turnedAway?: boolean }): TripManifest {
       awaiting: 1,
       unaccountedFor: 1,
       overCapacity: 0,
+      overBoatCapacity: 0,
       notHere: 1,
     },
   } as TripManifest;

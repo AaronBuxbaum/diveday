@@ -65,6 +65,7 @@ describe("calculateReadiness — a course that gets them there", () => {
     certificationsInTraining: { level: Certification["level"]; finishesAt: Date }[],
   ) {
     return calculateReadiness({
+      participantType: "diver",
       timezone: "UTC",
       requirement,
       waiver: signedWaiver,
@@ -76,6 +77,7 @@ describe("calculateReadiness — a course that gets them there", () => {
 
   it("names the level a booked course will reach, and still blocks", () => {
     const result = calculateReadiness({
+      participantType: "diver",
       timezone: "UTC",
       requirement,
       waiver: signedWaiver,
@@ -145,6 +147,7 @@ describe("calculateReadiness — a course that gets them there", () => {
       coursesEnded: ReturnType<typeof ended>[],
     ) {
       return calculateReadiness({
+        participantType: "diver",
         timezone: "UTC",
         requirement,
         waiver: signedWaiver,
@@ -234,6 +237,7 @@ describe("calculateReadiness — a course that gets them there", () => {
   it("clears on the issued card, course or no course", () => {
     expect(
       calculateReadiness({
+        participantType: "diver",
         timezone: "UTC",
         requirement,
         waiver: signedWaiver,
@@ -256,6 +260,7 @@ describe("calculateReadiness — a course that gets them there", () => {
     ).toEqual([{ code: "certification_pending" }]);
     expect(
       calculateReadiness({
+        participantType: "diver",
         timezone: "UTC",
         requirement: { ...requirement, minimumCertificationLevel: "rescue" } as TripRequirement,
         waiver: signedWaiver,

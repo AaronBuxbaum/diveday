@@ -1,6 +1,6 @@
 import { and, eq, isNull, lte, ne, type SQL } from "drizzle-orm";
 import { cache } from "react";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import type { ShopStripeAccount } from "@/db/schema";
 import { shopStripeAccounts, shops } from "@/db/schema";
@@ -158,7 +158,7 @@ export async function getShopStripeAccount(
  * or a webhook must see the row as it is now.
  */
 export const shopStripeAccountForRender = cache(
-  (db: AppDb, shopId: string): Promise<ShopStripeAccount | null> =>
+  (db: DbExecutor, shopId: string): Promise<ShopStripeAccount | null> =>
     getShopStripeAccount(db, shopId),
 );
 
@@ -200,7 +200,7 @@ export async function stripeAccountHolder(
 
 /** One row per shop: a reconnect after a disconnect replaces the prior account id. */
 export async function upsertShopStripeAccount(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   stripeAccountId: string,
 ): Promise<ShopStripeAccount> {
@@ -230,7 +230,7 @@ export type StripeAccountStatusFlags = {
 };
 
 export async function setShopStripeAccountStatus(
-  db: AppDb,
+  db: DbExecutor,
   stripeAccountId: string,
   status: StripeAccountStatusFlags,
 ): Promise<ShopStripeAccount | null> {
@@ -251,7 +251,7 @@ export async function setShopStripeAccountStatus(
  * next restriction is news again.
  */
 export async function applyStripeAccountStatus(
-  db: AppDb,
+  db: DbExecutor,
   stripeAccountId: string,
   status: StripeAccountStatusFlags,
 ): Promise<{ account: ShopStripeAccount | null; newlyRestricted: boolean }> {
@@ -312,7 +312,7 @@ export async function applyStripeAccountStatus(
  * against.
  */
 export async function disconnectShopStripeAccount(
-  db: AppDb,
+  db: DbExecutor,
   stripeAccountId: string,
   options: { deauthorizedAt?: Date } = {},
 ): Promise<ShopStripeAccount | null> {
@@ -373,7 +373,7 @@ export function checkoutMode(account: ShopStripeAccount | null): true | "test-mo
 
 /** Refresh stored account flags from a live Stripe lookup; a failed lookup leaves the stored row untouched. */
 export async function refreshShopStripeAccountStatus(
-  db: AppDb,
+  db: DbExecutor,
   stripeAccountId: string,
   result: AccountStatusResult,
 ): Promise<ShopStripeAccount | null> {

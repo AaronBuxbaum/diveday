@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import type { TripManifest } from "./manifests";
 import {
@@ -70,25 +74,11 @@ describe("offline manifest policy", () => {
     expect(canRecordOfflineStatus(saved, "missing", "not_boarded", "departure")).toBe(false);
   });
 
-  // The UI shows a live "Board" button
-  // after any numbered dive regardless of readiness (`ready || !isDeparture`
-  // in OfflineManifestView) because post-departure roll call is a pure head
-  // count. `canRecordOfflineStatus` is the real fail-closed authority and
-  // must agree — it used to ignore checkpoint entirely and always re-check
-  // readiness, silently refusing exactly the board the UI implies will
-  // succeed. This mirrors the server's own gate (`recordRollCall` in
-  // src/db/boarding/manifests/: `status === "boarded" && checkpoint === "departure"`).
   it("still allows boarding a not-ready diver after a numbered dive as a pure headcount", () => {
     const saved = snapshot();
-    // A missing/uncleared medical, unresolved at departure.
     expect(canRecordOfflineStatus(saved, "blocked", "boarded", "departure")).toBe(false);
-    // The same diver, same unresolved readiness, at a post-departure
-    // checkpoint — must succeed. This is the case that regresses without the
-    // checkpoint gate.
     expect(canRecordOfflineStatus(saved, "blocked", "boarded", "after_dive_1")).toBe(true);
     expect(canRecordOfflineStatus(saved, "blocked", "boarded", "after_dive_2")).toBe(true);
-    // Readiness still gates a fresh board attempt at departure itself, even
-    // when other checkpoints exist on the same snapshot.
     expect(canRecordOfflineStatus(saved, "blocked", "boarded", "departure")).toBe(false);
   });
 
@@ -617,14 +607,6 @@ describe("offline manifest policy", () => {
     expect(latest).toBeUndefined();
   });
 
-  /*
-   * Carry-forward on the device (ADR 20260815-offline-carry-forward-and-roll-
-   * call-sequence). A diver marked ashore at the dock with no signal used to
-   * read *awaiting* at every later checkpoint on that device, where online
-   * they read "not boarded · carried" — and the only control that would take a
-   * result for them after a dive is "Mark not back aboard", which writes a
-   * genuine missing-diver event about somebody in the car park.
-   */
   it("carries a device-recorded departure not-boarded forward to a later checkpoint", () => {
     const saved = snapshot();
     const events = [
@@ -791,6 +773,7 @@ describe("offline manifest policy", () => {
   it("carries the implied flag through serialization", () => {
     const manifest: TripManifest = {
       trip: {
+        ...MANIFEST_TRIP_FACTS,
         id: "trip-1",
         title: "Two-Tank Reef",
         startsAt: new Date("2026-07-20T12:00:00.000Z"),
@@ -814,6 +797,7 @@ describe("offline manifest policy", () => {
       },
       divers: [
         {
+          ...SOLD_AS_DIVER,
           bookingId: "carried",
           fullName: "Carried Diver",
           email: "carried@example.com",
@@ -842,6 +826,7 @@ describe("offline manifest policy", () => {
         awaiting: 0,
         unaccountedFor: 0,
         overCapacity: 0,
+        overBoatCapacity: 0,
         notHere: 0,
       },
     };
@@ -898,6 +883,7 @@ describe("offline manifest policy", () => {
   function baseManifest(): TripManifest {
     return {
       trip: {
+        ...MANIFEST_TRIP_FACTS,
         id: "trip-1",
         title: "Two-Tank Reef",
         startsAt: new Date("2026-07-20T12:00:00.000Z"),
@@ -916,6 +902,7 @@ describe("offline manifest policy", () => {
       },
       divers: [
         {
+          ...SOLD_AS_DIVER,
           bookingId: "booking-1",
           fullName: "Nobody Asked",
           email: "nobody@example.com",
@@ -939,6 +926,7 @@ describe("offline manifest policy", () => {
         awaiting: 1,
         unaccountedFor: 1,
         overCapacity: 0,
+        overBoatCapacity: 0,
         notHere: 0,
       },
     } as TripManifest;
@@ -975,6 +963,7 @@ describe("offline manifest policy", () => {
       (blocker, diver) => `${blocker.code}${diver.moreHoldsBehindConfirmation ? "+more" : ""}`,
     );
     expect(payload.manifests[0]?.divers[0]).toMatchObject({
+      ...SOLD_AS_DIVER,
       bookingId: "booking-1",
       // Named as booked: the phone never names the matched person.
       fullName: "Maria",
@@ -1207,6 +1196,7 @@ describe("offline manifest policy", () => {
     // derivation impossible offline rather than merely unimplemented.
     const manifest: TripManifest = {
       trip: {
+        ...MANIFEST_TRIP_FACTS,
         id: "trip-1",
         title: "Two-Tank Reef",
         startsAt: new Date("2026-07-20T12:00:00.000Z"),
@@ -1230,6 +1220,7 @@ describe("offline manifest policy", () => {
       },
       divers: [
         {
+          ...SOLD_AS_DIVER,
           bookingId: "booking-tom",
           fullName: "Tom Okafor",
           email: "tom@example.com",
@@ -1254,6 +1245,7 @@ describe("offline manifest policy", () => {
           buddyAlert: "separated_after_dive",
         },
         {
+          ...SOLD_AS_DIVER,
           bookingId: "booking-omar",
           fullName: "Omar Haddad",
           email: null,
@@ -1277,6 +1269,7 @@ describe("offline manifest policy", () => {
         awaiting: 1,
         unaccountedFor: 1,
         overCapacity: 0,
+        overBoatCapacity: 0,
         notHere: 0,
       },
     };
@@ -1312,6 +1305,7 @@ describe("offline manifest policy", () => {
     // can't repeat the mistake; this asserts the behaviour that type protects.
     const manifest: TripManifest = {
       trip: {
+        ...MANIFEST_TRIP_FACTS,
         id: "trip-1",
         title: "Two-Tank Reef",
         startsAt: new Date("2026-07-20T12:00:00.000Z"),
@@ -1335,6 +1329,7 @@ describe("offline manifest policy", () => {
       },
       divers: [
         {
+          ...SOLD_AS_DIVER,
           bookingId: "booking-1",
           fullName: "Lena Fischer",
           email: "lena@example.com",
@@ -1361,6 +1356,7 @@ describe("offline manifest policy", () => {
         awaiting: 1,
         unaccountedFor: 1,
         overCapacity: 0,
+        overBoatCapacity: 0,
         notHere: 0,
       },
     };

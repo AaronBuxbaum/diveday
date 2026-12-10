@@ -199,6 +199,7 @@ describe("calculateReadiness fails closed", () => {
     [arbLevel, fc.array(arbCertification, { maxLength: 5 }), fc.array(arbLevel, { maxLength: 2 })],
     (level, certifications, training) => {
       const result = calculateReadiness({
+        participantType: "diver",
         timezone: "UTC",
         now: PROPERTY_NOW,
         requirement: levelOnly(level),
@@ -327,6 +328,7 @@ describe("calculateReadiness fails closed", () => {
       const adultFrom = isValidCalendarDate(anniversary) ? anniversary : `${year}-03-01`;
       const signedAt = new Date(new Date(`${adultFrom}T12:00:00Z`).getTime() + minutes * 60_000);
       const result = calculateReadiness({
+        participantType: "diver",
         timezone,
         now: PROPERTY_NOW,
         requirement: { ...levelOnly("open_water"), requiresWaiver: true } as TripRequirement,
@@ -371,6 +373,7 @@ describe("calculateReadiness specialty and nitrox gates", () => {
     [arbSpecialty, fc.array(arbSpecialtyCertification, { maxLength: 4 })],
     (specialty, cards) => {
       const result = calculateReadiness({
+        participantType: "diver",
         timezone: "UTC",
         now: PROPERTY_NOW,
         requirement: onlyDemand({ requiredSpecialties: [specialty] }),
@@ -395,6 +398,7 @@ describe("calculateReadiness specialty and nitrox gates", () => {
     [fc.array(arbNitroxCertification, { maxLength: 3 })],
     (cards) => {
       const result = calculateReadiness({
+        participantType: "diver",
         timezone: "UTC",
         now: PROPERTY_NOW,
         requirement: onlyDemand({ requiresNitrox: true }),

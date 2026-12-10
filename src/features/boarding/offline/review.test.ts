@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
@@ -44,6 +48,7 @@ const payload: OfflineManifestPayload = {
   manifests: [
     {
       trip: {
+        ...MANIFEST_TRIP_FACTS,
         id: "11111111-1111-1111-1111-111111111111",
         title: "Two-Tank Reef — Molasses & French",
         startsAt: "2026-08-01T13:00:00.000Z",
@@ -62,6 +67,7 @@ const payload: OfflineManifestPayload = {
       ],
       divers: [
         {
+          ...SOLD_AS_DIVER,
           bookingId: "22222222-2222-2222-2222-222222222222",
           fullName: "Nora Quinn",
           email: null,
@@ -83,6 +89,7 @@ const payload: OfflineManifestPayload = {
         awaiting: 1,
         unaccountedFor: 1,
         overCapacity: 0,
+        overBoatCapacity: 0,
         notHere: 0,
       },
     },

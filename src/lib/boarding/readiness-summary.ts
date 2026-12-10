@@ -188,10 +188,10 @@ export function buildDiverChecklist(
    * is never told a card is "on file": none was asked.
    */
   seat: {
-    participantType?: ParticipantType;
+    participantType: ParticipantType;
     statedFree?: boolean;
     trainingNoCardAsked?: boolean;
-  } = {},
+  },
 ): DiverChecklistItem[] {
   const { participantType, statedFree = false, trainingNoCardAsked = false } = seat;
   const byCategory = new Map<ChecklistCategory, ReadinessBlocker[]>();

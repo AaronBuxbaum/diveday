@@ -69,11 +69,6 @@ export const tripSeries = pgTable(
      * Which weekdays each firing week departs on, as the bitmask
      * `src/lib/trips/recurrence.ts` defines: bit 0 Sunday … bit 6 Saturday. "Every
      * day" is all seven bits, which is why there is no separate daily cadence.
-     *
-     * The app always writes a real set. The `0` default exists only so the
-     * release *before* this column shipped could still insert during the deploy
-     * window — an empty set is refused by `seriesOccurrenceDates`, so such a row
-     * generates nothing, which is what that release expects.
      */
     weekdayMask: integer("weekday_mask").notNull().default(0),
     /**
@@ -674,6 +669,10 @@ export const trips = pgTable(
     // A rehearsal is private as well as flagged, so every public listing that
     // already leaves private departures out leaves it out too, by construction.
     check("trips_rehearsal_is_private", sql`not ${table.isRehearsal} or ${table.isPrivate}`),
+    check(
+      "trips_course_session_not_self_guided",
+      sql`${table.courseId} is null or not ${table.selfGuided}`,
+    ),
     index("trips_series_starts_idx").on(table.seriesId, table.startsAt),
     // Foreign keys a query filters on: a course's departures
     // (progression, materials, forms) and a hull's upcoming departures (the

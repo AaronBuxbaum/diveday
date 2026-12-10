@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
-import type { AppDb } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { settledPartyPayment } from "@/db/money/checkouts";
 import {
@@ -54,7 +54,7 @@ export type PartyPaymentReceiptOutcome =
 export type ReportedSettlement = { currency: string | null; overCeiling: boolean };
 
 export async function sendPartyPaymentReceipt(
-  db: AppDb,
+  db: DbExecutor,
   checkout: Pick<BookingCheckout, "id" | "shopId" | "isDeposit" | "settledTotalCents">,
   reported: ReportedSettlement,
   options: { provider?: NotificationProvider } = {},
@@ -72,7 +72,7 @@ export async function sendPartyPaymentReceipt(
 }
 
 async function send(
-  db: AppDb,
+  db: DbExecutor,
   checkout: Pick<BookingCheckout, "id" | "shopId" | "isDeposit" | "settledTotalCents">,
   reported: ReportedSettlement,
   options: { provider?: NotificationProvider },

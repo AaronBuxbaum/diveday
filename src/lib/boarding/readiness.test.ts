@@ -10,6 +10,10 @@ import type {
 } from "@/db/schema";
 import { unionRequirements } from "@/lib/waivers/requirement";
 import type { ReadinessBlockerCode } from "./readiness";
+
+const diverReadiness = (input: Omit<Parameters<typeof calculateReadiness>[0], "participantType">) =>
+  calculateReadiness({ ...input, participantType: "diver" });
+
 import {
   aboardBlockerKind,
   BLOCKER_CATEGORY,
@@ -108,7 +112,7 @@ describe("calculateReadiness", () => {
       "certification_insufficient",
     ],
   ] as const)("fails closed for %s", (_name, input, code) => {
-    expect(calculateReadiness({ ...input, timezone: "UTC", now }).blockers).toContainEqual(
+    expect(diverReadiness({ ...input, timezone: "UTC", now }).blockers).toContainEqual(
       expect.objectContaining({ code }),
     );
   });
@@ -129,7 +133,7 @@ describe("calculateReadiness", () => {
    * this had to be tested rather than noticed.
    */
   it("does not tell a diver their self-declared level is certification awaiting verification", () => {
-    const blockers = calculateReadiness({
+    const blockers = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: signedWaiver,
@@ -166,7 +170,7 @@ describe("calculateReadiness", () => {
    * something anyone would notice.
    */
   it("says 'with the shop' about a self-declared card that carries a number", () => {
-    const blockers = calculateReadiness({
+    const blockers = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: signedWaiver,
@@ -188,7 +192,7 @@ describe("calculateReadiness", () => {
   });
 
   it("still says 'with the shop' once a real card is captured beside the claim", () => {
-    const blockers = calculateReadiness({
+    const blockers = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: signedWaiver,
@@ -208,7 +212,7 @@ describe("calculateReadiness", () => {
   });
 
   it("prefers the level the shop has evidence for over a claim", () => {
-    const blockers = calculateReadiness({
+    const blockers = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: signedWaiver,
@@ -229,7 +233,7 @@ describe("calculateReadiness", () => {
   });
 
   it("does not tell a diver their nitrox tick is a card awaiting verification", () => {
-    const blockers = calculateReadiness({
+    const blockers = diverReadiness({
       timezone: "UTC",
       requirement: nitroxRequirement,
       waiver: signedWaiver,
@@ -246,7 +250,7 @@ describe("calculateReadiness", () => {
 
   it("is ready only with a completed waiver and a verified card at or above the bar", () => {
     expect(
-      calculateReadiness({
+      diverReadiness({
         timezone: "UTC",
         requirement,
         waiver: signedWaiver,
@@ -262,7 +266,7 @@ describe("calculateReadiness", () => {
   it("blocks a diver whose booking reused an existing person under a mismatched name (H-20260724-one-person-per-email)", () => {
     // Every piece of evidence is satisfied — the only thing wrong is that this
     // booking may be a different human sharing the email. It must not read ready.
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: signedWaiver,
@@ -278,7 +282,7 @@ describe("calculateReadiness", () => {
 
   it("does not raise the identity blocker once the booking is confirmed (or was never flagged)", () => {
     for (const identityUnconfirmed of [false, undefined]) {
-      const result = calculateReadiness({
+      const result = diverReadiness({
         timezone: "UTC",
         requirement,
         waiver: signedWaiver,
@@ -292,7 +296,7 @@ describe("calculateReadiness", () => {
   });
 
   it("raises under_minimum_age for a diver under the course's minimum on the course date (H-20260724-certification-levels-agency-rules)", () => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: signedWaiver,
@@ -329,7 +333,7 @@ describe("calculateReadiness", () => {
       { courseMinimumAge: undefined, dateOfBirth: "2012-03-01", courseDate: "2026-08-15" },
       { courseMinimumAge: 15, dateOfBirth: "2012-03-01", courseDate: undefined },
     ]) {
-      const result = calculateReadiness({
+      const result = diverReadiness({
         timezone: "UTC",
         requirement,
         waiver: signedWaiver,
@@ -351,7 +355,7 @@ describe("calculateReadiness", () => {
   // `blockers.push()` calls below would fail here rather than silently
   // flipping which line a diver sees.
   it("always raises identity_unconfirmed before under_minimum_age when both apply", () => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: signedWaiver,
@@ -392,7 +396,7 @@ describe("calculateReadiness", () => {
     ],
   ] as const)("fails closed on a required specialty for %s", (_name, card, code) => {
     expect(
-      calculateReadiness({
+      diverReadiness({
         timezone: "UTC",
         requirement: deepRequirement,
         waiver: signedWaiver,
@@ -405,7 +409,7 @@ describe("calculateReadiness", () => {
 
   it("is ready when a required specialty has a verified card", () => {
     expect(
-      calculateReadiness({
+      diverReadiness({
         timezone: "UTC",
         requirement: deepRequirement,
         waiver: signedWaiver,
@@ -418,7 +422,7 @@ describe("calculateReadiness", () => {
 
   it("clears a required specialty once a staffer confirms the imported card", () => {
     expect(
-      calculateReadiness({
+      diverReadiness({
         timezone: "UTC",
         requirement: deepRequirement,
         waiver: signedWaiver,
@@ -438,7 +442,7 @@ describe("calculateReadiness", () => {
     // Guards the shape of the imported check: `importedAt` null must not be
     // read as "unconfirmed" for every card a staffer typed in themselves.
     expect(
-      calculateReadiness({
+      diverReadiness({
         timezone: "UTC",
         requirement: deepRequirement,
         waiver: signedWaiver,
@@ -453,7 +457,7 @@ describe("calculateReadiness", () => {
     // The hold is on the specialty requirement, never on boarding: a trip that
     // asks for no specialty is unaffected by a card sitting unconfirmed.
     expect(
-      calculateReadiness({
+      diverReadiness({
         timezone: "UTC",
         requirement,
         waiver: signedWaiver,
@@ -467,7 +471,7 @@ describe("calculateReadiness", () => {
   });
 
   it("composes the stricter site level over a lax trip level", () => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement: { ...requirement, minimumCertificationLevel: "open_water" } as TripRequirement,
       siteRequirement: {
@@ -486,7 +490,7 @@ describe("calculateReadiness", () => {
   });
 
   it("unions a site-only specialty the trip did not list", () => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement,
       siteRequirement: {
@@ -507,7 +511,7 @@ describe("calculateReadiness", () => {
     ["pending nitrox card", nitroxCard({ status: "pending" }), "nitrox_pending"],
   ] as const)("fails closed on a required nitrox card for %s", (_name, card, code) => {
     expect(
-      calculateReadiness({
+      diverReadiness({
         timezone: "UTC",
         requirement: nitroxRequirement,
         waiver: signedWaiver,
@@ -520,7 +524,7 @@ describe("calculateReadiness", () => {
 
   it("is ready when a required nitrox card is verified", () => {
     expect(
-      calculateReadiness({
+      diverReadiness({
         timezone: "UTC",
         requirement: nitroxRequirement,
         waiver: signedWaiver,
@@ -532,7 +536,7 @@ describe("calculateReadiness", () => {
   });
 
   it("requires nitrox when only the site demands it", () => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement,
       siteRequirement: {
@@ -553,7 +557,7 @@ describe("calculateReadiness", () => {
     ["absent payment", undefined],
   ] as const)("blocks payment for %s when the trip requires it", (_name, status) => {
     expect(
-      calculateReadiness({
+      diverReadiness({
         timezone: "UTC",
         requirement: paymentRequirement,
         waiver: signedWaiver,
@@ -566,7 +570,7 @@ describe("calculateReadiness", () => {
 
   it("blocks payment as refunded, distinct from an outstanding balance, when the trip requires it", () => {
     expect(
-      calculateReadiness({
+      diverReadiness({
         timezone: "UTC",
         requirement: paymentRequirement,
         waiver: signedWaiver,
@@ -591,7 +595,7 @@ describe("calculateReadiness", () => {
     "clears payment when %s",
     (status) => {
       expect(
-        calculateReadiness({
+        diverReadiness({
           timezone: "UTC",
           requirement: paymentRequirement,
           waiver: signedWaiver,
@@ -605,7 +609,7 @@ describe("calculateReadiness", () => {
 
   it("ignores payment when the trip does not require it", () => {
     expect(
-      calculateReadiness({
+      diverReadiness({
         timezone: "UTC",
         requirement,
         waiver: signedWaiver,
@@ -635,6 +639,7 @@ describe("calculateReadiness — the guardian co-signature", () => {
     guardianSignedAt: null,
   } as WaiverRecord;
   const base = {
+    participantType: "diver" as const,
     requirement,
     certifications: [certification()],
     timezone: "America/New_York",
@@ -751,14 +756,6 @@ describe("hasVerifiedCertificationAtLeast", () => {
     ).toBe(true);
   });
 
-  /**
-   * **The rule the dropped column used to break** (ADR 20260821-a-card-does-not-expire). A
-   * recreational certification does not
-   * expire, so a card sighted in 2019 clears a 2026 departure exactly as one
-   * sighted yesterday does — and this is stated positively rather than left as
-   * the absence of a check, because an absence is what somebody reinstates by
-   * accident on a safety surface.
-   */
   it("clears on a card verified years ago — a certification does not go stale", () => {
     expect(
       hasVerifiedCertificationAtLeast(
@@ -1087,7 +1084,7 @@ describe("physician clearance and the medical block", () => {
   const heldNow = new Date("2026-07-24T12:00:00.000Z");
 
   it("still blocks a referral nobody has cleared", () => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: { ...signedWaiver, status: "medical_review" } as WaiverRecord,
@@ -1098,7 +1095,7 @@ describe("physician clearance and the medical block", () => {
   });
 
   it("clears the block once a physician clearance is recorded", () => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: {
@@ -1119,7 +1116,7 @@ describe("physician clearance and the medical block", () => {
     // depend on that being the only thing standing between a diver and the
     // boat, so the *absence of a date* is what the gate reads and a stray
     // person id alone lifts nothing.
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: {
@@ -1158,7 +1155,7 @@ describe("the medical block on a departure that does not require the waiver", ()
       "medical_not_cleared",
     ],
   ] as const)("holds %s", (_label, overrides, code) => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement: noWaiverRequirement,
       waiver: { ...signedWaiver, ...overrides } as WaiverRecord,
@@ -1179,7 +1176,7 @@ describe("the medical block on a departure that does not require the waiver", ()
       "medical_not_cleared",
     ],
   ] as const)("names %s on a departure with no requirements set", (_label, overrides, code) => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement: null,
       waiver: { ...signedWaiver, ...overrides } as WaiverRecord,
@@ -1191,7 +1188,7 @@ describe("the medical block on a departure that does not require the waiver", ()
   });
 
   it("boards a cleared referral", () => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement: noWaiverRequirement,
       waiver: {
@@ -1207,7 +1204,7 @@ describe("the medical block on a departure that does not require the waiver", ()
   });
 
   it("fails closed on a half-written clearance there too", () => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement: noWaiverRequirement,
       waiver: {
@@ -1226,7 +1223,7 @@ describe("the medical block on a departure that does not require the waiver", ()
     ["no release at all", null],
     ["an unsigned release", { status: "pending" }],
   ] as const)("still asks nothing of the release itself with %s", (_label, waiver) => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement: noWaiverRequirement,
       waiver: waiver as WaiverRecord | null,
@@ -1239,7 +1236,7 @@ describe("the medical block on a departure that does not require the waiver", ()
   it("boards a clean release signed after the refusal (H-20261007-after-physician-says-no)", () => {
     // `effectiveWaiverForBooking` hands the engine the newer clean record; the
     // refusal it stands over is a warning on the surfaces, not a blocker.
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement: noWaiverRequirement,
       waiver: signedWaiver,
@@ -1250,7 +1247,7 @@ describe("the medical block on a departure that does not require the waiver", ()
   });
 
   it("raises the medical code once on a departure that does require the waiver", () => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: {
@@ -1424,7 +1421,7 @@ describe("calculateReadiness — the medical by participant type (H-20261009-rid
   });
 
   it.each(holds)("still holds a seat with no type over %s", (_label, overrides, code) => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: { ...signedWaiver, ...overrides } as WaiverRecord,
@@ -1476,7 +1473,7 @@ describe("calculateReadiness — the medical by participant type (H-20261009-rid
  */
 describe("certification_not_yet", () => {
   const codes = (input: Partial<Parameters<typeof calculateReadiness>[0]>) =>
-    calculateReadiness({
+    diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: signedWaiver,
@@ -1486,7 +1483,7 @@ describe("certification_not_yet", () => {
     }).blockers.map((blocker) => blocker.code);
 
   it("replaces 'missing' and still blocks", () => {
-    const result = calculateReadiness({
+    const result = diverReadiness({
       timezone: "UTC",
       requirement,
       waiver: signedWaiver,

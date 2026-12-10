@@ -5,7 +5,7 @@ const DIVING_CREW_ROLES = ["instructor", "assistant_instructor", "divemaster"] a
 
 /** One booked seat, as the reminder reads it. */
 export type DecompressionSeat = {
-  participantType?: ParticipantType | null;
+  participantType: ParticipantType;
   /** The desk released the seat (no-show, turned away): it will not dive. */
   released?: boolean;
 };

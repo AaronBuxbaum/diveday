@@ -67,6 +67,7 @@ function openWaterDiver(overrides: Partial<BlowoutDiverContext> = {}): BlowoutDi
     evidence: evidence({ certifications: [certification()] }),
     identityUnconfirmed: false,
     bookedTripIds: [CANCELLED_TRIP_ID],
+    participantType: "diver",
     ...overrides,
   };
 }

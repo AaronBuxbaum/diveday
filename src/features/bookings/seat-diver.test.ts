@@ -116,6 +116,7 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
     const diver = await bookableDiver(db, shop.id);
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -152,6 +153,7 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
     const diver = await bookableDiver(db, shop.id);
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -172,6 +174,7 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
     const diver = await bookableDiver(db, shop.id);
 
     await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -190,6 +193,7 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
     const { db, shop, open, actorPersonId } = await context();
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -214,6 +218,7 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
     const diver = await bookableDiver(db, shop.id);
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -233,6 +238,7 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
     const { db, shop, open, actorPersonId } = await context();
     const diver = await bookableDiver(db, shop.id);
     const first = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -245,6 +251,7 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
     // Re-seating the same diver is refused outright, which is the guarantee
     // that matters: a retried submission cannot issue a second link.
     const second = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -262,6 +269,7 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
     const before = await activityLines(db, fullTrip.id);
 
     await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: fullTrip.id,
       actorPersonId,
@@ -290,6 +298,7 @@ describe("seatDiver waiver reporting (what a door is allowed to claim)", () => {
     const send = deliverableEmailEnv();
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -312,6 +321,7 @@ describe("seatDiver waiver reporting (what a door is allowed to claim)", () => {
     deliverableEmailEnv();
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -333,6 +343,7 @@ describe("seatDiver waiver reporting (what a door is allowed to claim)", () => {
     vi.stubEnv("SES_FROM_EMAIL", "");
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -354,6 +365,7 @@ describe("seatDiver waiver reporting (what a door is allowed to claim)", () => {
       .where(eq(tripRequirements.tripId, open.id));
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -382,6 +394,7 @@ describe("seatDiver waiver reporting (what a door is allowed to claim)", () => {
       .where(eq(waiverTemplates.shopId, shop.id));
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -414,6 +427,7 @@ describe("seatDiver confirmation (fourth UX review, item 3)", () => {
     const send = deliverableEmailEnv();
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -440,6 +454,7 @@ describe("seatDiver confirmation (fourth UX review, item 3)", () => {
       .where(eq(tripRequirements.tripId, open.id));
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -465,6 +480,7 @@ describe("seatDiver confirmation (fourth UX review, item 3)", () => {
       .where(eq(tripsTable.id, open.id));
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -493,6 +509,7 @@ describe("seatDiver confirmation (fourth UX review, item 3)", () => {
       .where(eq(tripsTable.id, open.id));
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -512,6 +529,7 @@ describe("seatDiver confirmation (fourth UX review, item 3)", () => {
     const send = deliverableEmailEnv();
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -529,6 +547,7 @@ describe("seatDiver confirmation (fourth UX review, item 3)", () => {
     const send = deliverableEmailEnv();
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -561,6 +580,7 @@ describe("seatDiver identity reporting (what a door is allowed to claim)", () =>
     const diver = await bookableDiver(db, shop.id);
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -583,6 +603,7 @@ describe("seatDiver identity reporting (what a door is allowed to claim)", () =>
     const diver = await bookableDiver(db, shop.id);
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -621,6 +642,7 @@ describe("seatDiver identity reporting (what a door is allowed to claim)", () =>
     await db.insert(personRoles).values({ personId: namesake.id, role: "diver" });
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -642,6 +664,7 @@ describe("seatDiver identity reporting (what a door is allowed to claim)", () =>
     await db.update(people).set({ email: DELIVERABLE_EMAIL }).where(eq(people.id, diver.id));
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -663,6 +686,7 @@ describe("seatDiver refusal granularity (the per-surface parameter)", () => {
     const { db, shop, open, actorPersonId } = await context();
 
     const unknownPerson = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -671,6 +695,7 @@ describe("seatDiver refusal granularity (the per-surface parameter)", () => {
       refusals: "specific",
     });
     const unknownTrip = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: UNKNOWN_ID,
       actorPersonId,
@@ -687,6 +712,7 @@ describe("seatDiver refusal granularity (the per-surface parameter)", () => {
     const { db, shop, open, actorPersonId } = await context();
 
     const unknownPerson = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -695,6 +721,7 @@ describe("seatDiver refusal granularity (the per-surface parameter)", () => {
       refusals: "coarse",
     });
     const unknownTrip = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: UNKNOWN_ID,
       actorPersonId,
@@ -718,6 +745,7 @@ describe("seatDiver refusal granularity (the per-surface parameter)", () => {
     const { db, shop, open, fullTrip, actorPersonId } = await context();
     const diver = await bookableDiver(db, shop.id);
     await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -727,6 +755,7 @@ describe("seatDiver refusal granularity (the per-surface parameter)", () => {
     });
 
     const again = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -735,6 +764,7 @@ describe("seatDiver refusal granularity (the per-surface parameter)", () => {
       refusals: "coarse",
     });
     const onFullBoat = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: fullTrip.id,
       actorPersonId,
@@ -787,6 +817,7 @@ describe("seatDiver trip admission (the boat's own cert gate reaches every staff
     await demandOf(db, shop.id, open.id, "divemaster");
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -821,6 +852,7 @@ describe("seatDiver trip admission (the boat's own cert gate reaches every staff
 
     await expect(
       seatDiver(db, {
+        participantType: "diver",
         shopId: shop.id,
         tripId: open.id,
         actorPersonId,
@@ -842,6 +874,7 @@ describe("seatDiver trip admission (the boat's own cert gate reaches every staff
 
     await expect(
       seatDiver(db, {
+        participantType: "diver",
         shopId: shop.id,
         tripId: open.id,
         actorPersonId,

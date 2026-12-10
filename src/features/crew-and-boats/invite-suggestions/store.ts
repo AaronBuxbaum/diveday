@@ -387,6 +387,7 @@ async function admittedUnderGate<T extends { personId: string }>(
       evidence,
       identityUnconfirmed: false,
       declared: undefined,
+      participantType: "diver",
     }).admitted;
   });
 }

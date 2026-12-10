@@ -311,6 +311,7 @@ describe("threadSpineSteps' state word", () => {
 
   it("names only the first open step, in readiness order", () => {
     const spine = buildThreadSteps({
+      participantType: "diver",
       checklist: [item("waiver", "action"), item("certification", "action")],
       hasPayableOrder: false,
       rentalFitComplete: false,
@@ -329,6 +330,7 @@ describe("threadSpineSteps' state word", () => {
 
   it("moves to the certification once the waiver is signed, and keeps the shop's word", () => {
     const spine = buildThreadSteps({
+      participantType: "diver",
       checklist: [item("waiver", "done"), item("certification", "waiting")],
       hasPayableOrder: false,
       rentalFitComplete: false,

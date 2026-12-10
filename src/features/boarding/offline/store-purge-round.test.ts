@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
@@ -23,6 +24,7 @@ const reefRunners: OfflineManifestPayload = {
   manifests: [
     {
       trip: {
+        ...MANIFEST_TRIP_FACTS,
         id: tripId,
         title: "Morning Two-Tank",
         startsAt: "2026-08-02T13:00:00.000Z",
@@ -42,6 +44,7 @@ const reefRunners: OfflineManifestPayload = {
         awaiting: 0,
         unaccountedFor: 0,
         overCapacity: 0,
+        overBoatCapacity: 0,
         notHere: 0,
       },
     },

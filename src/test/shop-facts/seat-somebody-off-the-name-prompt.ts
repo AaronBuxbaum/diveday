@@ -58,6 +58,7 @@ export async function seatSomebodyOffTheNamePrompt(
   if (!departure) return null;
 
   const seated = await seatDiver(db, {
+    participantType: "diver",
     shopId,
     tripId: departure.id,
     actorPersonId,

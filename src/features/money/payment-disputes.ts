@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
-import type { AppDb, AppTransaction } from "@/db/client";
+import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
 import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { lockedTipFor, recordTipLostDispute } from "@/db/money/tip-reversals";
@@ -73,7 +73,7 @@ export type DisputeOutcome =
  * and nothing moves it, so a replay writes no second reversal.
  */
 export async function recordStripeDispute(
-  db: AppDb,
+  db: DbExecutor,
   event: DisputeEvent,
   lookup?: PaymentSourceLookup,
 ): Promise<DisputeOutcome> {

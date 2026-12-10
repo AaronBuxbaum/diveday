@@ -205,6 +205,7 @@ export async function tripAdmissionFor(
       siteRequirement: null,
       evidence: NO_EVIDENCE,
       courseSession: true,
+      participantType,
     });
   }
   // `queryAll`, not `Promise.all`: every caller of this gate reaches it inside
@@ -237,6 +238,7 @@ export async function tripAdmissionFor(
     evidence,
     identityUnconfirmed,
     declared: stated,
+    participantType,
   });
 }
 

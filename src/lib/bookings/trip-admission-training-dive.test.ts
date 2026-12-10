@@ -64,6 +64,7 @@ function markedLevelBlockers(input: {
   reach?: TrainingDiveReach;
 }) {
   return calculateReadiness({
+    participantType: "diver",
     requirement: { ...input.trip, requiresWaiver: false } as unknown as TripRequirement,
     siteRequirement: input.site,
     waiver: null,
@@ -80,6 +81,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
   it("sells a site's level the course's own minimum clears, as readiness would once marked", () => {
     expect(
       decideTripAdmission({
+        participantType: "diver",
         requirement: null,
         siteRequirement: advancedSite,
         evidence: { ...openWater, trainingDives: [aow] },
@@ -97,6 +99,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
     for (const siteRequirement of [null, advancedSite]) {
       expect(
         decideTripAdmission({
+          participantType: "diver",
           requirement: advancedTrip,
           siteRequirement,
           evidence: { ...openWater, trainingDives: [aow] },
@@ -119,6 +122,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
   it("refuses with no such course seat, above what the course certifies, or for an intro session", () => {
     expect(
       decideTripAdmission({
+        participantType: "diver",
         requirement: null,
         siteRequirement: advancedSite,
         evidence: openWater,
@@ -129,6 +133,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
     });
     expect(
       decideTripAdmission({
+        participantType: "diver",
         requirement: null,
         siteRequirement: site({ minimumCertificationLevel: "rescue" }),
         evidence: { ...openWater, trainingDives: [aow] },
@@ -138,6 +143,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
     for (const course of [dsd, { ...aow, certifiesLevel: null }]) {
       expect(
         decideTripAdmission({
+          participantType: "diver",
           requirement: null,
           siteRequirement: advancedSite,
           evidence: { ...openWater, trainingDives: [course] },
@@ -152,6 +158,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
   it("clears only the level: a missing Deep card is still refused", () => {
     expect(
       decideTripAdmission({
+        participantType: "diver",
         requirement: null,
         siteRequirement: site({
           minimumCertificationLevel: "advanced_open_water",
@@ -167,6 +174,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
 
   it("never refuses a marked seat readiness clears on the course's level", () => {
     const readiness = calculateReadiness({
+      participantType: "diver",
       requirement: { ...requirement(), requiresWaiver: false } as unknown as TripRequirement,
       siteRequirement: site({ minimumCertificationLevel: "advanced_open_water" }),
       waiver: null,
@@ -177,6 +185,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
     expect(readiness.blockers.filter((b) => b.code.startsWith("certification_"))).toEqual([]);
     expect(
       decideTripAdmission({
+        participantType: "diver",
         requirement: requirement(),
         siteRequirement: site({ minimumCertificationLevel: "advanced_open_water" }),
         evidence: { ...openWater, trainingDives: [aow] },
@@ -218,6 +227,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
             const readinessClears =
               markedLevelBlockers({ trip, site: siteRow, certifications, course }).length === 0;
             const admitted = decideTripAdmission({
+              participantType: "diver",
               requirement: trip,
               siteRequirement: siteRow,
               evidence: evidence({ certifications, trainingDives: [course] }),
@@ -232,6 +242,7 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
     (level) => {
       expect(
         decideTripAdmission({
+          participantType: "diver",
           requirement: advancedTrip,
           siteRequirement: null,
           evidence: evidence({
@@ -294,6 +305,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
     ).toEqual([]);
     expect(
       decideTripAdmission({
+        participantType: "diver",
         requirement: defaultTrip,
         siteRequirement: openWaterSite,
         ...uncertified,
@@ -317,6 +329,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
       ).toEqual([]);
       expect(
         decideTripAdmission({
+          participantType: "diver",
           requirement: defaultTrip,
           siteRequirement: siteRow,
           ...uncertified,
@@ -328,6 +341,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
     // The site's own nitrox gate still stands.
     expect(
       decideTripAdmission({
+        participantType: "diver",
         requirement: defaultTrip,
         siteRequirement: site({ requiresNitrox: true }),
         evidence: evidence({ trainingDives: [openWaterCourse] }),
@@ -347,6 +361,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
     ).toEqual(["certification_missing"]);
     expect(
       decideTripAdmission({
+        participantType: "diver",
         requirement: chosenTrip,
         siteRequirement: openWaterSite,
         ...uncertified,
@@ -374,6 +389,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
 
   it("still refuses an unmarked uncertified diver on the default", () => {
     const readiness = calculateReadiness({
+      participantType: "diver",
       requirement: { ...defaultTrip, requiresWaiver: false } as unknown as TripRequirement,
       siteRequirement: openWaterSite,
       waiver: null,
@@ -383,6 +399,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
     expect(readiness.blockers.map((blocker) => blocker.code)).toContain("certification_missing");
     expect(
       decideTripAdmission({
+        participantType: "diver",
         requirement: defaultTrip,
         siteRequirement: openWaterSite,
         ...uncertified,
@@ -401,6 +418,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
       ).toEqual(["certification_missing"]);
       expect(
         decideTripAdmission({
+          participantType: "diver",
           requirement: defaultTrip,
           siteRequirement: null,
           ...uncertified,
@@ -423,6 +441,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
     ).toEqual([]);
     expect(
       calculateReadiness({
+        participantType: "diver",
         requirement: { ...deepTrip, requiresWaiver: false } as unknown as TripRequirement,
         siteRequirement: openWaterSite,
         waiver: null,
@@ -433,6 +452,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
     ).toContain("specialty_missing");
     expect(
       decideTripAdmission({
+        participantType: "diver",
         requirement: { ...defaultTrip, requiresNitrox: true },
         siteRequirement: openWaterSite,
         evidence: evidence({ trainingDives: [openWaterCourse] }),
@@ -480,6 +500,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
             const readinessClears =
               markedLevelBlockers({ trip, site: siteRow, certifications, course }).length === 0;
             const admitted = decideTripAdmission({
+              participantType: "diver",
               requirement: trip,
               siteRequirement: siteRow,
               evidence: evidence({ certifications, trainingDives: [course] }),
@@ -516,6 +537,7 @@ describe("a training mark on a multi-dive charter lowers only the default (issue
     course = openWaterCourse,
   ) =>
     decideTripAdmission({
+      participantType: "diver",
       requirement: trip,
       siteRequirement: siteRow,
       ...uncertified,
@@ -569,6 +591,7 @@ describe("a training mark on a multi-dive charter lowers only the default (issue
   it("keeps the trip's and the sites' specialty and nitrox gates", () => {
     const readiness = (trip: TripLevelRequirement, siteRow: SiteCertRequirement | null) =>
       calculateReadiness({
+        participantType: "diver",
         requirement: { ...trip, requiresWaiver: false } as unknown as TripRequirement,
         siteRequirement: siteRow,
         waiver: null,
@@ -619,6 +642,7 @@ describe("a training mark on a multi-dive charter lowers only the default (issue
                 markedLevelBlockers({ trip, site: siteRow, certifications, course, reach: each })
                   .length === 0;
               const admitted = decideTripAdmission({
+                participantType: "diver",
                 requirement: trip,
                 siteRequirement: siteRow,
                 evidence: evidence({

@@ -117,6 +117,7 @@ describe("the refusal survives a redirect", () => {
         for (const requiresNitrox of [false, true]) {
           for (const held of [[], [certification({ level: "open_water" })]]) {
             const admission = decideTripAdmission({
+              participantType: "diver",
               requirement: requirement({
                 minimumCertificationLevel,
                 requiredSpecialties,

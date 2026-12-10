@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buildTripManifest, rollCallCheckpoints } from "@/lib/boarding/manifests";
 import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
+import {
   buildIncidentExport,
   type IncidentExportInput,
   incidentExportContentHash,
@@ -13,6 +17,7 @@ import {
  */
 
 const TRIP = {
+  ...MANIFEST_TRIP_FACTS,
   id: "trip-1",
   title: "Two-Tank Reef",
   startsAt: new Date("2026-08-04T13:00:00.000Z"),
@@ -23,6 +28,7 @@ const TRIP = {
 function baseInput(): IncidentExportInput {
   const divers = [
     {
+      ...SOLD_AS_DIVER,
       bookingId: "b1",
       fullName: "Ana Diaz",
       email: null,

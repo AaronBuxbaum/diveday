@@ -40,9 +40,9 @@ const { sendPartyPaymentReceipt } = await import("@/features/money/party-payment
 const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEventClaim } =
   await import("@/features/platform/webhook-events");
 const { POST } = await import("./route");
+const { FAKE_DB } = await import("./webhook-request.test-support");
 
 const secret = "whsec_test";
-const FAKE_DB = { fake: "db" };
 const FAKE_CHECKOUT = { id: "checkout_1", purpose: "fare" };
 
 function post(event: Record<string, unknown>) {

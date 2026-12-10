@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { type StripePayout, shopStripeAccounts, stripePayouts } from "@/db/schema/index";
 import type { PayoutSummaryLookup } from "@/features/money/payments";
 
@@ -53,7 +53,10 @@ function isNeverArrived(status: string): boolean {
  * webhook never holds Stripe's delivery open on a page walk; `needsSummary`
  * is true until a summary has been stored.
  */
-export async function recordStripePayout(db: AppDb, event: PayoutEvent): Promise<PayoutOutcome> {
+export async function recordStripePayout(
+  db: DbExecutor,
+  event: PayoutEvent,
+): Promise<PayoutOutcome> {
   const [holder] = await db
     .select({ shopId: shopStripeAccounts.shopId })
     .from(shopStripeAccounts)
@@ -149,7 +152,7 @@ export type PayoutSummaryRun = "summarized" | "unavailable" | "failed";
  * and the caller reports it.
  */
 export async function summarizeStripePayout(
-  db: AppDb,
+  db: DbExecutor,
   lookup: PayoutSummaryLookup,
   payout: { stripeAccountId: string; payoutId: string; automatic: boolean },
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),

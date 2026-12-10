@@ -27,7 +27,7 @@ export function SeatComingAs({
   /** One row of the opened guest's facts list (`GuestFact`). */
   row?: boolean;
 }) {
-  const type = staffParticipantTypeLabel(t, booking.participantType ?? "diver");
+  const type = staffParticipantTypeLabel(t, booking.participantType);
   const forms = (
     <>
       <form action={setParticipantTypeAction} className="flex max-w-md flex-wrap items-end gap-2">
@@ -35,7 +35,7 @@ export function SeatComingAs({
         <Field label={t("participants.roster.typeLabel")}>
           <select
             name="participantType"
-            defaultValue={booking.participantType ?? "diver"}
+            defaultValue={booking.participantType}
             className={controlClass}
           >
             {PARTICIPANT_TYPES.map((type) => (

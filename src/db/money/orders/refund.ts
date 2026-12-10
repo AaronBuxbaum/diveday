@@ -292,12 +292,7 @@ export async function refundOrder(
   // one erasing the earlier. The clamp lives
   // there too, against the figure that is actually current.
   const reversedCents = result.amountCents ?? options.amountCents ?? order.amountPaidCents;
-  const updated = await applyOrderUpdate(db, order, {
-    // Overridden inside the lock once `reverseCents` is resolved; named here
-    // so the patch stays a legal `OrderStatus` shape.
-    status: "refunded",
-    reverseCents: reversedCents,
-  });
+  const updated = await applyOrderUpdate(db, order, { reverseCents: reversedCents });
   // **Resolved only once the local write lands.** Marking the intent
   // `succeeded` before checking `updated` left a hole in the very guard above:
   // `claimOrderRefund` matches a stalled attempt by `status = "started"` **and**

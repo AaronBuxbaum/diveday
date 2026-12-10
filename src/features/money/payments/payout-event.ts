@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { z } from "zod";
-import type { AppDb } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { recordStripePayout, summarizeStripePayout } from "@/features/money/payouts";
 import { fromStripeAmount } from "@/lib/money/payments/stripe-amounts";
 import { errorClassToken } from "@/lib/platform/error-token";
@@ -31,7 +31,7 @@ const payoutObjectSchema = z.object({
  * span or fee and is reported by class and code, never message.
  */
 async function summarizePayoutSafely(
-  db: AppDb,
+  db: DbExecutor,
   lookup: PayoutSummaryLookup,
   payout: { stripeAccountId: string; payoutId: string; automatic: boolean },
 ): Promise<void> {
@@ -49,7 +49,7 @@ async function summarizePayoutSafely(
  * every reversal is scoped. Returns the outcome to log.
  */
 export async function applyPayoutEvent(
-  db: AppDb,
+  db: DbExecutor,
   event: StripeWebhookEvent,
   occurredAt: Date,
   livemode: boolean,

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
+import {
   buildTripManifest,
   type ManifestBuddyTeam,
   type ManifestDiverInput,
@@ -7,6 +11,7 @@ import {
 } from "./manifests";
 
 const trip = {
+  ...MANIFEST_TRIP_FACTS,
   id: "trip-1",
   title: "Two-Tank Reef",
   startsAt: new Date("2026-07-20T12:00:00.000Z"),
@@ -27,6 +32,7 @@ const diver = (
   fullName: string,
   extra: Partial<ManifestDiverInput> = {},
 ): ManifestDiverInput => ({
+  ...SOLD_AS_DIVER,
   bookingId,
   fullName,
   email: null,

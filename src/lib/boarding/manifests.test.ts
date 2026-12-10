@@ -3,6 +3,7 @@ import {
   boardedAt,
   crewMember,
   notBoardedAt,
+  SOLD_AS_DIVER,
   trip,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import {
@@ -49,6 +50,7 @@ describe("buildTripManifest", () => {
       crew: [crewMember({ id: "crew-dana", fullName: "Dana Reyes", roles: ["captain"] })],
       divers: [
         {
+          ...SOLD_AS_DIVER,
           bookingId: "booking-ready",
           fullName: "Priya Sharma",
           email: "priya@example.com",
@@ -71,6 +73,7 @@ describe("buildTripManifest", () => {
           },
         },
         {
+          ...SOLD_AS_DIVER,
           bookingId: "booking-unknown",
           fullName: "Omar Haddad",
           email: null,
@@ -97,6 +100,7 @@ describe("buildTripManifest", () => {
       awaiting: 1,
       unaccountedFor: 1,
       overCapacity: 0,
+      overBoatCapacity: 0,
       notHere: 0,
       // Rows with no type read as divers, and none is dropped.
       byType: { diver: 2, snorkeler: 0, rider: 0 },
@@ -122,6 +126,7 @@ describe("buildTripManifest", () => {
       bookingId: string,
       extra: Partial<ManifestDiverInput> = {},
     ): ManifestDiverInput => ({
+      ...SOLD_AS_DIVER,
       bookingId,
       fullName: bookingId,
       email: null,
@@ -174,6 +179,7 @@ describe("buildTripManifest", () => {
         ],
         divers: [
           {
+            ...SOLD_AS_DIVER,
             bookingId: "booking-aboard",
             fullName: "Priya Sharma",
             email: null,
@@ -186,6 +192,7 @@ describe("buildTripManifest", () => {
             rollCall: boardedAt(),
           },
           {
+            ...SOLD_AS_DIVER,
             bookingId: "booking-missing",
             fullName: "Omar Haddad",
             email: null,
@@ -230,8 +237,6 @@ describe("buildTripManifest", () => {
     expect(rollCallLabel("after_dive_1", { ...notBoardedAt(), implied: true })).toBe(
       "not_boarded_carried",
     );
-    // The one that used to render as "Not boarded" (and, on the button beside
-    // it, "Not boarded ✓") for a diver who had not come back from dive one.
     expect(rollCallLabel("after_dive_1", notBoardedAt("Bo Chen"))).toBe("not_back_aboard");
     expect(rollCallLabel("after_dive_2", boardedAt())).toBe("boarded");
   });
@@ -316,6 +321,7 @@ describe("buildTripManifest", () => {
   it("finds the highest recorded dive number, or 0 with no after-dive history", () => {
     const t0 = new Date("2026-06-01T10:00:00Z");
     const boarded = (bookingId: string, checkpoint: string, occurredAt = t0) => ({
+      ...SOLD_AS_DIVER,
       bookingId,
       checkpoint,
       status: "boarded",
@@ -342,6 +348,7 @@ describe("buildTripManifest", () => {
   });
 
   const mark = (bookingId: string, checkpoint: string, status: string, at: Date, seq = 0) => ({
+    ...SOLD_AS_DIVER,
     bookingId,
     checkpoint,
     status,
@@ -474,7 +481,6 @@ describe("rollCallCompleteness — the crew half of the head count (DOM-H1)", ()
         crew: allAboard(2),
       }),
     ).toMatchObject({ complete: false, diversAccountedFor: false, reason: "divers_awaiting" });
-    // An empty roster never read complete before this change either.
     expect(
       rollCallCompleteness({
         checkpoint: "departure",
@@ -574,15 +580,6 @@ describe("rollCallCompleteness — the crew half of the head count (DOM-H1)", ()
     ).toMatchObject({ complete: true, reason: null });
   });
 
-  /**
-   * The bug this test used to assert. "Every rostered hand is ashore" is a
-   * complete set of results that together say the boat sailed with nobody
-   * running it — which is *stronger* evidence of an unrostered body aboard than
-   * an empty crew list, and the empty list already holds the checkpoint open on
-   * exactly that reasoning. Under the retired attestation this state still cost
-   * a human saying "0 aboard" out loud; dropping the count must not make it
-   * free.
-   */
   it("does NOT close when the whole crew is recorded ashore — nobody is on the boat", () => {
     expect(
       rollCallCompleteness({
@@ -707,13 +704,6 @@ describe("rollCallCompleteness — the crew half of the head count (DOM-H1)", ()
     ).toMatchObject({ reason: "divers_not_back_aboard", crewReason: "crew_not_back_aboard" });
   });
 
-  /**
-   * DOM-H3. `awaiting` counts divers with *no result*, so before this a diver a
-   * human had recorded as not back aboard read as accounted for and the whole
-   * checkpoint closed. There is still exactly one closing rule —
-   * `unaccountedFor === 0` — and the awaiting/not-back-aboard split only picks
-   * which reason to name.
-   */
   it("does not let a diver recorded as not back aboard close the checkpoint", () => {
     expect(
       rollCallCompleteness({
@@ -753,6 +743,7 @@ describe("rollCallCompleteness — the crew half of the head count (DOM-H1)", ()
         crew,
         divers: [
           {
+            ...SOLD_AS_DIVER,
             bookingId: "booking-1",
             fullName: "Priya Sharma",
             email: null,
@@ -812,6 +803,7 @@ describe("rollCallCompleteness — the crew half of the head count (DOM-H1)", ()
         ],
         divers: [
           {
+            ...SOLD_AS_DIVER,
             bookingId: "booking-1",
             fullName: "Priya Sharma",
             email: null,
@@ -889,6 +881,7 @@ describe("a seat the counter released", () => {
     bookingId: string,
     extra: Partial<ManifestDiverInput> = {},
   ): ManifestDiverInput => ({
+    ...SOLD_AS_DIVER,
     bookingId,
     fullName: bookingId,
     email: null,
@@ -966,6 +959,7 @@ describe("a diver who said they are running late", () => {
     bookingId: string,
     extra: Partial<ManifestDiverInput> = {},
   ): ManifestDiverInput => ({
+    ...SOLD_AS_DIVER,
     bookingId,
     fullName: bookingId,
     email: null,

@@ -34,13 +34,9 @@ export function isParticipantType(value: unknown): value is ParticipantType {
  * Whether this seat dives. The one question every gate asks of the type: a
  * certification requirement, a nitrox request, a buddy team, a tank and the
  * divers-only limit all belong to a diver and to nobody else.
- *
- * Absent reads as a diver, which is what every booking was before the type
- * existed and what the column defaults to — and it is the stricter reading
- * everywhere it matters: a diver is asked for more, never less.
  */
-export function isDiver(type: ParticipantType | null | undefined): boolean {
-  return type === undefined || type === null || type === "diver";
+export function isDiver(type: ParticipantType): boolean {
+  return type === "diver";
 }
 
 /**
@@ -49,7 +45,7 @@ export function isDiver(type: ParticipantType | null | undefined): boolean {
  * a snorkeler is in open water and keeps the dive medical exactly as a diver
  * does. Absent reads as held, the stricter reading, as {@link isDiver} does.
  */
-export function isHeldToMedical(type: ParticipantType | null | undefined): boolean {
+export function isHeldToMedical(type: ParticipantType): boolean {
   return type !== "rider";
 }
 
@@ -170,18 +166,14 @@ export function offeredParticipantTypes(
  * crew surface says it in warning tone beside the name: "Snorkeling, booked as
  * diver". Leaving for riding also lifts a medical hold for boarding (H-20261009-rider-snorkeler-medical,
  * `isHeldToMedical`), and the crew still sees it as a "riding only" warning
- * (`riderMedicalHold`); leaving for snorkeling never does. Only an explicit
- * `bookedAs` of diver counts; a row that does not carry the column says
- * nothing rather than guessing.
+ * (`riderMedicalHold`); leaving for snorkeling never does.
  */
 export function leftDiving(seat: {
-  participantType?: ParticipantType | null;
-  bookedAs?: ParticipantType | null;
+  participantType: ParticipantType;
+  bookedAs: ParticipantType;
 }): NonDiverParticipantType | null {
   const now = seat.participantType;
-  if (seat.bookedAs !== "diver" || now === null || now === undefined || now === "diver") {
-    return null;
-  }
+  if (seat.bookedAs !== "diver" || now === "diver") return null;
   return now;
 }
 
@@ -194,11 +186,11 @@ export function leftDiving(seat: {
  * as snorkeler" beside a diver whose card the desk never saw at booking.
  */
 export function joinedDiving(seat: {
-  participantType?: ParticipantType | null;
-  bookedAs?: ParticipantType | null;
+  participantType: ParticipantType;
+  bookedAs: ParticipantType;
 }): NonDiverParticipantType | null {
   const booked = seat.bookedAs;
-  if (seat.participantType !== "diver" || booked === null || booked === undefined) return null;
+  if (seat.participantType !== "diver") return null;
   return booked === "diver" ? null : booked;
 }
 
@@ -217,7 +209,7 @@ export const SNORKELER_REGISTER_KINDS: readonly string[] = [
 ];
 
 /** Whether a seat of this type may hold a tagged register unit of `kind`. */
-export function holdsRegisterKind(type: ParticipantType | null | undefined, kind: string): boolean {
+export function holdsRegisterKind(type: ParticipantType, kind: string): boolean {
   if (isDiver(type)) return true;
   if (type === "snorkeler") return SNORKELER_REGISTER_KINDS.includes(kind);
   return false;
@@ -230,15 +222,12 @@ export function emptyParticipantCounts(): ParticipantCounts {
   return { diver: 0, snorkeler: 0, rider: 0 };
 }
 
-/**
- * Count people by type. Absent reads as a diver, matching {@link isDiver}, so a
- * row assembled before the type existed is counted — never dropped.
- */
+/** Count people by type. */
 export function countParticipants(
-  rows: ReadonlyArray<{ participantType?: ParticipantType | null }>,
+  rows: ReadonlyArray<{ participantType: ParticipantType }>,
 ): ParticipantCounts {
   const counts = emptyParticipantCounts();
-  for (const row of rows) counts[row.participantType ?? "diver"] += 1;
+  for (const row of rows) counts[row.participantType] += 1;
   return counts;
 }
 
@@ -271,7 +260,7 @@ export const SNORKELER_RENTABLE_KINDS: readonly string[] = [
  * 20261007-participant-types). A diver may rent anything the shop offers; a
  * snorkeler the surface kit above; a rider nothing, since they stay aboard.
  */
-export function rentsKind(type: ParticipantType | null | undefined, kind: string): boolean {
+export function rentsKind(type: ParticipantType, kind: string): boolean {
   if (isDiver(type)) return true;
   if (type === "snorkeler") return SNORKELER_RENTABLE_KINDS.includes(kind);
   return false;
@@ -282,10 +271,7 @@ export function rentsKind(type: ParticipantType | null | undefined, kind: string
  * diver, the surface kit for a snorkeler (so no nitrox and no tanks), nothing
  * for a rider.
  */
-export function seatRentalItems(
-  type: ParticipantType | null | undefined,
-  rentalItems: readonly string[],
-): string[] {
+export function seatRentalItems(type: ParticipantType, rentalItems: readonly string[]): string[] {
   return rentalItems.filter((kind) => rentsKind(type, kind));
 }
 
@@ -297,7 +283,7 @@ export function seatRentalItems(
  * person's own dive kit.
  */
 export function seatRentalAnswer(
-  type: ParticipantType | null | undefined,
+  type: ParticipantType,
   kind: string,
   posted: string | undefined,
 ): boolean | undefined {
@@ -305,7 +291,7 @@ export function seatRentalAnswer(
 }
 
 /** Whether a seat of this type gets a rental step at all: a rider does not. */
-export function rentsGear(type: ParticipantType | null | undefined): boolean {
+export function rentsGear(type: ParticipantType): boolean {
   return type !== "rider";
 }
 
@@ -355,7 +341,7 @@ export function joinPassengerSplit(
  * (`resolveMembers` refuses them too).
  */
 export function unteamedDivers<
-  Seat extends { bookingId: string; participantType?: ParticipantType | null },
+  Seat extends { bookingId: string; participantType: ParticipantType },
 >(seats: readonly Seat[], teamedBookingIds: ReadonlySet<string>): Seat[] {
   return seats.filter(
     (seat) => isDiver(seat.participantType) && !teamedBookingIds.has(seat.bookingId),

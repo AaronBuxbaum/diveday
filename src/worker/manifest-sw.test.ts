@@ -67,6 +67,7 @@ function tripPayload(tripId: string, shopSlug: string): OfflineManifestPayload {
           awaiting: 0,
           unaccountedFor: 0,
           overCapacity: 0,
+          overBoatCapacity: 0,
           notHere: 0,
         },
       },
