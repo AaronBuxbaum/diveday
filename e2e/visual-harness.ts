@@ -1865,10 +1865,14 @@ async function readerLanguage(page: Page): Promise<string> {
  */
 async function waitForClientFills(page: Page) {
   await page.waitForFunction(
-    () =>
-      !document.querySelector(
+    () => {
+      const fillPending = document.querySelector(
         '[data-section-preview]:not([data-preview-ready]), [data-offline-copy="pending"]',
-      ),
+      );
+      const rosterCheckStillRunningOnline =
+        navigator.onLine && document.querySelector('[data-roster-freshness="unconfirmed"]');
+      return !fillPending && !rosterCheckStillRunningOnline;
+    },
     undefined,
     { timeout: 15_000 },
   );
