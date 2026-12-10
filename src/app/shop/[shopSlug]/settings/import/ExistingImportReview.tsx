@@ -7,6 +7,7 @@ import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
+import { useHydrated } from "@/components/use-hydrated";
 import { MAX_IMPORT_BYTES, parseCsv } from "@/lib/records/import";
 import { importCorrectionCsv, mapImportColumns } from "@/lib/records/import-column-mapping";
 import { normalizeImportKey } from "@/lib/records/import-key";
@@ -59,6 +60,7 @@ export function ExistingImportReview({
   const [reading, setReading] = useState(false);
   const generation = useRef(0);
   const mounted = useRef(true);
+  const hydrated = useHydrated();
   const pathname = usePathname();
   useEffect(() => {
     if (pathname) {
@@ -164,6 +166,7 @@ export function ExistingImportReview({
           type="file"
           accept=".csv,text/csv"
           multiple={kind === "sites"}
+          data-hydrated={hydrated ? "true" : "false"}
           className="sr-only"
           onChange={(event) => {
             void selectFiles([...(event.target.files ?? [])]);

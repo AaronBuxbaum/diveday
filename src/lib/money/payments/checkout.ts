@@ -32,7 +32,7 @@ export function stripeLineDescription(value: string): string {
 }
 
 /** One priced line on the hosted page — the trip fee (quantity = party size) or one diver's gear. */
-export type CheckoutLineItem = {
+type CheckoutLineItem = {
   description: string;
   unitAmountCents: number;
   quantity: number;

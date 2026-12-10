@@ -166,7 +166,7 @@ export function billingKeyIsLive(config: BillingConfig): boolean {
  */
 export const CHECKOUT_MIN_TRIAL_MS = 48 * 60 * 60 * 1000 + 5 * 60 * 1000;
 
-export type CheckoutRequest = {
+type CheckoutRequest = {
   shopId: string;
   /** What to sell, from `checkoutLines`. */
   lines: readonly CheckoutLine[];
@@ -185,7 +185,7 @@ export type CheckoutRequest = {
   replaces: string | null;
 };
 
-export type BillingCallResult<T> = { status: "ok"; value: T } | { status: "failed" };
+type BillingCallResult<T> = { status: "ok"; value: T } | { status: "failed" };
 
 const idResponse = z.object({ id: z.string().min(1) });
 /**

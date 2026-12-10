@@ -24,7 +24,7 @@ export const HANDOFF_TTL_MS = 10 * MINUTE_MS;
  * this one is a bearer credential — it sits on the telemetry redaction list
  * (`src/lib/platform/capability-urls.ts`), which `from` could not.
  */
-export const HANDOFF_QUERY_PARAM = "handoff";
+const HANDOFF_QUERY_PARAM = "handoff";
 /** One cold-email link per diver per hour (H-20260906-diveday-fill-already-knows b), keyed on the delivery row. */
 export const HANDOFF_OFFER_COOLDOWN_MS = 60 * MINUTE_MS;
 

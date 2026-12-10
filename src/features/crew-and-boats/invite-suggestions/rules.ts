@@ -10,7 +10,7 @@ import { DAY_MS } from "@/lib/time/clock";
  * anyone contacted inside the window, and the send refuses them again, so a
  * stale page cannot slip a second invite through.
  */
-export const INVITE_COOLDOWN_DAYS = 30;
+const INVITE_COOLDOWN_DAYS = 30;
 
 /** The instant before which a person's last invite no longer holds them back. */
 export function inviteCooldownStart(now: Date): Date {

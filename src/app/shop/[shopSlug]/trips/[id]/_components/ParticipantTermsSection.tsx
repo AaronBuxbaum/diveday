@@ -69,7 +69,7 @@ function participantTermsSummary(
  * Its own form rather than three more boxes on Details, so a shop that never
  * carries a snorkeler never meets them.
  */
-export function ParticipantTermsSection({
+function ParticipantTermsSection({
   action,
   status,
   trip,

@@ -222,7 +222,6 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "money/tips.ts:startTipCheckout",
       "trips/trip-meeting-windows.ts:meetingWindowsByTrip",
       "trips/trips-create.ts:replaceTripDives",
-      "trips/trips-queries.ts:tripScheduleDayCounts",
       "trips/trips-record.ts:getTripDiveSitesPeek",
       "accounts/user-accounts.ts:isOrientationDismissed",
       "accounts/user-accounts.ts:getAccountIdForPerson",

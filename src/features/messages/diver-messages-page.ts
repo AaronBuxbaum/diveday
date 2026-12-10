@@ -40,7 +40,7 @@ export const GALLERY_MESSAGE_IDS = [
   "trip_minimum_not_met",
   "trip_recap",
 ] as const;
-export type GalleryMessageId = (typeof GALLERY_MESSAGE_IDS)[number];
+type GalleryMessageId = (typeof GALLERY_MESSAGE_IDS)[number];
 
 export type GalleryShop = {
   id: string;

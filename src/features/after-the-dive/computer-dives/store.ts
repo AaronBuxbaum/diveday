@@ -28,7 +28,7 @@ import { computerHistorySummaryCsv } from "./summary-csv";
 export type ComputerScope = { shopId: string; personId: string; actorPersonId: string };
 export type ComputerFile = { name: string; bytes: Uint8Array };
 export type ComputerImportOptions = ComputerParseOptions & { provider?: ComputerLogbookProvider };
-export type PreviewDive = {
+type PreviewDive = {
   key: string;
   fingerprint: string;
   record: ParsedComputerDive;
@@ -410,7 +410,7 @@ export async function exportComputerDiveSummaryCsv(db: AppDb, scope: ComputerSco
 }
 
 /** What a diver's recap shows of one dive their own computer logged. */
-export type RecapComputerDive = {
+type RecapComputerDive = {
   id: string;
   device: string | null;
   /** Original wall time; no timezone is inferred when the recording has no instant. */

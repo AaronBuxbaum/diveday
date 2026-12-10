@@ -27,7 +27,7 @@ import { formatShortDate } from "@/lib/time/format";
  */
 
 /** A departure's waivers: none outstanding, or how many still to collect. */
-export type DepartureWaivers = {
+type DepartureWaivers = {
   /** "All waivers in" or "2 waivers to collect", already worded. */
   fact: string;
   /** True when at least one booked diver has not signed. */

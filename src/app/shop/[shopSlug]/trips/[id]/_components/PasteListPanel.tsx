@@ -15,7 +15,7 @@ import { fill, pluralForm } from "@/i18n/fill";
 import type { PasteListState } from "../paste-list-actions";
 
 /** The words a refused seat shows, by what refused it. */
-export type PasteRefusalWord = "full" | "already" | "cards" | "course" | "busy" | "unavailable";
+type PasteRefusalWord = "full" | "already" | "cards" | "course" | "busy" | "unavailable";
 
 /**
  * Every refusal a seat can come back with, as the short word its row shows.

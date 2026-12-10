@@ -70,7 +70,7 @@ import { courseSession } from "@/lib/training/course-ratios";
  * Advisory throughout: booking-time ratio enforcement stays in
  * `createBookingRecord` (src/db/bookings/bookings/). Nothing here refuses anything.
  */
-export type StaffingCrewGaps = {
+type StaffingCrewGaps = {
   /** Scheduled departures overlapping the window — the summary's denominator. */
   departures: number;
   /**
@@ -93,7 +93,7 @@ export type StaffingCrewGaps = {
  * board's week reads for exactly this reason (`weekBoard`,
  * src/db/trips/trips-queries.ts).
  */
-export type StaffCrewingTrip = {
+type StaffCrewingTrip = {
   tripId: string;
   title: string;
   /** Every window this departure meets in, ascending. Never empty. */
@@ -123,7 +123,7 @@ export type StaffCrewingTrip = {
  * so a self-guided departure and a departure with nobody booked are silent
  * here for the same reason they are silent on Today.
  */
-export type StaffingGapTrip = {
+type StaffingGapTrip = {
   tripId: string;
   title: string;
   startsAt: Date;

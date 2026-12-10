@@ -991,7 +991,7 @@ export async function dissolveBuddyTeam(
 }
 
 /** One member of a team as every reader carries it. */
-export type TripBuddyTeamMember =
+type TripBuddyTeamMember =
   | {
       kind: "diver";
       bookingId: string;

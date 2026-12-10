@@ -17,7 +17,7 @@ export const SITE_DIFFICULTY_FILTERS = [
   "advanced",
   "unrated",
 ] as const satisfies readonly (DiveSiteDifficulty | "unrated")[];
-export type SiteDifficultyFilter = (typeof SITE_DIFFICULTY_FILTERS)[number];
+type SiteDifficultyFilter = (typeof SITE_DIFFICULTY_FILTERS)[number];
 
 export const SITE_NEED_FILTERS = [
   "nitrox",
@@ -27,7 +27,7 @@ export const SITE_NEED_FILTERS = [
   "drysuit",
   "cavern",
 ] as const satisfies readonly ("nitrox" | DiveSpecialty)[];
-export type SiteNeedFilter = (typeof SITE_NEED_FILTERS)[number];
+type SiteNeedFilter = (typeof SITE_NEED_FILTERS)[number];
 
 export type MapArea = { south: number; west: number; north: number; east: number };
 

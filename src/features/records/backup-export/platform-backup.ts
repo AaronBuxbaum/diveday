@@ -39,7 +39,7 @@ import { type BackupUploadErrorCode, putS3Object } from "./s3-client";
  */
 
 /** Why a shop's bundle did not reach DiveDay's bucket. Codes, never sentences. */
-export type PlatformBackupErrorCode =
+type PlatformBackupErrorCode =
   | "shop_missing"
   | "bundle_failed"
   | "media_incomplete"
@@ -78,7 +78,7 @@ export type RunPlatformBackupInput = {
 export type PlatformBackupShop = { id: string; slug: string; locale: string };
 
 /** A lease lasts longer than the cron's five-minute runtime, including one in-flight shop. */
-export const PLATFORM_BACKUP_LEASE_MS = 10 * 60_000;
+const PLATFORM_BACKUP_LEASE_MS = 10 * 60_000;
 
 /**
  * Claim the shop for this invocation without holding a database lock over S3 or

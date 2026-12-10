@@ -155,7 +155,7 @@ export type SeatDiverWaiver = "not_needed" | "sent" | "not_delivered" | "failed"
  * - `not_needed` — a departure that has sailed, or a held seat, which is owed
  *   nothing until its identity is confirmed.
  */
-export type SeatDiverConfirmation = "sent" | "not_sent" | "not_needed";
+type SeatDiverConfirmation = "sent" | "not_sent" | "not_needed";
 
 /**
  * A way the seat's confirmation and ready link reached the diver ("Try it

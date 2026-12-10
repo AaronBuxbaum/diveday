@@ -9,7 +9,7 @@ import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 
 /** How a person is on a departure: rostered as crew, or holding a seat. */
-export type PersonPresence = "crew" | "diver";
+type PersonPresence = "crew" | "diver";
 
 /**
  * One person on this departure and on another whose hours overlap it, in at

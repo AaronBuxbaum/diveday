@@ -36,7 +36,7 @@ import { type BackupUploadErrorCode, putS3Object } from "./s3-client";
  * be answerable from the settings page, not from a log DiveDay holds.
  */
 
-export type BackupRunErrorCode =
+type BackupRunErrorCode =
   | "encryption_key_unset"
   | "encryption_key_invalid"
   | "credential_unreadable"

@@ -16,7 +16,7 @@ import type { PhotoFolder } from "./photo-rules";
  * Subjects: `species:<catalog slug>`, `site:<template slug>` (a template's
  * cover), and `seed:<name>` for a demo-seed photograph a template does not own.
  */
-export type PhotoRecord = {
+type PhotoRecord = {
   subject: string;
   /** The Commons file page title (`File:…`), or an iNaturalist photo page URL. */
   source: string;
@@ -30,9 +30,9 @@ export type PhotoRecord = {
   reviewed?: string;
 };
 
-export type Unphotographed = { reason: string; checked: string };
+type Unphotographed = { reason: string; checked: string };
 
-export type DemoPlaceholderRecord = {
+type DemoPlaceholderRecord = {
   subject: string;
   generated: true;
   generator: string;

@@ -405,7 +405,7 @@ export async function isDiverRemoved(db: AppDb, shopId: string, personId: string
   return Boolean(row?.deletedAt);
 }
 
-export const DIVER_PAGE_SIZE = PAGE_SIZE.list;
+const DIVER_PAGE_SIZE = PAGE_SIZE.list;
 
 /**
  * The diver roster stays server-fed: search is `personSearchMatch`
@@ -431,7 +431,7 @@ export type DiverFilter =
   | "lapsed_regulars"
   | "removed";
 
-export const DIVER_FILTERS = [
+const DIVER_FILTERS = [
   "all",
   "diving_today",
   "needs_attention",
@@ -457,7 +457,7 @@ export function isDiverFilter(value: string | undefined): value is DiverFilter {
 }
 
 /** How long without a dive puts a diver in "Not back in 12 months". */
-export const NOT_BACK_MONTHS = 12;
+const NOT_BACK_MONTHS = 12;
 
 /**
  * The roster's order: by name (the default, filed under letters) or by the
