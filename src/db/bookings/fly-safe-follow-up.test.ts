@@ -13,6 +13,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification } from "@/lib/messages/notifications";
 import { sealSecret, secretKeyFromEnvironment } from "@/lib/platform/secret-box";
 import { HOUR_MS } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { createBookingParty } from "./bookings";
@@ -64,7 +65,7 @@ describe("flying guidance follow-up", () => {
       emailProvider: fakeEmail({ status: "failed", retryable: true }).provider,
     });
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
-    await db.update(tripRows).set({ status: "cancelled" }).where(eq(tripRows.id, reef.id));
+    await db.update(tripRows).set(calledOffColumns()).where(eq(tripRows.id, reef.id));
     expect(await listShopFlySafeFollowUps(db, { shopId: shop.id, now })).toEqual([
       expect.objectContaining({ bookingId, status: "queued" }),
     ]);

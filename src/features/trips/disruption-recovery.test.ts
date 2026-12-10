@@ -15,6 +15,7 @@ import { callTripBlowout, getTripBlowout } from "@/db/trips/blowouts";
 import { createTrip } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -173,7 +174,7 @@ describe("explicit disruption recovery", () => {
     ).toBe(true);
     await db
       .update(trips)
-      .set({ status: "cancelled" })
+      .set(calledOffColumns())
       .where(and(eq(trips.id, target.id), eq(trips.shopId, shop.id)));
     const diver = (await getTripBlowout(db, shop.id, source.id))?.divers[0];
     expect(diver?.rebooked).toBe(false);

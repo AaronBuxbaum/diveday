@@ -10,6 +10,7 @@ import {
   waiverRecords,
 } from "@/db/schema/index";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { readOwnerStats } from "./owner-stats";
 
@@ -33,7 +34,7 @@ async function trip(
   db: AppDb,
   shopId: string,
   startsAt: string,
-  extra: { courseId?: string; status?: "scheduled" | "cancelled" } = {},
+  extra: { courseId?: string; status?: "scheduled" | "cancelled"; cancelledAt?: Date } = {},
 ): Promise<{ id: string; startsAt: Date }> {
   const start = new Date(startsAt);
   const [row] = await db
@@ -111,7 +112,7 @@ describe("readOwnerStats", () => {
     const a = await trip(db, shop.id, "2020-03-01T09:00:00Z");
     const b = await trip(db, shop.id, "2020-04-01T09:00:00Z");
     const future = await trip(db, shop.id, "2021-02-01T09:00:00Z");
-    const cancelledTrip = await trip(db, shop.id, "2020-05-01T09:00:00Z", { status: "cancelled" });
+    const cancelledTrip = await trip(db, shop.id, "2020-05-01T09:00:00Z", calledOffColumns());
     await seat(db, shop.id, a.id, ana);
     await seat(db, shop.id, b.id, ana);
     await seat(db, shop.id, a.id, ben);

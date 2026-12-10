@@ -5,6 +5,7 @@ import { bookings, courses, tripAssignments, tripScheduleDays, trips } from "@/d
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, editTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { mixedTrainingAdvisories } from "./store";
 
@@ -77,7 +78,7 @@ describe("mixed training advisory", () => {
     expect(await mixedTrainingAdvisories(db, crypto.randomUUID(), a.id)).toEqual([]);
     await db
       .update(trips)
-      .set({ status: "cancelled" })
+      .set(calledOffColumns())
       .where(and(eq(trips.shopId, shop.id), eq(trips.id, b.id)));
     expect(await mixedTrainingAdvisories(db, shop.id, a.id)).toEqual([]);
   });

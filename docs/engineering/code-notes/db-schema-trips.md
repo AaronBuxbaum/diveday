@@ -4,10 +4,10 @@ Each section is the reasoning that sat in the comment above the named declaratio
 
 ## cancelledAt
 
-When the shop called this departure off. Null while it is scheduled, and
-null for every trip cancelled before this column existed — no backfill,
-because those genuinely have no recorded time and inventing one would be
-worse than admitting there isn't one.
+When the shop called this departure off; set exactly while it is cancelled.
+The `trips_cancelled_at_iff_cancelled` check holds the two together, so a
+reader of a cancelled trip always has the time and a scheduled trip never
+carries a stale one.
 
 A fact about the departure, deliberately not a state about money. The
 owed-refund queue is derivable on purpose — a seat still holding a capture

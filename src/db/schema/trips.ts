@@ -501,14 +501,7 @@ export const trips = pgTable(
     minimumBookings: integer("minimum_bookings"),
     minimumDecisionHours: integer("minimum_decision_hours"),
     status: tripStatus("status").notNull().default("scheduled"),
-    /**
-     * When the shop called this departure off. Null while it is scheduled, and
-     * null for every trip cancelled before this column existed — no backfill,
-     * because those genuinely have no recorded time and inventing one would be
-     * worse than admitting there isn't one.
-     *
-     * Why, at length: `docs/engineering/code-notes/db-schema-trips.md`, "cancelledAt".
-     */
+    /** When the shop called it off; set exactly while cancelled (code notes, "cancelledAt"). */
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     /** Crew weather/conditions caution: the trip remains visible, but bookings pause for a final call. */
     conditionsHold: boolean("conditions_hold").notNull().default(false),
@@ -753,6 +746,10 @@ export const trips = pgTable(
       sql`${table.cancellationWindowHours} is null or ${table.cancellationWindowHours} >= 0`,
     ),
     check("trips_ends_after_starts", sql`${table.endsAt} > ${table.startsAt}`),
+    check(
+      "trips_cancelled_at_iff_cancelled",
+      sql`(${table.status} = 'cancelled') = (${table.cancelledAt} is not null)`,
+    ),
   ],
 );
 

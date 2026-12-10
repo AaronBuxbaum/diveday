@@ -56,6 +56,7 @@ import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { computeWaiverIntegrityHash, verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
 import {
@@ -895,7 +896,7 @@ describe("roster search and pagination", () => {
     expect(tomorrow.divers.some((row) => row.id === target.id)).toBe(false);
 
     // Nor is a cancelled departure a dive.
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
     const cancelled = await listDiverSummaries(db, shop.id, {
       filter: "diving_today",
       timeZone: shop.timezone,

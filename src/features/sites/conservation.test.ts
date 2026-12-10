@@ -12,6 +12,7 @@ import {
 } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getTripConservationPanel,
@@ -143,12 +144,12 @@ describe("trip conservation records", () => {
     expect(await recordTripConservation(db, input)).toEqual({ ok: false, reason: "not_returned" });
     await db
       .update(trips)
-      .set({ endsAt: trip.endsAt, status: "cancelled" })
+      .set({ endsAt: trip.endsAt, ...calledOffColumns() })
       .where(eq(trips.id, trip.id));
     expect(await recordTripConservation(db, input)).toEqual({ ok: false, reason: "unavailable" });
     await db
       .update(trips)
-      .set({ status: "scheduled", deletedAt: input.now })
+      .set({ status: "scheduled", cancelledAt: null, deletedAt: input.now })
       .where(eq(trips.id, trip.id));
     expect(await recordTripConservation(db, input)).toEqual({ ok: false, reason: "unavailable" });
     expect(await tripConservationFacts(db, shop.id, trip.id)).toEqual([]);

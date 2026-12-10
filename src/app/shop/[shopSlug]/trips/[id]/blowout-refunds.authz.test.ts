@@ -11,6 +11,7 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -331,7 +332,7 @@ describe("releasing the refunds a call-off left queued", () => {
     // Canceled the ordinary way (a trip cancel, not a call-off): releasing would
     // refund every seat of a departure this page never queued anything for.
     const trip = await tomorrowsTrip();
-    await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
     await signInAs(SEEDED_OWNER_EMAIL);
     const to = await redirectedTo(() => releaseBlowoutRefundsAction(trip.id));
     expect(to).toContain("notice=error");

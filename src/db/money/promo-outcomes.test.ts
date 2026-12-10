@@ -11,6 +11,7 @@ import {
   trips,
 } from "@/db/schema";
 import { lastMinuteDealOutcomes, tripIdsSuitedToADeal } from "@/features/money/trip-promos";
+import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
 import { shopPromoOutcomes } from "./shop-promos";
 
@@ -224,7 +225,7 @@ describe("tripIdsSuitedToADeal (dive-domain review N7)", () => {
       await departure({ courseId: course.id }),
       await departure({ diveMode: "pool" }),
       await departure({ isPrivate: true }),
-      await departure({ status: "cancelled" }),
+      await departure(calledOffColumns()),
     ];
     expect(await tripIdsSuitedToADeal(db, shopId, [boat, ...others])).toEqual(new Set([boat]));
   });

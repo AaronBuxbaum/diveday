@@ -292,7 +292,7 @@ export default async function ManageTripPage({
         <TripNoticeBanner notice={rootPageNotice} locale={locale} />
 
         <TripCancellation
-          {...{ cancelled, canConfigure, blowoutCalled, lifecycleStatus, shopSlug, tripId, t }}
+          {...{ canConfigure, blowoutCalled, lifecycleStatus, shopSlug, tripId, t }}
           {...{ cancelledAt: trip.cancelledAt, scheduledFor: frame.sentence.sub, locale }}
           timeZone={shop.timezone}
         />

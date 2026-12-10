@@ -35,6 +35,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import {
   DEMO_SCHEDULE_MIN_RUNWAY_DAYS,
@@ -790,7 +791,7 @@ describe("refreshCanonicalDemoSchedule", () => {
     it("leaves a cancelled boat at sea alone", async () => {
       const { db, shop } = historyCtx;
       const boat = await boatAtSea(db, shop.id);
-      await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, boat.id));
+      await db.update(trips).set(calledOffColumns()).where(eq(trips.id, boat.id));
       const before = await marks(db, boat.id);
 
       await bringDemoBoatsAtSeaHome(db, new Date(boat.endsAt.getTime() + 60 * 60_000));

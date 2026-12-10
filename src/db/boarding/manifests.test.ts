@@ -30,6 +30,7 @@ import { log } from "@/lib/platform/log";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
+import { calledOffColumns } from "@/test/called-off";
 import {
   clearAnswers,
   ctx,
@@ -3374,7 +3375,7 @@ describe("departureRollCallTakenTripIds", () => {
  */
 describe("roll call on a cancelled trip that is already counting heads", () => {
   async function cancel(db: Awaited<ReturnType<typeof manifestContext>>["db"], tripId: string) {
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
   }
 
   it("says so on the manifest, so the dock-rider form stays shut (#2394)", async () => {

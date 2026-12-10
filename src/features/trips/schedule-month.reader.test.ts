@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bookings, people, shops, trips } from "@/db/schema";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { getScheduleMonth } from "./schedule-month";
 
@@ -30,7 +31,7 @@ describe("getScheduleMonth", () => {
         {
           shopId: shop.id,
           title: "Blown out",
-          status: "cancelled" as const,
+          ...calledOffColumns(),
           startsAt: new Date("2031-03-20T13:00:00Z"),
           endsAt: new Date("2031-03-20T16:00:00Z"),
           capacity: 8,

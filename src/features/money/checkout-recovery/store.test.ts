@@ -17,6 +17,7 @@ import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail } from "@/test/fakes";
 import { sendDueCheckoutRecoveries } from "./store";
@@ -603,7 +604,7 @@ describe("sendDueCheckoutRecoveries", () => {
 
   it("never emails a checkout whose trip was canceled since it started", async () => {
     const { db, tripId, checkoutId } = await pendingCheckoutContext(3);
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
 
     const email = fakeEmail();
     const summary = await sendDueCheckoutRecoveries(db, {

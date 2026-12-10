@@ -14,6 +14,7 @@ import { setTripCrew } from "@/db/trips/trips-crew";
 import { operationalWindow } from "@/lib/day/operational-window";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { DEFAULT_WAIVER_TITLE, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,
@@ -716,7 +717,7 @@ describe("saving the waiver template", () => {
     });
 
     const sailing = await standingWaiverExposure(db, shop.id, now);
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
     const calledOff = await standingWaiverExposure(db, shop.id, now);
 
     // Still owed a signature — the departure went away, the void one did not.

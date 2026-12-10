@@ -21,6 +21,7 @@ import { deleteTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/tr
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import type { Role } from "@/lib/accounts/authz";
 import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/lib/time/zoned";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { insertTip } from "@/test/tips";
 import { type MonthlyReport, summarizeMonth } from "./rules";
@@ -92,7 +93,7 @@ async function makeTrip(
       startsAt,
       endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
       capacity,
-      status,
+      ...(status === "cancelled" ? calledOffColumns() : {}),
     })
     .returning();
   if (!row) throw new Error("failed to insert trip");
@@ -910,7 +911,7 @@ describe("getMonthlyReport partner referrals (issue #1285)", () => {
     const { db, shop } = ctx;
     const trip = await makeTrip(db, shop.id, new Date("2026-06-10T12:00:00Z"), 10, "Reef");
     await referredBooking(db, shop.id, trip, "Aboard A Canceled Boat", "coral-sands");
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip));
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
     expect(report.partnerReferredSeats).toBe(0);

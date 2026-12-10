@@ -6,6 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import type { ForgivingCopy } from "@/components/ui/ForgivingInput";
 import { ChoicePill, controlClass, Field, FieldGrid, PriceField } from "@/components/ui/form";
 import {
+  isHandMarkStatus,
   MANUAL_PAYMENT_METHODS,
   type ManualPaymentMethodCode,
   type MarkRetry,
@@ -13,11 +14,9 @@ import {
 
 /**
  * Every value the column can hold — which is not the same as every value this
- * control may *set*. `partly_refunded` is here so a seat that reached it
- * through a recorded partial refund still shows its own word in the
- * select (the filter below always keeps the current status), and it is
- * deliberately absent from `PAYMENT_STATUSES_ALL` in `RosterSection`, because
- * no amount of hand-setting a dropdown moves money.
+ * control may *set* (`isHandMarkStatus`). `partly_refunded` is here so a seat
+ * that reached it through a recorded partial refund still shows its own word,
+ * as a selected option that posts nothing.
  */
 export type PaymentStatus =
   | "unpaid"
@@ -173,7 +172,7 @@ export function PaymentStatusControl({
             shared 16px control type, padding, and visible focus border. */}
         <span className="w-fit">
           <select
-            name="status"
+            name={isHandMarkStatus(picked) ? "status" : undefined}
             aria-label={copy.label}
             value={picked}
             onChange={(event) => setPicked(event.target.value as PaymentStatus)}
@@ -194,7 +193,7 @@ export function PaymentStatusControl({
                       (value === "refunded" && (mark.manualHeldCents ?? 0) > 0))),
               )
               .map((value) => (
-                <option key={value} value={value}>
+                <option key={value} value={value} disabled={!isHandMarkStatus(value)}>
                   {copy.statuses[value]}
                 </option>
               ))}

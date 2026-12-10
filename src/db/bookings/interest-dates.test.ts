@@ -8,6 +8,7 @@ import { getCourseBySlug } from "@/features/training/courses/store";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   addInterest,
@@ -829,7 +830,7 @@ describe("listDeparturesOnDates", () => {
     ).not.toContain(trip.id);
     await db
       .update(trips)
-      .set({ isPrivate: false, isRehearsal: false, status: "cancelled" })
+      .set({ isPrivate: false, isRehearsal: false, ...calledOffColumns() })
       .where(eq(trips.id, trip.id));
     expect(
       (await listDeparturesOnDates(db, shop.id, [day], shop.timezone)).map((r) => r.tripId),

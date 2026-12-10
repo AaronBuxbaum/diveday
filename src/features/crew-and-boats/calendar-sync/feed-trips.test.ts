@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { bookings, people, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { FEED_FUTURE_DAYS, FEED_PAST_DAYS, listFeedTrips } from "./feed-trips";
 
@@ -86,7 +87,7 @@ describe("listFeedTrips", () => {
 
   it("drops a canceled trip, because a subscriber's calendar removes it by absence", async () => {
     const { db, shop, personId, trip } = await context();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
 
     const feed = await listFeedTrips(db, { shopId: shop.id, personId, scope: "shop_trips" });
     expect(feed.some((row) => row.tripId === trip.id)).toBe(false);

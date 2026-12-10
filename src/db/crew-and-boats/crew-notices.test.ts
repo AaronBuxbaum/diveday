@@ -8,6 +8,7 @@ import { moveTrip } from "@/db/trips/trips-schedule";
 import { CREW_NOTICE_SETTLE_MS } from "@/lib/crew-and-boats/crew-notices";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   countPendingCrewNotices,
@@ -246,7 +247,7 @@ describe("the hourly pass", () => {
       { operation: "assign", personId: crew.id },
       { actorPersonId: owner.id },
     );
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
     const { sent, provider } = recorder();
     await sendDueCrewNotices(db, { now: settled(), provider, origin: ORIGIN });
     expect(sent.filter((n) => n.to.startsWith("crew-"))).toEqual([]);

@@ -27,6 +27,7 @@ import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/safety/fly-safe";
 import { MARINE_LIFE_CATALOG } from "@/lib/sites/marine-life-catalog";
 import { HOUR_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import {
   diveDaysBefore,
@@ -820,7 +821,7 @@ describe("peopleWhoDivedBefore", () => {
         .update(trips)
         .set(
           strike === "cancelled"
-            ? { status: "cancelled" }
+            ? calledOffColumns()
             : { deletedAt: new Date("2026-07-25T09:00:00.000Z") },
         )
         .where(eq(trips.id, before.id));
@@ -842,7 +843,7 @@ describe("peopleWhoDivedBefore", () => {
     // that is staff saying the row should not exist — so it still counts for
     // nobody.
     const { db, shop, before, after, personId } = await twoDays(24);
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, before.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, before.id));
     const found = await peopleWhoDivedBefore(
       db,
       shop.id,
@@ -868,7 +869,7 @@ describe("peopleWhoDivedBefore", () => {
       .where(eq(executedDives.id, dive.executed.id));
     const ask = () => peopleWhoDivedBefore(db, shop.id, [personId], after.startsAt, shop.timezone);
     expect((await ask()).size, "the departure still ran").toBe(1);
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, before.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, before.id));
     expect((await ask()).size, "and now nothing says it did").toBe(0);
   });
 
@@ -904,7 +905,7 @@ describe("peopleWhoDivedBefore", () => {
     // must not be what says this departure ran.
     const { db, shop, before, after, personId } = await twoDays();
     const [other] = await otherShop(db);
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, before.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, before.id));
     await db
       .update(executedDives)
       .set({ shopId: other.id })
@@ -962,7 +963,7 @@ describe("peopleWhoDivedBefore", () => {
         .set({ status: "cancelled" })
         .where(eq(bookings.id, ctx.earlierBooking.bookingId));
     const cancelDeparture = (ctx: Awaited<ReturnType<typeof twoDays>>) =>
-      ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, ctx.before.id));
+      ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, ctx.before.id));
 
     it("counts a seat cancelled after a standing boarding", async () => {
       const ctx = await twoDays(24, { logDive: false });

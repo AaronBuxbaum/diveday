@@ -930,17 +930,6 @@ describe("owed shop-cancellation refunds", () => {
     );
   });
 
-  it("treats a departure canceled before the column existed as already stale", async () => {
-    // No backfill: those trips genuinely have no recorded cancellation time.
-    // Failing toward showing the money is the right direction to fail.
-    const { db, shop, bookingIds, reef } = await cancelledDepartureContext();
-    await db.update(trips).set({ cancelledAt: null }).where(eq(trips.id, reef.id));
-
-    expect(await owedIds(db, shop.id, { olderThan: new Date(nowMs() - DAY_MS) })).toEqual(
-      expect.arrayContaining(bookingIds),
-    );
-  });
-
   it("clears the stamp when a canceled departure is put back on the board", async () => {
     // A stale date on a sailing trip would tell the queue it was owed since then.
     const { db, shop, reef } = await cancelledDepartureContext();

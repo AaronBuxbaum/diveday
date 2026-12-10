@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { bookings, inboundMessages, people, shops, trips } from "@/db/schema";
 import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import { MOVE_ASK_NOTE_MAX_LENGTH } from "@/lib/messages/inbox";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   countUnansweredMessages,
@@ -315,7 +316,7 @@ describe("an Ask to move", () => {
     if (state === "cancelled seat")
       await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
     if (state === "cancelled departure")
-      await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+      await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
     if (state === "deleted departure")
       await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, tripId));
     if (state === "held identity")
@@ -377,7 +378,7 @@ describe("an Ask to move", () => {
       const { db, shop } = ctx;
       const { bookingId, tripId } = await aBooking();
       if (state !== "live departure")
-        await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+        await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
       if (state === "cancelled seat")
         await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
       if (state === "deleted departure")
@@ -401,7 +402,7 @@ describe("an Ask to move", () => {
   it("files a called-off ask on a cancelled departure, which an ordinary read never sees", async () => {
     const { db, shop } = ctx;
     const { bookingId, tripId } = await aBooking();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
     const filed = await recordMoveAsk(db, {
       shopId: shop.id,
       bookingId,

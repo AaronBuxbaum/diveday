@@ -5,6 +5,7 @@ import { boatSnags, boats, preDepartureChecklistItems, shops, trips } from "@/db
 import { listStaff } from "@/db/trips/trips";
 import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   answerSnag,
@@ -176,7 +177,7 @@ describe("boat snags (in-memory PGlite)", () => {
       note: "Bilge alarm chirps",
     });
     if (!noted.ok) throw new Error("note refused");
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, second.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, second.id));
     expect(
       await answerSnag(db, {
         shopId: shop.id,
@@ -339,7 +340,7 @@ describe("boat snags (in-memory PGlite)", () => {
       .set({ notedAt: new Date(first.startsAt.getTime() - 60 * 60_000) })
       .where(eq(boatSnags.id, noted.snagId));
     expect(await snagsOpenWhenSailed(db, shop.id, second.id)).toHaveLength(1);
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, second.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, second.id));
     expect(await snagsOpenWhenSailed(db, shop.id, second.id)).toEqual([]);
   });
 });

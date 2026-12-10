@@ -115,6 +115,7 @@ export {
 export { type Notification, type NotificationSender, notificationSchema } from "./kinds";
 export type { CustomerGearPiece } from "./kinds-desk";
 export { threadableMessageId, type WeeklyDigestEmailSection } from "./kinds-messages";
+export type { ShopCancellationPaymentStory } from "./kinds-trip";
 export {
   NOTIFICATION_PROVIDER_TIMEOUT_MS,
   type NotificationDelivery,

@@ -15,6 +15,7 @@ import {
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seatParty } from "@/features/bookings/seat-diver";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { clearAnswers, now } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { completeWaiver } from "./waivers-completion";
@@ -115,7 +116,7 @@ describe("seatParty", () => {
         endsAt: new Date(nowDate().getTime() - 2 * 3600_000),
       },
     ],
-    ["cancelled", { status: "cancelled" as const }],
+    ["cancelled", calledOffColumns()],
   ])("seats nobody on a boat that is %s", async (_name, patch) => {
     const { db, shop, open, actorPersonId } = await context();
     await db.update(tripsTable).set(patch).where(eq(tripsTable.id, open.id));

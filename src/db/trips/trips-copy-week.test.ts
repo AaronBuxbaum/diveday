@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { people, shops, tripAssignments, tripDives, tripScheduleDays, trips } from "@/db/schema";
+import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
 import { copyWeekFromYearBefore, departuresWeekBefore } from "./trips";
 
@@ -72,7 +73,7 @@ describe("copyWeekFromYearBefore", () => {
       isRehearsal: true,
       isPrivate: true,
     });
-    await trip(db, shopId, "2025-03-13T12:00:00Z", { title: "Off", status: "cancelled" });
+    await trip(db, shopId, "2025-03-13T12:00:00Z", { title: "Off", ...calledOffColumns() });
     // Nor the week after's boat.
     await trip(db, shopId, "2025-03-17T12:00:00Z", { title: "Next week" });
     const [captain] = await db

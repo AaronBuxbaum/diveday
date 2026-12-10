@@ -13,6 +13,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import type { IncidentDraftFields } from "@/lib/safety/incident-reports";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { demoteOwnerToManager } from "@/test/staff-session";
 import {
@@ -307,7 +308,7 @@ describe("filing a report of a missing diver", () => {
 
   it("never pages for a cancelled departure", async () => {
     const { db, target, trip } = await draft(missing);
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
     const { sent, provider } = recorder();
     await fileIncidentReport(db, { ...target, provider });
     expect(sent).toHaveLength(0);

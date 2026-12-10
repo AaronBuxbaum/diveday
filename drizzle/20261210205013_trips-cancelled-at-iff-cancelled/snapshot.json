@@ -1,0 +1,43 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1391372e-ae89-4e5d-ba86-7f6e985951d6",
+  "prevIds": [
+    "43f632c5-6dd2-4c8e-9453-67f23dffed83"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "trips"
+      ],
+      "writes": [
+        "s|ck|public.trips.trips_cancelled_at_iff_cancelled",
+        "n|ck|public.trips.trips_cancelled_at_iff_cancelled",
+        "e|ck|public.trips.trips_cancelled_at_iff_cancelled",
+        "n|con|public.trips.trips_cancelled_at_iff_cancelled"
+      ],
+      "reads": [
+        "n|tbl|public.trips",
+        "n|sch|public",
+        "n|col|public.trips.status",
+        "n|col|public.trips.cancelled_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trips",
+        "name": "trips_cancelled_at_iff_cancelled",
+        "value": "(\"status\" = 'cancelled') = (\"cancelled_at\" is not null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

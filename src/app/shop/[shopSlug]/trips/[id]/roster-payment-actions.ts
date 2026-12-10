@@ -7,10 +7,11 @@ import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import type { PaymentStatus } from "@/db/schema";
 import { paymentMarkFactsForTrip } from "@/features/money/payment-marks";
-import { formValue, text } from "@/features/platform/form-parse";
+import { single, text } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
 import {
   addsToHeldMoney,
+  HAND_MARK_STATUSES,
   heldAfterDepositReceipt,
   heldAfterMark,
   markNeedsWriteOffRight,
@@ -20,8 +21,6 @@ import {
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { requireRosterBooking } from "./roster-booking";
 import { tripBound, tripPage } from "./trip-config";
-
-const paymentStatusSchema = z.enum(["unpaid", "deposit_paid", "paid", "waived", "refunded"]);
 
 /**
  * Whether a payment status *records* money or *decides about* it — a free seat
@@ -39,10 +38,7 @@ const PAYMENT_STATUS_CLASS: Record<PaymentStatus, "record" | "write_off"> = {
   paid: "record",
   waived: "write_off",
   // Money went back out, so changing away from it is a decision about money
-  // even though some is still held. Note it is absent from
-  // `paymentStatusSchema` above on purpose: `partly_refunded` is only ever
-  // reached by a recorded partial refund, never selected directly from the
-  // roster select.
+  // even though some is still held.
   partly_refunded: "write_off",
   refunded: "write_off",
 };
@@ -51,16 +47,19 @@ function paymentStatusClass(status: PaymentStatus): "record" | "write_off" {
   return PAYMENT_STATUS_CLASS[status];
 }
 
-const markPaymentForm = z.object({ bookingId: text(), status: formValue() });
+const markPaymentForm = z.object({
+  bookingId: text(),
+  status: single(z.enum(HAND_MARK_STATUSES).optional()),
+});
 
 export const markPaymentAction = defineAction({
   gate: "staff",
   bound: tripBound,
   input: markPaymentForm,
+  invalid: (ctx, _refused, tripId) => land(tripPage(ctx, tripId), "invalid"),
   run: async (ctx, form, tripId) => {
     const back = tripPage(ctx, tripId);
-    const { bookingId } = form;
-    const status = paymentStatusSchema.safeParse(form.status);
+    const { bookingId, status: submitted } = form;
     // **Recording money is crew work; deciding about money is not.** Counter cash
     // at the dock is exactly front-desk work, so `paid` and `deposit_paid` stay
     // open to every staff member. `waived` is a free seat and `refunded` marks a
@@ -90,14 +89,7 @@ export const markPaymentAction = defineAction({
     // selectable, so a captain looking at a waived seat can submit `waived`
     // unchanged. Nothing is decided by a tap that changes nothing, and refusing
     // it would be a confusing refusal rather than a protection.
-    //
-    // Compared against the **raw** submitted value rather than the parsed one.
-    // `paymentStatusSchema` deliberately omits `partly_refunded` — no dropdown
-    // may move money — but the control still renders the booking's current
-    // status as an option, so on a part-refunded seat the unchanged submit
-    // failed to parse, missed this branch, and dead-ended at `?notice=invalid`:
-    // an unexplained refusal on a money row for a tap that changed nothing
-    const submitted = String(form.status ?? "");
+    if (submitted === undefined) return land(back, "payment", { extra: { bid: bookingId } });
     // Counter cash is still money the shop took in its own currency — stamping
     // this row `usd` by default told a Mexican shop's diver their balance was in
     // dollars. The amount is read in the same currency's major unit.
@@ -176,7 +168,7 @@ export const markPaymentAction = defineAction({
     const decidesAboutMoney =
       reducesManualMoney ||
       clearsCapturedMark ||
-      (status.success && paymentStatusClass(status.data) === "write_off") ||
+      paymentStatusClass(submitted) === "write_off" ||
       (current?.status !== undefined && paymentStatusClass(current.status) === "write_off");
     // What the seat owes before this mark: Paid on less is the rest written off.
     const balanceOwedCents =
@@ -226,53 +218,50 @@ export const markPaymentAction = defineAction({
         method: current.method,
       };
     }
-    const saved =
-      bookingId && status.success
-        ? await setBookingPayment(db, {
-            shopId: s.user.shopId,
-            bookingId,
-            status: status.data,
-            expectedPaymentEntryId: current?.id ?? null,
-            currency,
-            // A blank Paid mark keeps a deposit taken by hand: writing off the
-            // rest never erases cash the shop already holds.
-            ...held,
-            // Retain the original online pointer even after its refund: a later
-            // refund.failed must still be able to restore that part of the seat.
-            ...(externalOnlyMixed
-              ? {
-                  provider: "mixed",
-                  providerRef: current.providerRef,
-                  manualHeldCents:
-                    status.data === "refunded" ||
-                    status.data === "unpaid" ||
-                    status.data === "waived"
-                      ? 0
-                      : (held.amountCents ?? 0),
-                }
-              : {}),
-            method: held.method,
-            ...refundPatch,
-            // Who marked it, on every hand mark: the trail row carries it too,
-            // so a dispute about the cash box has a name to start from.
-            recordedByPersonId: s.user.personId,
-          })
-        : null;
+    const saved = bookingId
+      ? await setBookingPayment(db, {
+          shopId: s.user.shopId,
+          bookingId,
+          status: submitted,
+          expectedPaymentEntryId: current?.id ?? null,
+          currency,
+          // A blank Paid mark keeps a deposit taken by hand: writing off the
+          // rest never erases cash the shop already holds.
+          ...held,
+          // Retain the original online pointer even after its refund: a later
+          // refund.failed must still be able to restore that part of the seat.
+          ...(externalOnlyMixed
+            ? {
+                provider: "mixed",
+                providerRef: current.providerRef,
+                manualHeldCents:
+                  submitted === "refunded" || submitted === "unpaid" || submitted === "waived"
+                    ? 0
+                    : (held.amountCents ?? 0),
+              }
+            : {}),
+          method: held.method,
+          ...refundPatch,
+          // Who marked it, on every hand mark: the trail row carries it too,
+          // so a dispute about the cash box has a name to start from.
+          recordedByPersonId: s.user.personId,
+        })
+      : null;
     // A write-off is a decision about money, and the payment trail records the
     // status it moved to but never who moved it: the activity log does (D5).
-    if (saved && status.success && (status.data === "waived" || status.data === "refunded")) {
+    if (saved && (submitted === "waived" || submitted === "refunded")) {
       await recordShopActivity(db, {
         shopId: s.user.shopId,
         actorPersonId: s.user.personId,
         write: {
-          code: status.data === "waived" ? "payment_waived" : "payment_marked_refunded",
+          code: submitted === "waived" ? "payment_waived" : "payment_marked_refunded",
           bookingId,
         },
       });
     }
     // Paid on less than the seat owed: the money that came in is on the row, and
     // the rest written off is its own line, with who decided it.
-    if (saved && status.success && status.data === "paid" && writesOff) {
+    if (saved && submitted === "paid" && writesOff) {
       await recordShopActivity(db, {
         shopId: s.user.shopId,
         actorPersonId: s.user.personId,

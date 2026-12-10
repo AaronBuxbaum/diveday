@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, trips } from "@/db/schema";
 import { listTripsWaiverStatuses } from "@/db/waivers/waivers-trip-status";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { now, waiverContextFor } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { peopleMinorDeclared } from "./minor-declared";
@@ -51,13 +52,13 @@ describe("guardian candidate facts carried by the roster", () => {
       ).toEqual(await peopleMinorDeclared(db, { ...input, calledOffToo: true }));
     };
     await compare();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, booking.tripId));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, booking.tripId));
     await compare();
     await db.update(trips).set({ deletedAt: now }).where(eq(trips.id, booking.tripId));
     await compare();
     await db
       .update(trips)
-      .set({ deletedAt: null, status: "scheduled" })
+      .set({ deletedAt: null, status: "scheduled", cancelledAt: null })
       .where(eq(trips.id, booking.tripId));
     await compare(new Date("2099-01-01T00:00:00Z"));
   });

@@ -20,6 +20,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { removeStaffMember, setStaffRoles } from "@/features/accounts/staff-accounts";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { deleteDiver } from "@/features/people/divers/store";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   assignHelpRequestHelper,
@@ -679,7 +680,7 @@ describe("day-of help requests", () => {
     it("refuses on a cancelled departure", async () => {
       const { db, shop } = ctx;
       const setup = await handledRequest(db, shop.id);
-      await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, setup.trip.id));
+      await db.update(trips).set(calledOffColumns()).where(eq(trips.id, setup.trip.id));
       expect(await undo(db, shop.id, setup)).toEqual({ ok: false, reason: "invalid_transition" });
       expect((await storedRequest(db, setup.handled.id))?.status).toBe("handled");
     });

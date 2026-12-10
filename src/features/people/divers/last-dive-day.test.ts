@@ -11,6 +11,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { nowMs } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { createDiver, findSimilarDivers, lastDiveDaysHere } from "./store";
 
@@ -163,7 +164,7 @@ describe("findSimilarDivers last dive day", () => {
       "Blown out",
       new Date(nowMs() - 48 * HOUR_MS),
     );
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, blownOut.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, blownOut.id));
     expect(await lastDiveDayOf(db, shop.id, person.id)).toBeNull();
   });
 
@@ -227,7 +228,7 @@ describe("findSimilarDivers last dive day", () => {
       "Called off after the fact",
       new Date(nowMs() - 24 * HOUR_MS),
     );
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
     await db.insert(executedDives).values({ shopId: shop.id, tripId: trip.id, diveNumber: 1 });
 
     expect(await lastDiveDayOf(db, shop.id, person.id)).toEqual(trip.startsAt);

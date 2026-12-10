@@ -212,6 +212,30 @@ describe("PaymentStatusControl Paid mark", () => {
   });
 });
 
+describe("PaymentStatusControl on a part-refunded seat", () => {
+  it("shows the seat's own status selected, and posts no status for it", () => {
+    render(
+      <PaymentStatusControl
+        bookingId="booking-1"
+        status="partly_refunded"
+        allowedStatuses={["unpaid", "deposit_paid", "paid", "waived", "refunded"]}
+        action={vi.fn()}
+        sourceNote={null}
+        refundNote={null}
+        mark={MARK}
+        copy={COPY}
+      />,
+    );
+    const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Payment status" });
+    expect(select.value).toBe("partly_refunded");
+    expect(screen.getByRole("option", { name: "Partly refunded" })).toBeDisabled();
+    expect(screen.getByRole("option", { name: "Refunded" })).toBeEnabled();
+    const form = select.form;
+    if (!form) throw new Error("select outside its form");
+    expect(new FormData(form).has("status")).toBe(false);
+  });
+});
+
 describe("PaymentStatusControl on a seat whose money came through DiveDay", () => {
   it("offers only the seat's own status, since a hand mark would lose the payment's pointer", () => {
     render(

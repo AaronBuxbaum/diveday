@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, people, shops, trips } from "@/db/schema";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getBookingTripId,
@@ -52,7 +53,7 @@ describe("the waiver signing page's reads (in-memory PGlite)", () => {
       .where(eq(bookings.shopId, shop.id))
       .limit(1);
     if (!seat) throw new Error("seat missing");
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, seat.tripId));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, seat.tripId));
     expect(await getBookingTripId(db, shop.id, seat.id)).toBeNull();
     expect(await getWaiverTripHeader(db, shop.id, seat.id)).toBeNull();
   });

@@ -7,6 +7,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { initializeTodayCatchUp, readTodayCatchUp } from "@/features/day/today-catch-up";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { listCheckInQueue } from "./check-in/store";
 import {
@@ -145,7 +146,7 @@ describe("markBookingRunningLate", () => {
       status: "closed",
     });
     await markArrived(db, bookingId, { status: "cleared" });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
     expect(await markBookingRunningLate(db, { shopId: shop.id, bookingId, now })).toEqual({
       status: "closed",
     });

@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { buddyCreditEntryId } from "@/lib/money/trip-credit";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { BUDDY_CREDIT_SWEEP_LIMIT, grantBuddyCredits } from "./buddy-credit";
@@ -354,11 +355,11 @@ describe("buddy credit", () => {
 
   it("earns nothing for a cancelled departure or a rehearsal", async () => {
     const { db, shop, past } = await referral();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, past.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, past.id));
     await grantBuddyCredits(db, { now: nowDate() });
     await db
       .update(trips)
-      .set({ status: "scheduled", isRehearsal: true, isPrivate: true })
+      .set({ status: "scheduled", cancelledAt: null, isRehearsal: true, isPrivate: true })
       .where(eq(trips.id, past.id));
     await grantBuddyCredits(db, { now: nowDate() });
     expect(await referralEntries(shop.id)).toHaveLength(0);

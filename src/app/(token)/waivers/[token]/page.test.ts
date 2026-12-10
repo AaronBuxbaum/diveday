@@ -14,6 +14,7 @@ import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
 import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { diverTranslator } from "@/i18n/messages";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   claimedDevice,
@@ -271,7 +272,7 @@ describe("the actual completed waiver branch", () => {
       .where(eq(trips.id, booking.tripId));
     if (!trip) throw new Error("trip missing");
     const link = await issueCounterLink(db, { shopId: shop.id, bookingId: booking.id });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, booking.tripId));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, booking.tripId));
     const { html: departure } = await renderOnDevice(db, link.token);
     expect(departure).toContain(t("waiver.independentTitle"));
     expect(departure).not.toContain(t("waiver.beforeDockTitle"));

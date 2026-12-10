@@ -407,10 +407,8 @@ export async function recordMoveAsk(
 
 /**
  * Whether an ask sent at `receivedAt` predates the call-off at `cancelledAt`,
- * so it was about a boat that was still going (H-20261022-called-off-boat-offers). A cancelled departure
- * with no recorded time (`trips.cancelled_at` is null only for trips cancelled
- * before the column existed, long sailed) gives nothing to compare: the ask
- * stands, rather than every tap filing another Inbox row.
+ * so it was about a boat that was still going (H-20261022-called-off-boat-offers).
+ * A departure not called off has no `cancelledAt`, and nothing lapses.
  */
 function askLapsedByCallOff(receivedAt: Date, cancelledAt: Date | null): boolean {
   return cancelledAt !== null && receivedAt.getTime() < cancelledAt.getTime();
@@ -488,7 +486,7 @@ export async function getPendingMoveAsk(
           ? and(
               eq(trips.status, "cancelled"),
               // `askLapsedByCallOff`, in SQL: an ask from before the call-off does not stand.
-              or(isNull(trips.cancelledAt), gte(inboundMessages.receivedAt, trips.cancelledAt)),
+              gte(inboundMessages.receivedAt, trips.cancelledAt),
             )
           : ne(trips.status, "cancelled"),
         liveTrip(),

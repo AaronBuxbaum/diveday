@@ -4,6 +4,7 @@ import { bookings, rollCallEvents, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { readSafetyRecord } from "./safety-record";
 
@@ -183,7 +184,7 @@ describe("the safety record", () => {
     const [trip, second, third, fourth] = f.withSeats;
     if (!trip || !second || !third || !fourth) throw new Error("fixture needs four departures");
     const base = (await readSafetyRecord(f.db, f.shop.id, f.shop.timezone, f.now))?.departures;
-    await f.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await f.db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
     await f.db
       .update(trips)
       .set({ isRehearsal: true, isPrivate: true })

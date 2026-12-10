@@ -5,6 +5,7 @@ import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { howItWentEmail } from "@/lib/messages/notifications/how-it-went-email";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { readHowItWentEmailChoice, sendDueHowItWentEmails, setHowItWentEmailChoice } from "./email";
 
@@ -122,7 +123,7 @@ describe("sendDueHowItWentEmails", () => {
       .set({ isRehearsal: true, isPrivate: true })
       .where(eq(trips.id, rehearsal.trip.id));
     const cancelled = await departure(5 * HOUR);
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, cancelled.trip.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, cancelled.trip.id));
     await sendDueHowItWentEmails(db, { now: NOW, origin: ORIGIN, provider });
     expect(mine(sent, rehearsal.trip.id)).toEqual([]);
     expect(mine(sent, cancelled.trip.id)).toEqual([]);

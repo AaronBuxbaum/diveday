@@ -10,6 +10,7 @@ import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { heldSeatCounts } from "@/db/trips/trips-queries";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { HOUR_MS, MINUTE_MS, nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import {
   dismissBoardingObservation,
@@ -154,11 +155,14 @@ describePostgres("dock sightings are measured against the seats actually held", 
     await release(pg.db, late);
     const sighting = await sight(pg.db, shopId, staffId, late);
     const now = new Date(BASE - 10 * MINUTE_MS);
-    await pg.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await pg.db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
     await settleBoardingObservations(pg.db, { shopId, tripId: trip.id, now });
     expect(await stateOf(pg.db, sighting)).toEqual({ state: "conflict", code: "trip_cancelled" });
     // A called-off boat holds nobody's place: back on, with two held of three.
-    await pg.db.update(trips).set({ status: "scheduled" }).where(eq(trips.id, trip.id));
+    await pg.db
+      .update(trips)
+      .set({ status: "scheduled", cancelledAt: null })
+      .where(eq(trips.id, trip.id));
     expect((await heldSeatCounts(pg.db, shopId, trip.id)).aboard).toBe(2);
     await settleBoardingObservations(pg.db, { shopId, tripId: trip.id, now });
     expect(await statusOf(pg.db, late)).toBe("booked");

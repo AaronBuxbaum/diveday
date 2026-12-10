@@ -6,6 +6,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import { trips } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { availabilityDocument } from "./rules";
 import { publicAvailabilityTrips } from "./store";
@@ -60,7 +61,7 @@ describe("publicAvailabilityTrips (in-memory PGlite)", () => {
       email: "probe-diver@example.com",
     });
     await ctx.db.update(trips).set({ conditionsHold: true }).where(eq(trips.id, heldId));
-    await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, cancelledId));
+    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, cancelledId));
 
     const ids = (await publicAvailabilityTrips(ctx.db, ctx.shop)).map((trip) => trip.id);
     expect(ids).not.toContain(privateId);

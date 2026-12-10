@@ -71,7 +71,7 @@ type ExtraTripDef = {
   courseTitle?: string;
   isNight?: boolean;
   isWreck?: boolean;
-  status?: "scheduled" | "cancelled";
+  cancelledAt?: Date;
   conditionsHold?: boolean;
   conditionsSummary?: string;
   completedDemo?: boolean;
@@ -237,7 +237,7 @@ export async function seedMoreTrips(
       endsAt: at(10, 19, 30),
       capacity: 10,
       siteName: "Christ of the Abyss",
-      status: "cancelled",
+      cancelledAt: at(-1, 16, 0),
       conditionsHold: true,
       conditionsSummary: "Small-craft advisory through the afternoon — the crew called it early.",
       roster: [],
@@ -270,7 +270,7 @@ export async function seedMoreTrips(
       endsAt: at(17, 14, 30),
       capacity: 10,
       siteName: "French Reef",
-      status: "cancelled",
+      cancelledAt: at(-2, 10, 0),
       conditionsHold: true,
       conditionsSummary: "Small-craft advisory — rescheduled for later in the month.",
       roster: [],
@@ -500,13 +500,12 @@ export async function seedMoreTrips(
         endsAt: def.endsAt,
         capacity: def.capacity,
         plannedDives: def.plannedDives,
-        status: def.status ?? "scheduled",
+        ...(def.cancelledAt ? { status: "cancelled" as const, cancelledAt: def.cancelledAt } : {}),
         conditionsHold: def.conditionsHold ?? false,
         conditionsSummary: def.conditionsSummary,
-        // Every departure on the demo board carries a fare: a run shop does
-        // not sell seats at no price, and
-        // a board of amber "No price set" pills read as a half-built demo. A
-        // course session takes its course's catalog price.
+        // Every departure on the demo board carries a fare: a board of amber
+        // "No price set" pills read as a half-built demo. A course session
+        // takes its course's catalog price.
         priceCents:
           def.courseTitle && courseByTitle.get(def.courseTitle)?.priceCents != null
             ? null

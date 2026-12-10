@@ -4,6 +4,7 @@ import { rollCallEvents, shops, tripAssignments, trips } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getTripManifest,
@@ -42,7 +43,7 @@ async function reefDeparture() {
 }
 
 async function cancel(tripId: string) {
-  await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+  await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
 }
 
 describe("rollCallOpenOnTrip", () => {

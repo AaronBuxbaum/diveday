@@ -365,7 +365,10 @@ describe("complimentary non-diving classroom recovery", () => {
   it("replays a confirmed attempt after the original departure is reinstated without another allocation", async () => {
     const { db, confirm } = await setup();
     expect(await transitionRecoveryActivity(db, confirm)).toEqual({ ok: true, revision: 1 });
-    await db.update(trips).set({ status: "scheduled" }).where(eq(trips.id, confirm.tripId));
+    await db
+      .update(trips)
+      .set({ status: "scheduled", cancelledAt: null })
+      .where(eq(trips.id, confirm.tripId));
     expect(await transitionRecoveryActivity(db, confirm)).toEqual({ ok: true, revision: 1 });
     expect(await db.select().from(recoveryActivityParticipants)).toHaveLength(1);
   });

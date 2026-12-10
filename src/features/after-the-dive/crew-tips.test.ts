@@ -14,6 +14,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
+import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
 import { insertTip } from "@/test/tips";
 import { crewMonth, crewTipShare, tipsByDeparture } from "./crew-tips";
@@ -280,7 +281,7 @@ describe("crewMonth (fifth-loop ideas, item 51)", () => {
       startsAt: "2026-10-05T13:00:00Z",
     });
     for (const trip of [blownOut, calledAfterOne, deletedLogOnly]) {
-      await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+      await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
       await db.insert(tripAssignments).values({ tripId: trip.id, personId: keiko.id });
       await db.insert(tripDives).values([
         { tripId: trip.id, diveNumber: 1 },

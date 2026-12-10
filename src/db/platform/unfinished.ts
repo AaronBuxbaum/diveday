@@ -77,7 +77,7 @@ export type OwedShopCancellationRefund = {
   currency: string;
   /** Only the deposit was ever captured, so only the deposit is owed back. */
   depositOnly: boolean;
-  /** When this money became owed: the trip's `cancelled_at`, else the payment's stamp. */
+  /** When this money became owed: the trip's `cancelled_at`. */
   since: Date;
 };
 
@@ -403,10 +403,8 @@ function shopCancellationRefundQuery(
         owedReason: bookings.cancellationRefundOwedReason,
         owedBy: bookings.cancellationRefundOwedBy,
         // When the money became owed, which is when the shop called the trip off
-        // -- not when the diver paid. `cancelledAt` is null only for departures
-        // cancelled before that column existed, and those fall back to the
-        // payment stamp so the panel still has a date to show.
-        since: sql<Date>`coalesce(${trips.cancelledAt}, ${bookingPayments.updatedAt})`.as("since"),
+        // -- not when the diver paid.
+        since: sql<Date>`${trips.cancelledAt}`.as("since"),
       })
       .from(bookingPayments)
       .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
@@ -419,23 +417,13 @@ function shopCancellationRefundQuery(
           eq(trips.status, "cancelled"),
           // The forfeit carve-out — see the doc comment above.
           seatNotCancelled,
-          // Bounded on the cancellation, with a NULL treated as **stale**: a trip
-          // cancelled before this column existed has been owed for a while by
-          // definition, and failing toward showing the money is the right
-          // direction to fail.
-          olderThan
-            ? (or(isNull(trips.cancelledAt), lt(trips.cancelledAt, olderThan)) as SQL<unknown>)
-            : undefined,
+          olderThan ? lt(trips.cancelledAt, olderThan) : undefined,
         ),
       )
       // Refunds owed on one cancelled trip share its cancellation time; the
       // diver's name, then the id, break that tie so the limit always keeps the
       // same rows in the same order.
-      .orderBy(
-        desc(sql`coalesce(${trips.cancelledAt}, ${bookingPayments.updatedAt})`),
-        asc(people.fullName),
-        asc(bookingPayments.id),
-      )
+      .orderBy(desc(trips.cancelledAt), asc(people.fullName), asc(bookingPayments.id))
       .limit(limit)
   );
 }

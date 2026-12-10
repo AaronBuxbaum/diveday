@@ -16,6 +16,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { generateWalletTestCredentials } from "@/test/wallet-credentials";
@@ -287,7 +288,7 @@ describe("native departure pass lifecycle", () => {
     const { db, pass, trip } = await fixture("google");
     const send = providers();
     await pushChangedWalletPasses(db, { providers: send });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
     send.google.mockRejectedValueOnce(new Error("private provider failure"));
     expect(await pushChangedWalletPasses(db, { providers: send })).toMatchObject({
       failed: 1,

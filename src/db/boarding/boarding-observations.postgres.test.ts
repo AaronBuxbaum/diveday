@@ -12,6 +12,7 @@ import { changeTripCrewOutcome, createTrip, listStaff, moveTripCrewMember } from
 import { heldSeatCounts, seatHeld } from "@/db/trips/trips-queries";
 import { settleDockObservations, undoBookingNoShow } from "@/features/boarding/no-show";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 import {
@@ -386,7 +387,7 @@ describePostgres("the freed seat, in either commit order", () => {
       bookingId: ctx.late,
       recordedByPersonId: ctx.staffId,
     });
-    await ctx.pg.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, ctx.trip.id));
+    await ctx.pg.db.update(trips).set(calledOffColumns()).where(eq(trips.id, ctx.trip.id));
     expect(
       await settleBoardingObservations(ctx.pg.db, {
         shopId: ctx.shopId,

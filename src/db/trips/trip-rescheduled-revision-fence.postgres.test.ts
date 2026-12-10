@@ -7,6 +7,7 @@ import { claimDueHeldSends } from "@/db/messages/held-sends.test-support";
 import { bookings, people, shops, tripScheduleDays, trips } from "@/db/schema";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fakeEmail } from "@/test/fakes";
 import { heldRows, insertHeldRow } from "@/test/held-sends";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -362,7 +363,7 @@ describePostgres("initial held reschedule revision fence", () => {
     const releaseWriter = barrier();
     const cancel = pg.connect().transaction(async (tx) => {
       await lockTripRevisionNotificationFence(tx, shop.id, trip.id, "revision-write");
-      await tx.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+      await tx.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
       writerReady.resolve();
       await releaseWriter.promise;
     });

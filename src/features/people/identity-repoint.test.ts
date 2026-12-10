@@ -20,6 +20,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordLostItem, tellLostItemOwner } from "@/features/day/lost-items/store";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { draftsOf, halfTypedDrafts } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
@@ -458,7 +459,7 @@ describe("repointHeldBooking", () => {
       "returned",
       { startsAt: new Date("2020-01-01T09:00:00Z"), endsAt: new Date("2020-01-01T12:00:00Z") },
     ],
-    ["cancelled", { status: "cancelled" as const }],
+    ["cancelled", calledOffColumns()],
   ])("refuses a seat on a %s departure, by re-point and by split", async (_label, patch) => {
     const { db, shop, trip, first, second, bookingId, staff } = await namesakes();
     await db.update(trips).set(patch).where(eq(trips.id, trip.id));

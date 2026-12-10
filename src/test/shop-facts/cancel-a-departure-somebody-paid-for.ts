@@ -2,6 +2,7 @@ import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookingPayments, bookings, trips } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 
 /**
  * **Somebody is owed money**: a departure the shop cancelled that still
@@ -35,7 +36,7 @@ export async function cancelADepartureSomebodyPaidFor(db: AppDb, shopId: string)
   if (paidSeat) {
     await db
       .update(trips)
-      .set({ status: "cancelled" })
+      .set(calledOffColumns())
       .where(and(eq(trips.id, paidSeat.tripId), eq(trips.shopId, shopId)));
   }
 }

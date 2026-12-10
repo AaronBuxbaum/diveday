@@ -30,6 +30,7 @@ import { createDiver } from "@/features/people/divers/store";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { nowMs } from "@/lib/time/clock";
 import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   claimPartySeat,
@@ -416,7 +417,7 @@ describe("issuePartySeatClaims", () => {
     // sends them to a panel that shows names and no links.
     const { db, shop, open } = await seededContext();
     const { lead } = await bookParty(db, shop.id, open.id);
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, open.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, open.id));
 
     const seats = await issuePartySeatClaims(db, {
       shopId: shop.id,
@@ -1064,7 +1065,7 @@ describe("getClaimPageState (what a dead claim link may name and say)", () => {
     const { db, shop, open } = await seededContext();
     const { lead, memberOne } = await bookParty(db, shop.id, open.id);
     const token = await claimTokenFor(db, shop.id, lead.bookingId, memberOne.bookingId);
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, open.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, open.id));
 
     expect(await getClaimPageData(db, token)).toBeNull();
     const state = await getClaimPageState(db, token);

@@ -9,6 +9,7 @@ import { counterRentalWaiverStandings } from "@/features/gear/gear-counter-renta
 import { getDiverProfile } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
@@ -150,7 +151,7 @@ describe("a declared minor with no date of birth (#2553)", () => {
 
       await s.db
         .update(trips)
-        .set({ deletedAt: null, status: "cancelled" })
+        .set({ deletedAt: null, ...calledOffColumns() })
         .where(eq(trips.id, trip.id));
       expect((await record(s)).waiver.state).toBe("signed");
       expect(await counter(s)).toBe("signed");
@@ -161,6 +162,7 @@ describe("a declared minor with no date of birth (#2553)", () => {
         .update(trips)
         .set({
           status: "scheduled",
+          cancelledAt: null,
           startsAt: new Date(over.getTime() - 4 * 3_600_000),
           endsAt: over,
         })
@@ -173,6 +175,7 @@ describe("a declared minor with no date of birth (#2553)", () => {
         .set({
           deletedAt: trip.deletedAt,
           status: trip.status,
+          cancelledAt: trip.cancelledAt,
           startsAt: trip.startsAt,
           endsAt: trip.endsAt,
         })

@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowMs } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { diveNotMadeStanding, recordDiveNotMade, undoDiveNotMade } from "./dive-not-made";
@@ -196,7 +197,7 @@ describe("recordDiveNotMade refuses, and writes nothing", () => {
         personId: crewId,
       }),
     ).toEqual({ ok: false, reason: "trip_unavailable" });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
     expect(
       await recordDiveNotMade(db, { shopId, tripId, diveNumber: 2, personId: crewId }),
     ).toEqual({ ok: false, reason: "trip_unavailable" });

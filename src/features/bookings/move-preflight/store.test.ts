@@ -15,6 +15,7 @@ import {
 import { createTrip, getTripRoster, listStaff, moveTrip, setTripCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { DELIVERY_KIND_CLASSIFICATION, getMovePreflight } from "./store";
 
@@ -233,7 +234,7 @@ describe("getMovePreflight", () => {
 
   it("says a canceled departure cannot move, as the mutation does", async () => {
     const trip = await busiestTrip();
-    await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, trip.id));
+    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
 
     expect((await getMovePreflight(ctx.db, ctx.shop.id, trip.id))?.blocked).toBe("not_scheduled");
     expect(
@@ -433,7 +434,7 @@ describe("getMovePreflight's turnaround line", () => {
 
   it("is quiet for a cancelled departure", async () => {
     const { moving, other } = await hullPair("2030-08-05T12:10:00Z", "2030-08-05T16:00:00Z");
-    await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, other.id));
+    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, other.id));
     const preflight = await getMovePreflight(ctx.db, ctx.shop.id, moving.id, target);
     expect(turnaroundOf(preflight)).toBeUndefined();
   });

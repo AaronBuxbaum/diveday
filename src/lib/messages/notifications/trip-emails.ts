@@ -15,6 +15,7 @@ import {
 } from "./booking-emails";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
+import type { ShopCancellationPaymentStory } from "./kinds-trip";
 
 // i18n-exempt-file: the terminal renderer for outbound email — no downstream
 // React component picks words for a sent message, so this file resolves its
@@ -92,8 +93,7 @@ export type TripMinimumNotMetEmailInput = {
   timezone: string;
   minimumBookings: number;
   bookedCount: number;
-  /** What happened to this seat's money; absent only on a pre-refund retry. */
-  paymentStory?: "none" | "refunded" | "refund_owed" | "credit_returned";
+  paymentStory: ShopCancellationPaymentStory;
   scheduleUrl: string;
 };
 
@@ -133,7 +133,7 @@ export function tripMinimumNotMetEmail(input: TripMinimumNotMetEmailInput): Noti
   const findAnother = t("notifications.tripMinimumNotMet.findAnother");
   // Nothing captured means nothing to say: a diver who never paid does not need
   // a paragraph about money (design/principles.md #9 — never render "None" as a
-  // status). A pre-refund retry carries no code and reads the same way.
+  // status).
   const money =
     input.paymentStory === "credit_returned"
       ? t("notifications.tripMinimumNotMet.moneyCreditReturned")
@@ -226,23 +226,17 @@ export type TripBlowoutEmailInput = {
   /** Weather unless the shop cancelled a repeating trip's upcoming dates together. */
   cause?: "weather" | "run_ended";
   /** Codes, not amounts — see the kind's schema (docs ADR 20260804-blowout-cascade). */
-  paymentStory: "none" | "deposit" | "paid" | "refunded" | "refund_owed" | "credit_returned";
+  paymentStory: ShopCancellationPaymentStory;
   /** Soonest-first, admission-filtered for this diver; empty is a real answer. */
   alternatives: { title: string; startsAt: Date; bookingUrl: string }[];
   scheduleUrl: string;
 };
 
-/**
- * Which sentence a money code gets. `paid`/`deposit` are the pre-refund codes —
- * only a message queued before ADR 20260813-shop-cancellation-refunds-itself
- * still carries one, and it keeps the wording it was written with.
- */
+/** Which sentence a money code gets. */
 function blowoutMoneyKey(
-  story: TripBlowoutEmailInput["paymentStory"],
+  story: ShopCancellationPaymentStory,
 ):
   | "notifications.tripBlowout.moneyNone"
-  | "notifications.tripBlowout.moneyPaid"
-  | "notifications.tripBlowout.moneyDeposit"
   | "notifications.tripBlowout.moneyRefunded"
   | "notifications.tripBlowout.moneyRefundOwed"
   | "notifications.tripBlowout.moneyCreditReturned" {
@@ -253,11 +247,7 @@ function blowoutMoneyKey(
       return "notifications.tripBlowout.moneyRefunded";
     case "refund_owed":
       return "notifications.tripBlowout.moneyRefundOwed";
-    case "paid":
-      return "notifications.tripBlowout.moneyPaid";
-    case "deposit":
-      return "notifications.tripBlowout.moneyDeposit";
-    default:
+    case "none":
       return "notifications.tripBlowout.moneyNone";
   }
 }

@@ -4,6 +4,7 @@ import { bookings, tripScheduleDays, tripStageEvents, trips } from "@/db/schema"
 import { listStaff } from "@/db/trips/trips";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { returnedTrip } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import {
@@ -80,7 +81,7 @@ describe("readDockBoard", () => {
       .where(eq(bookings.id, made.bookingIds[0] as string));
     let board = await readDockBoard(ctx.db, { shopId: ctx.shop.id, now: nowDate() });
     expect(board?.departures.find((trip) => trip.id === made.trip.id)?.people).toHaveLength(1);
-    await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, made.trip.id));
+    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, made.trip.id));
     board = await readDockBoard(ctx.db, { shopId: ctx.shop.id, now: nowDate() });
     const departure = board?.departures.find((trip) => trip.id === made.trip.id);
     expect(departure?.stage).toBe("cancelled");

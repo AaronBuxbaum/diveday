@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, people, trips, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,
@@ -137,9 +138,12 @@ describe("getDoctorReferral", () => {
       .where(eq(trips.id, booking.tripId));
     if (!trip) throw new Error("trip missing");
     const at = new Date(trip.endsAt.getTime() - 60_000);
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, booking.tripId));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, booking.tripId));
     expect(await doctorPageOpen(db, record, at)).toBe(false);
-    await db.update(trips).set({ status: "scheduled" }).where(eq(trips.id, booking.tripId));
+    await db
+      .update(trips)
+      .set({ status: "scheduled", cancelledAt: null })
+      .where(eq(trips.id, booking.tripId));
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, booking.id));
     expect(await doctorPageOpen(db, record, at)).toBe(false);
   });

@@ -707,7 +707,7 @@ export const SHOP_EXPORT_FILES: ExportFileSpec<ShopExportContext>[] = [
       "status",
       // Beside the status it qualifies: a shop reading its own history
       // wants to know *when* a departure was called off, not only that it
-      // was. Null for anything cancelled before the column existed.
+      // was.
       "cancelled_at",
       "starts_at",
       "ends_at",

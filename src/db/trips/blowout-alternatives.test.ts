@@ -6,6 +6,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import { shops, tripBlowoutDivers, tripBlowouts, trips } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -178,7 +179,7 @@ describe("staff-selected non-boat recovery offers", () => {
       .from(tripBlowoutDivers)
       .where(eq(tripBlowoutDivers.blowoutId, call.id));
     expect(before[0].messageStatus).toBe("queued");
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, shore.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, shore.id));
     const email = fakeEmail();
     await callTripBlowout(db, {
       ...input,
@@ -253,7 +254,7 @@ describe("staff-selected non-boat recovery offers", () => {
 
   it("the picker lists only current non-boat noncourse options and omits full or canceled choices", async () => {
     const { db, shop, shore, pool, source } = await setup();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, pool.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, pool.id));
     const options = await listNonBoatOfferOptions(db, shop.id, nowDate(), [source.id]);
     expect(options.some((option) => option.id === shore.id)).toBe(true);
     expect(options.some((option) => option.id === pool.id || option.id === source.id)).toBe(false);
@@ -273,7 +274,10 @@ describe("staff-selected non-boat recovery offers", () => {
       tripIds: [input.tripId, shore.id],
       preferredAlternativeTripIds: [pool.id],
     });
-    await db.update(trips).set({ status: "scheduled" }).where(eq(trips.id, shore.id));
+    await db
+      .update(trips)
+      .set({ status: "scheduled", cancelledAt: null })
+      .where(eq(trips.id, shore.id));
     vi.stubEnv("APP_HOST", "https://diveday.example");
     const email = fakeEmail();
     await resumeTripBlowout(db, { ...input, provider: email.provider });

@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 
@@ -135,7 +136,7 @@ describe("switchDemoRoleAction", () => {
   });
 
   it("falls back to Today when no scheduled departure remains", async () => {
-    await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.shopId, shopId));
+    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.shopId, shopId));
     expect(await landing("owner", "desk")).toBe("/shop/blue-mantis");
   });
 

@@ -5,6 +5,7 @@ import { activityEvents, bookings, people, shops, trips, userAccounts } from "@/
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { claimCourseFollowup } from "./followup-store";
 import { getCoursePulse } from "./store";
@@ -161,7 +162,7 @@ describe("course preparation follow-up ownership", () => {
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, input.bookingId));
     expect(await claimCourseFollowup(db, input)).toEqual({ ok: false, reason: "unavailable" });
     await db.update(bookings).set({ status: "booked" }).where(eq(bookings.id, input.bookingId));
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, course.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, course.id));
     expect(await claimCourseFollowup(db, input)).toEqual({ ok: false, reason: "unavailable" });
     expect(
       await db

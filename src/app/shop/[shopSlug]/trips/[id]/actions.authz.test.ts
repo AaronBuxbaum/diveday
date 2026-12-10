@@ -8,6 +8,7 @@ import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { activityEvents, bookings, cards, courses, tripRequirements, trips } from "@/db/schema";
 import { shopClock } from "@/features/day/shop-clock";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -402,7 +403,7 @@ describe("certifying from an intro session's roster", () => {
 describe("putting a canceled trip back on the board", () => {
   it("refuses a captain — canceling today's charter is the crew's call, un-canceling is not", async () => {
     const { db, shop, tripId, captain } = await context();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
     signIn(shop, captain);
 
     const to = await redirectedTo(() => reinstateTripAction(tripId));
@@ -426,7 +427,7 @@ describe("putting a canceled trip back on the board", () => {
 
   it("lets an owner reinstate it", async () => {
     const { db, shop, tripId, owner } = await context();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
     signIn(shop, owner);
 
     const to = await redirectedTo(() => reinstateTripAction(tripId));

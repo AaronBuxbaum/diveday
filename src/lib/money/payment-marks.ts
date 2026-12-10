@@ -17,6 +17,13 @@ import { majorToMinor } from "./money";
 export const MANUAL_PAYMENT_METHODS = ["cash", "card", "other"] as const;
 export type ManualPaymentMethodCode = (typeof MANUAL_PAYMENT_METHODS)[number];
 
+export const HAND_MARK_STATUSES = ["unpaid", "deposit_paid", "paid", "waived", "refunded"] as const;
+export type HandMarkStatus = (typeof HAND_MARK_STATUSES)[number];
+
+export function isHandMarkStatus(status: string): status is HandMarkStatus {
+  return (HAND_MARK_STATUSES as readonly string[]).includes(status);
+}
+
 /** The statuses a hand mark can attach money to. */
 const MONEY_STATUSES = new Set(["paid", "deposit_paid"]);
 

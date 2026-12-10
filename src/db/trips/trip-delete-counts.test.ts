@@ -6,6 +6,7 @@ import { bookings, tripAssignments, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { countDeparturesByBoat, createBoat } from "@/features/crew-and-boats/boats/store";
 import { countDeparturesByTripLens, createTripLens } from "@/features/trips/trip-lenses";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { getTripRoster, listStaff } from "./trips";
 import { createTrip } from "./trips-create";
@@ -73,7 +74,7 @@ describe("boat and trip-tag deletion counts", () => {
     }
 
     async function cancelTrip(tripId: string) {
-      await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId));
+      await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
     }
 
     // Every non-cancelled trip still counts, regardless of roll-call evidence.

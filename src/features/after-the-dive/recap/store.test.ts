@@ -27,6 +27,7 @@ import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { recordCourseNextStep } from "@/features/training/course-next-step";
 import { toDiverLocale } from "@/i18n/settings";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCheckout, fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
 import { sendDueRecaps, sendTripRecaps } from "@/test/words-wiring";
@@ -120,7 +121,7 @@ describe("getRecapPageData", () => {
     // `sendRecaps` filters `eq(trips.status, "scheduled")` — so the fix is that
     // same filter, one layer down, where both reading paths share it.
     const { db, reef, bookingId } = await recapContext();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, reef.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, reef.id));
 
     // The booking itself is untouched: this is the shape a blow-out leaves.
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
@@ -177,7 +178,7 @@ describe("getRecapPageData", () => {
     // — that is the whole point of the cascade — and until this fix the count
     // kept the day anyway, while the *imported* half of the same merge already
     // refused one (`priorVisitStanding(...) !== "did_not_happen"`).
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, other.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, other.id));
 
     // Their real first dive day, and the one the "First dive day" stamp exists
     // for: `visitMilestone` is exact equality on {1, 10, 25, 50, 100}, so a
@@ -531,7 +532,7 @@ describe("getRecapPageState", () => {
     // so this diver holds a live seat on a boat that is not running. "Ask your
     // dive shop for a fresh link" is advice that cannot help them.
     const { db, reef, bookingId } = await recapContext();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, reef.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, reef.id));
 
     const state = await getRecapPageState(db, bookingId);
     expect(state.kind).toBe("departure-cancelled");
@@ -548,7 +549,7 @@ describe("getRecapPageState", () => {
     // then read which card rendered and tell a cancelled seat from a no-show.
     // That is exactly the distinction this reader promises never to make.
     const { db, reef, bookingId } = await recapContext();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, reef.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, reef.id));
     await db.update(bookings).set({ status: "no_show" }).where(eq(bookings.id, bookingId));
     expect((await getRecapPageState(db, bookingId)).kind).toBe("dead");
   });
@@ -558,7 +559,7 @@ describe("getRecapPageState", () => {
     // left. Their own cancellation is the fact about them, and it stays
     // collapsed with the no-show.
     const { db, reef, bookingId } = await recapContext();
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, reef.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, reef.id));
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
     expect((await getRecapPageState(db, bookingId)).kind).toBe("dead");
   });

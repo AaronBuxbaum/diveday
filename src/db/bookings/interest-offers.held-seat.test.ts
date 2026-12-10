@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
@@ -52,7 +53,7 @@ beforeEach(() => {
 
 describe("a held offer rechecks its departure when it fires", () => {
   it.each([
-    ["cancelled", { status: "cancelled" as const }],
+    ["cancelled", calledOffColumns()],
     ["on a conditions hold", { conditionsHold: true }],
     [
       "already gone",

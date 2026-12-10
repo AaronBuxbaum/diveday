@@ -9,6 +9,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { MINUTE_MS } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   dismissBoardingObservation,
@@ -252,7 +253,7 @@ describe("a later edit to the seat", () => {
   it("reads a called-off departure as cancelled", async () => {
     const ctx = await released();
     await record(ctx);
-    await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, ctx.trip.id));
+    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, ctx.trip.id));
     expect(
       await settleBoardingObservations(ctx.db, {
         shopId: ctx.shopId,

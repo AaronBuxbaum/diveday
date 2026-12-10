@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { sendStaleRollCallAlerts } from "./store";
 
@@ -497,7 +498,7 @@ describe("sendStaleRollCallAlerts", () => {
       await consentedShore();
       await departure(2 * HOUR, { rehearsal: true, title: "Practice" });
       const canceled = await departure(2 * HOUR, { title: "Blown out" });
-      await ctx.db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, canceled.trip.id));
+      await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, canceled.trip.id));
       const first = recorder();
       await sendStaleRollCallAlerts(ctx.db, { now: NOW, origin: ORIGIN, provider: first.provider });
       expect(toShore(first.sent)).toEqual([]);

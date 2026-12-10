@@ -29,6 +29,7 @@ import {
 } from "@/features/reports/reporting/store";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
+import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
 import { weatherCallsInWindow } from "./blowouts";
 
@@ -345,7 +346,7 @@ describe("certifiedHere and crewYearFacts (item 32)", () => {
     const morning = await trip(db, shopId, "2026-06-01T13:00:00Z");
     const night = await trip(db, shopId, "2026-06-01T23:00:00Z");
     const later = await trip(db, shopId, "2026-06-03T13:00:00Z");
-    const cancelled = await trip(db, shopId, "2026-06-05T13:00:00Z", { status: "cancelled" });
+    const cancelled = await trip(db, shopId, "2026-06-05T13:00:00Z", calledOffColumns());
     // A pool session is a day on the schedule, not at sea (dive-domain review N1).
     const pool = await trip(db, shopId, "2026-06-07T13:00:00Z", { diveMode: "pool" });
     await db.insert(tripAssignments).values([
@@ -370,8 +371,8 @@ describe("weatherCallsInWindow (item 27)", () => {
     const db = await unseededTestDb();
     const shopId = await shopRow(db, "weather-month");
     const owner = await person(db, shopId, "Dana Reyes");
-    const blown = await trip(db, shopId, "2026-06-10T13:00:00Z", { status: "cancelled" });
-    const ended = await trip(db, shopId, "2026-06-12T13:00:00Z", { status: "cancelled" });
+    const blown = await trip(db, shopId, "2026-06-10T13:00:00Z", calledOffColumns());
+    const ended = await trip(db, shopId, "2026-06-12T13:00:00Z", calledOffColumns());
     const later = await trip(db, shopId, "2026-06-20T13:00:00Z");
     const calledAt = new Date("2026-06-09T22:00:00Z");
     const [weather] = await db
@@ -488,7 +489,7 @@ describe("weatherCallsInWindow (item 27)", () => {
     const db = await unseededTestDb();
     const shopId = await shopRow(db, "weather-moved");
     const owner = await person(db, shopId, "Dana Reyes");
-    const blown = await trip(db, shopId, "2026-06-10T13:00:00Z", { status: "cancelled" });
+    const blown = await trip(db, shopId, "2026-06-10T13:00:00Z", calledOffColumns());
     const nextSeason = await trip(db, shopId, "2027-03-10T13:00:00Z");
     const soon = await trip(db, shopId, "2026-06-20T13:00:00Z");
     const calledAt = new Date("2026-06-09T22:00:00Z");

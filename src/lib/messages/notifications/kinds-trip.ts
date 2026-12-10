@@ -6,6 +6,14 @@ import {
   tripTitleSchema,
 } from "./kind-fields";
 
+export const SHOP_CANCELLATION_PAYMENT_STORIES = [
+  "none",
+  "refunded",
+  "refund_owed",
+  "credit_returned",
+] as const;
+export type ShopCancellationPaymentStory = (typeof SHOP_CANCELLATION_PAYMENT_STORIES)[number];
+
 /**
  * **A reminder is a state, one sentence and a link**: the
  * thread page holds everything else, so nothing but the facts that sentence
@@ -213,12 +221,8 @@ export const tripMinimumNotMetSchema = z.object({
   /** What the departure needed, and what it had when the call was made. */
   minimumBookings: z.number().int().min(1).max(60),
   bookedCount: z.number().int().min(0).max(60),
-  /**
-   * What happened to this seat's money, same codes as `trip_blowout`. Optional
-   * only so a message queued before ADR 20260813-shop-cancellation-refunds-itself
-   * still parses on retry; the sweep always states it.
-   */
-  paymentStory: z.enum(["none", "refunded", "refund_owed", "credit_returned"]).optional(),
+  /** What happened to this seat's money, same codes as `trip_blowout`. */
+  paymentStory: z.enum(SHOP_CANCELLATION_PAYMENT_STORIES),
   /** Back to the shop's own schedule, to find another day. */
   scheduleUrl: z.url().max(2_000),
 });
@@ -258,11 +262,8 @@ export const tripBlowoutSchema = z.object({
    * captured and could not be reversed from here (counter payment,
    * disconnected account, Stripe refusal), so the shop owes it by hand.
    * `none` — nothing is owed on this seat.
-   *
-   * `paid`/`deposit` are the pre-refund codes and stay parseable: a message
-   * queued for retry before that change still carries one.
    */
-  paymentStory: z.enum(["none", "deposit", "paid", "refunded", "refund_owed", "credit_returned"]),
+  paymentStory: z.enum(SHOP_CANCELLATION_PAYMENT_STORIES),
   /** Soonest-first, already admission-filtered for this diver (src/lib/trips/blowout.ts). */
   alternatives: z
     .array(

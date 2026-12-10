@@ -4,6 +4,7 @@ import type { AppDb } from "@/db/client";
 import { bookings, people, shops, trips } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
   comparableDepartures,
@@ -79,7 +80,7 @@ describe("comparableDepartures", () => {
     const deleted = await departure(db, shop.id, { daysAgo: 3, capacity: 1, booked: 1 });
     await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, deleted.id));
     const cancelled = await departure(db, shop.id, { daysAgo: 2, capacity: 1, booked: 1 });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, cancelled.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, cancelled.id));
     expect((await comparableDepartures(db, shop.id, [short])).get(short.id)).toBeNull();
   });
 
@@ -146,7 +147,7 @@ describe("getMonthDeparturesWithEmptySeats", () => {
   it("leaves out a cancelled or deleted departure and another shop's", async () => {
     const { db, shop } = ctx;
     const cancelled = await departure(db, shop.id, { daysAgo: 1, capacity: 6, booked: 1 });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, cancelled.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, cancelled.id));
     const deleted = await departure(db, shop.id, { daysAgo: 2, capacity: 6, booked: 0 });
     await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, deleted.id));
     const [other] = await db

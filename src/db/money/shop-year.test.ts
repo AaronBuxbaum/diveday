@@ -18,6 +18,7 @@ import { summarizeShopYear } from "@/features/reports/shop-year";
 import { currentShopSeason, seasonStartInstant, shopSeasonOf } from "@/lib/reports/season";
 import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
 import { shiftInstantByCalendarDays } from "@/lib/time/zoned";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { paymentEntries } from "./payments";
 
@@ -51,7 +52,7 @@ async function makeTrip(
       startsAt,
       endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
       capacity,
-      status,
+      ...(status === "cancelled" ? calledOffColumns() : {}),
     })
     .returning();
   if (!row) throw new Error("failed to insert trip");

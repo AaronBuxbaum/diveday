@@ -1,0 +1,2 @@
+UPDATE "trips" SET "cancelled_at" = "created_at" WHERE "status" = 'cancelled' AND "cancelled_at" IS NULL;--> statement-breakpoint
+ALTER TABLE "trips" ADD CONSTRAINT "trips_cancelled_at_iff_cancelled" CHECK (("status" = 'cancelled') = ("cancelled_at" is not null));

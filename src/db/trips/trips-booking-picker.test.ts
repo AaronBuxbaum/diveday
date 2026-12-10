@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { boats, bookings, people, shops, trips } from "@/db/schema";
 import { nowMs } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
+import { calledOffColumns } from "@/test/called-off";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { offsetUpcomingTripsWithCounts } from "./trips";
@@ -169,7 +170,7 @@ describe("the diver record's bounded departure picker", () => {
     await db
       .insert(bookings)
       .values({ shopId: shop.id, tripId: full.id, personId, bookedAs: "diver" });
-    await db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, calledOff.id));
+    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, calledOff.id));
     await db.update(trips).set({ deletedAt: START }).where(eq(trips.id, removed.id));
     expect((await pageFor(personId)).trips.map((trip) => trip.id)).toEqual([open.id]);
   });

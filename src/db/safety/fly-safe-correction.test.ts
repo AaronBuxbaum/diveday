@@ -7,6 +7,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { sendDueReminders } from "@/features/messages/reminders";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import {
@@ -796,7 +797,7 @@ describe("sendFlySafeCorrections (#2927)", () => {
     expect(told.told).toBe(1);
 
     const other = await toldSeat("flysafe-sam@example.com");
-    await db.update(tripRows).set({ status: "cancelled" }).where(eq(tripRows.id, other.reef.id));
+    await db.update(tripRows).set(calledOffColumns()).where(eq(tripRows.id, other.reef.id));
     const calledOff = fakeEmail();
     await sendFlySafeCorrections(db, {
       shopId: shop.id,

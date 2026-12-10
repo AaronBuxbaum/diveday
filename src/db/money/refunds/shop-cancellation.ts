@@ -13,6 +13,7 @@ import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
 import { bookingPaymentEvents, bookings } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
+import type { ShopCancellationPaymentStory } from "@/lib/messages/notifications";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { claimBookingRefund, countCheckoutRefund } from "./cancellation";
@@ -255,7 +256,7 @@ export async function queueBookingRefundOnShopCancellation(
  */
 export function shopCancellationPaymentStory(
   outcome: ShopCancellationRefundOutcome,
-): "none" | "refunded" | "refund_owed" | "credit_returned" {
+): ShopCancellationPaymentStory {
   if (outcome.status === "credit_returned") return "credit_returned";
   if (outcome.status === "unpaid" || outcome.status === "dive_returned") return "none";
   // `already_refunded` reads the same to the diver as a reversal this pass made

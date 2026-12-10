@@ -4473,8 +4473,6 @@
       "body": "We’ve had to cancel {tripTitle} on {date} because of the weather. Your seat is released, and there’s nothing you need to do.",
       "bodyRunEnded": "We’ve stopped running {tripTitle} for now, so the departure on {date} is canceled. Your seat is released, and there’s nothing you need to do.",
       "moneyNone": "You haven’t been charged anything for this trip.",
-      "moneyDeposit": "Your deposit is safe. We’ll be in touch to move it to a new date or arrange your refund.",
-      "moneyPaid": "Your payment is safe. We’ll be in touch to move it to a new date or arrange your refund.",
       "moneyRefunded": "You’ve been refunded in full. The money is on its way back to the card you paid with, and can take a few days to land.",
       "moneyRefundOwed": "You’re owed a full refund, and we’ll be in touch to get it back to you.",
       "alternativesIntro": "Want to get back in the water? Here are upcoming trips you already qualify for:",
