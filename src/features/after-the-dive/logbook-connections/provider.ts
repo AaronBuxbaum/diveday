@@ -16,7 +16,7 @@ export type LogbookTokens = {
   scope: string[];
 };
 
-export type LogbookIdentity = { externalId: string; permissions: string[] };
+type LogbookIdentity = { externalId: string; permissions: string[] };
 
 export type LogbookProviderErrorCode =
   | "invalid_configuration"

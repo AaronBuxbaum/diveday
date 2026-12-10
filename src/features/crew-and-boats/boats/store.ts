@@ -236,7 +236,7 @@ export async function countDeparturesByBoat(
  * `boatSeatsRefusal`). A departure that has started is history the
  * certificate can no longer change.
  */
-export async function upcomingBoatDepartures(
+async function upcomingBoatDepartures(
   db: DbExecutor,
   input: { shopId: string; boatId: string; timeZone: string; now?: Date },
 ): Promise<{ capacity: number; on: CalendarDate }[]> {

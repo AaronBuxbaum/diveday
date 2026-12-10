@@ -242,7 +242,7 @@ export async function appendOfflineArrival(
  * every later reconcile on the page used to wait behind it until a reload.
  * Ten seconds is long enough for a cold database and a full boat's batch.
  */
-export const SYNC_TIMEOUT_MS = 10_000;
+const SYNC_TIMEOUT_MS = 10_000;
 
 /**
  * The one round trip, under a deadline that covers the reply's body as well

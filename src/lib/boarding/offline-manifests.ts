@@ -92,13 +92,13 @@ export function offlineTripHref(tripId: string, fallback: OfflineFallbackReason 
   return `/offline-manifest?${params}`;
 }
 
-export const OFFLINE_MANIFEST_CURRENT_MS = 15 * MINUTE_MS;
+const OFFLINE_MANIFEST_CURRENT_MS = 15 * MINUTE_MS;
 export const OFFLINE_MANIFEST_AGING_MS = 4 * 60 * 60 * 1000;
 export const OFFLINE_MANIFEST_MAX_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 // Unchanged at seven days post-trip (H-20260724-product-now-uses-explicit): there's
 // no manual delete button (ADR 20260726), so this lazy-on-read expiry is the
 // only way a device copy goes away once it's no longer needed.
-export const OFFLINE_MANIFEST_POST_TRIP_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+const OFFLINE_MANIFEST_POST_TRIP_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type OfflineManifestFreshness = "current" | "aging" | "stale";
 

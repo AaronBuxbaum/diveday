@@ -25,7 +25,7 @@ import { joinFacts } from "@/lib/time/format";
 export const WEEK_PARAM = "week";
 
 /** How many days a week board shows. Seven columns, Monday first. */
-export const WEEK_DAYS = 7;
+const WEEK_DAYS = 7;
 
 /**
  * The Monday on or before `date`.

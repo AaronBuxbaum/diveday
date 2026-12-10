@@ -59,7 +59,7 @@ export function publicOwnTripPath(shopSlug: string, bookingId: string): string {
  * is the credential, so it sits with the other bearer-link routes whose path
  * telemetry redacts (`CAPABILITY_ROUTE_PREFIXES`).
  */
-export const DIVER_SIGN_IN_LINK_PREFIX = "/diver-sign-in";
+const DIVER_SIGN_IN_LINK_PREFIX = "/diver-sign-in";
 
 export function diverSignInLinkPath(token: string): string {
   return `${DIVER_SIGN_IN_LINK_PREFIX}/${token}`;
