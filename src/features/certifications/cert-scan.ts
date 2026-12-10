@@ -21,11 +21,11 @@ import { MAX_CARD_NUMBER_LENGTH, MIN_CARD_NUMBER_LENGTH } from "@/lib/certificat
 
 export const CERT_SCAN_FEATURE = "cert_scan";
 
-const CERT_SCAN_MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const CERT_SCAN_MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export type CertScanMediaType = (typeof CERT_SCAN_MEDIA_TYPES)[number];
 
 /** About 3 MB of image once decoded; the client shrinks a phone photo well under this. */
-const CERT_SCAN_MAX_BASE64_LENGTH = 4_000_000;
+export const CERT_SCAN_MAX_BASE64_LENGTH = 4_000_000;
 
 export const CERT_SCAN_SYSTEM = [
   "You read one photo of a scuba certification card and report what it says.",

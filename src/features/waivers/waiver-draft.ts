@@ -24,8 +24,8 @@ import type { StructuredCall } from "@/lib/ai/claude/structured";
 export const WAIVER_PDF_MAX_BYTES = 5 * 1024 * 1024;
 
 /** The release editor's own bounds (`saveWaiverAction`), so a draft can always be published. */
-const WAIVER_BODY_MIN = 40;
-const WAIVER_BODY_MAX = 12_000;
+export const WAIVER_BODY_MIN = 40;
+export const WAIVER_BODY_MAX = 12_000;
 
 /**
  * Why a paragraph of the PDF stays out of the draft. Only these two: the
@@ -35,8 +35,8 @@ const WAIVER_BODY_MAX = 12_000;
 /** Signature blanks are short lines; anything longer is a clause and stays in the draft. */
 const SIGNATURE_BLANKS_MAX = 250;
 
-const LEFT_OUT_REASONS = ["signature", "medical"] as const;
-type LeftOutReason = (typeof LEFT_OUT_REASONS)[number];
+export const LEFT_OUT_REASONS = ["signature", "medical"] as const;
+export type LeftOutReason = (typeof LEFT_OUT_REASONS)[number];
 
 export const WaiverDraft = z.object({
   /**
