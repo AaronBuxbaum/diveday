@@ -372,6 +372,17 @@
         "files": {
           "src/app/api/webhooks/stripe/route.test.ts": "1693 -> 1697"
         }
+      },
+      {
+        "why": "Test fixtures and one schema file each gained an import line (and rental-fit.test.ts ten wrapped lines) for the branded size text and the enum tuples that now type them; no test or code was added to these files.",
+        "files": {
+          "src/db/boarding/participant-types.test.ts": "1190 -> 1191",
+          "src/db/bookings/bookings.test.ts": "3512 -> 3513",
+          "src/db/gear/rental-fit.test.ts": "1236 -> 1246",
+          "src/db/schema/payments.ts": "1628 -> 1629",
+          "src/features/people/divers/store.test.ts": "2756 -> 2760",
+          "src/features/records/import/store.test.ts": "1074 -> 1075"
+        }
       }
     ],
     ".github/workflows/ci.yml": 1394,
@@ -416,11 +427,11 @@
     "src/db/boarding/buddy-teams.test.ts": 967,
     "src/db/boarding/buddy-teams.ts": 1281,
     "src/db/boarding/manifests.test.ts": 3559,
-    "src/db/boarding/participant-types.test.ts": 1190,
+    "src/db/boarding/participant-types.test.ts": 1191,
     "src/db/boarding/readiness.test.ts": 1323,
     "src/db/boarding/roll-call-causal-store.ts": 954,
     "src/db/bookings/booking-capabilities.ts": 1453,
-    "src/db/bookings/bookings.test.ts": 3512,
+    "src/db/bookings/bookings.test.ts": 3513,
     "src/db/bookings/interest-offers.ts": 1123,
     "src/db/bookings/interests.ts": 1225,
     "src/db/certifications/self-declared-cards.test.ts": 1867,
@@ -429,7 +440,7 @@
     "src/db/export/shared-files.ts": 2052,
     "src/db/export/shop-files.ts": 2825,
     "src/db/export/tables.ts": 951,
-    "src/db/gear/rental-fit.test.ts": 1236,
+    "src/db/gear/rental-fit.test.ts": 1246,
     "src/db/messages/notifications.test.ts": 1861,
     "src/db/money/checkouts.test.ts": 2927,
     "src/db/money/orders.test.ts": 3175,
@@ -442,9 +453,9 @@
     "src/db/safety/incident-reports.test.ts": 966,
     "src/db/safety/incident-reports.ts": 1619,
     "src/db/schema/bookings.ts": 956,
-    "src/db/schema/core.ts": 986,
+    "src/db/schema/core.ts": 982,
     "src/db/schema/dive-day.ts": 989,
-    "src/db/schema/payments.ts": 1628,
+    "src/db/schema/payments.ts": 1629,
     "src/db/schema/trips.ts": 1022,
     "src/db/seed/booth.ts": 1025,
     "src/db/seed/history.ts": 1239,
@@ -489,10 +500,10 @@
     "src/features/gear/work-orders.ts": 1470,
     "src/features/messages/reminders.ts": 984,
     "src/features/money/checkout-recovery/store.test.ts": 915,
-    "src/features/people/divers/store.test.ts": 2756,
+    "src/features/people/divers/store.test.ts": 2760,
     "src/features/people/divers/store.ts": 1304,
     "src/features/records/anonymize.test.ts": 1542,
-    "src/features/records/import/store.test.ts": 1074,
+    "src/features/records/import/store.test.ts": 1075,
     "src/features/records/import/store.ts": 1057,
     "src/features/records/retention/store.test.ts": 1020,
     "src/features/reports/reporting/store.test.ts": 1378,
