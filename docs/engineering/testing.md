@@ -142,6 +142,11 @@ manifest's physical head count equals the people the model has aboard, no turned
 boarded, the desk never releases someone the rail has on the water, nobody boards past readiness,
 and the after-dive checkpoint reads complete exactly when nobody is still out.
 
+The seat doors the first model lacks each have a small world named after the file they protect.
+`src/features/boarding/no-show.model.test.ts`: a two-place boat ten minutes past its start, three
+divers, and the desk's three moves (book a walk-up, mark a no-show, undo it): all 26 reachable
+states, 78 steps, 6 refused; an undo takes the seat back exactly when the boat has room.
+
 Add a move to the model when a new door can take or free a seat. Write a second model only for a
 rule with few moving parts and a high cost of being wrong; the world must stay small enough to
 finish in seconds. It proves nothing about two connections racing: that stays with
