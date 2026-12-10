@@ -1,5 +1,8 @@
--- diveday:allow-destructive set-not-null booking_checkouts.expires_at: every writer in this and the previous release stores Stripe's expires_at, which Stripe always returns
--- diveday:allow-destructive drop-constraint deals.deals_trip_shape: re-added in the same statement with max_redemptions required, which every last-minute deal writer in this and the previous release already stores
+-- diveday:allow-destructive set-not-null booking_checkouts.expires_at: rows written before the writers stored Stripe's expires_at are backfilled to a day after creation (Stripe's longest session life) in the same migration
+-- diveday:allow-destructive drop-constraint deals.deals_trip_shape: re-added in the same statement with max_redemptions required, trip deals written before the cap was stored are backfilled to a cap of one in the same migration
+UPDATE "booking_checkouts" SET "expires_at" = "created_at" + interval '1 day' WHERE "expires_at" is null;--> statement-breakpoint
 ALTER TABLE "booking_checkouts" ALTER COLUMN "expires_at" SET NOT NULL;--> statement-breakpoint
+UPDATE "booking_payment_events" SET "amount_cents" = coalesce("amount_cents", 0), "provider_ref" = coalesce("provider_ref", 'unrecorded:' || "id"::text) WHERE "provider" = 'stripe' AND "status" in ('deposit_paid', 'paid', 'partly_refunded') AND ("amount_cents" is null OR "provider_ref" is null);--> statement-breakpoint
 ALTER TABLE "booking_payment_events" ADD CONSTRAINT "booking_payment_events_stripe_capture_evidence" CHECK ("provider" is distinct from 'stripe' or "status" not in ('deposit_paid', 'paid', 'partly_refunded') or ("amount_cents" is not null and "provider_ref" is not null));--> statement-breakpoint
+UPDATE "deals" SET "max_redemptions" = 1 WHERE "trip_id" is not null AND "max_redemptions" is null;--> statement-breakpoint
 ALTER TABLE "deals" DROP CONSTRAINT "deals_trip_shape", ADD CONSTRAINT "deals_trip_shape" CHECK ("trip_id" is null or ("expires_at" is not null and "max_redemptions" is not null and "starts_at" is null and "status" <> 'disabled' and "scope" = 'all' and "description" is null));
