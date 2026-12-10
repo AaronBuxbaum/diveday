@@ -197,9 +197,9 @@ describe("showCertificationAtCheckInFromReady", () => {
     const data = await getReadyPageData(db, bookingId);
     expect(
       data &&
-        buildDiverChecklist(data.detail.requirement, data.detail.readiness).find(
-          (item) => item.category === "certification",
-        ),
+        buildDiverChecklist(data.detail.requirement, data.detail.readiness, {
+          participantType: "diver",
+        }).find((item) => item.category === "certification"),
     ).toMatchObject({ state: "waiting", code: "certification_self_declared" });
     expect(data?.detail.readiness.status).not.toBe("ready");
     expect(

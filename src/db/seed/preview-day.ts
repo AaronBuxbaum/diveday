@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
 import type { DbExecutor } from "@/db/client";
 import {
@@ -248,7 +248,6 @@ export async function dressPreviewShop(
       .set({
         startsAt: move.startsAt,
         endsAt: move.endsAt,
-        revision: sql`${trips.revision} + 1`,
       })
       .where(and(eq(trips.id, move.id), eq(trips.shopId, shopId)));
     // A day boat holds one schedule day, its own span: it moves with the trip.

@@ -245,11 +245,6 @@ export async function POST(request: Request) {
   // account, or someone who was never this shop's, and the roles it does return
   // are the `person_roles` of right now.
   //
-  // `recordRollCall` does re-check staff-ness inside its own transaction, but it
-  // is a weaker check by design — it joins `person_roles` and stops there, so a
-  // deleted person or a disabled account with a stale role row still writes the
-  // row. That is the whole reason this cannot be left to the writer.
-  //
   // Unlike the sibling read routes there is no tenant row read to sequence
   // against: `shopId` comes straight off the session and is handed to
   // `recordRollCall` as-is, so nothing here can turn a legitimate 404 into a 401.

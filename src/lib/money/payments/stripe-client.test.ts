@@ -273,6 +273,7 @@ describe("a refund Stripe never answers", () => {
     payment_status: "paid",
     amount_total: 1_000,
     payment_intent: "pi_1",
+    expires_at: 1_790_000_000,
   };
   const provider = (fetchImpl: unknown) =>
     checkoutProviderFromEnvironment(
@@ -339,6 +340,7 @@ describe("what an error status after a mutation means", () => {
     payment_status: "paid",
     amount_total: 1_000,
     payment_intent: "pi_1",
+    expires_at: 1_790_000_000,
   };
   const invoice = { id: "in_1", status: "paid", total: 1_000, payment_intent: "pi_1" };
   const env = { STRIPE_SECRET_KEY: "sk_test_x" };

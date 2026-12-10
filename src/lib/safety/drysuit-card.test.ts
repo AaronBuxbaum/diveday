@@ -56,6 +56,7 @@ describe("checkDrysuitCard", () => {
     // that wants the suit gated requires the `drysuit` specialty on the site or
     // the trip; nothing here may do it for them.
     const readiness = calculateReadiness({
+      participantType: "diver",
       timezone: "UTC",
       requirement: {
         requiresWaiver: true,
@@ -100,6 +101,7 @@ describe("checkDrysuitCard", () => {
       // The fact lives on the person, never in `cards` (kind = specialty), so the
       // readiness gate cannot see it. Seen-diving-dry clears a warning only.
       const readiness = calculateReadiness({
+        participantType: "diver",
         timezone: "UTC",
         requirement: {
           requiresWaiver: false,

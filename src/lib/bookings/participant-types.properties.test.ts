@@ -90,16 +90,12 @@ describe("seating mixed participant types", () => {
     },
   );
 
-  /** A head count by type counts every row exactly once, absent as a diver. */
-  property(
-    "the head count is everyone",
-    [fc.array(fc.option(arbType, { nil: null }), { maxLength: 40 })],
-    (types) => {
-      const counts = countParticipants(types.map((participantType) => ({ participantType })));
-      expect(counts.diver + counts.snorkeler + counts.rider).toBe(types.length);
-      expect(counts.diver).toBe(types.filter((type) => type === null || type === "diver").length);
-    },
-  );
+  /** A head count by type counts every row exactly once. */
+  property("the head count is everyone", [fc.array(arbType, { maxLength: 40 })], (types) => {
+    const counts = countParticipants(types.map((participantType) => ({ participantType })));
+    expect(counts.diver + counts.snorkeler + counts.rider).toBe(types.length);
+    expect(counts.diver).toBe(types.filter((type) => type === "diver").length);
+  });
 
   /**
    * The divemaster target reads divers alone: a gap is reported exactly when

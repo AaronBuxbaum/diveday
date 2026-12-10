@@ -1,0 +1,106 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "43f632c5-6dd2-4c8e-9453-67f23dffed83",
+  "prevIds": [
+    "9537db8d-4b32-4488-8997-dcd789ab2f51"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "booking_checkouts",
+        "expires_at"
+      ],
+      "writes": [
+        "s|colprop|public.booking_checkouts.expires_at.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.booking_checkouts",
+        "n|sch|public",
+        "n|col|public.booking_checkouts.expires_at"
+      ],
+      "sqlHash": "3b24228762315bb9"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_payment_events"
+      ],
+      "writes": [
+        "s|ck|public.booking_payment_events.booking_payment_events_stripe_capture_evidence",
+        "n|ck|public.booking_payment_events.booking_payment_events_stripe_capture_evidence",
+        "e|ck|public.booking_payment_events.booking_payment_events_stripe_capture_evidence",
+        "n|con|public.booking_payment_events.booking_payment_events_stripe_capture_evidence"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public",
+        "n|col|public.booking_payment_events.provider",
+        "n|col|public.booking_payment_events.status",
+        "n|col|public.booking_payment_events.amount_cents",
+        "n|col|public.booking_payment_events.provider_ref"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "deals"
+      ],
+      "writes": [
+        "s|ck|public.deals.deals_trip_shape"
+      ],
+      "reads": [
+        "n|tbl|public.deals",
+        "n|sch|public",
+        "n|col|public.deals.trip_id",
+        "n|col|public.deals.expires_at",
+        "n|col|public.deals.max_redemptions",
+        "n|col|public.deals.starts_at",
+        "n|col|public.deals.status",
+        "n|col|public.deals.scope",
+        "n|col|public.deals.description",
+        "e|col|public.deals.trip_id",
+        "e|col|public.deals.expires_at",
+        "e|col|public.deals.starts_at",
+        "e|col|public.deals.status",
+        "e|col|public.deals.scope",
+        "e|col|public.deals.description"
+      ],
+      "sqlHash": "27aa176dbd3b771e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_payment_events",
+        "name": "booking_payment_events_stripe_capture_evidence",
+        "value": "\"provider\" is distinct from 'stripe' or \"status\" not in ('deposit_paid', 'paid', 'partly_refunded') or (\"amount_cents\" is not null and \"provider_ref\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"booking_checkouts\",\"expires_at\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"deals\",\"deals_trip_shape\"]",
+      "set": {
+        "value": "\"trip_id\" is null or (\"expires_at\" is not null and \"max_redemptions\" is not null and \"starts_at\" is null and \"status\" <> 'disabled' and \"scope\" = 'all' and \"description\" is null)"
+      }
+    }
+  ]
+}

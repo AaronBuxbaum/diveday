@@ -97,8 +97,8 @@ const { claimStripeWebhookEvent, hasNewerAccountUpdate } = await import(
   "@/features/platform/webhook-events"
 );
 const { POST } = await import("./route");
+const { FAKE_DB } = await import("./webhook-request.test-support");
 
-const FAKE_DB = { fake: "db" };
 const FAKE_CHECKOUT = { id: "checkout_1" };
 const LIVE_SECRET = "whsec_live_fixture";
 const TEST_SECRET = "whsec_test_fixture";

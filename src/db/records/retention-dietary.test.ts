@@ -201,7 +201,6 @@ describe("dietary retention", () => {
       .set({
         startsAt: NOW,
         endsAt: new Date(NOW.getTime() + 4 * 3_600_000),
-        revision: sql`${trips.revision} + 1`,
       })
       .where(eq(trips.id, seat.tripId));
     expect(await clearExpiredDietaryNotes(ctx.db, NOW)).toBe(0);

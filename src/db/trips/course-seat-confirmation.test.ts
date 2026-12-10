@@ -133,6 +133,7 @@ describe("the booking confirmation for a course seat", () => {
   it("goes out when a staffer seats a student on the course session", async () => {
     const { db, shop, session, staffId } = await setup();
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: session.id,
       actorPersonId: staffId,

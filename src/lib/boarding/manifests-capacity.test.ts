@@ -3,6 +3,7 @@ import {
   boardedAt,
   crewMember,
   notBoardedAt,
+  SOLD_AS_DIVER,
   trip,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { buildTripManifest, type ManifestDiverInput } from "./manifests";
@@ -12,6 +13,7 @@ function boardedPassenger(
   participantType: "diver" | "snorkeler" | "rider" = "diver",
 ): ManifestDiverInput {
   return {
+    ...SOLD_AS_DIVER,
     bookingId,
     fullName: bookingId,
     participantType,

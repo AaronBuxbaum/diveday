@@ -30,6 +30,7 @@ function item(overrides: Partial<DiverChecklistItem> & Pick<DiverChecklistItem, 
 
 function spine(overrides: Partial<ThreadStepsInput> = {}) {
   return buildThreadSteps({
+    participantType: "diver",
     checklist: [item({ category: "waiver" })],
     hasPayableOrder: false,
     rentalFitComplete: false,

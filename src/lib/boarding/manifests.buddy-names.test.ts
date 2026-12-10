@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
+  crewMember,
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
+import {
   buildTripManifest,
   type ManifestBuddyTeam,
   type ManifestDiverInput,
   type RollCallRecord,
+  splitBuddyTeamIds,
 } from "./manifests";
 
 const trip = {
+  ...MANIFEST_TRIP_FACTS,
   id: "trip-1",
   title: "Two-Tank Reef",
   startsAt: new Date("2026-07-20T12:00:00.000Z"),
@@ -27,6 +34,7 @@ const diver = (
   fullName: string,
   extra: Partial<ManifestDiverInput> = {},
 ): ManifestDiverInput => ({
+  ...SOLD_AS_DIVER,
   bookingId,
   fullName,
   email: null,
@@ -91,5 +99,55 @@ describe("buddy teams — who is missing, by name (ADR 20260804-buddy-teams)", (
     expect(byId("booking-tom")?.buddyMissing).toEqual(["Lena Fischer"]);
     expect(byId("booking-lena")?.buddyAlert).toBeNull();
     expect(byId("booking-lena")?.buddyMissing).toEqual([]);
+  });
+
+  it("names a guide who is not back aboard, and never a guide the roster does not hold", () => {
+    const manifest = buildTripManifest({
+      trip,
+      checkpoint: "after_dive_1",
+      crew: [
+        crewMember({
+          id: "dm",
+          fullName: "Dana Reyes",
+          roles: ["divemaster"],
+          rollCall: notBoardedAt(),
+        }),
+      ],
+      divers: [
+        diver("booking-tom", "Tom Okafor", {
+          rollCall: boardedAt(),
+          buddyTeam: team("team-1", [
+            { kind: "crew", personId: "dm", fullName: "Dana Reyes" },
+            { kind: "crew", personId: "gone", fullName: "Ghost Guide" },
+          ]),
+        }),
+      ],
+    });
+    expect(manifest.divers[0]).toMatchObject({
+      buddyAlert: "separated_after_dive",
+      buddyMissing: ["Dana Reyes"],
+    });
+    expect(splitBuddyTeamIds(manifest, "separated_after_dive")).toEqual(new Set(["team-1"]));
+  });
+
+  it("names only the teammate nobody has answered for at the dock", () => {
+    const manifest = buildTripManifest({
+      trip,
+      checkpoint: "departure",
+      crew: [],
+      divers: [
+        diver("booking-tom", "Tom Okafor", {
+          rollCall: boardedAt(),
+          buddyTeam: team("team-1", [
+            otherDiver("booking-lena", "Lena Fischer"),
+            otherDiver("booking-ravi", "Ravi Patel"),
+          ]),
+        }),
+        diver("booking-lena", "Lena Fischer"),
+        diver("booking-ravi", "Ravi Patel", { rollCall: boardedAt() }),
+      ],
+    });
+    expect(manifest.divers[0]?.buddyAlert).not.toBeNull();
+    expect(manifest.divers[0]?.buddyMissing).toEqual(["Lena Fischer"]);
   });
 });

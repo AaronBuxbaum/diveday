@@ -64,8 +64,9 @@ staff subscription feed (`src/features/crew-and-boats/calendar-sync`), through
 
 **Exactly two edits bump it**: a change to `starts_at`, and a change to
 the list of dive sites the day visits (`src/lib/trips/trip-revision.ts` holds
-that rule, with no database in it). `moveTrip`, `editTrip`,
-`applyDetailsToFutureSeries` and the demo refresh are the writers.
+that rule, with no database in it). The `trips_revision_follows_the_clock` trigger bumps it on
+every update that changes `starts_at`; `editTrip` and `applyDetailsToFutureSeries` bump it by hand
+for a changed site list, and the trigger assigns from the old row, so one save is one bump.
 
 **Nothing else does**, and the omissions are the point. A conditions
 note, a status flip, a title, a price and a capacity all leave it where

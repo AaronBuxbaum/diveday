@@ -152,6 +152,41 @@ it("requires a later verified read after a confirmed roster becomes stale", asyn
   await waitFor(() => expect(screen.getByText(copy.confirmed)).toBeVisible());
 });
 
+it("says on the page whether its check has settled, even when the compact deck shows nothing", async () => {
+  const freshness = (compact: boolean, token?: string) => (
+    <ManifestRosterFreshness
+      historyScope="scope-one"
+      readCompletedAt={1_794_581_040_000}
+      readCompletedLabel="read completed"
+      tripId="trip-1"
+      renderId="first"
+      renderToken={token}
+      renderProof={token ? "proof" : undefined}
+      copy={copy}
+      compact={compact}
+    />
+  );
+  const settled = () => document.querySelector("[data-roster-freshness]");
+  const page = render(freshness(true));
+  await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
+  expect(screen.getByRole("status")).toHaveAttribute("data-roster-freshness", "unconfirmed");
+
+  const token = readManifestHistoryCookie(document.cookie, "trip-1") ?? undefined;
+  page.rerender(freshness(true, token));
+  await waitFor(() => expect(settled()).toHaveAttribute("data-roster-freshness", "confirmed"));
+  expect(settled()).not.toBeVisible();
+  expect(screen.queryByRole("status")).toBeNull();
+
+  page.rerender(freshness(false, token));
+  expect(screen.getByRole("status")).toHaveAttribute("data-roster-freshness", "confirmed");
+  expect(screen.getByText(copy.confirmed)).toBeVisible();
+
+  page.rerender(freshness(true, token));
+  act(() => invalidateManifestRead("trip-1"));
+  expect(screen.getByRole("status")).toHaveAttribute("data-roster-freshness", "unconfirmed");
+  expect(screen.getByText("read completed")).toBeVisible();
+});
+
 it("keeps an old verifier invalid across a hidden page, stale claim and return", async () => {
   let resolveOld!: (response: Response) => void;
   vi.mocked(fetch).mockReturnValueOnce(

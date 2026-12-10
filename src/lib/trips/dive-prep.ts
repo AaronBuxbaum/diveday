@@ -159,11 +159,11 @@ export type PrepDiver = {
   /** This seat's meal preference for the galley, not an allergy record. */
   dietaryNote?: string | null;
   /**
-   * What this seat is for (ADR 20261007-participant-types). Absent is a
-   * diver's. A rider is packed nothing and breathes no tank; a snorkeler is
-   * packed the surface kit they rent and no tank.
+   * What this seat is for (ADR 20261007-participant-types). A rider is packed
+   * nothing and breathes no tank; a snorkeler is packed the surface kit they
+   * rent and no tank.
    */
-  participantType?: ParticipantType;
+  participantType: ParticipantType;
 };
 
 export type HotelPickupRun = {
@@ -1141,7 +1141,7 @@ export function rentalFitLine(
    * 20261007-participant-types). A dive size on file stays on the diver's
    * record; it is just not what this seat is handed on the dock.
    */
-  participantType?: ParticipantType | null,
+  participantType?: ParticipantType,
   heldGearKinds?: readonly GearItemKind[],
 ): RentalFitLine {
   // A row that exists only to hold the diver's note reads exactly as no row at

@@ -217,7 +217,13 @@ export async function addPartySeat(
     const pending: PendingDeclaration[] = [];
     const outcome = await createBookingRecord(
       tx,
-      { actor: "public", shopId: input.shopId, tripId: lead.tripId, fullName: input.seatName },
+      {
+        actor: "public",
+        shopId: input.shopId,
+        tripId: lead.tripId,
+        fullName: input.seatName,
+        participantType: "diver",
+      },
       pending,
     );
     if (!outcome.ok) return outcome;

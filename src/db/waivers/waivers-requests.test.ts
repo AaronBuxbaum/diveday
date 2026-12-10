@@ -461,6 +461,36 @@ describe("issuing over a signed release whose seal has been checked", () => {
   }
 });
 
+describe("issuing for a seat whose signature runs out before the boat leaves", () => {
+  it("asks for a fresh signature a day ahead, though the old one still stands that day", async () => {
+    const { db, shop, booking, person, trip } = await waiverContext();
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const dayBefore = new Date(trip.startsAt.getTime() - DAY_MS);
+    const signedAt = new Date(trip.startsAt.getTime() - 365.5 * DAY_MS);
+    const issued = await issueWaiverRequest(db, {
+      shopId: shop.id,
+      bookingId: booking.id,
+      now: signedAt,
+    });
+    if (!issued.ok) throw new Error("expected a waiver link");
+    const done = await completeWaiver(db, issued.key, {
+      signerName: person.fullName,
+      agreed: true,
+      medicalAnswers: emptyMedicalAnswers(RSTC_QUESTIONNAIRE),
+      now: signedAt,
+    });
+    if (!done.ok) throw new Error("expected a signed release");
+
+    const again = await issueWaiverRequest(db, {
+      shopId: shop.id,
+      bookingId: booking.id,
+      now: dayBefore,
+    });
+    if (!again.ok) throw new Error(`expected a fresh link, got ${again.reason}`);
+    expect(again.recordId).not.toBe(issued.recordId);
+  });
+});
+
 describe("issuing for a shop with no current release", () => {
   it("refuses with template_not_found and writes no record", async () => {
     const { db, shop, booking } = await waiverContext();

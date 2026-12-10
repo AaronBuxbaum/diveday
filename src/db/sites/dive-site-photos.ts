@@ -53,14 +53,22 @@ export async function diveSitePhotoUrlsHeldByShop(db: AppDb, shopId: string): Pr
   return new Set(rows.flatMap(photoUrlsOf));
 }
 
-declare const ownedPhotos: unique symbol;
-
 /**
  * Photo URLs this shop's own sites held when they were read — the only input
  * {@link diveSitePhotosNoOtherSiteHolds} takes. Branded so that function cannot
  * be handed a URL that did not come through {@link ownedDiveSitePhotos}.
  */
-export type OwnedDiveSitePhotos = readonly string[] & { readonly [ownedPhotos]: true };
+class OwnedPhotos {
+  readonly #urls: readonly string[];
+  constructor(urls: readonly string[]) {
+    this.#urls = urls;
+  }
+  get urls(): readonly string[] {
+    return this.#urls;
+  }
+}
+
+export type OwnedDiveSitePhotos = OwnedPhotos;
 
 /**
  * **Step one of releasing photos: which of `urls` are this shop's**. Call it *before* the save that
@@ -74,9 +82,9 @@ export async function ownedDiveSitePhotos(
   shopId: string,
   urls: readonly string[],
 ): Promise<OwnedDiveSitePhotos> {
-  if (urls.length === 0) return [] as unknown as OwnedDiveSitePhotos;
+  if (urls.length === 0) return new OwnedPhotos([]);
   const ours = await diveSitePhotoUrlsHeldByShop(db, shopId);
-  return [...new Set(urls.filter((url) => ours.has(url)))] as unknown as OwnedDiveSitePhotos;
+  return new OwnedPhotos([...new Set(urls.filter((url) => ours.has(url)))]);
 }
 
 /**
@@ -110,7 +118,7 @@ export async function diveSitePhotosNoOtherSiteHolds(
   siteId: string,
   owned: OwnedDiveSitePhotos,
 ): Promise<string[]> {
-  const wanted = new Set<string>(owned);
+  const wanted = new Set<string>(owned.urls);
   if (wanted.size === 0) return [];
   const others = await db
     .select(photoColumns)

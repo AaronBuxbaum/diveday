@@ -19,7 +19,7 @@ export type TipFixture = {
   checkoutUrl?: string | null;
   currency?: string;
   amountCents: number;
-  expiresAt?: Date | null;
+  expiresAt?: Date;
   completedAt?: Date | null;
   createdAt?: Date;
 };
@@ -48,7 +48,7 @@ export async function insertTip(db: DbExecutor, tip: TipFixture) {
       amountPerDiverCents: tip.amountCents,
       totalCents: tip.amountCents,
       settledTotalCents: status === "completed" ? tip.amountCents : null,
-      expiresAt: tip.expiresAt ?? null,
+      expiresAt: tip.expiresAt ?? new Date("2099-01-01T00:00:00Z"),
       completedAt: tip.completedAt ?? null,
       ...(tip.createdAt ? { createdAt: tip.createdAt } : {}),
     })

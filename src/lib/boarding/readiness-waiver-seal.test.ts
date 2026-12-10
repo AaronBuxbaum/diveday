@@ -33,6 +33,7 @@ const unsealed = { ...signed, integrityValid: null, integrityCheckedAt: null } a
 
 function codesFor(input: Partial<Parameters<typeof calculateReadiness>[0]>) {
   const result = calculateReadiness({
+    participantType: "diver",
     timezone: "UTC",
     requirement,
     waiver: signed,

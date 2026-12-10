@@ -50,7 +50,7 @@ export type PartyRow = PartyMemberFacts & {
   email?: string;
   /** Their own number, when typed: the ready link then goes to it by text. */
   phone?: string;
-  participantType?: ParticipantType;
+  participantType: ParticipantType;
 };
 
 export type SeatParty = {
@@ -127,7 +127,7 @@ export function readParty(entries: Iterable<[string, FormDataEntryValue]>): Seat
       ...(email && !emailInvalid ? { email } : {}),
       ...(phone && !phoneInvalid ? { phone } : {}),
       ...read.facts,
-      ...(type && !typeInvalid ? { participantType: type as ParticipantType } : {}),
+      participantType: type && !typeInvalid ? (type as ParticipantType) : "diver",
     });
   }
   if (rows.length > PARTY_MAX - 1) invalid = true;

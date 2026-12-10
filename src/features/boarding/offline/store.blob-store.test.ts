@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { nowMs } from "@/lib/time/clock";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { OfflineStorageBlocked, setOfflineBlobStore } from "./blob-store";
 import { appendOfflineRollCall } from "./queue";
 import {
@@ -33,6 +37,7 @@ function payload(shopSlug: string, id = tripId): OfflineManifestPayload {
     manifests: [
       {
         trip: {
+          ...MANIFEST_TRIP_FACTS,
           id,
           title: "Two-Tank Reef",
           startsAt: "2026-08-01T13:00:00.000Z",
@@ -43,6 +48,7 @@ function payload(shopSlug: string, id = tripId): OfflineManifestPayload {
         crew: [],
         divers: [
           {
+            ...SOLD_AS_DIVER,
             bookingId: "22222222-2222-2222-2222-222222222222",
             fullName: "Nora Quinn",
             email: null,
@@ -64,6 +70,7 @@ function payload(shopSlug: string, id = tripId): OfflineManifestPayload {
           awaiting: 1,
           unaccountedFor: 1,
           overCapacity: 0,
+          overBoatCapacity: 0,
           notHere: 0,
         },
       },
@@ -109,6 +116,20 @@ describe("the offline manifest store on a non-IndexedDB adapter", () => {
     await expect(loadOfflineManifest(tripId)).rejects.toBeInstanceOf(OfflineStorageBlocked);
     setOfflineBlobStore(store);
     expect((await loadOfflineManifest(tripId))?.snapshot.manifests[0].divers).toHaveLength(1);
+  });
+
+  it("aborts a refresh blocked once instead of reading the copy a second way", async () => {
+    const store = memoryBlobStore();
+    await setAndSave(store);
+    let blocks = 1;
+    setOfflineBlobStore({
+      ...store,
+      encryptionKey: () =>
+        blocks-- > 0 ? Promise.reject(new OfflineStorageBlocked()) : store.encryptionKey(),
+    });
+    await expect(saveOfflineManifest(payload("blue-mantis"))).rejects.toBeInstanceOf(
+      OfflineStorageBlocked,
+    );
   });
 });
 

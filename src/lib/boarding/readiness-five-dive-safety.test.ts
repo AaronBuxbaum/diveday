@@ -21,6 +21,7 @@ const advancedCourse = {
 describe("the boundaries of course-site lowering", () => {
   it("never lowers the trip's own level, Deep, or nitrox requirements", () => {
     const result = calculateReadiness({
+      participantType: "diver",
       timezone: "UTC",
       now: new Date("2026-07-18T12:00:00.000Z"),
       requirement: tripRequirement,

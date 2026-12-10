@@ -594,7 +594,7 @@ function recorded(value: string | null | undefined): boolean {
 export function rentalFitCompleteness(
   fit: RentalFitSizes | null | undefined,
   offeredKinds?: readonly string[],
-  participantType?: ParticipantType | null,
+  participantType?: ParticipantType,
 ): RentalFitCompleteness {
   // Nothing to rent is nothing to size: a rider stays aboard, so neither "no
   // fit on file" nor a dive size they once gave is a gap on this seat.

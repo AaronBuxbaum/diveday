@@ -72,8 +72,9 @@ describe("readParty", () => {
         email: "mia@lopez.test",
         phone: "+1 305 555 0142",
         minor: false,
+        participantType: "diver",
       },
-      { row: 2, fullName: "Leo Lopez", minor: false },
+      { row: 2, fullName: "Leo Lopez", minor: false, participantType: "diver" },
     ]);
   });
 

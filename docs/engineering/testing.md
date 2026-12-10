@@ -10,6 +10,7 @@ every other section stands.
 | --- | --- | --- | --- |
 | Rules | Vitest `lib`, colocated `src/lib/**/*.test.ts` | every decision with a branch: cert gating, capacity, pricing, dates; the refusal case is mandatory | rendering |
 | Properties | Vitest via `src/test/property.ts` (fast-check), colocated `*.properties.test.ts` | a rule stated once and attacked with generated cases: admission against readiness, readiness failing closed, money, capacity, roll call, nitrox, the clock ([below](#property-tests)) | re-implementing the rule inside the test |
+| Model checks | Vitest `db`, `*.model.test.ts` | one safety rule proved in every reachable state of a small world ([below](#model-checks)) | a world too big to walk in seconds |
 | Database | Vitest `db` on PGlite, `src/db/**/*.test.ts` | queries, transactions, erasure, reset | proving a race (PGlite is one connection) |
 | Cross-shop sweep | Vitest `db`, `src/db/platform/cross-shop.sweep.test.ts` over `src/test/cross-shop/` | every exported `src/db` function that takes a shop, called as a second shop with the demo shop's ids: none of the demo shop's rows or marked names may come back or change; one that takes no shop is named with its reason in `not-shop-scoped.ts` ([ADR 20261122](../architecture/decisions/20261122-cross-shop-sweep.md)) | a test written per function for tenancy |
 | Real Postgres | Vitest + a `postgres:16` container, `src/db/*.postgres.test.ts` | every lock and race guard; the committed `drizzle/` set applying to a real server ([below](#the-real-postgres-suites)) | anything else |
@@ -94,6 +95,22 @@ never trusted" (`nitroxModFor` takes only the mix), a fill needing a verified ni
 (ADR 20260821-a-card-does-not-expire), so readiness has no card-expiry boundary to pin; the guardian
 birthday is the date boundary it has. `netOfRefund` floors each part and is not a conserving
 split; `allocateSettledTotal` is.
+
+## Model checks
+
+A model check proves a rule over **every** state a small world can reach, where a property samples
+and an example picks one. `src/db/bookings/seat-capacity.model.test.ts` is the first: three guests
+(two divers, a snorkeler), two departures (two places with one diver's seat; one place), and the
+four moves that change who holds a seat (book, cancel, restore, move). It walks all 107 reachable
+states and 500 steps through the real booking code on PGlite, each step inside a savepoint that is
+rolled back, and asserts two things: the code accepts or refuses exactly as a twenty-line model
+says, and no state seats past either limit. The inline snapshot pins the state and step counts, so
+a door that stops being explored fails the test.
+
+Add a move to the model when a new door can take or free a seat. Write a second model only for a
+rule with few moving parts and a high cost of being wrong; the world must stay small enough to
+finish in seconds. It proves nothing about two connections racing: that stays with
+`bookings.postgres.test.ts`.
 
 ## How a change decides its tests
 

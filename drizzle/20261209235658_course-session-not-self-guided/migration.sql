@@ -1,0 +1,1 @@
+ALTER TABLE "trips" ADD CONSTRAINT "trips_course_session_not_self_guided" CHECK ("course_id" is null or not "self_guided");

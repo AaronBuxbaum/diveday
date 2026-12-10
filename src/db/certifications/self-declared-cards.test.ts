@@ -47,8 +47,6 @@ async function liveCards(db: Awaited<ReturnType<typeof joiner>>["db"], shopId: s
     .then((rows) => rows.map(asLevelCard));
 }
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`); nothing here commits or races.
 const ctx = fileScopedShopContext();
 
 describe("recordSelfDeclaredCards", () => {
@@ -69,7 +67,6 @@ describe("recordSelfDeclaredCards", () => {
     });
     const [card] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
     expect(card?.level).toBe("advanced_open_water");
-    // Pending, never verified: nobody has seen anything.
     expect(card?.status).toBe("pending");
     expect(card?.selfDeclaredAt).not.toBeNull();
     // A card number is absent rather than faked — "PENDING" in this column gets
@@ -114,7 +111,6 @@ describe("recordSelfDeclaredCards", () => {
       // **Never `identifier`.** That column is what the shop holds and it is a
       // key; the two must stay tellable apart on every surface that reads them.
       expect(card?.identifier).toBeNull();
-      // Everything that makes it a claim is untouched by the extra evidence.
       expect(card?.status).toBe("pending");
       expect(card?.selfDeclaredAt).not.toBeNull();
       expect(isUnsightedSelfDeclaration(card ?? { status: "pending" })).toBe(true);
@@ -229,6 +225,7 @@ describe("recordSelfDeclaredCards", () => {
       const [card] = (await liveCards(db, shop.id)).filter((row) => row.personId === person.id);
       if (!card) throw new Error("no card written");
       const blockers = calculateReadiness({
+        participantType: "diver",
         timezone: "UTC",
         requirement: {
           requiresWaiver: false,
@@ -374,8 +371,6 @@ describe("recordSelfDeclaredCards", () => {
         nitrox: "not_said",
       });
       expect(await stamp(db, shop.id, person.id)).not.toBeNull();
-      // Not a live row, and not a soft-deleted one either: nothing was written
-      // to this table on this path, ever.
       const anyRow = await db
         .select()
         .from(cards)
@@ -748,6 +743,7 @@ describe("recordSelfDeclaredCards", () => {
       });
 
       const decision = decideTripAdmission({
+        participantType: "diver",
         requirement: chosenLevel({
           minimumCertificationLevel: "open_water",
           requiredSpecialties: [],
@@ -1123,6 +1119,7 @@ describe("self-declared cards and the booking gate", () => {
     };
 
     const decision = decideTripAdmission({
+      participantType: "diver",
       requirement: chosenLevel({
         minimumCertificationLevel: "advanced_open_water",
         requiredSpecialties: [],
@@ -1156,6 +1153,7 @@ describe("self-declared cards and the booking gate", () => {
     await recordSelfDeclaredCards(db, { shopId: shop.id, personId: person.id, nitrox: true });
 
     const decision = decideTripAdmission({
+      participantType: "diver",
       requirement: chosenLevel({
         minimumCertificationLevel: null,
         requiredSpecialties: [],
@@ -1188,6 +1186,7 @@ describe("self-declared cards and the booking gate", () => {
     });
 
     const decision = decideTripAdmission({
+      participantType: "diver",
       requirement: chosenLevel({
         minimumCertificationLevel: "advanced_open_water",
         requiredSpecialties: [],
@@ -1215,6 +1214,7 @@ describe("self-declared cards and the booking gate", () => {
     const { db, shop, person } = await joiner();
 
     const decision = decideTripAdmission({
+      participantType: "diver",
       requirement: chosenLevel({
         minimumCertificationLevel: "advanced_open_water",
         requiredSpecialties: [],

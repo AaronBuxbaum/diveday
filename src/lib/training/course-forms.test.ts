@@ -223,6 +223,7 @@ describe("outstandingCourseForms — a form bound to an age", () => {
 
   it("tells the dock a birthday is missing beside the form it asks", () => {
     const result = calculateReadiness({
+      participantType: "diver",
       requirement: { requiresWaiver: false, requiredSpecialties: [] } as unknown as TripRequirement,
       waiver: null,
       certifications: [],
@@ -347,7 +348,14 @@ describe("calculateReadiness — course forms", () => {
     signedAt: now,
     completedAt: now,
   } as WaiverRecord;
-  const base = { requirement, waiver, certifications: [], now, timezone: "America/New_York" };
+  const base = {
+    participantType: "diver" as const,
+    requirement,
+    waiver,
+    certifications: [],
+    now,
+    timezone: "America/New_York",
+  };
   const courseForms = (signatures: CourseFormSignature[], required = [release, practices]) => ({
     shopId: SHOP,
     bookingId: BOOKING,
@@ -448,7 +456,7 @@ describe("calculateReadiness — course forms", () => {
       waiver: null,
       courseForms: courseForms([], [release]),
     });
-    const [item] = buildDiverChecklist(requirement, result);
+    const [item] = buildDiverChecklist(requirement, result, { participantType: "diver" });
     expect(item?.category).toBe("waiver");
     // The unsent release is the shop's to send; the form is the diver's own,
     // so the step reads as theirs and offers the form.

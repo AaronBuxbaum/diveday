@@ -1,11 +1,16 @@
 import { expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import type { TripManifest } from "./manifests";
 import { serializeManifests } from "./offline-manifests";
 
 function baseManifest(): TripManifest {
   return {
     trip: {
+      ...MANIFEST_TRIP_FACTS,
       id: "trip-1",
       title: "Two-Tank Reef",
       startsAt: new Date("2026-07-20T12:00:00.000Z"),
@@ -24,6 +29,7 @@ function baseManifest(): TripManifest {
     },
     divers: [
       {
+        ...SOLD_AS_DIVER,
         bookingId: "booking-1",
         fullName: "Nobody Asked",
         email: "nobody@example.com",
@@ -47,6 +53,7 @@ function baseManifest(): TripManifest {
       awaiting: 1,
       unaccountedFor: 1,
       overCapacity: 0,
+      overBoatCapacity: 0,
       notHere: 0,
     },
   } as TripManifest;

@@ -228,9 +228,24 @@ describe("noticeUrl", () => {
   });
 
   it("normalizes a snake_case runtime reason", () => {
-    expect(noticeUrl("/shop/blue-mantis/check-in", "not_ready")).toBe(
+    const reason: string = "not_ready";
+    expect(noticeUrl("/shop/blue-mantis/check-in", reason)).toBe(
       "/shop/blue-mantis/check-in?notice=not-ready",
     );
+  });
+
+  it("refuses a literal code that is not lower-case kebab, either branch of a ternary included", () => {
+    const refused = (deleted: boolean) => [
+      // @ts-expect-error a literal notice code is lower-case kebab
+      noticeUrl("/x", "not_ready"),
+      // @ts-expect-error a literal notice code is lower-case kebab
+      noticeUrl("/x", "Not-Ready"),
+      // @ts-expect-error a literal notice code is lower-case kebab
+      noticeUrl("/x", deleted ? "shift_deleted" : "invalid"),
+    ];
+    const landed = (deleted: boolean) => noticeUrl("/x", deleted ? "shift-deleted" : "invalid");
+    expect(refused(false)).toHaveLength(3);
+    expect(landed(true)).toBe("/x?notice=shift-deleted");
   });
 
   it("merges extra params rather than concatenating them", () => {

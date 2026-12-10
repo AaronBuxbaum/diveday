@@ -444,8 +444,6 @@ export async function refundBookingOnCancellation(
         return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
       }
       if (decision.refundCents <= 0) {
-        // A Stripe payment with no recorded amount shouldn't happen; don't fire
-        // a zero/blank refund — hand it to staff to reconcile.
         return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
       }
 

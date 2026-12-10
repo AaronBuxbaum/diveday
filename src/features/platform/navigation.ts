@@ -45,5 +45,6 @@ export function revalidateWithNotice<Code extends string>(
   notice: Code,
   extra?: Record<string, string | number | undefined>,
 ): never {
-  revalidateAndRedirect(path, noticeUrl(path, notice, extra));
+  const code: string = notice;
+  revalidateAndRedirect(path, noticeUrl(path, code, extra));
 }

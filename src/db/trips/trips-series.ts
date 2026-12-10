@@ -1768,9 +1768,6 @@ export async function applyDetailsToFutureSeries(
       await tx
         .update(trips)
         .set({
-          // Only the siblings whose plan actually moved. A bulk apply of a
-          // price or a title is not a calendar revision.
-          ...(siteListMoved ? { revision: sql`${trips.revision} + 1` } : {}),
           title: source.title,
           description: source.description,
           capacity: seats.capacity,

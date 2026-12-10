@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { cancelDeparture } from "@/db/boarding/aboard-at-sea";
 import { confirmBookingIdentity, createBooking } from "@/db/bookings/bookings";
@@ -272,7 +272,6 @@ describePostgres("initial held reschedule revision fence", () => {
         endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
         minimumBookings: 2,
         minimumDecisionHours: 24,
-        revision: sql`${trips.revision} + 1`,
       })
       .where(eq(trips.id, trip.id));
     const providerEntered = barrier();
@@ -457,7 +456,6 @@ describePostgres("initial held reschedule revision fence", () => {
         .set({
           startsAt: new Date(trip.startsAt.getTime() + HOUR_MS),
           endsAt: new Date(trip.endsAt.getTime() + HOUR_MS),
-          revision: sql`${trips.revision} + 1`,
         })
         .where(and(eq(trips.id, trip.id), eq(trips.shopId, shop.id)));
       writerReady.resolve();

@@ -91,6 +91,7 @@ export async function chartersRelyingOnCourseSeats(
       const trip = { id: charter.tripId, startsAt: charter.startsAt };
       const admitted = (courses: typeof own) =>
         decideTripAdmission({
+          participantType: "diver",
           requirement: null,
           siteRequirement: requirements.get(charter.tripId) ?? null,
           evidence: {

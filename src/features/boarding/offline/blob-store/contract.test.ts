@@ -26,6 +26,7 @@ afterEach(
 function record(tripId: string, overrides: Partial<SealedManifestRecord> = {}) {
   return {
     tripId,
+    version: 1,
     expiresAt: "2026-08-02T00:00:00.000Z",
     shopSlug: "blue-mantis",
     pendingEvents: 0,

@@ -80,6 +80,7 @@ export function CounterPaymentHold({
   // The hold this screen still owns: set by the tap (or the reload), cleared
   // by Undo, an outcome, or a hold found gone. What a leave commits.
   const pending = useRef<string | null>(initialHold?.ticket.id ?? null);
+  const mounted = useRef(false);
   const labelId = `record-payment-${orderId}`;
 
   useEffect(() => {
@@ -92,18 +93,15 @@ export function CounterPaymentHold({
     const hidden = () => {
       if (document.visibilityState === "hidden") leave();
     };
-    let mounted = true;
+    mounted.current = true;
     window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", hidden);
     return () => {
-      mounted = false;
+      mounted.current = false;
       window.removeEventListener("pagehide", leave);
       document.removeEventListener("visibilitychange", hidden);
-      // A navigation inside the app unmounts this row without a pagehide.
-      // Deferred a tick so React's development double-mount, which runs
-      // this cleanup and mounts again at once, never commits anything.
       setTimeout(() => {
-        if (!mounted) leave();
+        if (!mounted.current) leave();
       }, 0);
     };
   }, [leaveUrl]);

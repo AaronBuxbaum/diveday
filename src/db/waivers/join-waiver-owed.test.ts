@@ -15,7 +15,7 @@ import { completeWaiver, issueWaiverRequest } from "./waivers";
 
 const ctx = fileScopedShopContext({ realShop: true });
 
-async function seat(tripIndex = 0, participantType?: ParticipantType) {
+async function seat(tripIndex = 0, participantType: ParticipantType = "diver") {
   const { db, shop } = ctx;
   const trip = (await upcomingTripsWithCounts(db, shop.id))[tripIndex];
   if (!trip) throw new Error("demo trip missing");

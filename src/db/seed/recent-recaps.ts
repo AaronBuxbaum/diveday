@@ -192,7 +192,7 @@ function tipRowFor(shopId: string, currency: string) {
       checkoutUrl: null,
       currency,
       amountCents: i % 3 === 0 ? 2_500 : 1_500,
-      expiresAt: null,
+      expiresAt: new Date(createdAt.getTime() + 24 * 60 * 60 * 1000),
       completedAt: new Date(createdAt.getTime() + 15 * 60 * 1000),
       createdAt,
     };

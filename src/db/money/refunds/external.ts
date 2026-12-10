@@ -1,5 +1,5 @@
 import { and, eq, gt, gte, inArray, or, sum } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { fareCheckout } from "@/db/money/checkout-purpose";
 import { lockSeatsInOrder } from "@/db/money/checkouts";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
@@ -91,7 +91,7 @@ export type ExternalRefundInput = {
  * ignored.
  */
 async function ownRefundInFlight(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   scope: { orderId: string } | { bookingIds: string[] },
   staleBefore: Date,
@@ -146,7 +146,7 @@ async function ownRefundInFlight(
  * account (`findStripePaymentTarget`).
  */
 export async function recordStripeChargeRefund(
-  db: AppDb,
+  db: DbExecutor,
   input: ExternalRefundInput,
   lookup?: PaymentSourceLookup,
 ): Promise<ExternalRefundOutcome> {
@@ -184,7 +184,7 @@ export async function recordStripeChargeRefund(
  * while that refund is between Stripe and the books, this waits.
  */
 async function countPaidAfterCloseRefund(
-  db: AppDb,
+  db: DbExecutor,
   checkoutId: string,
   input: ExternalRefundInput,
   staleBefore: Date,
@@ -255,7 +255,7 @@ async function refundedTotalNetOfLaterFailures(
 }
 
 async function applyStripeChargeRefund(
-  db: AppDb,
+  db: DbExecutor,
   input: ExternalRefundInput,
   lookup?: PaymentSourceLookup,
 ): Promise<ExternalRefundOutcome> {

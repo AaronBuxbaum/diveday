@@ -113,7 +113,7 @@ export type CheckoutSessionSnapshot = {
    * actually exists.
    */
   stripeCustomerId: string | null;
-  expiresAt: Date | null;
+  expiresAt: Date;
 };
 
 /**
@@ -221,7 +221,7 @@ const sessionResponseSchema = z.object({
     .object({ amount_tax: z.number().int().nonnegative().nullable().optional() })
     .nullable()
     .optional(),
-  expires_at: z.number().int().optional(),
+  expires_at: z.number().int(),
   payment_intent: z
     .union([z.string().min(1), z.object({ id: z.string().min(1) })])
     .nullable()
@@ -258,7 +258,7 @@ function toSnapshot(body: z.infer<typeof sessionResponseSchema>): CheckoutSessio
     amountTotalCents: fromStripeAmountOrNull(body.amount_total, body.currency),
     taxAmountCents: fromStripeAmountOrNull(body.total_details?.amount_tax, body.currency),
     stripeCustomerId: customerIdOf(body),
-    expiresAt: body.expires_at ? new Date(body.expires_at * 1000) : null,
+    expiresAt: new Date(body.expires_at * 1000),
   };
 }
 

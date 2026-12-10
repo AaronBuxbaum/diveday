@@ -132,6 +132,7 @@ describe("recorded collection volume", () => {
     const [checkout] = await f.db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: f.shop.id,
         tripId: f.booking.tripId,
         status: "completed",
@@ -296,6 +297,7 @@ describe("original-rate refund fee credits", () => {
     const [trip] = await f.db.select().from(trips).where(eq(trips.shopId, f.shop.id)).limit(1);
     if (!trip) throw new Error("trip missing");
     await f.db.insert(bookingCheckouts).values({
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId: f.shop.id,
       tripId: trip.id,
       stripeAccountId: "acct_old",

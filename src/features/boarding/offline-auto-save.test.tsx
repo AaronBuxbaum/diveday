@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -10,6 +11,7 @@ import {
 } from "@/features/boarding/offline";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { MIN_TRIGGERED_GAP_MS, OfflineManifestAutoSave } from "./offline-auto-save";
 
 vi.mock("@/lib/time/clock", async (importOriginal) => {
@@ -36,6 +38,7 @@ function payloadFor(tripId: string): OfflineManifestPayload {
     manifests: [
       {
         trip: {
+          ...MANIFEST_TRIP_FACTS,
           id: tripId,
           title: `Trip ${tripId}`,
           startsAt: "2026-08-01T13:00:00.000Z",
@@ -55,6 +58,7 @@ function payloadFor(tripId: string): OfflineManifestPayload {
           awaiting: 0,
           unaccountedFor: 0,
           overCapacity: 0,
+          overBoatCapacity: 0,
           notHere: 0,
         },
       },

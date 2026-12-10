@@ -47,8 +47,8 @@ describe("dueCheckoutRecovery", () => {
     expect(dueCheckoutRecovery(dead, NOW)).toBe(false);
   });
 
-  it("fires with no expiry set at all (a session Stripe never bounded)", () => {
-    expect(dueCheckoutRecovery(checkout({ expiresAt: null }), NOW)).toBe(true);
+  it("never fires at the instant the session closes", () => {
+    expect(dueCheckoutRecovery(checkout({ expiresAt: NOW }), NOW)).toBe(false);
   });
 
   it("never fires with no recipient on file", () => {

@@ -52,6 +52,7 @@ describe("offline manifest snapshot ordering", () => {
     const before = await readOfflineManifestRoster(db, shop.id, trip.id);
     expect(before?.manifests[0]?.divers).toHaveLength(0);
     const seated = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: trip.id,
       actorPersonId: owner.person.id,

@@ -15,7 +15,7 @@ export const RECOVERY_DELAY_HOURS = 2;
 export type RecoveryCheckout = {
   status: "pending" | "completed" | "expired";
   createdAt: Date;
-  expiresAt: Date | null;
+  expiresAt: Date;
   customerEmail: string | null;
   abandonedRecoverySentAt: Date | null;
 };
@@ -30,7 +30,7 @@ export function dueCheckoutRecovery(checkout: RecoveryCheckout, now: Date): bool
   if (checkout.status !== "pending") return false;
   if (checkout.abandonedRecoverySentAt !== null) return false;
   if (!checkout.customerEmail) return false;
-  if (checkout.expiresAt !== null && checkout.expiresAt <= now) return false;
+  if (checkout.expiresAt <= now) return false;
   const dueAt = new Date(checkout.createdAt.getTime() + RECOVERY_DELAY_HOURS * HOUR_MS);
   return now >= dueAt;
 }

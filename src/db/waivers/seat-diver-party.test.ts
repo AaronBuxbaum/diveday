@@ -65,9 +65,9 @@ describe("seatParty", () => {
       entry: "roster",
       refusals: "specific",
       members: [
-        { fullName: `Ana Party ${stamp}`, minor: false },
-        { fullName: `Mia Party ${stamp}`, minor: true },
-        { fullName: `Leo Party ${stamp}`, minor: false },
+        { participantType: "diver", fullName: `Ana Party ${stamp}`, minor: false },
+        { participantType: "diver", fullName: `Mia Party ${stamp}`, minor: true },
+        { participantType: "diver", fullName: `Leo Party ${stamp}`, minor: false },
       ],
     });
     if (!result.ok) throw new Error(`expected the party to be seated, got ${result.reason}`);
@@ -125,7 +125,7 @@ describe("seatParty", () => {
       actorPersonId,
       entry: "roster",
       refusals: "specific",
-      members: [{ fullName: "Nobody Sailed", minor: false }],
+      members: [{ participantType: "diver", fullName: "Nobody Sailed", minor: false }],
     });
     expect(result.ok).toBe(false);
     const rows = await db.select().from(people).where(eq(people.fullName, "Nobody Sailed"));
@@ -146,8 +146,8 @@ describe("seatParty", () => {
       entry: "roster",
       refusals: "specific",
       members: [
-        { fullName: `Full Party A ${stamp}`, minor: false },
-        { fullName: `Full Party B ${stamp}`, minor: true },
+        { participantType: "diver", fullName: `Full Party A ${stamp}`, minor: false },
+        { participantType: "diver", fullName: `Full Party B ${stamp}`, minor: true },
       ],
     });
     expect(result).toMatchObject({ ok: false, reason: "trip_full" });
@@ -170,8 +170,8 @@ describe("seatParty", () => {
       entry: "roster",
       refusals: "specific",
       members: [
-        { fullName: `Claim Lead ${stamp}`, minor: false },
-        { fullName: `Claim Kid ${stamp}`, minor: true },
+        { participantType: "diver", fullName: `Claim Lead ${stamp}`, minor: false },
+        { participantType: "diver", fullName: `Claim Kid ${stamp}`, minor: true },
       ],
     });
     if (!result.ok) throw new Error(`expected a seated party, got ${result.reason}`);
@@ -232,13 +232,20 @@ describe("seatParty", () => {
       refusals: "specific",
       members: [
         {
+          participantType: "diver",
           fullName: `Dob Lead ${stamp}`,
           email: `dob.lead.${stamp}@example.com`,
           minor: true,
           dateOfBirth: "2010-05-06",
         },
-        { fullName: `Dob Kid ${stamp}`, minor: true, dateOfBirth: "2014-07-08" },
         {
+          participantType: "diver",
+          fullName: `Dob Kid ${stamp}`,
+          minor: true,
+          dateOfBirth: "2014-07-08",
+        },
+        {
+          participantType: "diver",
           personId: regular.id,
           typedName: `Dob Regular ${stamp}`,
           minor: true,
@@ -272,6 +279,7 @@ describe("seatParty", () => {
       refusals: "specific",
       members: [
         {
+          participantType: "diver",
           personId: other.id,
           typedName: `Someone Else ${stamp}`,
           minor: true,
@@ -303,8 +311,13 @@ describe("seatParty", () => {
       entry: "roster",
       refusals: "specific",
       members: [
-        { fullName: `Picked Lead ${stamp}`, minor: false },
-        { personId: regular.id, typedName: `Picked Regular ${stamp}`, minor: false },
+        { participantType: "diver", fullName: `Picked Lead ${stamp}`, minor: false },
+        {
+          participantType: "diver",
+          personId: regular.id,
+          typedName: `Picked Regular ${stamp}`,
+          minor: false,
+        },
       ],
     });
     if (!result.ok) throw new Error(`expected a seated party, got ${result.reason}`);
@@ -378,8 +391,8 @@ describe("seatParty", () => {
       entry: "roster",
       refusals: "specific",
       members: [
-        { fullName: `Guard Lead ${stamp}`, minor: false },
-        { fullName: `Guard Kid ${stamp}`, minor: true },
+        { participantType: "diver", fullName: `Guard Lead ${stamp}`, minor: false },
+        { participantType: "diver", fullName: `Guard Kid ${stamp}`, minor: true },
       ],
     });
     if (!result.ok) throw new Error(`expected a seated party, got ${result.reason}`);

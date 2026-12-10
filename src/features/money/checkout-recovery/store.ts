@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, lte, ne, not, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, ne, not, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
   findCourtesyEmailRecipientByAddress,
@@ -111,25 +111,7 @@ export type SendDueCheckoutRecoveriesOptions = {
  *
  * There is no timer in the app: a cron caller drives `now`, the same
  * mechanism the pre-trip reminder cadence uses
- * (docs ADR 20260721-scheduled-reminder-cadence). Known gap on that daily
- * cadence: a checkout created inside the last `RECOVERY_DELAY_HOURS` before a
- * tick can age past a short Stripe session expiry before the *next* tick ever
- * sees it as due, missing recovery entirely rather than merely running late
- * — accepted for now (same cron-granularity trade the reminder cadence
- * already makes), revisit if a shop's default session expiry turns out to be
- * this tight in practice.
- *
- * Known gap (Codex finding, accepted for now): candidates are scanned
- * oldest-due-first specifically so a persistently-retryable row (Stripe
- * unreachable, no email provider configured) doesn't jump the queue ahead of
- * genuinely new candidates — but a row that fails on *every* run still never
- * ages out on its own, so it keeps one `BATCH_LIMIT` slot occupied
- * indefinitely rather than the batch draining it after some number of
- * attempts. Bounded impact (one slot of 200 per shop-wide daily run) unless
- * many candidates are simultaneously poisoned, which reflects a real
- * standing problem (e.g. a shop with no email provider configured at all)
- * that's more useful to surface and fix at the source than to paper over
- * with a retry cap here.
+ * (docs ADR 20260721-scheduled-reminder-cadence).
  */
 export async function sendDueCheckoutRecoveries(
   db: AppDb,
@@ -165,7 +147,7 @@ export async function sendDueCheckoutRecoveries(
         fareCheckout(),
         isNull(bookingCheckouts.abandonedRecoverySentAt),
         lte(bookingCheckouts.createdAt, staleBefore),
-        or(isNull(bookingCheckouts.expiresAt), gt(bookingCheckouts.expiresAt, now)),
+        gt(bookingCheckouts.expiresAt, now),
         // Only shops inside their send window right now. A shop that is asleep
         // would otherwise fill the batch oldest-first with rows the loop below
         // can only defer, and starve a shop whose window is open.

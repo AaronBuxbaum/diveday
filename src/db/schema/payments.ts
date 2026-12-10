@@ -107,12 +107,7 @@ export const deals = pgTable(
      * pinned to the departure at creation, so a later reschedule does not move it.
      */
     expiresAt: timestamp("expires_at", { withTimezone: true }),
-    /**
-     * Null is unlimited. Stripe enforces the cap at checkout; this is the
-     * shop's stated intent. A last-minute deal stores the cap Stripe was given:
-     * the departure's open seats when it went out, so the checkout can hold the
-     * same cap where Stripe cannot see it (a pass-through fee's one-off coupon).
-     */
+    /** Null is unlimited; a last-minute deal holds the open seats it went out with, for the checkout's own cap. */
     maxRedemptions: integer("max_redemptions"),
     stripeCouponId: text("stripe_coupon_id"),
     stripePromotionCodeId: text("stripe_promotion_code_id"),
@@ -158,7 +153,7 @@ export const deals = pgTable(
     // shop stops it by switching the last-minute list off (the Features page).
     check(
       "deals_trip_shape",
-      sql`${table.tripId} is null or (${table.expiresAt} is not null and ${table.startsAt} is null and ${table.status} <> 'disabled' and ${table.scope} = 'all' and ${table.description} is null)`,
+      sql`${table.tripId} is null or (${table.expiresAt} is not null and ${table.maxRedemptions} is not null and ${table.startsAt} is null and ${table.status} <> 'disabled' and ${table.scope} = 'all' and ${table.description} is null)`,
     ),
   ],
 );
@@ -464,6 +459,10 @@ export const bookingPaymentEvents = pgTable(
     check(
       "booking_payment_events_amount_nonnegative",
       sql`${table.amountCents} is null or ${table.amountCents} >= 0`,
+    ),
+    check(
+      "booking_payment_events_stripe_capture_evidence",
+      sql`${table.provider} is distinct from 'stripe' or ${table.status} not in ('deposit_paid', 'paid', 'partly_refunded') or (${table.amountCents} is not null and ${table.providerRef} is not null)`,
     ),
   ],
 );
@@ -1016,7 +1015,7 @@ export const bookingCheckouts = pgTable(
      */
     isDeposit: boolean("is_deposit").notNull().default(false),
     /** Stripe expires unfinished Checkout sessions; kept so the UI can be honest about a dead link. */
-    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     /**
      * When Stripe reported this session's delayed-notification payment

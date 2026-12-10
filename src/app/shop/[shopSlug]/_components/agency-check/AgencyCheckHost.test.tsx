@@ -28,7 +28,10 @@ vi.mock("@/app/actions/agency-check-report", () => ({
   reportAgencyCheckPageAction: vi.fn(async () => {}),
 }));
 const routerRefresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: routerRefresh }) }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ refresh: routerRefresh }),
+}));
 const { requestAgencyPage } = await import("@/components/useCertCheckExtension");
 
 const MATCH = { ok: true, verdict: "match", effect: "certified" } as const;

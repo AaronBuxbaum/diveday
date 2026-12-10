@@ -55,7 +55,10 @@ for (const scheme of ["light", "dark"] as const) {
         await page.goto(`${trip}/manifest?checkpoint=after_dive_1`);
         await expect(page.locator('[data-deck-screen="home"]')).toBeVisible();
         await confirmed;
-        await capture(page, "trip-deck-home", scheme);
+        await capture(page, "trip-deck-home", scheme, {
+          beforeScreenshot: () =>
+            expect(page.locator('[data-roster-freshness="confirmed"]')).toBeAttached(),
+        });
         await openDeckPerson(page, "Tom Okafor");
         await capture(page, "trip-deck-person", scheme);
         const afterRecord = liveRosterConfirmation(page);

@@ -1,6 +1,17 @@
 import { getCookieCache } from "better-auth/cookies";
+import { z } from "zod";
 import { authSecret } from "@/lib/accounts/auth-secret";
+import { ALL_ROLES } from "@/lib/accounts/authz";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
+
+const cachedSessionSchema = z.object({
+  id: z.string(),
+  shopId: z.string(),
+  shopSlug: z.string(),
+  roles: z.array(z.enum(ALL_ROLES)),
+});
+
+export type CachedSession = z.infer<typeof cachedSessionSchema>;
 
 /**
  * The session snapshot in better-auth's short-lived cookie cache
@@ -17,10 +28,14 @@ import { runtimeMode } from "@/lib/platform/runtime-mode";
  * uses unprefixed cookies over loopback HTTP, and better-auth otherwise
  * defaults this reader to the production `__Secure-` name.
  */
-export function readSessionCookieCache(source: Request | Headers) {
-  return getCookieCache(source, {
+export async function readSessionCookieCache(
+  source: Request | Headers,
+): Promise<CachedSession | null> {
+  const cache = await getCookieCache(source, {
     secret: authSecret,
     strategy: "jwe",
     isSecure: runtimeMode().secureSessionCookies,
   }).catch(() => null);
+  const parsed = cachedSessionSchema.safeParse(cache?.session);
+  return parsed.success ? parsed.data : null;
 }

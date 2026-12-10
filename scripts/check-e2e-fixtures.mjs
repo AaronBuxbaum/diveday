@@ -6,15 +6,11 @@ import { fileURLToPath } from "node:url";
 /**
  * e2e-shaped invariants nothing else enforces.
  *
- * Two Activity-safety invariants for `e2e/*.spec.ts` (docs/engineering/testing.md,
- * the e2e-and-visual skill, ADR 20260801-cache-components-e2e-activity-migration):
+ * One Activity-safety invariant for `e2e/*.spec.ts` (docs/engineering/testing.md,
+ * the e2e-and-visual skill, ADR 20260801-cache-components-e2e-activity-migration); the other,
+ * that a spec imports `test`/`expect` from `./fixtures`, is Biome's `noRestrictedImports`:
  *
- * 1. Every spec must import `test`/`expect` from `./fixtures`, never directly
- *    from `@playwright/test`. `e2e/fixtures.ts`'s `page` fixture patches
- *    `getByText`/`getByRole`/`getByLabel`/`getByPlaceholder` to filter by
- *    visibility, so it stays Activity-safe once `cacheComponents` is on — a
- *    spec that imports the bare Playwright `test` silently loses that patch.
- * 2. A second actor's `Page` opened via `browser.newContext()`/
+ * 1. A second actor's `Page` opened via `browser.newContext()`/
  *    `context.newPage()` is a separate `Page` instance the fixture never
  *    touches, so it must be wrapped in `makeActivitySafe(...)` (also exported
  *    from `./fixtures`) at the point it's created — otherwise that page's
@@ -22,7 +18,7 @@ import { fileURLToPath } from "node:url";
  *
  * And one for the harness's server-side half:
  *
- * 3. Every HTTP handler under `src/app/api/test/**` must call
+ * 2. Every HTTP handler under `src/app/api/test/**` must call
  *    `e2eTestRouteAuthorized(request)` (`src/features/platform/e2e-test-routes/rules.ts`). These
  *    routes exist only so the Playwright fleet can reset and seed state, and
  *    they do things no deployment may ever expose: the `accountToken` fact on
@@ -32,14 +28,14 @@ import { fileURLToPath } from "node:url";
  *    call the guard but this, and a missed guard plus one misconfigured deployment is
  *    account takeover (the finding behind the guard —
  *    docs/product/archive/specialist-optimization-audit-20260731.md §5).
- * 4. Every one of those **handlers** — not routes: `(path, method)` pairs —
+ * 3. Every one of those **handlers** — not routes: `(path, method)` pairs —
  *    must also be registered in `src/app/api/test/seed-routes.test.ts`'s shared
  *    table, which is the only thing that proves the guard refuses *before* the
- *    route reads a body or opens the database. Check 3 is satisfied by a route
+ *    route reads a body or opens the database. Check 2 is satisfied by a route
  *    that parses a body, resolves a shop and only then asks about the bearer —
  *    and such a route answers differently for a real slug than for a nonsense
  *    one, which is an oracle on a door that is supposed to be shut. The table
- *    was hand-maintained and had drifted five routes short while check 3's
+ *    was hand-maintained and had drifted five routes short while check 2's
  *    count read as complete (issue #1791). The registration is checked here;
  *    the refusal itself stays in the test, because what it proves is that
  *    `getDb` was never reached, and that has to be exercised rather than
@@ -51,7 +47,7 @@ import { fileURLToPath } from "node:url";
  *    was unproven while its `POST` was registered (`security-reviewer`,
  *    2026-09-13). And the path is every segment under `api/test`, not the last
  *    one, so a nested `reset` cannot inherit the exemption below.
- * 5. Every file under `src/app/api/test/**` that reaches a shop — resolves one
+ * 4. Every file under `src/app/api/test/**` that reaches a shop — resolves one
  *    by slug, takes a `shopSlug`, or reads or writes `shops` — must call
  *    `requireDemoTenant(` (`src/features/platform/e2e-test-routes/rules.ts`, issue #2751), or be
  *    in `SHOP_READERS_BY_DESIGN` with the reason it is safe without. A route
@@ -61,10 +57,10 @@ import { fileURLToPath } from "node:url";
  * And two for the one test door (issue #2759), which every spec reaches state
  * through as `POST /api/test/shop { facts }`:
  *
- * 6. Every `/api/test/<path>` the e2e fleet or the day simulation names must be
+ * 5. Every `/api/test/<path>` the e2e fleet or the day simulation names must be
  *    a route that exists. A folded route that a spec still calls answers 404,
  *    which `seedFacts` and most callers read as a refusal only at run time.
- * 7. Every fact a spec names (`seedFacts(request, [...])`, `privateShopFacts:
+ * 6. Every fact a spec names (`seedFacts(request, [...])`, `privateShopFacts:
  *    [...]`) must be a name the registry holds (`src/test/shop-facts/index.ts`'s
  *    `FACTS` or `FACT_SETS`), so a misspelt fact fails here rather than as a
  *    400 in a capture run.
@@ -72,12 +68,6 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = process.cwd();
 const E2E_DIR = "e2e";
-// Only a value import of `test`/`expect` bypasses the fixture — a type-only
-// import (`import type { Page } from "@playwright/test"`, or an inline
-// `import("@playwright/test").Page` type reference) carries no runtime
-// `test`/`expect` and is unaffected by which one a spec uses.
-const importPattern =
-  /import\s*\{[^}]*\b(?:test|expect)\b[^}]*\}\s*from\s*["']@playwright\/test["']/;
 // A `const x = await y.newPage()` not immediately wrapped in
 // `makeActivitySafe(...)`. Deliberately narrow (declaration-site only) rather
 // than trying to prove every subsequent use is safe — a false negative here
@@ -443,22 +433,13 @@ async function main() {
     .filter((entry) => entry.isFile() && entry.name.endsWith(".spec.ts"))
     .map((entry) => path.join(E2E_DIR, entry.name));
 
-  const badImports = [];
   const unwrappedPages = [];
   for (const relativePath of specFiles) {
     const contents = await readFile(path.join(ROOT, relativePath), "utf8");
-    if (importPattern.test(contents)) badImports.push(relativePath);
     if (unwrappedNewPagePattern.test(contents)) unwrappedPages.push(relativePath);
   }
 
-  if (badImports.length > 0 || unwrappedPages.length > 0 || testRoutes.problems.length > 0) {
-    if (badImports.length > 0) {
-      console.error(
-        "check:e2e-fixtures: spec(s) import test/expect from @playwright/test directly:",
-      );
-      for (const file of badImports) console.error(`  - ${file}`);
-      console.error('Import from "./fixtures" instead, so the Activity-safe page fixture applies.');
-    }
+  if (unwrappedPages.length > 0 || testRoutes.problems.length > 0) {
     if (unwrappedPages.length > 0) {
       console.error("check:e2e-fixtures: spec(s) call .newPage() without makeActivitySafe(...):");
       for (const file of unwrappedPages) console.error(`  - ${file}`);
@@ -482,7 +463,7 @@ async function main() {
   }
 
   console.log(
-    `check:e2e-fixtures: ok — ${specFiles.length} spec files import from ./fixtures, ` +
+    `check:e2e-fixtures: ok — ${specFiles.length} spec files wrap every new page, ` +
       `${testRoutes.count} /api/test route files guarded, ${testRoutes.handlers} handlers registered, ` +
       `${door.facts} named facts in the registry`,
   );

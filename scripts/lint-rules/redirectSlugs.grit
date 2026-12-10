@@ -1,0 +1,13 @@
+// A staff route handler builds its Location through shopPath, never from a raw ${shopSlug}
+// (issue 1569): Next hands the slug over decoded, so a ? or # in it rewrites the rest of the URL
+// and ../ walks off the /shop/ prefix. Scoped in biome.json to src/app/shop/**/route.ts.
+language js
+
+JsPropertyObjectMember(name=$key, value=$value) as $member where {
+  $key <: or {
+    `Location`,
+    `"Location"`
+  },
+  $value <: contains JsTemplateElement(expression=`shopSlug`),
+  register_diagnostic(span=$member, message="redirectSlugs: build this Location with shopPath(shopSlug, ...) from @/lib/platform/staff-notices, which escapes each segment, instead of interpolating the raw slug.", severity="error")
+}

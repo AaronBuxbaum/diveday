@@ -84,3 +84,5 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **Look at what you changed**: `node scripts/screenshot.mjs`, the **design-review** skill, an
   `e2e/` spec and a visual capture (`pnpm check:route-coverage`); safety surfaces get
   `dive-domain-expert`.
+- **A page or feature adds no effect and no timer** (`pnpm check:effects`): derive during render,
+  act in the event handler, or call a named hook from `src/components` or `src/lib`.

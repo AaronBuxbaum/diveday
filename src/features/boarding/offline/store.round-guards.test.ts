@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
+
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
+import {
+  OFFLINE_MANIFEST_RECORD_VERSION,
+  type OfflineManifestPayload,
+} from "@/lib/boarding/offline-manifests";
 import { nowDate } from "@/lib/time/clock";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { type OfflineBlobStore, setOfflineBlobStore } from "./blob-store";
 import { type OfflineManifestChangeReason, subscribeOfflineManifestChanges } from "./changes";
 import { appendOfflineRollCall, syncOfflineManifest } from "./queue";
@@ -52,6 +60,7 @@ function payload(shopSlug = "blue-mantis", token?: string): OfflineManifestPaylo
     manifests: [
       {
         trip: {
+          ...MANIFEST_TRIP_FACTS,
           id: tripId,
           title: "Two-Tank Reef",
           startsAt: "2026-08-01T13:00:00.000Z",
@@ -62,6 +71,7 @@ function payload(shopSlug = "blue-mantis", token?: string): OfflineManifestPaylo
         crew: [],
         divers: [
           {
+            ...SOLD_AS_DIVER,
             bookingId,
             fullName: "Nora Quinn",
             email: null,
@@ -83,6 +93,7 @@ function payload(shopSlug = "blue-mantis", token?: string): OfflineManifestPaylo
           awaiting: 1,
           unaccountedFor: 1,
           overCapacity: 0,
+          overBoatCapacity: 0,
           notHere: 0,
         },
       },
@@ -176,7 +187,9 @@ describe("a stored copy that cannot be read", () => {
   it("deletes unreadable bytes past their expiry, and says so", async () => {
     await store.writeRecord({
       tripId,
+      version: OFFLINE_MANIFEST_RECORD_VERSION,
       expiresAt: "2000-01-01T00:00:00.000Z",
+      pendingEvents: 0,
       iv: new ArrayBuffer(12),
       ciphertext: new ArrayBuffer(32),
     });
@@ -188,7 +201,9 @@ describe("a stored copy that cannot be read", () => {
   it("keeps unreadable bytes still inside their expiry", async () => {
     await store.writeRecord({
       tripId,
+      version: OFFLINE_MANIFEST_RECORD_VERSION,
       expiresAt: "2999-01-01T00:00:00.000Z",
+      pendingEvents: 0,
       iv: new ArrayBuffer(12),
       ciphertext: new ArrayBuffer(32),
     });

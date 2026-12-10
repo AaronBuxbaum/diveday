@@ -1,0 +1,226 @@
+// @vitest-environment jsdom
+import "fake-indexeddb/auto";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  OFFLINE_MANIFEST_RECORD_VERSION,
+  type OfflineArrivalEvent,
+  type OfflineChecklistEvent,
+  type OfflineManifestEnvelope,
+} from "@/lib/boarding/offline-manifests";
+import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
+import { offlineBlobStore } from "./blob-store";
+import { appendOfflineRollCall } from "./queue";
+import {
+  beginOfflineTenantVerificationRound,
+  loadOfflineManifest,
+  readDiscardedOfflineRecords,
+  saveOfflineManifest,
+} from "./storage";
+
+const PREVIOUS_VERSION = OFFLINE_MANIFEST_RECORD_VERSION - 1;
+const tripId = "trip-1";
+
+afterEach(
+  () =>
+    new Promise<void>((resolve) => {
+      const request = indexedDB.deleteDatabase("diveday-offline-manifests");
+      request.onsuccess = () => resolve();
+      request.onerror = () => resolve();
+      request.onblocked = () => resolve();
+    }),
+);
+
+function freshPayload() {
+  const { shop, manifests } = snapshot();
+  return { shop, manifests };
+}
+
+async function storedRecord() {
+  const stored = await offlineBlobStore().readRecord(tripId);
+  if (!stored) throw new Error("no record is stored");
+  return stored;
+}
+
+async function resealUnder(version: number, envelope: OfflineManifestEnvelope) {
+  const store = offlineBlobStore();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: new TextEncoder().encode(`${version}:${tripId}`) },
+    await store.encryptionKey(),
+    new TextEncoder().encode(JSON.stringify(envelope)),
+  );
+  await store.writeRecord({ ...(await storedRecord()), version, iv: iv.buffer, ciphertext });
+}
+
+async function makeUnreadable(version: number) {
+  await offlineBlobStore().writeRecord({
+    ...(await storedRecord()),
+    version,
+    ciphertext: new Uint8Array([1, 2, 3, 4]).buffer,
+  });
+}
+
+async function expire() {
+  await offlineBlobStore().writeRecord({
+    ...(await storedRecord()),
+    expiresAt: "2000-01-01T00:00:00.000Z",
+  });
+}
+
+async function savedWithPendingRollCall() {
+  await saveOfflineManifest(freshPayload());
+  return appendOfflineRollCall(tripId, {
+    bookingId: "ready",
+    checkpoint: "departure",
+    status: "boarded",
+  });
+}
+
+describe("loadOfflineManifest", () => {
+  it("refuses a copy sealed under the previous record version and keeps it stored", async () => {
+    const envelope = await savedWithPendingRollCall();
+    await resealUnder(PREVIOUS_VERSION, envelope);
+
+    await expect(loadOfflineManifest(tripId)).rejects.toThrow();
+    expect((await storedRecord()).version).toBe(PREVIOUS_VERSION);
+  });
+
+  it("names the unsynced roll call it deletes with an expired copy of another version", async () => {
+    const envelope = await savedWithPendingRollCall();
+    await resealUnder(PREVIOUS_VERSION, envelope);
+    await expire();
+
+    await expect(loadOfflineManifest(tripId)).rejects.toThrow();
+    expect(await offlineBlobStore().readRecord(tripId)).toBeUndefined();
+    expect(await readDiscardedOfflineRecords()).toMatchObject([
+      { tripId, tripTitle: "Two-Tank Reef", shopName: "Blue Mantis", pendingEvents: 1 },
+    ]);
+  });
+
+  it("deletes an expired copy of another version with nothing pending and no notice", async () => {
+    const envelope = await saveOfflineManifest(freshPayload());
+    await resealUnder(PREVIOUS_VERSION, envelope);
+    await expire();
+
+    await expect(loadOfflineManifest(tripId)).rejects.toThrow();
+    expect(await offlineBlobStore().readRecord(tripId)).toBeUndefined();
+    expect(await readDiscardedOfflineRecords()).toEqual([]);
+  });
+
+  it("deletes an expired copy of another version it cannot open, with no notice to name", async () => {
+    await savedWithPendingRollCall();
+    await makeUnreadable(PREVIOUS_VERSION);
+    await expire();
+
+    await expect(loadOfflineManifest(tripId)).rejects.toThrow();
+    expect(await offlineBlobStore().readRecord(tripId)).toBeUndefined();
+    expect(await readDiscardedOfflineRecords()).toEqual([]);
+  });
+});
+
+describe("saveOfflineManifest over a copy it can read", () => {
+  it("keeps the chosen meeting day and the unsynced marks, and writes no notice", async () => {
+    const envelope = await savedWithPendingRollCall();
+    await resealUnder(OFFLINE_MANIFEST_RECORD_VERSION, {
+      ...envelope,
+      selectedRollCallMeetingDay: 2,
+    });
+
+    const refreshed = await saveOfflineManifest(freshPayload());
+
+    expect(refreshed.selectedRollCallMeetingDay).toBe(2);
+    expect(refreshed.events).toEqual(envelope.events);
+    expect(await readDiscardedOfflineRecords()).toEqual([]);
+  });
+});
+
+describe("saveOfflineManifest over a copy of another record version", () => {
+  it("carries every unsynced queue onto the refreshed copy", async () => {
+    const envelope = await savedWithPendingRollCall();
+    const checklistEvents = [
+      { clientEventId: "checklist-1" },
+    ] as unknown as OfflineChecklistEvent[];
+    const arrivalEvents = [{ clientEventId: "arrival-1" }] as unknown as OfflineArrivalEvent[];
+    await resealUnder(PREVIOUS_VERSION, { ...envelope, checklistEvents, arrivalEvents });
+
+    const refreshed = await saveOfflineManifest(freshPayload());
+
+    expect(refreshed.events).toEqual(envelope.events);
+    expect(refreshed.checklistEvents).toEqual(checklistEvents);
+    expect(refreshed.arrivalEvents).toEqual(arrivalEvents);
+    expect((await loadOfflineManifest(tripId))?.events).toEqual(envelope.events);
+    expect((await storedRecord()).version).toBe(OFFLINE_MANIFEST_RECORD_VERSION);
+    expect(await readDiscardedOfflineRecords()).toEqual([]);
+  });
+
+  it("clears carried notes when the older copy never proved its erasure epoch", async () => {
+    await saveOfflineManifest(freshPayload());
+    const envelope = await appendOfflineRollCall(tripId, {
+      bookingId: "ready",
+      checkpoint: "departure",
+      status: "not_boarded",
+      note: "Last seen at the mooring line.",
+    });
+    await resealUnder(PREVIOUS_VERSION, envelope);
+
+    const refreshed = await saveOfflineManifest({
+      ...freshPayload(),
+      erasureEpochToken: `3.1.${"A".repeat(43)}`,
+    });
+
+    expect(refreshed.events).toMatchObject([
+      { note: null, noteDisposition: "discarded_unverified_snapshot", syncStatus: "pending" },
+    ]);
+  });
+});
+
+describe("saveOfflineManifest over a copy it cannot read", () => {
+  it.each([
+    ["sealed under this version", OFFLINE_MANIFEST_RECORD_VERSION],
+    ["sealed under another version", PREVIOUS_VERSION],
+  ])("writes a discard notice for the unsynced roll call on a copy %s", async (_name, version) => {
+    await savedWithPendingRollCall();
+    await makeUnreadable(version);
+
+    const refreshed = await saveOfflineManifest(freshPayload());
+
+    expect(refreshed.events).toEqual([]);
+    expect((await loadOfflineManifest(tripId))?.snapshot.snapshotId).toBe(
+      refreshed.snapshot.snapshotId,
+    );
+    expect(await readDiscardedOfflineRecords()).toMatchObject([
+      {
+        tripId,
+        tripTitle: "Two-Tank Reef",
+        shopName: "Blue Mantis",
+        shopSlug: "blue-mantis",
+        pendingEvents: 1,
+      },
+    ]);
+  });
+
+  it("writes no notice when the refresh is refused and the unreadable copy stays", async () => {
+    await savedWithPendingRollCall();
+    await makeUnreadable(OFFLINE_MANIFEST_RECORD_VERSION);
+    const staleRound = await beginOfflineTenantVerificationRound();
+    await beginOfflineTenantVerificationRound();
+
+    await expect(
+      saveOfflineManifest(freshPayload(), { tenantRound: staleRound }),
+    ).rejects.toMatchObject({ code: "shop_changed" });
+    await expect(
+      saveOfflineManifest(freshPayload(), { tenantRound: staleRound }),
+    ).rejects.toMatchObject({ code: "shop_changed" });
+
+    expect(await readDiscardedOfflineRecords()).toEqual([]);
+  });
+
+  it("replaces a copy with nothing pending without a notice", async () => {
+    await saveOfflineManifest(freshPayload());
+    await makeUnreadable(OFFLINE_MANIFEST_RECORD_VERSION);
+
+    await saveOfflineManifest(freshPayload());
+
+    expect(await readDiscardedOfflineRecords()).toEqual([]);
+  });
+});

@@ -87,8 +87,8 @@ export type BlowoutDiverContext = {
   identityUnconfirmed: boolean;
   /** Trips this person already actively holds a seat on (any status but cancelled). */
   bookedTripIds: readonly string[];
-  /** What the blown-out seat was: offered the same kind of seat elsewhere. Absent means diver. */
-  participantType?: ParticipantType;
+  /** What the blown-out seat was: offered the same kind of seat elsewhere. */
+  participantType: ParticipantType;
   /**
    * The diver's course seats (`listCourseSeatsInTraining`), so a departure
    * after a course they are booked on is offered exactly as the booking door
@@ -119,7 +119,7 @@ export function qualifyingAlternatives(input: BlowoutOfferInput): string[] {
   const maxOffers = input.maxOffers ?? BLOWOUT_MAX_OFFERS;
   const horizonEnd = input.now.getTime() + horizonDays * 24 * 60 * 60 * 1_000;
   const alreadyBooked = new Set(input.diver.bookedTripIds);
-  const type = input.diver.participantType ?? "diver";
+  const type = input.diver.participantType;
 
   // Soonest first, then id, so a cap falling between two same-minute
   // departures keeps the same one whatever order they arrived in.

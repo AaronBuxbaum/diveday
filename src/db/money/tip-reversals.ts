@@ -1,5 +1,5 @@
 import { and, eq, gt, isNotNull, sum } from "drizzle-orm";
-import type { AppDb, AppTransaction } from "@/db/client";
+import type { AppTransaction, DbExecutor } from "@/db/client";
 import type { BookingCheckout } from "@/db/schema";
 import { bookingCheckouts, paymentDisputes, stripeRefundFailures } from "@/db/schema";
 import { tipCheckout } from "./checkout-purpose";
@@ -69,7 +69,7 @@ async function lostDisputeCents(tx: AppTransaction, tip: BookingCheckout): Promi
  * replay or an older event adds nothing.
  */
 export async function recordTipRefund(
-  db: AppDb,
+  db: DbExecutor,
   tip: BookingCheckout,
   amountRefundedCents: number,
   occurredAt: Date,
@@ -146,7 +146,7 @@ export type TipRefundFailureInput = {
  * per Stripe refund makes a redelivered event a no-op.
  */
 export async function reverseTipRefundFailure(
-  db: AppDb,
+  db: DbExecutor,
   tip: BookingCheckout,
   input: TipRefundFailureInput,
 ): Promise<{ status: "reversed" | "already_recorded" | "not_recorded" | "not_found" }> {

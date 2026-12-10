@@ -539,7 +539,7 @@
     },
     "discarded": {
       "heading": "Se eliminaron cambios sin conexión",
-      "body": "Estos cambios nunca llegaron a DiveDay y la copia guardada llegó al límite de retención. Vuelve a introducir en el manifiesto en vivo lo que siga haciendo falta.",
+      "body": "Estos cambios nunca llegaron a DiveDay y este dispositivo no pudo conservar la copia guardada. Vuelve a introducir en el manifiesto en vivo lo que siga haciendo falta.",
       "item": "{shop} · {trip} · {count, plural, one {# cambio sin conexión perdido} other {# cambios sin conexión perdidos}}",
       "acknowledge": "Entendido"
     },

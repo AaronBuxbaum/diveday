@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { sendCertCheckTryReportAction } from "@/app/actions/agency-check-report";
+import { callAction } from "@/components/call-action";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
@@ -155,12 +156,10 @@ export function CertCheckTry({
 
   async function send(current: Session) {
     setSent("sending");
-    try {
-      const answer = await sendCertCheckTryReportAction(certCheckTryReport(current, installed));
-      setSent(answer.ok ? "sent" : "failed");
-    } catch {
-      setSent("failed");
-    }
+    const call = await callAction(() =>
+      sendCertCheckTryReportAction(certCheckTryReport(current, installed)),
+    );
+    setSent(call.ok && call.value.ok ? "sent" : "failed");
   }
 
   const badge = (tone: BadgeTone, text: string) => <Badge tone={tone}>{text}</Badge>;

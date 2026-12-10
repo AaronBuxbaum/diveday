@@ -4,9 +4,30 @@ Each section is the reasoning that sat in the comment above the named declaratio
 
 ## OFFLINE_MANIFEST_RECORD_VERSION
 
-Bumped whenever the snapshot shape changes. It is the AES-GCM additional
-data, so an older cached snapshot fails to decrypt rather than being read
-back into a type it no longer matches.
+Bumped whenever the snapshot shape changes. Each sealed record carries the
+version it was written under in plaintext, and that version is the AES-GCM
+additional data, so a changed plaintext version fails to decrypt and an older
+snapshot is never read back into a type it no longer matches:
+`loadOfflineManifest` refuses it.
+
+What a bump does to a record already on a device (the store's migration
+policy, `savedCopyForRefresh` and `discardUnreadableRecord` in
+`src/features/boarding/offline/storage.ts`):
+
+- **A refresh upgrades it in place.** `saveOfflineManifest` opens the older
+  record under its own version, keeps its three unsynced queues (`events`,
+  `checklistEvents`, `arrivalEvents`) and its erasure token for the note
+  cutoffs, and replaces its snapshot with the fresh payload. The queues only
+  ever widen additively (see `OfflineRollCallEvent`), so every version reads
+  them; the older snapshot, the medical-alert words and the stale-render guard
+  are not carried.
+- **A record no version can open** (a corrupt record, a lost key) is replaced
+  by the refresh, and when its plaintext `pendingEvents` is above zero the loss
+  goes to the `discarded-pending-roll-call` notice, named by the fresh
+  payload's shop and trip, and the offline shell shows it.
+- **An older record past its expiry** is deleted on read, as an unreadable
+  record always was; when it opens under its own version and still holds
+  pending events, the notice names them first.
 
 v3 added the carried-forward (`implied`) flag to roll-call records so a diver
 who left the boat earlier reads as "not boarded · carried" offline, matching
@@ -18,11 +39,16 @@ payload (see the note on `divers` below), and only a version change purges
 the copies already written to crew devices — they fail to decrypt and are
 discarded rather than lingering to their natural 14-day expiry.
 
+v5 makes the trip's capacity, boat capacity, certificate limits, rehearsal and
+cancelled flags, and each diver's `participantType` and `bookedAs` required
+(H-20260815-no-legacy): a copy saved without them is never read back, so a
+missing capacity can no longer read as "not over capacity".
+
 Deliberately **not** bumped for per-person crew results (ADR
-20260803-per-person-crew-roll-call). A bump is a purge, and a purge is not
-free: a v4 record that fails to decrypt is overwritten with `events: []` by
-`saveOfflineManifest`, throwing away any roll call a crew member queued
-offline and has not synced. `crew[].rollCall` is additive and optional, and
+20260803-per-person-crew-roll-call). At the time a bump was a purge that
+dropped every unsynced roll call on the device; it no longer drops a readable
+queue, but it still discards every saved snapshot until the next refresh, so
+an additive field does not earn one. `crew[].rollCall` is additive and optional, and
 its absence means "nobody has said", so a v4 snapshot saved before crew had
 results of their own reads *every* crew member as awaiting and the checkpoint
 stays open. The dangerous direction — offline "done" while online says

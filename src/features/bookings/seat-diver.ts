@@ -110,13 +110,12 @@ export type SeatDiverInput = {
   entry: SeatDiverEntry;
   refusals: SeatDiverRefusalDetail;
   /**
-   * What the seat is for (ADR 20261007-participant-types). Absent is a
-   * diver's, as every door seated before the type existed. Staff may seat a
+   * What the seat is for (ADR 20261007-participant-types). Staff may seat a
    * snorkeler or a rider whether or not the public form sells that seat; the
    * booking transaction still holds the boat, the divers-only limit and the
    * no-non-divers-on-a-course rule.
    */
-  participantType?: ParticipantType;
+  participantType: ParticipantType;
 };
 
 /**
@@ -281,7 +280,7 @@ export async function seatDiver(db: AppDb, input: SeatDiverInput): Promise<SeatD
     shopId: input.shopId,
     tripId: input.tripId,
     dateRequestInterestId: input.dateRequestInterestId,
-    participantType: input.participantType ?? "diver",
+    participantType: input.participantType,
     ...input.diver,
   });
   if (!outcome.ok) {
@@ -303,8 +302,8 @@ export async function seatDiver(db: AppDb, input: SeatDiverInput): Promise<SeatD
 type SeatPartyMemberFacts = {
   /** The row's "Under 18" tick: a parent or guardian co-signs this seat's release. */
   minor: boolean;
-  /** The row's "Coming as" (ADR 20261007-participant-types); absent is a diver. */
-  participantType?: ParticipantType;
+  /** The row's "Coming as" (ADR 20261007-participant-types). */
+  participantType: ParticipantType;
   /**
    * A date of birth the counter asked for beside "Under 18", `YYYY-MM-DD`,
    * already checked by the caller. Written onto the person only where their
@@ -344,7 +343,9 @@ export type SeatPartyResult =
  */
 export async function seatParty(
   db: AppDb,
-  input: Omit<SeatDiverInput, "diver"> & { members: readonly SeatPartyMember[] },
+  input: Omit<SeatDiverInput, "diver" | "participantType"> & {
+    members: readonly SeatPartyMember[];
+  },
 ): Promise<SeatPartyResult> {
   const outcome = await createBookingParty(
     db,
@@ -352,7 +353,7 @@ export async function seatParty(
       actor: "staff" as const,
       shopId: input.shopId,
       tripId: input.tripId,
-      participantType: member.participantType ?? input.participantType ?? "diver",
+      participantType: member.participantType,
       ...("personId" in member
         ? { personId: member.personId, fromNameMatch: { typedName: member.typedName } }
         : { fullName: member.fullName, email: member.email, phone: member.phone }),
@@ -413,7 +414,7 @@ type SeatedBooking = {
  */
 async function seatConsequences(
   db: AppDb,
-  input: Omit<SeatDiverInput, "diver" | "refusals">,
+  input: Omit<SeatDiverInput, "diver" | "refusals" | "participantType">,
   outcome: SeatedBooking,
   options: { publish?: boolean } = {},
 ): Promise<Extract<SeatDiverResult, { ok: true }>> {

@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import {
   beginPasskeySignInAction,
@@ -58,7 +59,8 @@ export function PasskeyAuthentication({
                   )
                 : await completePasskeySignInAction(response);
               if (result === false) setFailed(true);
-            } catch {
+            } catch (error) {
+              unstable_rethrow(error);
               setFailed(true);
             }
           });

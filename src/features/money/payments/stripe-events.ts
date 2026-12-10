@@ -3,7 +3,7 @@
  * verifies, claims and dispatches; each handler here applies one event's object.
  */
 import { z } from "zod";
-import type { AppDb } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import {
   markCheckoutPaidBySessionId,
   recordCheckoutPaymentIntent,
@@ -77,7 +77,7 @@ const refundObjectSchema = z.object({
  * the request log can be joined on to find who tapped.
  */
 export async function handleInvoicePaid(
-  db: AppDb,
+  db: DbExecutor,
   event: StripeWebhookEvent,
 ): Promise<{ outcome: string; extra?: LogContext }> {
   const invoice = invoiceObjectSchema.safeParse(event.data.object);
@@ -123,7 +123,10 @@ export async function handleInvoicePaid(
  * Void the order an invoice backs, and tell the integrations (`order.voided`). Returns the outcome
  * to log.
  */
-export async function handleInvoiceVoided(db: AppDb, event: StripeWebhookEvent): Promise<string> {
+export async function handleInvoiceVoided(
+  db: DbExecutor,
+  event: StripeWebhookEvent,
+): Promise<string> {
   const invoice = invoiceObjectSchema.safeParse(event.data.object);
   if (!invoice.success) return "malformed_payload";
   // An invoice id with no account to cross-check could name any shop's order.
@@ -141,7 +144,7 @@ export async function handleInvoiceVoided(db: AppDb, event: StripeWebhookEvent):
  * index. Any other status changes nothing. Returns the outcome to log.
  */
 export async function handleRefundUpdated(
-  db: AppDb,
+  db: DbExecutor,
   event: StripeWebhookEvent,
   occurredAt: Date,
   sourceLookup: PaymentSourceLookup,
@@ -195,7 +198,7 @@ const disputeObjectSchema = z.object({
  * recorded intent asks Stripe instead.
  */
 export async function recordSessionPaymentIntent(
-  db: AppDb,
+  db: DbExecutor,
   session: z.infer<typeof checkoutSessionObjectSchema>,
   expectedAccountId: string | undefined,
   logOutcome: (outcome: string, extra?: LogContext) => void,
@@ -229,7 +232,7 @@ export async function recordSessionPaymentIntent(
  * never swallow a settlement.
  */
 export async function recordSessionCustomer(
-  db: AppDb,
+  db: DbExecutor,
   session: z.infer<typeof checkoutSessionObjectSchema>,
   expectedAccountId: string | undefined,
   logOutcome: (outcome: string, extra?: LogContext) => void,
@@ -255,7 +258,7 @@ export async function recordSessionCustomer(
  * 20261009-stripe-reversals-reach-diveday). Returns the outcome to log.
  */
 export async function applyDisputeEvent(
-  db: AppDb,
+  db: DbExecutor,
   event: StripeWebhookEvent,
   occurredAt: Date,
   sourceLookup: PaymentSourceLookup,
@@ -319,7 +322,7 @@ export const accountObjectSchema = z.object({
  * whether this delivery was that change.
  */
 export async function applyAccountUpdate(
-  db: AppDb,
+  db: DbExecutor,
   account: {
     id: string;
     charges_enabled: boolean;
@@ -362,7 +365,7 @@ export function paidOutcome(checkout: { purpose: "fare" | "tip" } | null): strin
 }
 
 export async function settleCheckoutPaid(
-  db: AppDb,
+  db: DbExecutor,
   session: z.infer<typeof checkoutSessionObjectSchema>,
   account: string | undefined,
 ) {

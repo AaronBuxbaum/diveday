@@ -76,8 +76,6 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   (`people.anonymized_at`) and machinery nobody pointed at.
 - **Every read of `trips` carries `liveTrip()`** or says `diveday:allow-deleted-trips: <why>`:
   live-trip-read guard (`scripts/check-live-trips.mjs`).
-- **A write of `trips.starts_at` bumps `revision`** or says `diveday:allow-flat-revision: <why>`:
-  trip-revision guard (`scripts/check-trip-revision.mjs`, issue #1165).
 - **A db test runs on a real database**: mock the framework edge (`next/*`, the session, provider
   HTTP via `src/test/fakes.ts`), never `@/db/*`; a lock or race guard gets a `*.postgres.test.ts`
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).
@@ -90,7 +88,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   `export/registry.test.ts` until the diver export reads exactly its `own` columns (issue #2724). **A person is minted only by `createPerson`** (`src/db/people/people.ts`), which writes
   `people.origin` and the roles: person-door guard (`scripts/check-person-door.mjs`, issue #2726).
   **A reader of `bookings.status` says `seatHeld` or `seatNotCancelled`**, never a hand-typed
-  `ne(..., "cancelled")`: seat-status guard (`scripts/check-seat-status.mjs`, issue #2758).
+  `ne(..., "cancelled")`: the `seatStatus` lint rule (`scripts/lint-rules/seatStatus.grit`, issue #2758).
 - **Tenant isolation**: every domain table carries `shop_id` and every query filters by the
   session's shop; personal or medical data, export/import and token flows get a
   `security-reviewer` review.

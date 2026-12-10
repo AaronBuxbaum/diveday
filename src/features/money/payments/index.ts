@@ -22,4 +22,5 @@ export * from "./payout-summary";
 export * from "./refund-failure-reason";
 export * from "./stripe-events";
 export * from "./stripe-objects";
+export * from "./stripe-webhook-handlers";
 export * from "./webhook";

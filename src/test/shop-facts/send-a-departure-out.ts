@@ -60,10 +60,6 @@ export async function sendADepartureOut(
   // isolation").
   await db
     .update(trips)
-    // diveday:allow-flat-revision: the same fixture reasoning as the `evening`
-    // fact — one named departure re-timed inside a per-worker test database,
-    // which no calendar client has ever fetched. `moveTrip` is the door a shop
-    // moves a real departure through, and it bumps.
     .set({ startsAt, endsAt })
     .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)));
   return { startsAt: startsAt.toISOString() };

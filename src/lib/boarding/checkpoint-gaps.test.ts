@@ -38,6 +38,7 @@ function at(
       awaiting: counts.awaiting ?? 0,
       unaccountedFor: (counts.awaiting ?? 0) + (counts.notBackAboard ?? 0),
       overCapacity: 0,
+      overBoatCapacity: 0,
       notHere: 0,
     },
     crew: (counts.crew ?? []).map((member) => ({

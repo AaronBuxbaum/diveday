@@ -31,6 +31,7 @@ const aow: TrainingDiveCourse = {
 describe("calculateReadiness — a marked training dive's level (issue #2731)", () => {
   const openWaterCard = [certification({ level: "open_water" })];
   const base = {
+    participantType: "diver" as const,
     requirement,
     siteRequirement: {
       minimumCertificationLevel: "advanced_open_water" as const,

@@ -63,6 +63,38 @@ describe("AssistDraftButton", () => {
     }
   });
 
+  it("lets a sign-in redirect through instead of reading it as an empty answer", async () => {
+    const sentinel = Object.assign(new Error("NEXT_REDIRECT"), {
+      digest: "NEXT_REDIRECT;replace;/sign-in;307;",
+    });
+    let onError: (event: ErrorEvent) => void = () => {};
+    const rethrown = new Promise<unknown>((resolve) => {
+      onError = (event) => {
+        if (event.error !== sentinel) return;
+        event.preventDefault();
+        resolve(event.error);
+      };
+      window.addEventListener("error", onError);
+    });
+    try {
+      render(
+        <AssistDraftButton
+          draft={async () => {
+            throw sentinel;
+          }}
+          fieldId="reply"
+          emptyLabel="Nothing came back to use."
+          {...words}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Draft" }));
+      await expect(rethrown).resolves.toBe(sentinel);
+      expect(screen.queryByText("Nothing came back to use.")).toBeNull();
+    } finally {
+      window.removeEventListener("error", onError);
+    }
+  });
+
   it("says so in a toast when the answer came back empty, and clears it on a good draft", async () => {
     const answers: (string | null)[] = [null, "Yes, two seats left."];
     render(

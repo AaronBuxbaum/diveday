@@ -899,9 +899,6 @@ async function lockTripForDefinitionEdit(tx: DbExecutor, shopId: string, tripId:
       cancellationWindowHours: trips.cancellationWindowHours,
       minimumBookings: trips.minimumBookings,
       minimumDecisionHours: trips.minimumDecisionHours,
-      // Read so `selfGuided` can be refused against it below. A trip's course
-      // is fixed at creation and `UpdateTripPatch` carries no `courseId`, so
-      // the row's own value is the only place to learn it.
       courseId: trips.courseId,
       boatId: trips.boatId,
       diveMode: trips.diveMode,
@@ -1078,12 +1075,11 @@ async function updateTripRecord(
     // is its "before" — the dive rows are only replaced when `drafts` exists.
     const afterSites = drafts ? tripSiteList(drafts) : beforeSites;
     const startMoved = patch.startsAt.getTime() !== existing.startsAt.getTime();
-    const revisionMoved = startMoved || tripSiteListChanged(beforeSites, afterSites);
+    const sitesMoved = tripSiteListChanged(beforeSites, afterSites);
 
     const [trip] = await tx
       .update(trips)
       .set({
-        ...(revisionMoved ? { revision: sql`${trips.revision} + 1` } : {}),
         shopDefaultFields: remainingTripDefaults(existing.shopDefaultFields, existing, requested),
         title: patch.title,
         description: patch.description ?? null,
@@ -1126,19 +1122,6 @@ async function updateTripRecord(
         ...(patch.isPrivate === undefined
           ? {}
           : { isPrivate: sql<boolean>`(${trips.isRehearsal} or ${patch.isPrivate})` }),
-        // **A course session is never self-guided**, the same
-        // rule `insertTripInstance` applies to every creation door and for the
-        // reason written out there: the mark silences only the shop's own
-        // advisory divemaster target, and a departure running a course has an
-        // instructor of record whether or not they are in the water. Coercing
-        // to false can only add an advisory, never suppress one.
-        //
-        // Refused against the row's own course rather than the patch's,
-        // because a trip's course is fixed at creation and `UpdateTripPatch`
-        // carries none — which makes this unbypassable rather than merely
-        // convenient. The detector is deliberately untouched: a course session
-        // short of its instructor still raises the instructor gap (ADR
-        // 20260827-self-guided-departures).
         ...(patch.selfGuided === undefined
           ? {}
           : { selfGuided: existing.courseId ? false : patch.selfGuided }),
@@ -1189,7 +1172,7 @@ async function updateTripRecord(
     if (drafts) await replaceTripDives(tx, tripId, drafts);
     // The diver's "What changed" says the day's sites moved, in
     // this transaction, so the ledger never disagrees with the dives it names.
-    if (revisionMoved) {
+    if (startMoved || sitesMoved) {
       await recordSiteRunChange(tx, {
         shopId,
         tripId,

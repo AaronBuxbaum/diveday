@@ -1,5 +1,5 @@
 import { and, eq, gt, isNotNull, isNull, ne } from "drizzle-orm";
-import type { AppDb } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import { stripeWebhookEvents } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
@@ -38,7 +38,7 @@ export type ClaimStripeWebhookEventInput = {
  * value is the chronological evidence `hasNewerAccountUpdate` reads.
  */
 export async function claimStripeWebhookEvent(
-  db: AppDb,
+  db: DbExecutor,
   input: ClaimStripeWebhookEventInput,
 ): Promise<boolean> {
   const now = nowDate();
@@ -97,7 +97,10 @@ export async function claimStripeWebhookEvent(
  * was nothing to release (no such event, or already released), which is not an
  * error.
  */
-export async function releaseStripeWebhookEventClaim(db: AppDb, eventId: string): Promise<boolean> {
+export async function releaseStripeWebhookEventClaim(
+  db: DbExecutor,
+  eventId: string,
+): Promise<boolean> {
   const [row] = await db
     .update(stripeWebhookEvents)
     .set({ claimedAt: null })
@@ -129,7 +132,7 @@ export async function releaseStripeWebhookEventClaim(db: AppDb, eventId: string)
  * would degrade to last-write-wins without a single test failing.
  */
 export async function hasNewerAccountUpdate(
-  db: AppDb,
+  db: DbExecutor,
   account: string,
   eventId: string,
   occurredAt: Date,

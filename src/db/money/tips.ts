@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte } from "drizzle-orm";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
@@ -7,6 +7,7 @@ import {
   bookingCheckoutBookings,
   bookingCheckouts,
   bookings,
+  paymentOperationIntents,
   people,
   shops,
 } from "@/db/schema";
@@ -17,6 +18,7 @@ import {
   toShopCurrency,
 } from "@/lib/money/money";
 import { type CheckoutProvider, stripeLineDescription } from "@/lib/money/payments/checkout";
+import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
 import { tipCheckout } from "./checkout-purpose";
 import {
@@ -187,69 +189,12 @@ export async function startTipCheckout(
     return { ok: false, reason: "invalid_amount" };
   }
 
-  // Locks the always-existing bookings row for the rest of this call — same
-  // technique src/db/money/payments.ts uses for payment writes (a booking's first
-  // tip has no tips row yet, and `SELECT ... FOR UPDATE` on a row that
-  // doesn't exist takes no lock at all). Without serializing here, two
-  // near-simultaneous submits (a double click, two open tabs) can each see
-  // no pending tip yet and each mint their own Stripe session; if both are
-  // later paid, the diver is charged twice for one tip. The lock is held
-  // across the Stripe call below, which is an accepted cost for a
-  // low-frequency, non-contentious write like a tip (unlike the
-  // higher-volume booking-checkout path, which uses a lock-free claim
-  // column instead — see `claimBookingsForCheckout`).
-  //
-  // Known trade-off (Codex finding): because the whole thing — reuse check,
-  // Stripe call, and the payment-operation intent's start/resolve — shares
-  // this one transaction, a crash between the Stripe call succeeding and
-  // this transaction committing rolls the intent row back along with
-  // everything else, leaving no local trail of a session that may exist at
-  // Stripe. `startBookingCheckout` avoids this by committing its intent
-  // *before* calling Stripe and using a lock-free claim column instead of a
-  // held row lock (see `claimBookingsForCheckout`) — reusing that same
-  // column for tips was considered and rejected (this session, same ADR)
-  // to avoid cross-blocking two independent money flows on one shared
-  // per-booking claim slot. Doing this correctly for tips needs the same
-  // kind of dedicated claim mechanism, which is a schema change against a
-  // money-handling path — out of scope to rush here. The blast radius is
-  // bounded: DiveDay never holds the money (docs ADR
-  // 20260726-post-trip-tipping), so an orphaned session only means the
-  // shop's own Stripe dashboard is the source of truth until someone
-  // reconciles it by hand, never a lost or double charge.
-  return db.transaction(async (tx) => {
-    // Bounded: this transaction holds the seat across a Stripe call, so a
-    // waiter behind it gives up in five seconds rather than with its function.
-    await boundLockWaits(tx);
-    const [locked] = await tx
-      .select({ status: bookings.status })
-      .from(bookings)
-      .where(eq(bookings.id, input.bookingId))
-      .for("update");
-    // Re-checked under the lock, not just in the pre-transaction read above:
-    // staff can cancel or mark no_show between that read and acquiring this
-    // lock, and the stale status from before would otherwise still create a
-    // payable Stripe session for a booking that's no longer eligible (Codex
-    // finding).
-    if (!locked || locked.status === "cancelled" || locked.status === "no_show") {
-      return { ok: false, reason: "invalid_booking" };
-    }
+  const claim = await claimTipAttempt(db, row.shopId, input.bookingId);
+  if (!("intentId" in claim)) return claim;
+  const { intentId } = claim;
 
-    const existing = await getLatestTipForBooking(tx, row.shopId, input.bookingId);
-    if (
-      existing?.status === "pending" &&
-      existing.checkoutUrl &&
-      (!existing.expiresAt || existing.expiresAt > nowDate())
-    ) {
-      return { ok: true, checkoutUrl: existing.checkoutUrl };
-    }
-
-    const intent = await startPaymentOperation(tx, {
-      shopId: row.shopId,
-      kind: "checkout_session",
-      bookingId: input.bookingId,
-    });
-
-    const session = await checkout.createCheckoutSession({
+  const session = await checkout
+    .createCheckoutSession({
       stripeAccountId,
       currency,
       lineItems: [
@@ -262,22 +207,23 @@ export async function startTipCheckout(
       customerEmail,
       successUrl: input.successUrl,
       cancelUrl: input.cancelUrl,
-      idempotencyKey: idempotencyKeyFor(intent.id),
+      idempotencyKey: idempotencyKeyFor(intentId),
+    })
+    .catch(async (error: unknown) => {
+      await resolvePaymentOperation(db, intentId, { status: "failed", errorMessage: "threw" });
+      throw error;
     });
-    if (session.status !== "created") {
-      await resolvePaymentOperation(tx, intent.id, {
-        status: "failed",
-        errorMessage: session.status,
-      });
-      return { ok: false, reason: "checkout_unavailable" };
-    }
-    await recordPaymentOperationStripeObject(tx, intent.id, session.stripeSessionId);
+  if (session.status !== "created") {
+    await resolvePaymentOperation(db, intentId, {
+      status: "failed",
+      errorMessage: session.status,
+    });
+    return { ok: false, reason: "checkout_unavailable" };
+  }
+  await recordPaymentOperationStripeObject(db, intentId, session.stripeSessionId);
 
-    // A tip is a checkout whose purpose is `tip`: one booking
-    // link, the amount the diver chose as both the per-diver and the total
-    // ask, and none of a fare's deposit, promotion or tax (the
-    // `booking_checkouts_tip_shape` check).
-    const [created] = await tx
+  const created = await db.transaction(async (tx) => {
+    const [tip] = await tx
       .insert(bookingCheckouts)
       .values({
         shopId: row.shopId,
@@ -292,17 +238,65 @@ export async function startTipCheckout(
         expiresAt: session.expiresAt,
       })
       .returning();
-    if (created) {
-      await tx
-        .insert(bookingCheckoutBookings)
-        .values({ shopId: row.shopId, checkoutId: created.id, bookingId: input.bookingId });
+    if (!tip) throw new Error("startTipCheckout: insert returned no row");
+    await tx
+      .insert(bookingCheckoutBookings)
+      .values({ shopId: row.shopId, checkoutId: tip.id, bookingId: input.bookingId });
+    return tip;
+  });
+  await resolvePaymentOperation(db, intentId, { status: "succeeded" });
+  if (!created.checkoutUrl) return { ok: false, reason: "checkout_unavailable" };
+  return { ok: true, checkoutUrl: created.checkoutUrl };
+}
+
+async function claimTipAttempt(
+  db: AppDb,
+  shopId: string,
+  bookingId: string,
+): Promise<StartTipOutcome | { intentId: string }> {
+  return db.transaction(async (tx) => {
+    await boundLockWaits(tx);
+    const [locked] = await tx
+      .select({ status: bookings.status })
+      .from(bookings)
+      .where(eq(bookings.id, bookingId))
+      .for("update");
+    if (!locked || locked.status === "cancelled" || locked.status === "no_show") {
+      return { ok: false, reason: "invalid_booking" };
     }
-    await resolvePaymentOperation(tx, intent.id, { status: "succeeded" });
-    if (!created?.checkoutUrl) {
+
+    const existing = await getLatestTipForBooking(tx, shopId, bookingId);
+    if (existing?.status === "pending" && existing.checkoutUrl && existing.expiresAt > nowDate()) {
+      return { ok: true, checkoutUrl: existing.checkoutUrl };
+    }
+    if (await tipAttemptAtStripe(tx, bookingId)) {
       return { ok: false, reason: "checkout_unavailable" };
     }
-    return { ok: true, checkoutUrl: created.checkoutUrl };
+
+    const intent = await startPaymentOperation(tx, {
+      shopId,
+      kind: "checkout_session",
+      bookingId,
+    });
+    return { intentId: intent.id };
   });
+}
+
+async function tipAttemptAtStripe(db: DbExecutor, bookingId: string): Promise<boolean> {
+  const staleBefore = new Date(nowDate().getTime() - PAYMENT_CLAIM_STALE_AFTER_MS);
+  const [live] = await db
+    .select({ id: paymentOperationIntents.id })
+    .from(paymentOperationIntents)
+    .where(
+      and(
+        eq(paymentOperationIntents.kind, "checkout_session"),
+        eq(paymentOperationIntents.bookingId, bookingId),
+        eq(paymentOperationIntents.status, "started"),
+        gte(paymentOperationIntents.startedAt, staleBefore),
+      ),
+    )
+    .limit(1);
+  return live !== undefined;
 }
 
 /**
@@ -345,7 +339,7 @@ export type SeedTip = {
   checkoutUrl: string | null;
   currency: string;
   amountCents: number;
-  expiresAt: Date | null;
+  expiresAt: Date;
   completedAt: Date | null;
   createdAt: Date;
 };

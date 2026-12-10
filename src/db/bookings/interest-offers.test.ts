@@ -458,7 +458,6 @@ describe("seat offers", () => {
       await ctx.db
         .update(tripsTable)
         .set({
-          // diveday:allow-flat-revision: a fixture moving the clock, not a reschedule.
           startsAt: new Date(now.getTime() - 10 * 60 * 1000),
           endsAt: new Date(now.getTime() + 3 * 60 * 60 * 1000),
         })

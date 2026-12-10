@@ -39,7 +39,7 @@ export const CERT_SCAN_SYSTEM = [
 
 export type CertScanOptions<Agency extends string, Card extends string> = {
   /** The agencies this form offers, as their codes. */
-  readonly agencies: readonly [Agency, ...Agency[]];
+  readonly agencies: readonly Agency[];
   /** The card choices this form offers (`level:open_water`, `nitrox`), with a plain English label each. */
   readonly cards: readonly (readonly [Card, string])[];
 };
@@ -47,7 +47,7 @@ export type CertScanOptions<Agency extends string, Card extends string> = {
 function readingSchema<Agency extends string, Card extends string>(
   options: CertScanOptions<Agency, Card>,
 ) {
-  const cardValues = options.cards.map(([value]) => value) as [Card, ...Card[]];
+  const cardValues = options.cards.map(([value]) => value);
   return z.object({
     agency: z.enum(options.agencies).nullable(),
     card: z.enum(cardValues).nullable(),

@@ -12,9 +12,9 @@ import { startTipCheckout } from "./tips";
 
 /**
  * Two tip submissions for one booking at once, a double click or two open tabs.
- * `startTipCheckout` locks the booking row, then
- * reuses a pending tip or mints one Stripe session. Without the lock both see no
- * pending tip and both mint a session; if both are paid, the diver is charged
+ * `startTipCheckout` claims the attempt under the booking's row lock, so the
+ * second reuses the pending tip or is refused while the first is at Stripe.
+ * Without the claim both mint a session; if both are paid, the diver is charged
  * twice for one tip. The count of sessions Stripe was asked for is the outcome.
  */
 
@@ -70,8 +70,10 @@ describePostgres("startTipCheckout under real concurrency", () => {
 
     const outcomes = await Promise.all(submits);
     expect(stripe.requests).toHaveLength(1);
-    expect(outcomes.every((outcome) => outcome.ok)).toBe(true);
-    const urls = outcomes.map((outcome) => (outcome.ok ? outcome.checkoutUrl : null));
-    expect(urls[0]).toBe(urls[1]);
+    const urls = new Set(outcomes.flatMap((outcome) => (outcome.ok ? [outcome.checkoutUrl] : [])));
+    expect(urls.size).toBe(1);
+    for (const outcome of outcomes) {
+      if (!outcome.ok) expect(outcome.reason).toBe("checkout_unavailable");
+    }
   });
 });

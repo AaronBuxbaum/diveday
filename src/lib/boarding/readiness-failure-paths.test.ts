@@ -23,6 +23,7 @@ const signed = { status: "completed", integrityValid: true } as WaiverRecord;
 
 function codes(input: Partial<ReadinessInput>): string[] {
   return calculateReadiness({
+    participantType: "diver",
     timezone: "UTC",
     requirement,
     waiver: signed,
@@ -102,6 +103,7 @@ describe("a youth course form when the diver's age is not known", () => {
   });
   const gaps = (required: ReturnType<typeof form>[], dateOfBirth: string | null) =>
     calculateReadiness({
+      participantType: "diver",
       timezone: "UTC",
       requirement,
       waiver: signed,

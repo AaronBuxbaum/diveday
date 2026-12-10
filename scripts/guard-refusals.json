@@ -56,7 +56,7 @@
       "lastRefused": "2026-11-03",
       "refusals": 12
     },
-    "comment-history": {
+    "comments": {
       "firstSeen": "2026-12-04",
       "lastRefused": null,
       "refusals": 0
@@ -246,11 +246,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "open-graph": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "page-length": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-12-05",
@@ -258,11 +253,6 @@
     },
     "person-door": {
       "firstSeen": "2026-11-02",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "redirect-slugs": {
-      "firstSeen": "2026-10-15",
       "lastRefused": null,
       "refusals": 0
     },
@@ -287,16 +277,6 @@
       "refusals": 0
     },
     "scroll-preservation": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "seat-status": {
-      "firstSeen": "2026-11-02",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "sentry-imports": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,
       "refusals": 0
@@ -355,11 +335,6 @@
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-10-31",
       "refusals": 1
-    },
-    "trip-revision": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
     },
     "type-ramp": {
       "firstSeen": "2026-10-15",

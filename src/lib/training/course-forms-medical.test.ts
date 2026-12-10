@@ -57,7 +57,7 @@ function signed(form: RequiredCourseForm): CourseFormSignature {
 async function readinessWith(
   blocks: boolean,
   signatures: CourseFormSignature[],
-  participantType?: "diver" | "snorkeler" | "rider",
+  participantType: "diver" | "snorkeler" | "rider" = "diver",
 ) {
   vi.resetModules();
   vi.doMock("./course-forms", async (importOriginal) => ({

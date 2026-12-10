@@ -5,6 +5,10 @@ import type {
   OfflineManifestEnvelope,
   OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import type { OfflineTripControls } from "./controls";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
 
@@ -19,6 +23,7 @@ export type Diver = OfflineManifestPayload["manifests"][number]["divers"][number
 
 export function diver(bookingId: string, fullName: string): Diver {
   return {
+    ...SOLD_AS_DIVER,
     bookingId,
     fullName,
     email: null,
@@ -44,6 +49,7 @@ export function savedCopy(): OfflineManifestEnvelope {
       manifests: [
         {
           trip: {
+            ...MANIFEST_TRIP_FACTS,
             id: "trip-1",
             title: "Two-Tank Reef",
             startsAt: "2026-08-01T13:00:00.000Z",
@@ -63,11 +69,12 @@ export function savedCopy(): OfflineManifestEnvelope {
             awaiting: 2,
             unaccountedFor: 2,
             overCapacity: 0,
+            overBoatCapacity: 0,
             notHere: 0,
           },
         },
       ],
-      version: 4,
+      version: 5,
       snapshotId: "snap-trip-1",
       savedAt: "2026-08-01T12:00:00.000Z",
       expiresAt: "2099-01-01T00:00:00.000Z",

@@ -3,6 +3,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
@@ -129,12 +130,8 @@ export function ExistingImportReview({
     form.set("types", JSON.stringify(picked.map((file) => file.type)));
     for (const file of picked) form.append("file", file.file);
     startTransition(async () => {
-      let response: FileImportReview;
-      try {
-        response = await reviewExistingImportAction(form, commit);
-      } catch {
-        response = { error: "request_failed" };
-      }
+      const call = await callAction(() => reviewExistingImportAction(form, commit));
+      const response: FileImportReview = call.ok ? call.value : { error: "request_failed" };
       if (mounted.current && current === generation.current) setResult(response);
     });
   }

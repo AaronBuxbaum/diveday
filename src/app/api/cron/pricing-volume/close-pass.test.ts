@@ -142,6 +142,7 @@ async function unconfirmedMay(db: AppDb, shopId: string, withKnownMayReceipt: bo
   const [checkout] = await db
     .insert(bookingCheckouts)
     .values({
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
       tripId: trip.id,
       stripeAccountId: "acct_close",
@@ -571,7 +572,7 @@ describe("closePercentMonths", () => {
         amountTotalCents: 50_000,
         taxAmountCents: null,
         stripeCustomerId: null,
-        expiresAt: null,
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
       },
     }));
     const provider = fakeProvider();

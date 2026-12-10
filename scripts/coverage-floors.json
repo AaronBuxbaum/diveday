@@ -92,6 +92,12 @@
         "src/db/boarding/manifests/build.ts": "91.99 -> 91.07",
         "src/features/waivers/waiver-draft.ts": "100 -> 95.45"
       }
+    },
+    {
+      "why": "A checkout's expiry is now required by the database, so the one branch that handled a missing expiry was deleted. It was a covered branch; the eleven uncovered ones are the same as before, so the same tests report 119 of 130 where they reported 120 of 131.",
+      "files": {
+        "src/db/money/checkouts/start.ts": "91.6 -> 91.53"
+      }
     }
   ],
   "src/db/boarding/aboard-at-sea.ts": 94.66,
@@ -118,7 +124,7 @@
   "src/db/money/checkouts/reads.ts": 91.66,
   "src/db/money/checkouts/reprice.ts": 88.57,
   "src/db/money/checkouts/settle.ts": 87.83,
-  "src/db/money/checkouts/start.ts": 91.6,
+  "src/db/money/checkouts/start.ts": 91.53,
   "src/db/boarding/erasure-coordinated-send.ts": 90.19,
   "src/db/export/crew-roll-call.ts": 58.33,
   "src/db/waivers/join-waiver-owed.ts": 100,

@@ -165,6 +165,7 @@ export async function nextDiveForBooking(
   for (const trip of upcoming) {
     const siteRequirement = requirements.get(trip.id) ?? null;
     const admission = decideTripAdmission({
+      participantType: "diver",
       // The trip's own requirement row is already folded into the summary above
       // — `tripRequirementSummaries` composes it with every site the trip
       // visits, which is the same fold `getTripRequirements` +

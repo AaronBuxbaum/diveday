@@ -102,6 +102,7 @@ export async function seedFrontDeskLists(
         stripeCouponId: "coupon_demo_reef",
         stripePromotionCodeId: "promo_demo_reef",
         expiresAt: at(2, 18),
+        maxRedemptions: 4,
         recipientCount: Math.max(1, listPeople.length - 1),
         createdByPersonId: null,
         createdAt: nextCreatedAt(),

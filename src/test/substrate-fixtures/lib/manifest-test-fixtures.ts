@@ -1,4 +1,4 @@
-import type { ManifestCrewMember, RollCallRecord } from "@/lib/boarding/manifests";
+import type { ManifestCrewMember, RollCallRecord, TripManifest } from "@/lib/boarding/manifests";
 
 export const boardedAt = (recordedByName = "Dana Reyes"): RollCallRecord => ({
   state: "boarded",
@@ -36,7 +36,27 @@ export const crewMember = (
   ...member,
 });
 
+export const MANIFEST_TRIP_FACTS = {
+  capacity: 60,
+  boatCapacity: null,
+  certifiedPassengers: null,
+  certifiedTotalPersons: null,
+  isRehearsal: false,
+  cancelled: false,
+} satisfies Pick<
+  TripManifest["trip"],
+  | "capacity"
+  | "boatCapacity"
+  | "certifiedPassengers"
+  | "certifiedTotalPersons"
+  | "isRehearsal"
+  | "cancelled"
+>;
+
+export const SOLD_AS_DIVER = { participantType: "diver", bookedAs: "diver" } as const;
+
 export const trip = {
+  ...MANIFEST_TRIP_FACTS,
   id: "trip-1",
   title: "Two-Tank Reef",
   startsAt: new Date("2026-07-20T12:00:00.000Z"),
