@@ -15,7 +15,7 @@
  */
 export const PATTERN_WEEKS = 6;
 /** How many of the sampled days must agree before a value is offered. */
-export const PATTERN_MIN_AGREEING = 3;
+const PATTERN_MIN_AGREEING = 3;
 
 export type WeekdayDeparture = {
   /** The local calendar date the departure left on; one day may hold several rows. */

@@ -20,13 +20,10 @@
  */
 
 export {
-  type CancelBookingOutcome,
   cancelBooking,
-  cancelUnclaimedPartySeats,
   type PartyCancelOutcome,
   partySeatGoesWithLead,
   previewPartyCancel,
-  type SelfCancelResult,
   selfCancelBooking,
 } from "./cancel";
 export {
@@ -36,7 +33,6 @@ export {
   tripCourseCrewCounts,
 } from "./course-seats";
 export {
-  type AddPartySeatOutcome,
   addPartySeat,
   createBooking,
   createBookingParty,
@@ -56,8 +52,6 @@ export {
   confirmBookingIdentity,
   movableSameNameSeats,
   type SameNameHeldSeat,
-  type SplitBookingIdentityInput,
-  type SplitBookingIdentityResult,
   sameNameHeldSeats,
   splitBookingIdentity,
 } from "./identity";
@@ -65,27 +59,16 @@ export {
   listSeatMoveTargets,
   type MoveBookingOutcome,
   type MoveBookingRefusal,
-  type MovedSeat,
-  type MovePartyOutcome,
   moveBooking,
   moveParty,
 } from "./move";
 export { releasePackageCoverageForBooking } from "./packages";
-export {
-  type SetParticipantTypeInput,
-  type SetParticipantTypeOutcome,
-  setBookingParticipantType,
-} from "./participant-type";
+export { setBookingParticipantType } from "./participant-type";
 export { getBookingForTrip, getShopBookingTripId } from "./reads";
 export { type RestoreBookingOutcome, restoreBooking } from "./restore";
 export type {
-  BookingAdmissionAdvisory,
-  BookingDeclaration,
   BookingOutcome,
-  BookingPartyOutcome,
-  BookingPerson,
   BookingRefusal,
   BookingRequest,
-  BookingSuccess,
   FreshPersonDetails,
 } from "./types";

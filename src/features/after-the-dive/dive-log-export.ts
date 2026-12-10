@@ -25,7 +25,7 @@ export type DiveLogEntry = {
   surfaceConditions: string | null;
 };
 
-export const DIVE_LOG_FORMATS = ["csv", "uddf"] as const;
+const DIVE_LOG_FORMATS = ["csv", "uddf"] as const;
 export type DiveLogFormat = (typeof DIVE_LOG_FORMATS)[number];
 
 export function diveLogFormat(raw: string | null): DiveLogFormat | null {
@@ -144,7 +144,7 @@ export function diveLogFileName(entry: DiveLogEntry, format: DiveLogFormat): str
 }
 
 /** The same name in plain ASCII, for the `filename=` fallback beside `filename*=`. */
-export function diveLogAsciiFileName(entry: DiveLogEntry, format: DiveLogFormat): string {
+function diveLogAsciiFileName(entry: DiveLogEntry, format: DiveLogFormat): string {
   const { date } = wallClock(entry);
   const slug = entry.tripTitle
     .normalize("NFKD")

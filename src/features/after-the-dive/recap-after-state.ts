@@ -371,7 +371,7 @@ function bookingReference(bookingId: string): string {
 }
 
 /** One recorded dive as the recap draws it; samples are thinned for the page. */
-export type RecapProfileDive = {
+type RecapProfileDive = {
   /** Source date/time, with an explicit known or unknown timezone. Never a trip association. */
   recordedAt: string;
   device: string | null;

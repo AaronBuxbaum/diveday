@@ -19,7 +19,7 @@ export type ResolvedAddress = { address: string; family: number };
 export type ResolveHost = (hostname: string) => Promise<ResolvedAddress[]>;
 
 /** The code carried by every refusal, so a caller can tell it from a network failure. */
-export const PRIVATE_ADDRESS_ERROR_CODE = "EPRIVATEADDRESS";
+const PRIVATE_ADDRESS_ERROR_CODE = "EPRIVATEADDRESS";
 
 /** A destination that resolved to (or is) an address this app must not reach. */
 export class PrivateAddressError extends Error {
@@ -60,7 +60,7 @@ export async function resolveHost(hostname: string): Promise<ResolvedAddress[]> 
 }
 
 /** IPv4 loopback, private, link-local (incl. cloud metadata 169.254.169.254), CGNAT, and reserved/test/multicast ranges. */
-export function isUnsafeIPv4(ip: string): boolean {
+function isUnsafeIPv4(ip: string): boolean {
   const parts = ip.split(".");
   if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part))) {
     return true; // malformed — refuse rather than guess
@@ -122,7 +122,7 @@ function embeddedIPv4(high: number, low: number): string {
  * (IPv4-mapped, IPv4-translated, NAT64, 6to4) is judged by that address, so
  * "::ffff:127.0.0.1" and "::ffff:7f00:1" are both loopback.
  */
-export function isUnsafeIPv6(ip: string): boolean {
+function isUnsafeIPv6(ip: string): boolean {
   const groups = parseIPv6(ip.split("%")[0] ?? "");
   if (!groups) return true; // malformed — refuse rather than guess
   const [g0, g1, g2, g3, g4, g5, g6, g7] = groups;

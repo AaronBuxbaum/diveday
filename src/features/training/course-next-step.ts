@@ -5,7 +5,7 @@ import { liveTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 
 /** The longest a next step may be — one thing to do, not a lesson plan. */
-export const MAX_COURSE_NEXT_STEP_LENGTH = 280;
+const MAX_COURSE_NEXT_STEP_LENGTH = 280;
 
 export type CourseNextStepOutcome =
   | { ok: true }

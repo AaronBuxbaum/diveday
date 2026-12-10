@@ -239,5 +239,3 @@ export function rowReference(seat: RowReferenceInput) {
   // name and the pills (K-157: a stale `top-2.5` sat it 6px low).
   return { reference };
 }
-
-export type RowReference = ReturnType<typeof rowReference>;

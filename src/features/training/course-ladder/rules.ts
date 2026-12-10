@@ -16,7 +16,7 @@ import { canonicalAgency } from "@/lib/training/courses";
  * minimum is that level. Only active, non-taster courses are a next step, and
  * the first in progression order wins, so the answer is one course or none.
  */
-export const COURSE_LADDER_LOOKBACK_DAYS = 365;
+const COURSE_LADDER_LOOKBACK_DAYS = 365;
 
 export function courseLadderSince(now: Date): Date {
   return new Date(now.getTime() - COURSE_LADDER_LOOKBACK_DAYS * DAY_MS);

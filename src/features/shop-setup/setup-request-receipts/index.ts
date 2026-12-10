@@ -56,8 +56,3 @@ export async function sendSetupRequestReceipt(id: string): Promise<void> {
     log("setup_request.receipt_unresolved", "warn", { requestId: id, errorCode: "storage_error" });
   }
 }
-export {
-  claimSetupRequestReceipt,
-  finishSetupRequestReceipt,
-  readClaimedSetupRequestReceipt,
-} from "./store";

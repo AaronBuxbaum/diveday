@@ -44,7 +44,7 @@ export type PricingClosePassSummary = {
  * for 24 hours; the runs a few hours apart on the 2nd re-send inside that
  * window, and anything later is checked first.
  */
-export const REPORT_RECHECK_AFTER_MS = 20 * 60 * 60 * 1000;
+const REPORT_RECHECK_AFTER_MS = 20 * 60 * 60 * 1000;
 
 /** The shop-local month that ended most recently before `now`. */
 export function lastClosedMonth(now: Date, timeZone: string): MonthRef {

@@ -19,7 +19,7 @@ import { type Environment, liveEnvironment } from "@/lib/platform/env";
  *   fresh allowance of somebody else's money. Demos run under this shared
  *   allowance.
  */
-export const ASSIST_DARK_REASONS = [
+const ASSIST_DARK_REASONS = [
   "no_key",
   "external_http_disabled",
   "shop_off",
@@ -75,10 +75,10 @@ export const DEFAULT_SHOP_MONTHLY_CAP_USD = 15;
  * drafts and a card scan, small enough that one visitor cannot empty the
  * allowance every demo shares.
  */
-export const DEFAULT_DEMO_SHOP_MONTHLY_CAP_USD = 1;
+const DEFAULT_DEMO_SHOP_MONTHLY_CAP_USD = 1;
 
 /** What every demo tenant together may spend in a month, in USD. */
-export const DEFAULT_DEMO_MONTHLY_CAP_USD = 10;
+const DEFAULT_DEMO_MONTHLY_CAP_USD = 10;
 
 function capFromEnv(raw: string | undefined, fallbackUsd: number): number {
   const trimmed = raw?.trim();

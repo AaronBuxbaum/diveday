@@ -99,7 +99,7 @@ export async function setTripRecapShoutout(
  * of slack, and the once-per-booking `trip_recap` delivery row means an
  * overlapping window never double-sends (docs ADR 20260721-scheduled-reminder-cadence).
  */
-export const RECAP_LOOKBACK_HOURS = 48;
+const RECAP_LOOKBACK_HOURS = 48;
 
 export type RecapRunSummary = {
   /** Active bookings on trips that departed inside the lookback window. */

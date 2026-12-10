@@ -15,12 +15,7 @@ import type { StructuredCall } from "@/lib/ai/claude/structured";
 
 export const REVIEW_FLAGS_FEATURE = "review_flags";
 
-export const REVIEW_FLAGS = [
-  "names_someone",
-  "contact_info",
-  "safety_complaint",
-  "profanity",
-] as const;
+const REVIEW_FLAGS = ["names_someone", "contact_info", "safety_complaint", "profanity"] as const;
 export type ReviewFlag = (typeof REVIEW_FLAGS)[number];
 
 /** Long enough for any review the form accepts; a longer one is cut, never sent whole. */
@@ -51,7 +46,7 @@ const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
 const PHONE = /(?:\+?\d[\s().-]?){7,}/;
 
 /** The contact flag a pattern can find on its own. */
-export function patternFlags(comment: string): ReviewFlag[] {
+function patternFlags(comment: string): ReviewFlag[] {
   return EMAIL.test(comment) || PHONE.test(comment) ? ["contact_info"] : [];
 }
 

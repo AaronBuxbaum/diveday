@@ -90,7 +90,7 @@ export async function recordPaymentOperationStripeObject(
  * second Refund press mint a fresh idempotency key and reverse the money a
  * second time.
  */
-export const UNANSWERED_BY_STRIPE = "unanswered";
+const UNANSWERED_BY_STRIPE = "unanswered";
 
 /** Leave the intent `started`, marked {@link UNANSWERED_BY_STRIPE}. */
 export async function markPaymentOperationUnanswered(

@@ -70,7 +70,7 @@ import {
  * are never eligible. Other eligibility checks protect unresolved work and
  * legal holds.
  */
-export type PruneOutcome = {
+type PruneOutcome = {
   table: RetainedTable;
   /** Rows actually deleted this run, across every batch it took. */
   deleted: number;
@@ -127,7 +127,7 @@ export async function clearExpiredDietaryNotes(
 export type DietaryRetentionSummary = { cleared: number; capped: boolean; failed: boolean };
 
 /** The daily sweep's own admission budget, independent of weekly table backlogs. */
-export const DIETARY_RETENTION_TIME_BUDGET_MS = 45_000;
+const DIETARY_RETENTION_TIME_BUDGET_MS = 45_000;
 
 /**
  * Drain eligible food notes under one cutoff and a monotonic admission budget.
@@ -166,7 +166,7 @@ export type ClaudeCallContentRetentionSummary = {
 };
 
 /** The daily Claude sweep's admission budget, beside the dietary sweep's in one cron. */
-export const CLAUDE_CALL_CONTENT_RETENTION_TIME_BUDGET_MS = 5_000;
+const CLAUDE_CALL_CONTENT_RETENTION_TIME_BUDGET_MS = 5_000;
 
 /**
  * **Deletes Claude call content past its 30 days, daily** (ADR

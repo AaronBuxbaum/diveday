@@ -20,7 +20,7 @@ const PATHS: Record<GroupPurpose, string> = {
 };
 
 /** The end of the trip day, plus `days`, in the trip's own zone. */
-export function groupLinkExpiry(
+function groupLinkExpiry(
   list: Pick<GroupList, "tripDate" | "timeZone">,
   purpose: GroupPurpose,
 ): Date {

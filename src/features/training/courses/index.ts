@@ -2,19 +2,12 @@
 
 export { courseDoors } from "./doors";
 export type {
-  CourseContentPatch,
-  CourseContentSave,
   CourseListView,
-  CoursePage,
-  CoursePatch,
   CourseTemplateUpdate,
-  NewCourse,
 } from "./store";
 export {
   activeCourseAgencies,
   COURSE_LIST_VIEWS,
-  COURSE_PAGE_SIZE,
-  courseIdsEverOnBoard,
   courseListViewParam,
   coursesAwaitingFormText,
   editCourse,

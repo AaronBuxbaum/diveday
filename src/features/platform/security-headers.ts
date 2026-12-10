@@ -19,7 +19,7 @@
  * `content-security-policy.ts`.
  */
 
-export type ConfigHeader = { key: string; value: string };
+type ConfigHeader = { key: string; value: string };
 export type ConfigHeaderRule = { source: string; headers: ConfigHeader[] };
 
 const BASELINE_SECURITY_HEADERS: ConfigHeader[] = [
@@ -53,7 +53,7 @@ const BASELINE_SECURITY_HEADERS: ConfigHeader[] = [
  * nested below it. The filesystem-derived tests verify every `[token]` route
  * remains covered, including descendants.
  */
-export const TOKEN_ROUTE_PREFIXES = [
+const TOKEN_ROUTE_PREFIXES = [
   "waivers",
   "ready",
   "recap",

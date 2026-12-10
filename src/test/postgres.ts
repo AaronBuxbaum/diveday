@@ -71,10 +71,10 @@ import { adminOperation, type FixturePool, fixturePool } from "./postgres-io";
  */
 
 /** The server these tests run against, or `""` when none is configured. */
-export const POSTGRES_TEST_URL = readEnv("DIVEDAY_TEST_POSTGRES_URL") ?? "";
+const POSTGRES_TEST_URL = readEnv("DIVEDAY_TEST_POSTGRES_URL") ?? "";
 
 /** Whether a real Postgres server was named for this run. */
-export const hasRealPostgres = POSTGRES_TEST_URL.length > 0;
+const hasRealPostgres = POSTGRES_TEST_URL.length > 0;
 
 /**
  * `describe` for a real-Postgres suite: runs when `DIVEDAY_TEST_POSTGRES_URL`

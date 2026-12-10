@@ -48,7 +48,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * would otherwise put "We're back out in 2062" on the public schedule; a season
  * longer than a year and a half is not one a shop can promise anyway.
  */
-export const REOPENS_ON_MAX_MONTHS = 18;
+const REOPENS_ON_MAX_MONTHS = 18;
 
 /** Whether a typed reopening date is further out than {@link REOPENS_ON_MAX_MONTHS}. */
 export function reopensOnTooFar(reopensOn: CalendarDate, today: CalendarDate): boolean {

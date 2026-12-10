@@ -13,7 +13,7 @@ import type { ImportScopeRowId } from "@/lib/records/import";
  * credentials or reach into their account.
  */
 
-export type ExportStep = {
+type ExportStep = {
   /** Short imperative label for the step. */
   title: DiverMessageKey;
   /** One or two sentences of detail, in the shop owner's language. */
@@ -22,7 +22,7 @@ export type ExportStep = {
 
 /** Manual coexistence for booking channels. State what the operator keeps,
  * what staff must do in both systems, and the direct-booking alternative. */
-export type CoexistFraming = {
+type CoexistFraming = {
   /** Section heading naming the coexistence choice. */
   heading: DiverMessageKey;
   /** One or two sentences setting up the division of labor. */
@@ -40,7 +40,7 @@ export type CoexistFraming = {
 };
 
 /** One trip first, a booking/balance review and a handover selected after seeing the work. */
-export type CutoverSection = {
+type CutoverSection = {
   heading: DiverMessageKey;
   intro: DiverMessageKey;
   steps: { title: DiverMessageKey; detail: DiverMessageKey }[];
@@ -62,7 +62,7 @@ export type CutoverSection = {
  */
 export const WEBSITE_LEDGER_ID = "website-ledger";
 
-export type WebsiteFraming = {
+type WebsiteFraming = {
   heading: DiverMessageKey;
   intro: DiverMessageKey;
   /**

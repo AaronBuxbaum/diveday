@@ -47,7 +47,7 @@ import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
  * (The nightly series roll only adds dates and cancels none, so it has no
  * reason here.)
  */
-export const SYSTEM_REASONS = [
+const SYSTEM_REASONS = [
   "minimum_not_met",
   "shore_contact_stopped",
   "bookkeeper_stopped",

@@ -39,8 +39,6 @@ import {
  * theirs, and the boat's link opens the list and nothing it can change.
  */
 
-export { groupLinkExpiry } from "./links";
-
 /** One email, one attempt. A failure is logged and never stops the page. */
 async function send(mail: Extract<Notification, { kind: "group_list" }>) {
   try {
@@ -91,7 +89,7 @@ export async function startGroupList(db: DbExecutor, input: GroupListInput) {
   };
 }
 
-export type LeaderDiverRow = {
+type LeaderDiverRow = {
   id: string;
   fullName: string;
   email: string;
@@ -137,7 +135,7 @@ export async function readLeaderPage(db: DbExecutor, token: string) {
 }
 
 /** Lines of "Name, email" or "Name <email>"; a line with no address is skipped. */
-export function parseDiverLines(text: string): { fullName: string; email: string }[] {
+function parseDiverLines(text: string): { fullName: string; email: string }[] {
   const divers: { fullName: string; email: string }[] = [];
   for (const line of text.split(/\r?\n/)) {
     const email = /[^\s<>,;]+@[^\s<>,;]+\.[^\s<>,;]+/.exec(line)?.[0];
