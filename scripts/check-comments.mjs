@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { compareCounts, diffCounts } from "./diff-counts.mjs";
@@ -10,8 +12,10 @@ import { compareCounts, diffCounts } from "./diff-counts.mjs";
  * `.claude/rules/comments.md`. This guard diffs the branch against its merge base with the
  * trunk: a file's counted comment lines may not rise, and neither may the total across the
  * diff, so a split or a move carries its comments along but nothing new is written. A line is
- * not counted when it is a tool directive (`biome-ignore`, `@ts-expect-error`) or cites an ADR
- * or H- decision id, the one-line pointer to a constraint code cannot express.
+ * not counted when it is a tool directive (`biome-ignore`, `@ts-expect-error`) or cites the id of
+ * an ADR or H- decision that exists, the one-line pointer to a constraint code cannot express.
+ * The issue numbers, dates, review citations and names inside the comments of a changed file
+ * under `src`, `e2e` or `scripts` may not rise either: history belongs to the commit.
  *
  * Comments are found line by line, not parsed: a `//` inside a string after a space is misread
  * as a comment, on both sides of the diff alike.
@@ -24,7 +28,27 @@ const SKIPPED = [/^src\/content\//];
 
 const DIRECTIVE =
   /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__)/;
-const DECISION = /\b20\d{6}-[a-z0-9]+(?:-[a-z0-9]+)+\b/;
+const DECISION = /\b20\d{6}-[a-z0-9]+(?:-[a-z0-9]+)+\b/g;
+const DECISION_DIRS = ["docs/architecture/decisions", "docs/product/human-decisions"];
+const ISSUE = /(?<![\w&/])#\d{2,6}\b|\bissues?\s+\d{2,6}\b/gi;
+const DATE = /(?<![\w-])20\d\d-[01]\d-[0-3]\d(?![\w])/g;
+const REVIEW =
+  /\breview\s+20\d{6}\b|\b(?:review|audit|loop|pass)\b[^\n]{0,60}?\b(?:items?|findings?|rows?)\s+[A-Z]?\d+\b|\btasks?\s+\d+\b|\bAaron\b/gi;
+
+/** The ids of the ADRs and H- decisions on disk, without the `H-` prefix. */
+export function decisionIds(root = process.cwd()) {
+  const ids = new Set();
+  for (const dir of DECISION_DIRS) {
+    let names = [];
+    try {
+      names = readdirSync(path.join(root, dir));
+    } catch {
+      names = [];
+    }
+    for (const name of names) ids.add(name.replace(/\.md$/, "").replace(/^H-/, ""));
+  }
+  return ids;
+}
 
 /**
  * The comment text of a source file, one string per comment line, in order.
@@ -64,15 +88,37 @@ export function commentLines(source) {
   return out;
 }
 
-/** How many comment lines of a source count against the rule. */
-export function countComments(source) {
+/**
+ * How many comment lines of a source count against the rule.
+ *
+ * @param {string} source
+ * @param {Set<string>} decisions the ids a line may cite to go uncounted
+ */
+export function countComments(source, decisions) {
   let count = 0;
   for (const text of commentLines(source)) {
     if (!/[\p{L}\p{N}]/u.test(text)) continue;
-    if (DIRECTIVE.test(text) || DECISION.test(text)) continue;
+    if (DIRECTIVE.test(text)) continue;
+    if ((text.match(DECISION) ?? []).some((id) => decisions.has(id))) continue;
     count += 1;
   }
   return count;
+}
+
+/** How many history markers a source file's comments carry. */
+export function countHistoryMarkers(source) {
+  let count = 0;
+  for (const text of commentLines(source)) {
+    count += (text.match(ISSUE) ?? []).length;
+    count += (text.match(DATE) ?? []).length;
+    count += (text.match(REVIEW) ?? []).length;
+  }
+  return count;
+}
+
+/** Whether the history rule holds this path. */
+export function holdsHistory(file) {
+  return isHeld(file) || (file.startsWith("scripts/") && SOURCE_FILE.test(file));
 }
 
 /** Whether the guard holds this path. */
@@ -96,8 +142,27 @@ export function compareComments(changes) {
   return compareCounts(changes, RULE);
 }
 
+const HISTORY = {
+  guard: "comments",
+  noun: "issue numbers, dates, review citations or names in comments",
+  fix: "The commit and the pull request carry who, when and which issue. Say the reason that still holds, or cite the ADR or H- id.",
+  rule: ".claude/rules/comments.md",
+};
+
+/** @param {{ file: string, before: number, after: number, added: boolean }[]} changes */
+export function compareHistory(changes) {
+  return compareCounts(changes, HISTORY);
+}
+
 function main() {
-  return diffCounts({ ...RULE, held: isHeld, count: countComments });
+  const decisions = decisionIds();
+  const lines = diffCounts({
+    ...RULE,
+    held: isHeld,
+    count: (source) => countComments(source, decisions),
+  });
+  const history = diffCounts({ ...HISTORY, held: holdsHistory, count: countHistoryMarkers });
+  return lines || history;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

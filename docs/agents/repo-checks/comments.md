@@ -4,6 +4,8 @@
 
 Comments were 23% of `src`. Every agent that opens a file pays to read them, and a comment that justifies a workaround makes the pattern look intended, so the next agent copies it.
 
-Not counted: a tool directive (`biome-ignore`, `@ts-expect-error`, `@vitest-environment`), and a line citing an ADR id (`20261119-offline-roll-call-review`) or an H- decision id.
+Not counted: a tool directive (`biome-ignore`, `@ts-expect-error`, `@vitest-environment`), and a line citing the id of an ADR (`20261119-offline-roll-call-review`) or H- decision whose file exists under `docs/architecture/decisions` or `docs/product/human-decisions`.
+
+The same diff holds history: the issue and PR numbers, ISO dates, review citations and names inside the comments of a changed file under `src`, `e2e` or `scripts` may not rise. The commit and the pull request carry who, when and which issue.
 
 The fix for red is to say it in code (rename, extract a named function or constant, let a type carry it), and to put guidance an agent needs into the lint rule or guard that fires on the mistake. Comments are found line by line, not parsed, so a `//` inside a string after a space is read as a comment on both sides of the diff alike.

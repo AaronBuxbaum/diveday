@@ -14,9 +14,10 @@ the next agent to copy it.
 - **A change adds no comment lines under `src` or `e2e`** (`pnpm check:comments`). A split or a
   move may carry existing comments along; delete the ones the code already says.
 - **Not counted**: a tool directive with its reason (`biome-ignore`, `@ts-expect-error`), and one
-  line citing the ADR id (`20261119-offline-roll-call-review`) or H- id (`H-20260815-no-legacy`)
-  of a constraint code cannot express.
+  line citing the id of an ADR (`20261119-offline-roll-call-review`) or H- decision
+  (`H-20260815-no-legacy`) that exists, for a constraint code cannot express.
 - **Guidance for the next agent goes in the lint rule or guard that fires when it goes wrong**,
   whose message names the fix.
-- **A script under `scripts/`** opens with the sentence it holds and stays short; no history (issue
-  number, date, person, what the code used to do) anywhere.
+- **No history in a comment**, under `scripts/` too: no issue or PR number, date, review citation
+  or person (`pnpm check:comments` refuses a rise in a changed file), and no account of what the
+  code used to do. A script opens with the sentence it holds and stays short.

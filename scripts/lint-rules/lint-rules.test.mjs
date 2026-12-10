@@ -408,6 +408,18 @@ describe("sentryImports", () => {
     ).toEqual(["src/app/a.ts:1", "src/app/b.tsx:2", "src/app/c.ts:1"]);
   });
 
+  it("refuses a re-export, named or whole", () => {
+    expect(
+      refusals(
+        {
+          "src/app/a.ts": 'export { captureException } from "@sentry/nextjs";\n',
+          "src/app/b.ts": 'export * from "@sentry/nextjs";\n',
+        },
+        "sentryImports",
+      ),
+    ).toEqual(["src/app/a.ts:1", "src/app/b.ts:1"]);
+  });
+
   it("leaves type imports, dynamic imports, tests, the browser re-export and other trees alone", () => {
     expect(
       refusals(

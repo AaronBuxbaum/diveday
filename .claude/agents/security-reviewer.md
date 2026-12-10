@@ -54,8 +54,11 @@ Report findings ordered by severity. Each finding carries its evidence or is not
   back) as a new `*.review.test.ts` beside the code, run it with `pnpm test <file>`, and report the
   file, the case and the assertion line that failed. Leave the file in place: the implementer
   turns it into the regression test.
-- **A label**: **confirmed** (that test fails for the reason you state) or **possible** (you could
-  not make a test fail). A possible finding is one line, and the implementer proves it or drops it.
+- **A label**: **confirmed** (that test fails for the reason you state, or, for a fault no unit
+  test can reach such as a race, an offline replay or a screen-only state, an input you traced
+  through the code to the wrong result, saying why no test reaches it) or **possible** (you could
+  neither make a test fail nor trace it to the end). The implementer fixes a confirmed finding,
+  and proves a possible one or says in the pull request why it was dropped.
 
 Then the lightest fix. Report only "exploitable" findings; leave defense-in-depth gaps out
 entirely. Style is out of scope. If the change is clean, say which checks you ran so the next

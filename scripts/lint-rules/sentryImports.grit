@@ -1,12 +1,25 @@
 // No static value import of the Sentry SDK under src/app: a route evaluating it at import parses
 // the SDK on every cold start, before its own checks and with no DSN. Scoped in biome.json to
-// src/app minus tests and the browser re-export; `import type` and a dynamic import() pass.
+// src/app minus tests and the browser re-export; a re-export counts, `import type` and a dynamic
+// import() pass.
 language js
 
-JsImport(import_clause=$clause) as $import where {
-  $clause <: contains JsModuleSource() as $source,
-  $source <: r"[\"']@sentry/nextjs[\"']",
-  not $clause <: r"(?s)\s*type\s.*",
-  not $clause <: r"(?s)\s*\{\s*(?:type\s+[\w$]+(?:\s+as\s+[\w$]+)?\s*,\s*)*(?:type\s+[\w$]+(?:\s+as\s+[\w$]+)?\s*,?\s*)?\}\s*from.*",
-  register_diagnostic(span=$import, message="sentryImports: a route reports through `sentry` from \"@/features/platform/sentry-server\", which loads the SDK on first use and only with a DSN; a Client Component imports \"@/app/sentry-browser-sdk\" dynamically inside its handler. `import type` is fine.", severity="error")
+or {
+  JsImport(import_clause=$clause) as $hit where {
+    $clause <: contains JsModuleSource() as $source,
+    $source <: r"[\"']@sentry/nextjs[\"']",
+    not $clause <: r"(?s)\s*type\s.*",
+    not $clause <: r"(?s)\s*\{\s*(?:type\s+[\w$]+(?:\s+as\s+[\w$]+)?\s*,\s*)*(?:type\s+[\w$]+(?:\s+as\s+[\w$]+)?\s*,?\s*)?\}\s*from.*"
+  },
+  JsExportFromClause() as $hit where {
+    $hit <: contains JsModuleSource() as $source,
+    $source <: r"[\"']@sentry/nextjs[\"']"
+  },
+  JsExportNamedFromClause() as $hit where {
+    $hit <: contains JsModuleSource() as $source,
+    $source <: r"[\"']@sentry/nextjs[\"']",
+    not $hit <: r"(?s)\s*type\s.*"
+  }
+} where {
+  register_diagnostic(span=$hit, message="sentryImports: a route reports through `sentry` from \"@/features/platform/sentry-server\", which loads the SDK on first use and only with a DSN; a Client Component imports \"@/app/sentry-browser-sdk\" dynamically inside its handler. `import type` is fine.", severity="error")
 }

@@ -1080,7 +1080,6 @@ async function updateTripRecord(
     const [trip] = await tx
       .update(trips)
       .set({
-        ...(sitesMoved ? { revision: sql`${trips.revision} + 1` } : {}),
         shopDefaultFields: remainingTripDefaults(existing.shopDefaultFields, existing, requested),
         title: patch.title,
         description: patch.description ?? null,

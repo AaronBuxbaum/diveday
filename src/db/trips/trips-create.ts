@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import type { Course, Trip, TripRequirement } from "@/db/schema";
 import {
@@ -14,6 +14,7 @@ import {
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { TripDefaultField } from "@/lib/trips/trip-defaults";
 import { maxPlannedDives } from "@/lib/trips/trip-dive-limits";
+import { tripSiteList, tripSiteListChanged } from "@/lib/trips/trip-revision";
 import { firstYardDayOn } from "./trips-queries";
 
 /**
@@ -126,8 +127,18 @@ export async function replaceTripDives(
   tripId: string,
   drafts: ReturnType<typeof normalizedDiveDrafts>,
 ) {
+  const existing = await db
+    .select({ diveNumber: tripDives.diveNumber, diveSiteId: tripDives.diveSiteId })
+    .from(tripDives)
+    .where(eq(tripDives.tripId, tripId));
   await db.delete(tripDives).where(eq(tripDives.tripId, tripId));
   await db.insert(tripDives).values(drafts.map((draft) => ({ tripId, ...draft })));
+  if (tripSiteListChanged(tripSiteList(existing), tripSiteList(drafts))) {
+    await db
+      .update(trips)
+      .set({ revision: sql`${trips.revision} + 1` })
+      .where(eq(trips.id, tripId));
+  }
 }
 
 /** Resolve and validate an optional course reference inside a transaction. */

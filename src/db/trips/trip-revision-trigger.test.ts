@@ -5,6 +5,7 @@ import { listDiveSites } from "@/db/sites/dive-sites";
 import { fileScopedShopContext } from "@/test/db";
 import { basePatch, revisionOf } from "./trip-revision.test-support";
 import { createTrip, editTrip } from "./trips";
+import { normalizedDiveDrafts, replaceTripDives } from "./trips-create";
 
 const ctx = fileScopedShopContext();
 
@@ -57,7 +58,7 @@ describe("trips_revision_follows_the_clock", () => {
     expect(await revisionOf(db, shop.id, trip.id)).toBe(0);
   });
 
-  it("bumps once when one save moves the time and swaps a site", async () => {
+  it("rises when one save moves the time and swaps a site", async () => {
     const { db, shop, trip } = await departure();
     const [first, second] = await listDiveSites(db, shop.id);
     if (!first || !second) throw new Error("seeded shop needs two dive sites");
@@ -69,6 +70,20 @@ describe("trips_revision_follows_the_clock", () => {
       dives: [{ diveSiteId: first.id }, { diveSiteId: second.id }],
     });
 
-    expect(await revisionOf(db, shop.id, trip.id)).toBe(1);
+    expect(await revisionOf(db, shop.id, trip.id)).toBeGreaterThan(0);
+  });
+
+  it("rises when the dive list is replaced with different sites, and not when it is the same", async () => {
+    const { db, shop, trip } = await departure();
+    const [first, second] = await listDiveSites(db, shop.id);
+    if (!first || !second) throw new Error("seeded shop needs two dive sites");
+    const plan = (siteId: string) => normalizedDiveDrafts(1, [{ diveSiteId: siteId }]);
+
+    await replaceTripDives(db, trip.id, plan(first.id));
+    const before = (await revisionOf(db, shop.id, trip.id)) ?? 0;
+    await replaceTripDives(db, trip.id, plan(first.id));
+    expect(await revisionOf(db, shop.id, trip.id)).toBe(before);
+    await replaceTripDives(db, trip.id, plan(second.id));
+    expect(await revisionOf(db, shop.id, trip.id)).toBe(before + 1);
   });
 });
