@@ -297,7 +297,7 @@ jobs:
       # workflow checkout, which is main's: the role refuses this workflow at any
       # other ref (#3274).
       - name: Assume the reg-suit publisher role
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_REG_SUIT_ROLE_ARN }}
           role-session-name: reg-suit-${{ github.run_id }}-${{ github.run_attempt }}
