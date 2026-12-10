@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   activityEvents,
-  bookingCheckouts,
   bookings,
+  checkoutsOfEitherPurpose,
   integrationDeliveries,
   shopIntegrations,
   shops,
@@ -72,7 +72,7 @@ async function context() {
   const [booking] = await db.select().from(bookings).where(eq(bookings.shopId, shop.id)).limit(1);
   if (!booking) throw new Error("seeded booking missing");
   // The demo data has checkouts and tips of its own; push them out of the window.
-  await db.update(bookingCheckouts).set({ completedAt: new Date(0) });
+  await db.update(checkoutsOfEitherPurpose).set({ completedAt: new Date(0) });
   await insertTip(db, {
     shopId: shop.id,
     bookingId: booking.id,

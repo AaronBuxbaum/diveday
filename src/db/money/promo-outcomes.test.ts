@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   deals,
   people,
@@ -47,12 +47,12 @@ async function checkout(
   db: AppDb,
   shopId: string,
   tripId: string,
-  values: Partial<typeof bookingCheckouts.$inferInsert> & { seats: number },
+  values: Partial<typeof checkoutsOfEitherPurpose.$inferInsert> & { seats: number },
 ): Promise<string> {
   const { seats, ...rest } = values;
   session += 1;
   const [row] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
@@ -78,7 +78,7 @@ async function checkout(
       .values({ bookedAs: "diver", shopId, tripId, personId: person.id })
       .returning();
     if (!booking) throw new Error("booking insert failed");
-    await db.insert(bookingCheckoutBookings).values({
+    await db.insert(checkoutBookingsOfEitherPurpose).values({
       shopId,
       checkoutId: row.id,
       bookingId: booking.id,

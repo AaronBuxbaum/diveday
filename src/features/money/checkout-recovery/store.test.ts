@@ -5,9 +5,9 @@ import { startBookingCheckout } from "@/db/money/checkouts";
 import { setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   people,
   trips,
 } from "@/db/schema/index";
@@ -158,9 +158,9 @@ async function pendingCheckoutContext(hoursAgo: number, partySize: 1 | 2 = 1, ta
 
   // Backdate creation so the recovery delay has (or hasn't) elapsed.
   await db
-    .update(bookingCheckouts)
+    .update(checkoutsOfEitherPurpose)
     .set({ createdAt: new Date(NOW.getTime() - hoursAgo * HOUR_MS) })
-    .where(eq(bookingCheckouts.id, started.checkout.id));
+    .where(eq(checkoutsOfEitherPurpose.id, started.checkout.id));
 
   return { db, shop, tripId: reef.id, checkoutId: started.checkout.id, bookingIds };
 }
@@ -186,8 +186,8 @@ describe("sendDueCheckoutRecoveries", () => {
 
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.abandonedRecoverySentAt).not.toBeNull();
 
     // Re-running must not send a second time.
@@ -238,8 +238,8 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(morning.sent).toBe(1);
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.abandonedRecoverySentAt).not.toBeNull();
   });
 
@@ -293,8 +293,8 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(failed.failed).toBe(1);
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.abandonedRecoverySentAt).toBeNull();
 
     const up = fakeEmail();
@@ -344,9 +344,9 @@ describe("sendDueCheckoutRecoveries", () => {
       );
       if (!started.ok) throw new Error(`checkout start failed: ${started.reason}`);
       await db
-        .update(bookingCheckouts)
+        .update(checkoutsOfEitherPurpose)
         .set({ createdAt: new Date(NOW.getTime() - 3 * HOUR_MS) })
-        .where(eq(bookingCheckouts.id, started.checkout.id));
+        .where(eq(checkoutsOfEitherPurpose.id, started.checkout.id));
       return started.checkout.id;
     }
     const staleId = await anotherCheckout("Sam Stale", "sam-stale@example.com", "cs_stale");
@@ -375,12 +375,12 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(email.sent).toHaveLength(0);
     const rows = await db
       .select({
-        id: bookingCheckouts.id,
-        status: bookingCheckouts.status,
-        sentAt: bookingCheckouts.abandonedRecoverySentAt,
+        id: checkoutsOfEitherPurpose.id,
+        status: checkoutsOfEitherPurpose.status,
+        sentAt: checkoutsOfEitherPurpose.abandonedRecoverySentAt,
       })
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.shopId, shop.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.shopId, shop.id));
     const statusOf = (id: string) => rows.find((r) => r.id === id);
     expect(statusOf(paidId)).toMatchObject({ status: "completed", sentAt: null });
     expect(statusOf(staleId)).toMatchObject({ status: "expired", sentAt: null });
@@ -414,8 +414,8 @@ describe("sendDueCheckoutRecoveries", () => {
       // must not carry a dedup stamp claiming this person was emailed.
       const [row] = await db
         .select()
-        .from(bookingCheckouts)
-        .where(eq(bookingCheckouts.shopId, shop.id));
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.shopId, shop.id));
       expect(row?.abandonedRecoverySentAt).toBeNull();
     });
 
@@ -424,9 +424,9 @@ describe("sendDueCheckoutRecoveries", () => {
       // party checkout can produce, where the submitter is not a diver on it.
       const { db, checkoutId } = await pendingCheckoutContext(3);
       await db
-        .update(bookingCheckouts)
+        .update(checkoutsOfEitherPurpose)
         .set({ customerEmail: "someone-else@example.com" })
-        .where(eq(bookingCheckouts.id, checkoutId));
+        .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
 
       const email = fakeEmail();
       const summary = await sendDueCheckoutRecoveries(db, {
@@ -442,8 +442,8 @@ describe("sendDueCheckoutRecoveries", () => {
       expect(email.sent).toHaveLength(0);
       const [row] = await db
         .select()
-        .from(bookingCheckouts)
-        .where(eq(bookingCheckouts.id, checkoutId));
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
       // Deliberately still pending: a person row can appear later, and the
       // session ages out of the scan on its own expiry either way.
       expect(row?.status).toBe("pending");
@@ -453,9 +453,9 @@ describe("sendDueCheckoutRecoveries", () => {
     it("matches the address case-insensitively, like every other people lookup", async () => {
       const { db, checkoutId } = await pendingCheckoutContext(3);
       await db
-        .update(bookingCheckouts)
+        .update(checkoutsOfEitherPurpose)
         .set({ customerEmail: "Casey-Cart@Example.com" })
-        .where(eq(bookingCheckouts.id, checkoutId));
+        .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
 
       const email = fakeEmail();
       const summary = await sendDueCheckoutRecoveries(db, {
@@ -498,8 +498,8 @@ describe("sendDueCheckoutRecoveries", () => {
 
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.status).toBe("completed");
     // The scan records the Customer too: a checkout no webhook closed is seen only here.
     expect(row?.stripeCustomerId).toBe("cus_recovered");
@@ -531,8 +531,8 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(email.sent).toHaveLength(0);
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.status).toBe("completed");
     expect(row?.settledTotalCents).toBe(0);
   });
@@ -549,16 +549,16 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(summary).toMatchObject({ sent: 0, resolved: 1 });
     const [checkout] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(checkout?.taxCents).toBe(1_800);
     const [bookingTax] = await db
-      .select({ taxCents: bookingCheckoutBookings.taxCents })
-      .from(bookingCheckoutBookings)
+      .select({ taxCents: checkoutBookingsOfEitherPurpose.taxCents })
+      .from(checkoutBookingsOfEitherPurpose)
       .where(
         and(
-          eq(bookingCheckoutBookings.checkoutId, checkoutId),
-          eq(bookingCheckoutBookings.bookingId, bookingIds[0] ?? ""),
+          eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
+          eq(checkoutBookingsOfEitherPurpose.bookingId, bookingIds[0] ?? ""),
         ),
       );
     expect(bookingTax?.taxCents).toBe(1_800);
@@ -582,8 +582,8 @@ describe("sendDueCheckoutRecoveries", () => {
     // Not marked recovered, not marked completed — still pending, retryable next run.
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.status).toBe("pending");
     expect(row?.abandonedRecoverySentAt).toBeNull();
   });
@@ -591,9 +591,9 @@ describe("sendDueCheckoutRecoveries", () => {
   it("never scans a checkout whose Stripe session has already closed", async () => {
     const { db, checkoutId } = await pendingCheckoutContext(3);
     await db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ expiresAt: NOW })
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     const summary = await sendDueCheckoutRecoveries(db, {
       now: NOW,
       emailProvider: fakeEmail().provider,
@@ -618,8 +618,8 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(email.sent).toHaveLength(0);
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.abandonedRecoverySentAt).toBeNull();
     // Permanently disqualified — written back as expired so it can't keep
     // occupying every future run's batch (see the starvation test below).
@@ -642,8 +642,8 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(email.sent).toHaveLength(0);
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.abandonedRecoverySentAt).toBeNull();
     expect(row?.status).toBe("expired");
   });
@@ -673,8 +673,8 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(email.sent).toHaveLength(0);
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.status).toBe("expired");
   });
 
@@ -721,8 +721,8 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(email.sent).toHaveLength(0);
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.abandonedRecoverySentAt).toBeNull();
     expect(row?.status).toBe("expired");
   });
@@ -763,8 +763,8 @@ describe("sendDueCheckoutRecoveries", () => {
 
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.status).toBe("expired");
   });
 
@@ -799,8 +799,8 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(email.sent).toHaveLength(0);
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.abandonedRecoverySentAt).toBeNull();
     expect(row?.status).toBe("expired");
   });
@@ -828,8 +828,8 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(email.sent).toHaveLength(0);
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.abandonedRecoverySentAt).toBeNull();
     expect(row?.status).toBe("expired");
   });
@@ -861,8 +861,8 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(email.sent).toHaveLength(0);
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.abandonedRecoverySentAt).toBeNull();
     expect(row?.status).toBe("expired");
   });
@@ -908,8 +908,8 @@ describe("sendDueCheckoutRecoveries", () => {
 
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     expect(row?.customerEmail).toBeNull();
     expect(row?.abandonedRecoverySentAt).toBeNull();
   });

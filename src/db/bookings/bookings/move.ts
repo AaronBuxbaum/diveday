@@ -11,14 +11,13 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordSeatChange } from "@/db/platform/operations";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
   buddyTeamMembers,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   inboundMessages,
   people,
   rollCallEvents,
@@ -443,24 +442,23 @@ async function moveBookingIn(
   // type change withdraws it; a completion that already landed is money
   // that moved, and stays where it is.
   const linked = tx
-    .select({ id: bookingCheckoutBookings.checkoutId })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the update below names the fare.
+    .select({ id: checkoutBookingsOfEitherPurpose.checkoutId })
+    .from(checkoutBookingsOfEitherPurpose)
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        eq(bookingCheckoutBookings.bookingId, booking.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.bookingId, booking.id),
       ),
     );
   await tx
-    .update(bookingCheckouts)
+    .update(checkoutsOfEitherPurpose)
     .set({ status: "expired" })
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "pending"),
-        fareCheckout(),
-        inArray(bookingCheckouts.id, linked),
+        eq(checkoutsOfEitherPurpose.shopId, shopId),
+        eq(checkoutsOfEitherPurpose.status, "pending"),
+        eq(checkoutsOfEitherPurpose.purpose, "fare"),
+        inArray(checkoutsOfEitherPurpose.id, linked),
       ),
     );
 

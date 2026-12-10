@@ -12,19 +12,19 @@ import {
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { auditMarkFirst } from "@/db/boarding/roll-call-order";
 import type { DbExecutor } from "@/db/client";
-import { tipAmountCents, tipCheckout } from "@/db/money/checkout-purpose";
+import { tipAmountCents } from "@/db/money/tip-amounts";
 import { assertDiverBookingRead, assertDiverExportColumn } from "@/db/people/person-columns";
 import {
   activityEvents,
   boatSnags,
   boats,
   bookingArrivalEvents,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   buddyTeamMembers,
   cards,
   certificationJuniorReviews,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   computerDiveProfiles,
   computerDives,
   computerImportBatches,
@@ -82,6 +82,7 @@ import {
   staffCredentialHistory,
   staffCredentials,
   staffReplies,
+  tipCheckouts,
   tripChangeEvents,
   tripConservation,
   tripCreditEntries,
@@ -366,10 +367,10 @@ export const EXPORT_TABLES = {
   // state moved; neither can show an attempt that was never finished, and
   // an abandoned checkout is a real fact about a diver who reached the
   // payment page. Oldest first, like the other append-shaped files.
-  bookingCheckouts: {
-    table: bookingCheckouts,
-    order: [asc(bookingCheckouts.createdAt), asc(bookingCheckouts.id)],
-    scope: { shopColumn: bookingCheckouts.shopId },
+  checkoutsOfEitherPurpose: {
+    table: checkoutsOfEitherPurpose,
+    order: [asc(checkoutsOfEitherPurpose.createdAt), asc(checkoutsOfEitherPurpose.id)],
+    scope: { shopColumn: checkoutsOfEitherPurpose.shopId },
   },
   executedDives: {
     table: executedDives,
@@ -395,12 +396,15 @@ export const EXPORT_TABLES = {
   },
   // Which seats each of those attempts was paying for. Ordered by checkout
   // then booking so a reader walking the file stays inside one attempt.
-  bookingCheckoutBookings: {
-    table: bookingCheckoutBookings,
-    order: [asc(bookingCheckoutBookings.checkoutId), asc(bookingCheckoutBookings.bookingId)],
+  checkoutBookingsOfEitherPurpose: {
+    table: checkoutBookingsOfEitherPurpose,
+    order: [
+      asc(checkoutBookingsOfEitherPurpose.checkoutId),
+      asc(checkoutBookingsOfEitherPurpose.bookingId),
+    ],
     scope: {
-      shopColumn: bookingCheckoutBookings.shopId,
-      bookingColumn: bookingCheckoutBookings.bookingId,
+      shopColumn: checkoutBookingsOfEitherPurpose.shopId,
+      bookingColumn: checkoutBookingsOfEitherPurpose.bookingId,
     },
   },
   internalNotes: {
@@ -862,35 +866,34 @@ export async function readTipRows(db: DbExecutor, scope: ExportScope) {
   return (
     db
       .select({
-        id: bookingCheckouts.id,
-        bookingId: bookingCheckoutBookings.bookingId,
-        status: bookingCheckouts.status,
-        currency: bookingCheckouts.currency,
+        id: tipCheckouts.id,
+        bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+        status: tipCheckouts.status,
+        currency: tipCheckouts.currency,
         amountCents: tipAmountCents,
-        stripeSessionId: bookingCheckouts.stripeSessionId,
-        expiresAt: bookingCheckouts.expiresAt,
-        completedAt: bookingCheckouts.completedAt,
-        createdAt: bookingCheckouts.createdAt,
+        stripeSessionId: tipCheckouts.stripeSessionId,
+        expiresAt: tipCheckouts.expiresAt,
+        completedAt: tipCheckouts.completedAt,
+        createdAt: tipCheckouts.createdAt,
       })
-      .from(bookingCheckouts)
+      .from(tipCheckouts)
       .innerJoin(
-        bookingCheckoutBookings,
+        checkoutBookingsOfEitherPurpose,
         and(
-          eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
-          eq(bookingCheckoutBookings.shopId, scope.shopId),
+          eq(checkoutBookingsOfEitherPurpose.checkoutId, tipCheckouts.id),
+          eq(checkoutBookingsOfEitherPurpose.shopId, scope.shopId),
         ),
       )
       .where(
         and(
-          eq(bookingCheckouts.shopId, scope.shopId),
-          tipCheckout(),
+          eq(tipCheckouts.shopId, scope.shopId),
           scope.kind === "diver"
-            ? inArray(bookingCheckoutBookings.bookingId, [...scope.bookingIds])
+            ? inArray(checkoutBookingsOfEitherPurpose.bookingId, [...scope.bookingIds])
             : undefined,
         ),
       )
       // diveday:allow-time-id-order: a file's row order, the same rule as every EXPORT_TABLES entry.
-      .orderBy(asc(bookingCheckouts.createdAt), asc(bookingCheckouts.id))
+      .orderBy(asc(tipCheckouts.createdAt), asc(tipCheckouts.id))
   );
 }
 
@@ -902,15 +905,15 @@ export async function countShopTips(
 ): Promise<number> {
   const [row] = await db
     .select({ n: count() })
-    .from(bookingCheckouts)
+    .from(tipCheckouts)
     .innerJoin(
-      bookingCheckoutBookings,
+      checkoutBookingsOfEitherPurpose,
       and(
-        eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
-        eq(bookingCheckoutBookings.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, tipCheckouts.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
       ),
     )
-    .where(and(eq(bookingCheckouts.shopId, shopId), tipCheckout(), exclusion));
+    .where(and(eq(tipCheckouts.shopId, shopId), exclusion));
   return row?.n ?? 0;
 }
 

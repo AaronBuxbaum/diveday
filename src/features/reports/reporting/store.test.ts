@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { paymentEntries } from "@/db/money/payments";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   importedPaymentHistory,
   orders,
   type PaymentStatus,
@@ -160,7 +160,7 @@ async function makeDepositCheckout(
   const gearCents = options.gearCents ?? 0;
   const passThroughCents = options.passThroughCents ?? 0;
   const [checkout] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
@@ -179,7 +179,7 @@ async function makeDepositCheckout(
     })
     .returning();
   if (!checkout) throw new Error("failed to insert checkout");
-  await db.insert(bookingCheckoutBookings).values({
+  await db.insert(checkoutBookingsOfEitherPurpose).values({
     shopId,
     checkoutId: checkout.id,
     bookingId,
@@ -249,7 +249,7 @@ describe("getMonthlyReport", () => {
     const trip = await makeTrip(db, shop.id, new Date("2026-06-10T12:00:00Z"), 10, "Reef");
     const booking = await makeBooking(db, shop.id, trip, diver);
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -266,7 +266,7 @@ describe("getMonthlyReport", () => {
       })
       .returning();
     if (!checkout) throw new Error("failed to insert taxed checkout");
-    await db.insert(bookingCheckoutBookings).values({
+    await db.insert(checkoutBookingsOfEitherPurpose).values({
       shopId: shop.id,
       checkoutId: checkout.id,
       bookingId: booking,

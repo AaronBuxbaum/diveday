@@ -8,10 +8,10 @@ import { LedgerGroup } from "@/components/ui/ledger";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   importedPaymentHistory,
   orders,
   paymentOperationIntents,
@@ -265,7 +265,7 @@ async function paidAfterCheckoutClosed(db: AppDb, session: DiveDaySession) {
     .limit(1);
   if (!seat) throw new Error("the seed has no booking");
   const [checkout] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId: session.user.shopId,
@@ -279,10 +279,10 @@ async function paidAfterCheckoutClosed(db: AppDb, session: DiveDaySession) {
       paidAfterCloseAt: nowDate(),
       paidAfterCloseCents: 12_500,
     })
-    .returning({ id: bookingCheckouts.id });
+    .returning({ id: checkoutsOfEitherPurpose.id });
   if (!checkout) throw new Error("checkout insert returned no row");
   await db
-    .insert(bookingCheckoutBookings)
+    .insert(checkoutBookingsOfEitherPurpose)
     .values({ shopId: session.user.shopId, checkoutId: checkout.id, bookingId: seat.id });
 }
 

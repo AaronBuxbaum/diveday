@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   deals,
   interests,
   notificationDeliveries,
@@ -140,7 +140,7 @@ export async function seedFrontDeskLists(
         );
       }
       const [checkout] = await db
-        .insert(bookingCheckouts)
+        .insert(checkoutsOfEitherPurpose)
         .values({
           shopId,
           tripId: wreckId,
@@ -155,10 +155,10 @@ export async function seedFrontDeskLists(
           expiresAt: at(1, 12),
           createdAt: nextCreatedAt(),
         })
-        .onConflictDoNothing({ target: bookingCheckouts.stripeSessionId })
+        .onConflictDoNothing({ target: checkoutsOfEitherPurpose.stripeSessionId })
         .returning();
       if (checkout) {
-        await db.insert(bookingCheckoutBookings).values({
+        await db.insert(checkoutBookingsOfEitherPurpose).values({
           shopId,
           checkoutId: checkout.id,
           bookingId: booking.id,

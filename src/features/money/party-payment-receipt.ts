@@ -5,8 +5,8 @@ import { sendNotification } from "@/db/messages/notifications";
 import { settledPartyPayment } from "@/db/money/checkouts";
 import {
   type BookingCheckout,
-  bookingCheckoutBookings,
   bookings,
+  checkoutBookingsOfEitherPurpose,
   people,
   shops,
   trips,
@@ -84,19 +84,18 @@ async function send(
   // shop's comes back null-extended, counts as covered, and is never a lead.
   const covered = await db
     .select({ id: bookings.id, partyLeadBookingId: bookings.partyLeadBookingId })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the seats of the fare the webhook just settled; tips never reach the receipt
+    .from(checkoutBookingsOfEitherPurpose)
     .leftJoin(
       bookings,
       and(
-        eq(bookings.id, bookingCheckoutBookings.bookingId),
-        eq(bookings.shopId, bookingCheckoutBookings.shopId),
+        eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
+        eq(bookings.shopId, checkoutBookingsOfEitherPurpose.shopId),
       ),
     )
     .where(
       and(
-        eq(bookingCheckoutBookings.checkoutId, checkout.id),
-        eq(bookingCheckoutBookings.shopId, checkout.shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, checkout.shopId),
       ),
     );
   if (covered.length < 2) return "not_a_group";

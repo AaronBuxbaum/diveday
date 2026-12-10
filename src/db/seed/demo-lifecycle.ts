@@ -22,14 +22,14 @@ import {
   boats,
   bookingArrivalEvents,
   bookingCapabilities,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingReferrals,
   bookings,
   buddyTeamEvents,
   buddyTeamMembers,
   capabilities,
   cards,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   collectionEntries,
   computerDiveProfiles,
   computerDives,
@@ -229,10 +229,12 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
   // Counter rentals can name their invoice, so clear them before orders too.
   await db.delete(gearReservations).where(eq(gearReservations.shopId, shopId));
   await db.delete(orders).where(eq(orders.shopId, shopId));
-  await db.delete(bookingCheckoutBookings).where(eq(bookingCheckoutBookings.shopId, shopId));
+  await db
+    .delete(checkoutBookingsOfEitherPurpose)
+    .where(eq(checkoutBookingsOfEitherPurpose.shopId, shopId));
   // The codes are referenced *by* checkouts, so they go after them.
   await db.delete(divePackages).where(eq(divePackages.shopId, shopId));
-  await db.delete(bookingCheckouts).where(eq(bookingCheckouts.shopId, shopId));
+  await db.delete(checkoutsOfEitherPurpose).where(eq(checkoutsOfEitherPurpose.shopId, shopId));
   await db.delete(deals).where(and(eq(deals.shopId, shopId), isNull(deals.tripId)));
   await db.delete(bookingCapabilities).where(eq(bookingCapabilities.shopId, shopId));
   // The buddy referral references bookings (ADR 20260908-one-hand, decision 6,

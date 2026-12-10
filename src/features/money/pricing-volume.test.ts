@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { recordCheckoutCollection, recordCollectionBalance } from "@/db/money/collection-ledger";
 import {
-  bookingCheckouts,
   bookings,
+  checkoutsOfEitherPurpose,
   collectionEntries,
   people,
   pricingVolumeStatements,
@@ -130,7 +130,7 @@ describe("recorded collection volume", () => {
   it("holds incomplete checkout evidence and keeps the original receipt month when it arrives late", async () => {
     const f = await fixture();
     const [checkout] = await f.db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: f.shop.id,
@@ -150,9 +150,9 @@ describe("recorded collection volume", () => {
     );
     vi.stubEnv("DIVEDAY_CLOCK", "2031-07-15T12:00:00Z");
     await f.db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ settledTotalCents: 10_000, taxCents: 0 })
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     await f.db.transaction((tx) => recordCheckoutCollection(tx, f.shop.id, checkout.id));
     const [entry] = await f.db.select().from(collectionEntries);
     expect(entry).toMatchObject({
@@ -296,7 +296,7 @@ describe("original-rate refund fee credits", () => {
     const f = await fixture();
     const [trip] = await f.db.select().from(trips).where(eq(trips.shopId, f.shop.id)).limit(1);
     if (!trip) throw new Error("trip missing");
-    await f.db.insert(bookingCheckouts).values({
+    await f.db.insert(checkoutsOfEitherPurpose).values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId: f.shop.id,
       tripId: trip.id,

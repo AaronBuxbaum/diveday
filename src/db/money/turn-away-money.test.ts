@@ -4,8 +4,8 @@ import { getBookingReadiness } from "@/db/boarding/readiness";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import {
   activityEvents,
-  bookingCheckouts,
   bookings,
+  checkoutsOfEitherPurpose,
   notificationDeliveries,
   people,
   personRoles,
@@ -268,11 +268,11 @@ describe("a checkout opened before the seat was released", () => {
     const checkoutRow = async () => {
       const [row] = await db
         .select({
-          status: bookingCheckouts.status,
-          paidAfterCloseAt: bookingCheckouts.paidAfterCloseAt,
+          status: checkoutsOfEitherPurpose.status,
+          paidAfterCloseAt: checkoutsOfEitherPurpose.paidAfterCloseAt,
         })
-        .from(bookingCheckouts)
-        .where(eq(bookingCheckouts.id, started.checkout.id));
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.id, started.checkout.id));
       return row;
     };
     return {

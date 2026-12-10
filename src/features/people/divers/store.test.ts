@@ -13,14 +13,14 @@ import { listUnfinished } from "@/db/platform/unfinished";
 import {
   activityEvents,
   bookingCapabilities,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookingPayments,
   bookings,
   buddyTeamEvents,
   capabilities,
   cards,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   deals,
   interests,
@@ -1959,7 +1959,7 @@ describe("diver erasure", () => {
       },
     ) {
       const [row] = await db
-        .insert(bookingCheckouts)
+        .insert(checkoutsOfEitherPurpose)
         .values({
           expiresAt: new Date("2099-01-01T00:00:00Z"),
           shopId: input.shopId,
@@ -1975,7 +1975,7 @@ describe("diver erasure", () => {
         .returning();
       if (!row) throw new Error("checkout insert failed");
       if (input.bookingIds.length > 0) {
-        await db.insert(bookingCheckoutBookings).values(
+        await db.insert(checkoutBookingsOfEitherPurpose).values(
           input.bookingIds.map((bookingId) => ({
             shopId: input.shopId,
             checkoutId: row.id,
@@ -2008,8 +2008,8 @@ describe("diver erasure", () => {
     async function emailOn(db: AppDb, checkoutId: string) {
       const [row] = await db
         .select()
-        .from(bookingCheckouts)
-        .where(eq(bookingCheckouts.id, checkoutId));
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
       return row?.customerEmail ?? null;
     }
 

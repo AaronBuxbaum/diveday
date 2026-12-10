@@ -1,6 +1,6 @@
 import { and, count, eq, gt, isNotNull, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookingCheckouts, deals, paymentOperationIntents } from "@/db/schema";
+import { checkoutsOfEitherPurpose, deals, paymentOperationIntents } from "@/db/schema";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 
 /**
@@ -48,20 +48,19 @@ async function discountUses(
   exceptIntentId?: string,
 ): Promise<number> {
   const livePending = and(
-    eq(bookingCheckouts.status, "pending"),
-    gt(bookingCheckouts.expiresAt, now),
+    eq(checkoutsOfEitherPurpose.status, "pending"),
+    gt(checkoutsOfEitherPurpose.expiresAt, now),
   );
   // A paid use is a completed checkout that applied the discount; a pending one
   // whose hosted page can still be paid is held, not yet spent.
   const [held] = await db
     .select({ total: count() })
-    .from(bookingCheckouts)
-    // diveday:any-checkout-purpose: keyed by a promotion, which a tip never carries (booking_checkouts_tip_shape)
+    .from(checkoutsOfEitherPurpose)
     .where(
       and(
-        eq(bookingCheckouts.shopId, ref.shopId),
-        eq(bookingCheckouts.dealId, ref.promoId),
-        or(eq(bookingCheckouts.status, "completed"), livePending),
+        eq(checkoutsOfEitherPurpose.shopId, ref.shopId),
+        eq(checkoutsOfEitherPurpose.dealId, ref.promoId),
+        or(eq(checkoutsOfEitherPurpose.status, "completed"), livePending),
       ),
     );
   const [reserved] = await db
@@ -84,12 +83,14 @@ async function discountUses(
         notExists(
           db
             .select({ one: sql`1` })
-            .from(bookingCheckouts)
-            // diveday:any-checkout-purpose: keyed by a promotion, which a tip never carries (booking_checkouts_tip_shape)
+            .from(checkoutsOfEitherPurpose)
             .where(
               and(
-                eq(bookingCheckouts.shopId, ref.shopId),
-                eq(bookingCheckouts.stripeSessionId, paymentOperationIntents.stripeObjectId),
+                eq(checkoutsOfEitherPurpose.shopId, ref.shopId),
+                eq(
+                  checkoutsOfEitherPurpose.stripeSessionId,
+                  paymentOperationIntents.stripeObjectId,
+                ),
               ),
             ),
         ),

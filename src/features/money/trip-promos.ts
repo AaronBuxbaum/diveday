@@ -15,8 +15,8 @@ import type { DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   type Deal,
   type DealStatus,
   deals,
@@ -298,42 +298,40 @@ export async function lastMinuteDealOutcomes(
     () =>
       db
         .select({
-          dealId: bookingCheckouts.dealId,
-          seats: countDistinct(bookingCheckoutBookings.bookingId),
+          dealId: checkoutsOfEitherPurpose.dealId,
+          seats: countDistinct(checkoutBookingsOfEitherPurpose.bookingId),
         })
-        .from(bookingCheckouts)
-        // diveday:any-checkout-purpose: keyed by a promotion, which a tip never carries (booking_checkouts_tip_shape)
+        .from(checkoutsOfEitherPurpose)
         .innerJoin(
-          bookingCheckoutBookings,
+          checkoutBookingsOfEitherPurpose,
           and(
-            eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
-            eq(bookingCheckoutBookings.shopId, shopId),
+            eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutsOfEitherPurpose.id),
+            eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
           ),
         )
         .where(
           and(
-            eq(bookingCheckouts.shopId, shopId),
-            eq(bookingCheckouts.status, "completed"),
-            inArray(bookingCheckouts.dealId, [...dealIds]),
+            eq(checkoutsOfEitherPurpose.shopId, shopId),
+            eq(checkoutsOfEitherPurpose.status, "completed"),
+            inArray(checkoutsOfEitherPurpose.dealId, [...dealIds]),
           ),
         )
-        .groupBy(bookingCheckouts.dealId),
+        .groupBy(checkoutsOfEitherPurpose.dealId),
     () =>
       db
         .select({
-          dealId: bookingCheckouts.dealId,
-          cents: sql<string>`coalesce(sum(greatest(coalesce(${bookingCheckouts.settledTotalCents}, ${bookingCheckouts.totalCents}) - coalesce(${bookingCheckouts.taxCents}, 0), 0)), 0)`,
+          dealId: checkoutsOfEitherPurpose.dealId,
+          cents: sql<string>`coalesce(sum(greatest(coalesce(${checkoutsOfEitherPurpose.settledTotalCents}, ${checkoutsOfEitherPurpose.totalCents}) - coalesce(${checkoutsOfEitherPurpose.taxCents}, 0), 0)), 0)`,
         })
-        .from(bookingCheckouts)
-        // diveday:any-checkout-purpose: keyed by a promotion, which a tip never carries (booking_checkouts_tip_shape)
+        .from(checkoutsOfEitherPurpose)
         .where(
           and(
-            eq(bookingCheckouts.shopId, shopId),
-            eq(bookingCheckouts.status, "completed"),
-            inArray(bookingCheckouts.dealId, [...dealIds]),
+            eq(checkoutsOfEitherPurpose.shopId, shopId),
+            eq(checkoutsOfEitherPurpose.status, "completed"),
+            inArray(checkoutsOfEitherPurpose.dealId, [...dealIds]),
           ),
         )
-        .groupBy(bookingCheckouts.dealId),
+        .groupBy(checkoutsOfEitherPurpose.dealId),
   ]);
   const outcomes = new Map<string, DealOutcome>();
   for (const row of seatRows) {

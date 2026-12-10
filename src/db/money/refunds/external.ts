@@ -1,6 +1,5 @@
 import { and, eq, gt, gte, inArray, or, sum } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { lockSeatsInOrder } from "@/db/money/checkouts";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { applyStripeRefundedTotalToOrder } from "@/db/money/orders";
@@ -10,9 +9,10 @@ import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { recordTipRefund } from "@/db/money/tip-reversals";
 import type { Order } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  fareCheckouts,
   paymentOperationIntents,
   stripeRefundFailures,
 } from "@/db/schema";
@@ -192,8 +192,8 @@ async function countPaidAfterCloseRefund(
   return db.transaction(async (tx): Promise<ExternalRefundOutcome> => {
     const [current] = await tx
       .select()
-      .from(bookingCheckouts)
-      .where(and(eq(bookingCheckouts.id, checkoutId), fareCheckout()))
+      .from(fareCheckouts)
+      .where(eq(fareCheckouts.id, checkoutId))
       .for("update");
     if (current?.paidAfterCloseCents === null || current === undefined) {
       return { status: "not_found" };
@@ -220,9 +220,14 @@ async function countPaidAfterCloseRefund(
     );
     if (reversedTotal <= current.refundedCents) return { status: "already_recorded" };
     await tx
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ refundedCents: reversedTotal })
-      .where(and(eq(bookingCheckouts.id, current.id), fareCheckout()));
+      .where(
+        and(
+          eq(checkoutsOfEitherPurpose.id, current.id),
+          eq(checkoutsOfEitherPurpose.purpose, "fare"),
+        ),
+      );
     await recordCheckoutCollection(tx, current.shopId, current.id);
     return { status: "checkout_refunded" };
   });
@@ -304,13 +309,12 @@ async function applyStripeChargeRefund(
   if (checkout.status !== "completed") return { status: "not_found" };
 
   const covered = await db
-    .select({ bookingId: bookingCheckoutBookings.bookingId })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the links of the fare findStripePaymentTarget returned
+    .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
+    .from(checkoutBookingsOfEitherPurpose)
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, checkout.shopId),
-        eq(bookingCheckoutBookings.checkoutId, checkout.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, checkout.shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
       ),
     );
   const coveredIds = covered.map((row) => row.bookingId);
@@ -325,8 +329,8 @@ async function applyStripeChargeRefund(
     await lockSeatsInOrder(tx, coveredIds);
     const [current] = await tx
       .select()
-      .from(bookingCheckouts)
-      .where(and(eq(bookingCheckouts.id, checkout.id), fareCheckout()))
+      .from(fareCheckouts)
+      .where(eq(fareCheckouts.id, checkout.id))
       .for("update");
     if (!current) return { status: "not_found" };
     const captured = current.settledTotalCents ?? current.totalCents;
@@ -338,9 +342,14 @@ async function applyStripeChargeRefund(
     if (delta <= 0) return { status: "already_recorded" };
 
     await tx
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ refundedCents: current.refundedCents + delta })
-      .where(and(eq(bookingCheckouts.id, current.id), fareCheckout()));
+      .where(
+        and(
+          eq(checkoutsOfEitherPurpose.id, current.id),
+          eq(checkoutsOfEitherPurpose.purpose, "fare"),
+        ),
+      );
     await recordCheckoutCollection(tx, current.shopId, current.id);
     await enqueueCheckoutRefundEvent(
       tx,

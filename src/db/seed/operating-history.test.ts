@@ -1,17 +1,16 @@
-import { and, asc, eq, inArray, isNotNull, lt, or } from "drizzle-orm";
+import { and, asc, eq, getViewSelectedFields, inArray, isNotNull, lt, or } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import {
   boats,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
   cards,
+  checkoutBookingsOfEitherPurpose,
   collectionEntries,
   diveSites,
   executedDives,
+  fareCheckouts,
   gearItems,
   gearReservations,
   interestReplies,
@@ -344,19 +343,16 @@ describe("a shop with an operating history", () => {
     ).toBeGreaterThan(0);
 
     const [promo] = await db
-      .select({ checkout: bookingCheckouts, bookingId: bookingCheckoutBookings.bookingId })
-      .from(bookingCheckouts)
+      .select({
+        checkout: getViewSelectedFields(fareCheckouts),
+        bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+      })
+      .from(fareCheckouts)
       .innerJoin(
-        bookingCheckoutBookings,
-        eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
+        checkoutBookingsOfEitherPurpose,
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, fareCheckouts.id),
       )
-      .where(
-        and(
-          eq(bookingCheckouts.shopId, shop.id),
-          fareCheckout(),
-          eq(bookingCheckouts.status, "completed"),
-        ),
-      );
+      .where(and(eq(fareCheckouts.shopId, shop.id), eq(fareCheckouts.status, "completed")));
     if (!promo) throw new Error("no completed fare checkout");
     const [promoPayment] = await db
       .select()

@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { type PaymentEntrySeed, paymentEntries } from "@/db/money/payments";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   divePackageEntitlements,
   divePackages,
@@ -255,7 +255,7 @@ describe("the month's money by line", () => {
       const bookingId = await book(db, shop.shopId, tripId, diver);
       const totalCents = seat.tripCents + seat.gearCents + (seat.passThroughCents ?? 0);
       const [row] = await db
-        .insert(bookingCheckouts)
+        .insert(checkoutsOfEitherPurpose)
         .values({
           expiresAt: new Date("2099-01-01T00:00:00Z"),
           shopId: shop.shopId,
@@ -275,7 +275,7 @@ describe("the month's money by line", () => {
         })
         .returning();
       if (!row) throw new Error("checkout insert failed");
-      await db.insert(bookingCheckoutBookings).values({
+      await db.insert(checkoutBookingsOfEitherPurpose).values({
         shopId: shop.shopId,
         checkoutId: row.id,
         bookingId,
@@ -321,7 +321,7 @@ describe("what left the month's money", () => {
   ) {
     seq += 1;
     const reef = await trip(db, shopId, new Date("2031-07-04T13:00:00Z"));
-    await db.insert(bookingCheckouts).values({
+    await db.insert(checkoutsOfEitherPurpose).values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
       currency: "usd",

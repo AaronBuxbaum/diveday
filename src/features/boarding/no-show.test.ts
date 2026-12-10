@@ -6,12 +6,12 @@ import { createBooking } from "@/db/bookings/bookings";
 import {
   activityEvents,
   bookingArrivalEvents,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookingPayments,
   bookings,
   cards,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   interests,
   orderLineItems,
@@ -58,8 +58,8 @@ const MONEY_TABLES = {
   orderLineItems,
   bookingPayments,
   bookingPaymentEvents,
-  bookingCheckouts,
-  bookingCheckoutBookings,
+  checkoutsOfEitherPurpose,
+  checkoutBookingsOfEitherPurpose,
   paymentOperationIntents,
 } as const;
 

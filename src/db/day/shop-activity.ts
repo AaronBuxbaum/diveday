@@ -3,8 +3,8 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import {
   activityEvents,
-  bookingCheckouts,
   bookings,
+  checkoutsOfEitherPurpose,
   orders,
   people,
   personRoles,
@@ -489,10 +489,14 @@ async function writeShopActivity(
   } else if (write.code === "paid_after_close_refunded") {
     if (!isUuid(write.checkoutId)) return false;
     const [checkout] = await db
-      .select({ tripId: bookingCheckouts.tripId })
-      .from(bookingCheckouts)
-      // diveday:any-checkout-purpose: names the departure of a checkout already refunded by id
-      .where(and(eq(bookingCheckouts.id, write.checkoutId), eq(bookingCheckouts.shopId, shopId)))
+      .select({ tripId: checkoutsOfEitherPurpose.tripId })
+      .from(checkoutsOfEitherPurpose)
+      .where(
+        and(
+          eq(checkoutsOfEitherPurpose.id, write.checkoutId),
+          eq(checkoutsOfEitherPurpose.shopId, shopId),
+        ),
+      )
       .limit(1);
     if (!checkout) return false;
     values = {

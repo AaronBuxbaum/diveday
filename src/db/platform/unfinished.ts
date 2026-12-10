@@ -33,10 +33,10 @@ import type {
   ProcessorErasureObligation,
 } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   mediaDeletionAttempts,
   orders,
   paymentOperationIntents,
@@ -249,11 +249,13 @@ const paymentOperations: KindReader<"payment_operation"> = async (
   const [checkoutRows, orderRows, bookingRows] = await Promise.all([
     checkoutIds.length
       ? db
-          .select({ id: bookingCheckouts.id, tripId: bookingCheckouts.tripId })
-          .from(bookingCheckouts)
-          // diveday:any-checkout-purpose: names the trip of whichever checkout a stuck intent is about
+          .select({ id: checkoutsOfEitherPurpose.id, tripId: checkoutsOfEitherPurpose.tripId })
+          .from(checkoutsOfEitherPurpose)
           .where(
-            and(inArray(bookingCheckouts.id, checkoutIds), eq(bookingCheckouts.shopId, shopId)),
+            and(
+              inArray(checkoutsOfEitherPurpose.id, checkoutIds),
+              eq(checkoutsOfEitherPurpose.shopId, shopId),
+            ),
           )
       : [],
     orderIds.length
@@ -566,7 +568,7 @@ export async function listOwedSeatRefunds(
  * (`listPaidAfterCloseCheckouts`), which already owes it.
  */
 const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan, options) => {
-  const targetRefunded = sql<number>`coalesce(${orders.refundedCents}, ${bookingCheckouts.refundedCents}, 0)`;
+  const targetRefunded = sql<number>`coalesce(${orders.refundedCents}, ${checkoutsOfEitherPurpose.refundedCents}, 0)`;
   const rows = await db
     .select({
       id: stripeRefundFailures.id,
@@ -575,7 +577,7 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
       bookingId: stripeRefundFailures.bookingId,
       orderPersonId: orders.personId,
       orderBookingId: orders.bookingId,
-      checkoutTripId: bookingCheckouts.tripId,
+      checkoutTripId: checkoutsOfEitherPurpose.tripId,
       amountCents: stripeRefundFailures.amountCents,
       owedUntil: stripeRefundFailures.owedUntilRefundedCents,
       refundedNow: targetRefunded,
@@ -586,17 +588,16 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
     .from(stripeRefundFailures)
     .leftJoin(orders, and(eq(orders.id, stripeRefundFailures.orderId), eq(orders.shopId, shopId)))
     .leftJoin(
-      bookingCheckouts,
-      // diveday:any-checkout-purpose: a refund failure is recorded against a fare or a tip, the checkout findStripePaymentTarget returned
+      checkoutsOfEitherPurpose,
       and(
-        eq(bookingCheckouts.id, stripeRefundFailures.checkoutId),
-        eq(bookingCheckouts.shopId, shopId),
+        eq(checkoutsOfEitherPurpose.id, stripeRefundFailures.checkoutId),
+        eq(checkoutsOfEitherPurpose.shopId, shopId),
       ),
     )
     .where(
       and(
         eq(stripeRefundFailures.shopId, shopId),
-        isNull(bookingCheckouts.paidAfterCloseAt),
+        isNull(checkoutsOfEitherPurpose.paidAfterCloseAt),
         sql`${targetRefunded} < ${stripeRefundFailures.owedUntilRefundedCents}`,
       ),
     )
@@ -615,20 +616,22 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
     checkoutIds.length
       ? db
           .select({
-            checkoutId: bookingCheckoutBookings.checkoutId,
+            checkoutId: checkoutBookingsOfEitherPurpose.checkoutId,
             fullName: people.fullName,
           })
-          .from(bookingCheckoutBookings)
-          // diveday:any-checkout-purpose: a refund failure is recorded against a fare or a tip, the checkout findStripePaymentTarget returned
+          .from(checkoutBookingsOfEitherPurpose)
           .innerJoin(
             bookings,
-            and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
+            and(
+              eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
+              eq(bookings.shopId, shopId),
+            ),
           )
           .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
           .where(
             and(
-              eq(bookingCheckoutBookings.shopId, shopId),
-              inArray(bookingCheckoutBookings.checkoutId, checkoutIds),
+              eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+              inArray(checkoutBookingsOfEitherPurpose.checkoutId, checkoutIds),
             ),
           )
           .orderBy(asc(bookings.createdAt))

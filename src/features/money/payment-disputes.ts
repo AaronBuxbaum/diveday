@@ -5,9 +5,9 @@ import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { lockedTipFor, recordTipLostDispute } from "@/db/money/tip-reversals";
 import type { PaymentDispute } from "@/db/schema/index";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   orders,
   paymentDisputes,
   people,
@@ -168,7 +168,7 @@ export async function recordStripeDispute(
   }
 
   const written = await db.transaction(async (tx) => {
-    const source = target.kind === "order" ? orders : bookingCheckouts;
+    const source = target.kind === "order" ? orders : checkoutsOfEitherPurpose;
     const sourceId = target.kind === "order" ? target.order.id : target.checkout.id;
     await tx
       .select({ id: source.id })
@@ -213,7 +213,7 @@ export async function listOpenPaymentDisputes(
     .select({
       dispute: paymentDisputes,
       orderPersonName: people.fullName,
-      checkoutTripId: bookingCheckouts.tripId,
+      checkoutTripId: checkoutsOfEitherPurpose.tripId,
     })
     .from(paymentDisputes)
     .leftJoin(
@@ -222,11 +222,10 @@ export async function listOpenPaymentDisputes(
     )
     .leftJoin(people, and(eq(people.id, orders.personId), eq(people.shopId, shopId)))
     .leftJoin(
-      bookingCheckouts,
-      // diveday:any-checkout-purpose: a dispute is recorded against a fare or a tip, the checkout findStripePaymentTarget returned
+      checkoutsOfEitherPurpose,
       and(
-        eq(bookingCheckouts.id, paymentDisputes.checkoutId),
-        eq(bookingCheckouts.shopId, paymentDisputes.shopId),
+        eq(checkoutsOfEitherPurpose.id, paymentDisputes.checkoutId),
+        eq(checkoutsOfEitherPurpose.shopId, paymentDisputes.shopId),
       ),
     )
     .where(
@@ -250,23 +249,25 @@ export async function listOpenPaymentDisputes(
       ? []
       : db
           .select({
-            checkoutId: bookingCheckoutBookings.checkoutId,
+            checkoutId: checkoutBookingsOfEitherPurpose.checkoutId,
             fullName: people.fullName,
           })
-          .from(bookingCheckoutBookings)
-          // diveday:any-checkout-purpose: a dispute is recorded against a fare or a tip, the checkout findStripePaymentTarget returned
+          .from(checkoutBookingsOfEitherPurpose)
           .innerJoin(
             bookings,
-            and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
+            and(
+              eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
+              eq(bookings.shopId, shopId),
+            ),
           )
           .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
           .where(
             and(
-              eq(bookingCheckoutBookings.shopId, shopId),
-              inArray(bookingCheckoutBookings.checkoutId, checkoutIds),
+              eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+              inArray(checkoutBookingsOfEitherPurpose.checkoutId, checkoutIds),
             ),
           )
-          .orderBy(asc(bookingCheckoutBookings.id)),
+          .orderBy(asc(checkoutBookingsOfEitherPurpose.id)),
     tripIds.length === 0
       ? []
       : db

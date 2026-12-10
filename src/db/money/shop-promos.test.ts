@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookingCheckouts, bookingPayments, deals } from "@/db/schema";
+import { bookingPayments, checkoutsOfEitherPurpose, deals } from "@/db/schema";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
@@ -60,7 +60,7 @@ async function promoNamed(
  * Redemptions of **one** code, oldest first: its completed checkouts (a
  * redemption is not a row of its own, ADR 20261102-a-redemption-is-a-completed-checkout).
  * Same reason `promoNamed` above exists: the seeded demo shop ships its own
- * codes *and* a redeemed one, so a bare `select().from(bookingCheckouts)` returns the seed's REEF10 row
+ * codes *and* a redeemed one, so a bare `select().from(checkoutsOfEitherPurpose)` returns the seed's REEF10 row
  * beside the one under test — in whatever order the heap hands them back, which
  * is not an order at all. Reading `[0]` off that asserted against the seed's
  * $162 roughly half the time and only started failing when an unrelated change
@@ -72,9 +72,14 @@ async function redemptionsOf(
 ) {
   return db
     .select()
-    .from(bookingCheckouts)
-    .where(and(eq(bookingCheckouts.dealId, dealId), eq(bookingCheckouts.status, "completed")))
-    .orderBy(bookingCheckouts.completedAt, bookingCheckouts.id);
+    .from(checkoutsOfEitherPurpose)
+    .where(
+      and(
+        eq(checkoutsOfEitherPurpose.dealId, dealId),
+        eq(checkoutsOfEitherPurpose.status, "completed"),
+      ),
+    )
+    .orderBy(checkoutsOfEitherPurpose.completedAt, checkoutsOfEitherPurpose.id);
 }
 
 function promoInput(shopId: string, overrides: Record<string, unknown> = {}) {

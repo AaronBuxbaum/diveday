@@ -4,7 +4,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
-  bookingCheckouts,
+  checkoutsOfEitherPurpose,
   integrationDeliveries,
   integrationEvents,
   shopIntegrations,
@@ -52,7 +52,7 @@ async function priced() {
   // The demo data carries checkouts and tips of its own; push them far behind
   // every window these tests ask about, so the counts are the test's own.
   const longAgo = new Date(nowDate().getTime() - 400 * DAY);
-  await db.update(bookingCheckouts).set({ completedAt: longAgo });
+  await db.update(checkoutsOfEitherPurpose).set({ completedAt: longAgo });
   return { db, shop, trip };
 }
 
@@ -88,9 +88,9 @@ async function completedCheckout(
   if (!started.ok) throw new Error(`checkout failed: ${started.reason}`);
   await markCheckoutPaidBySessionId(f.db, started.checkout.stripeSessionId);
   await f.db
-    .update(bookingCheckouts)
+    .update(checkoutsOfEitherPurpose)
     .set({ completedAt: new Date(nowDate().getTime() - daysAgo * DAY), refundedCents })
-    .where(eq(bookingCheckouts.id, started.checkout.id));
+    .where(eq(checkoutsOfEitherPurpose.id, started.checkout.id));
   return { checkoutId: started.checkout.id, bookingId: booked.bookingId };
 }
 
@@ -282,9 +282,9 @@ describe("integration backfill (issue #2606)", () => {
     });
     // A second refund brought the total to 1,500; its event never went out.
     await f.db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ refundedCents: 1_500 })
-      .where(eq(bookingCheckouts.id, sale.checkoutId));
+      .where(eq(checkoutsOfEitherPurpose.id, sale.checkoutId));
     await f.db
       .update(shopIntegrations)
       .set({ deletedAt: nowDate() })
@@ -443,13 +443,13 @@ describe("integration backfill (issue #2606)", () => {
     const tip2 = await paidTip(f, b.bookingId, 5);
     const instant = new Date(nowDate().getTime() - 5 * DAY);
     await f.db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ completedAt: instant })
-      .where(inArray(bookingCheckouts.id, [a.checkoutId, b.checkoutId]));
+      .where(inArray(checkoutsOfEitherPurpose.id, [a.checkoutId, b.checkoutId]));
     await f.db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ completedAt: instant })
-      .where(inArray(bookingCheckouts.id, [tip1, tip2]));
+      .where(inArray(checkoutsOfEitherPurpose.id, [tip1, tip2]));
     const zap = await connect(f.shop.id, "zapier", ["order.paid", "order.refunded"]);
 
     await runIntegrationBackfill(f.db, {

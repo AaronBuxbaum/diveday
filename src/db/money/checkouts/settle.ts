@@ -1,12 +1,16 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { AppTransaction, DbExecutor } from "@/db/client";
-import { fareCheckout, tipCheckout } from "@/db/money/checkout-purpose";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { setBookingPaymentIfNotFinal } from "@/db/money/payments";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import type { BookingCheckout } from "@/db/schema";
-import { bookingCheckoutBookings, bookingCheckouts, bookings } from "@/db/schema";
+import {
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  fareCheckouts,
+} from "@/db/schema";
 import {
   checkoutPaidKey,
   enqueueCheckoutIntegrationEvent,
@@ -35,17 +39,16 @@ async function lockCheckoutSeatsBySessionId(
   stripeSessionId: string,
 ): Promise<void> {
   const seats = await tx
-    .select({ bookingId: bookingCheckoutBookings.bookingId })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: locks whichever seat the session covers; a tip's one seat is harmless to lock
+    .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
+    .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
-      bookingCheckouts,
+      checkoutsOfEitherPurpose,
       and(
-        eq(bookingCheckouts.id, bookingCheckoutBookings.checkoutId),
-        eq(bookingCheckouts.shopId, bookingCheckoutBookings.shopId),
+        eq(checkoutsOfEitherPurpose.id, checkoutBookingsOfEitherPurpose.checkoutId),
+        eq(checkoutsOfEitherPurpose.shopId, checkoutBookingsOfEitherPurpose.shopId),
       ),
     )
-    .where(eq(bookingCheckouts.stripeSessionId, stripeSessionId));
+    .where(eq(checkoutsOfEitherPurpose.stripeSessionId, stripeSessionId));
   await lockSeatsInOrder(
     tx,
     seats.map((seat) => seat.bookingId),
@@ -133,9 +136,8 @@ export async function markCheckoutPaidBySessionId(
     // checked below rather than one this completion silently overwrites.
     const [checkout] = await tx
       .select()
-      .from(bookingCheckouts)
-      // diveday:any-checkout-purpose: the one session lookup, which branches on purpose just below
-      .where(eq(bookingCheckouts.stripeSessionId, stripeSessionId))
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.stripeSessionId, stripeSessionId))
       .limit(1)
       .for("update");
     if (!checkout) return null;
@@ -203,7 +205,7 @@ export async function markCheckoutPaidBySessionId(
             ? settledTaxCents
             : null);
         await tx
-          .update(bookingCheckouts)
+          .update(checkoutsOfEitherPurpose)
           .set({
             paidAfterCloseAt: checkout.paidAfterCloseAt ?? nowDate(),
             collectionNeedsReview:
@@ -212,7 +214,12 @@ export async function markCheckoutPaidBySessionId(
             taxCents: exactTax,
             paidAfterCloseCents: exactTotal ?? checkout.paidAfterCloseCents ?? checkout.totalCents,
           })
-          .where(and(eq(bookingCheckouts.id, checkout.id), fareCheckout()));
+          .where(
+            and(
+              eq(checkoutsOfEitherPurpose.id, checkout.id),
+              eq(checkoutsOfEitherPurpose.purpose, "fare"),
+            ),
+          );
       }
       await recordCheckoutCollection(tx, checkout.shopId, checkout.id);
       logPaidDisqualified(checkout, checkout.status);
@@ -303,7 +310,7 @@ export async function markCheckoutPaidBySessionId(
           (contradictoryTax && !checkout.collectionNeedsReview)
           ? ((
               await tx
-                .update(bookingCheckouts)
+                .update(checkoutsOfEitherPurpose)
                 .set(
                   clearsReview
                     ? {
@@ -318,13 +325,18 @@ export async function markCheckoutPaidBySessionId(
                           checkout.collectionNeedsReview || reportedOverCeiling || contradictoryTax,
                       },
                 )
-                .where(and(eq(bookingCheckouts.id, checkout.id), fareCheckout()))
+                .where(
+                  and(
+                    eq(checkoutsOfEitherPurpose.id, checkout.id),
+                    eq(checkoutsOfEitherPurpose.purpose, "fare"),
+                  ),
+                )
                 .returning()
             )[0] ?? null)
           : checkout
         : ((
             await tx
-              .update(bookingCheckouts)
+              .update(checkoutsOfEitherPurpose)
               .set({
                 status: "completed",
                 completedAt: nowDate(),
@@ -335,9 +347,9 @@ export async function markCheckoutPaidBySessionId(
               // Belt to the lock's braces: only a still-pending row completes.
               .where(
                 and(
-                  eq(bookingCheckouts.id, checkout.id),
-                  eq(bookingCheckouts.status, "pending"),
-                  fareCheckout(),
+                  eq(checkoutsOfEitherPurpose.id, checkout.id),
+                  eq(checkoutsOfEitherPurpose.status, "pending"),
+                  eq(checkoutsOfEitherPurpose.purpose, "fare"),
                 ),
               )
               .returning()
@@ -351,14 +363,13 @@ export async function markCheckoutPaidBySessionId(
 
     const linked = await tx
       .select({
-        bookingId: bookingCheckoutBookings.bookingId,
-        tripCents: bookingCheckoutBookings.tripCents,
-        gearCents: bookingCheckoutBookings.gearCents,
-        passThroughCents: bookingCheckoutBookings.passThroughCents,
+        bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+        tripCents: checkoutBookingsOfEitherPurpose.tripCents,
+        gearCents: checkoutBookingsOfEitherPurpose.gearCents,
+        passThroughCents: checkoutBookingsOfEitherPurpose.passThroughCents,
       })
-      .from(bookingCheckoutBookings)
-      // diveday:any-checkout-purpose: the links of a checkout already read as a fare
-      .where(eq(bookingCheckoutBookings.checkoutId, checkout.id));
+      .from(checkoutBookingsOfEitherPurpose)
+      .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id));
 
     // What each diver actually paid, not what they were quoted. The session's
     // asked total is the sum of these per-booking asks (trip fee + that
@@ -394,13 +405,12 @@ export async function markCheckoutPaidBySessionId(
     // retried webhook delivery doesn't reprocess it.)
     for (const [bookingId, amountCents] of allocation) {
       await tx
-        .update(bookingCheckoutBookings)
-        // diveday:any-checkout-purpose: the links of a checkout already read as a fare
+        .update(checkoutBookingsOfEitherPurpose)
         .set({ taxCents: taxAllocation.get(bookingId) ?? 0 })
         .where(
           and(
-            eq(bookingCheckoutBookings.checkoutId, checkout.id),
-            eq(bookingCheckoutBookings.bookingId, bookingId),
+            eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
+            eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
           ),
         );
       await setBookingPaymentIfNotFinal(tx, {
@@ -468,9 +478,14 @@ async function settleTipCheckout(
       ? Math.min(settledTotalCents, checkout.totalCents)
       : checkout.totalCents;
   const [updated] = await tx
-    .update(bookingCheckouts)
+    .update(checkoutsOfEitherPurpose)
     .set({ status: "completed", completedAt: nowDate(), settledTotalCents: reported })
-    .where(and(eq(bookingCheckouts.id, checkout.id), tipCheckout()))
+    .where(
+      and(
+        eq(checkoutsOfEitherPurpose.id, checkout.id),
+        eq(checkoutsOfEitherPurpose.purpose, "tip"),
+      ),
+    )
     .returning();
   if (!updated) return null;
   await enqueueTipIntegrationEvent(tx, { shopId: updated.shopId, tipId: updated.id });
@@ -515,19 +530,18 @@ export async function markCheckoutPaymentFailedBySessionId(
   expectedAccountId?: string,
 ): Promise<BookingCheckout | null> {
   const [updated] = await db
-    .update(bookingCheckouts)
-    // diveday:any-checkout-purpose: a failed payment closes a fare or a tip alike
+    .update(checkoutsOfEitherPurpose)
     .set({ status: "expired", asyncPaymentFailedAt: nowDate() })
     .where(
       and(
-        eq(bookingCheckouts.stripeSessionId, stripeSessionId),
-        eq(bookingCheckouts.status, "pending"),
+        eq(checkoutsOfEitherPurpose.stripeSessionId, stripeSessionId),
+        eq(checkoutsOfEitherPurpose.status, "pending"),
         // Defense-in-depth account cross-check (security review finding) —
         // see markCheckoutPaidBySessionId. A no-op condition when
         // expectedAccountId is undefined.
         expectedAccountId === undefined
           ? undefined
-          : eq(bookingCheckouts.stripeAccountId, expectedAccountId),
+          : eq(checkoutsOfEitherPurpose.stripeAccountId, expectedAccountId),
       ),
     )
     .returning();
@@ -541,19 +555,18 @@ export async function markCheckoutExpiredBySessionId(
   expectedAccountId?: string,
 ): Promise<BookingCheckout | null> {
   const [updated] = await db
-    .update(bookingCheckouts)
-    // diveday:any-checkout-purpose: Stripe expiring a session closes a fare or a tip alike
+    .update(checkoutsOfEitherPurpose)
     .set({ status: "expired" })
     .where(
       and(
-        eq(bookingCheckouts.stripeSessionId, stripeSessionId),
-        eq(bookingCheckouts.status, "pending"),
+        eq(checkoutsOfEitherPurpose.stripeSessionId, stripeSessionId),
+        eq(checkoutsOfEitherPurpose.status, "pending"),
         // Defense-in-depth account cross-check (security review finding) —
         // see markCheckoutPaidBySessionId. A no-op condition when
         // expectedAccountId is undefined.
         expectedAccountId === undefined
           ? undefined
-          : eq(bookingCheckouts.stripeAccountId, expectedAccountId),
+          : eq(checkoutsOfEitherPurpose.stripeAccountId, expectedAccountId),
       ),
     )
     .returning();
@@ -574,9 +587,10 @@ export async function refreshCheckoutFromStripe(
 ): Promise<BookingCheckout | null> {
   const [row] = await db
     .select()
-    .from(bookingCheckouts)
-    // diveday:any-checkout-purpose: the fallback refresh serves the confirmation page's fare and the recap's tip
-    .where(and(eq(bookingCheckouts.id, checkoutId), eq(bookingCheckouts.shopId, shopId)))
+    .from(checkoutsOfEitherPurpose)
+    .where(
+      and(eq(checkoutsOfEitherPurpose.id, checkoutId), eq(checkoutsOfEitherPurpose.shopId, shopId)),
+    )
     .limit(1);
   if (!row) return null;
   if (row.status !== "pending") return row;
@@ -626,20 +640,19 @@ export async function recheckCollectionReview(
 ): Promise<number> {
   const held = await db
     .select({
-      id: bookingCheckouts.id,
-      stripeAccountId: bookingCheckouts.stripeAccountId,
-      stripeSessionId: bookingCheckouts.stripeSessionId,
+      id: fareCheckouts.id,
+      stripeAccountId: fareCheckouts.stripeAccountId,
+      stripeSessionId: fareCheckouts.stripeSessionId,
     })
-    .from(bookingCheckouts)
+    .from(fareCheckouts)
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.currency, currency),
-        eq(bookingCheckouts.collectionNeedsReview, true),
-        fareCheckout(),
+        eq(fareCheckouts.shopId, shopId),
+        eq(fareCheckouts.currency, currency),
+        eq(fareCheckouts.collectionNeedsReview, true),
       ),
     )
-    .orderBy(asc(bookingCheckouts.createdAt))
+    .orderBy(asc(fareCheckouts.createdAt))
     .limit(25);
   let stillHeld = 0;
   for (const row of held) {
@@ -654,9 +667,9 @@ export async function recheckCollectionReview(
       );
       // Read back: a paid-after-close checkout's completion answers null either way.
       const [after] = await db
-        .select({ held: bookingCheckouts.collectionNeedsReview })
-        .from(bookingCheckouts)
-        .where(and(eq(bookingCheckouts.id, row.id), fareCheckout()));
+        .select({ held: fareCheckouts.collectionNeedsReview })
+        .from(fareCheckouts)
+        .where(eq(fareCheckouts.id, row.id));
       if (after && !after.held) continue;
     }
     stillHeld += 1;

@@ -41,11 +41,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "checkout-purpose": {
-      "firstSeen": "2026-11-03",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "ci-change-detection": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,

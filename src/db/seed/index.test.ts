@@ -16,10 +16,10 @@ import {
   activityEvents,
   boats,
   bookingCapabilities,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
   capabilities,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   interests,
   orders,
   paymentOperationIntents,
@@ -527,7 +527,7 @@ describe("resetDemoSchedule", () => {
     // trips.spec flake once a payment test (refunds/checkout) ran ahead of it in
     // the same worker.
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -541,7 +541,7 @@ describe("resetDemoSchedule", () => {
       .returning();
     if (!checkout) throw new Error("checkout insert failed");
     await db
-      .insert(bookingCheckoutBookings)
+      .insert(checkoutBookingsOfEitherPurpose)
       .values({ shopId: shop.id, checkoutId: checkout.id, bookingId: outcome.bookingId });
     await db.insert(paymentOperationIntents).values({
       shopId: shop.id,
@@ -559,8 +559,8 @@ describe("resetDemoSchedule", () => {
     expect(
       await db
         .select()
-        .from(bookingCheckouts)
-        .where(eq(bookingCheckouts.stripeSessionId, `cs_test_${outcome.bookingId}`)),
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.stripeSessionId, `cs_test_${outcome.bookingId}`)),
     ).toHaveLength(0);
     expect(
       await db

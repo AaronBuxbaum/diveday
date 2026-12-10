@@ -4,8 +4,8 @@ import { releasePackageCoverageForBooking } from "@/db/bookings/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear/gear-reservations";
 import {
-  bookingCheckouts,
   bookings,
+  checkoutsOfEitherPurpose,
   executedDives,
   incidentReports,
   interests,
@@ -142,10 +142,14 @@ export async function notificationHeldForRehearsal(
   }
   if (handles.checkoutId) {
     const [row] = await db
-      .select({ tripId: bookingCheckouts.tripId })
-      .from(bookingCheckouts)
-      // diveday:any-checkout-purpose: a checkout of either purpose names its departure the same way
-      .where(and(eq(bookingCheckouts.id, handles.checkoutId), eq(bookingCheckouts.shopId, shopId)))
+      .select({ tripId: checkoutsOfEitherPurpose.tripId })
+      .from(checkoutsOfEitherPurpose)
+      .where(
+        and(
+          eq(checkoutsOfEitherPurpose.id, handles.checkoutId),
+          eq(checkoutsOfEitherPurpose.shopId, shopId),
+        ),
+      )
       .limit(1);
     if (row) tripIds.add(row.tripId);
   }

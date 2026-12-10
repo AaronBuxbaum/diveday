@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "39962f16-3e37-4090-b81d-56ded9aa0fbc",
+  "prevIds": [
+    "1391372e-ae89-4e5d-ba86-7f6e985951d6"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "fare_checkouts"
+      ],
+      "writes": [
+        "s|view|public.fare_checkouts",
+        "n|view|public.fare_checkouts",
+        "e|view|public.fare_checkouts",
+        "n|rel|public.fare_checkouts",
+        "n|type|public.fare_checkouts"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "tip_checkouts"
+      ],
+      "writes": [
+        "s|view|public.tip_checkouts",
+        "n|view|public.tip_checkouts",
+        "e|view|public.tip_checkouts",
+        "n|rel|public.tip_checkouts",
+        "n|type|public.tip_checkouts"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "fare_checkouts",
+        "definition": "select \"id\", \"shop_id\", \"trip_id\", \"status\", \"purpose\", \"stripe_account_id\", \"stripe_session_id\", \"stripe_customer_id\", \"checkout_url\", \"customer_email\", \"abandoned_recovery_sent_at\", \"deal_id\", \"promo_code\", \"applied_discount_percent\", \"applied_discount_cents\", \"discount_off_cents\", \"currency\", \"amount_per_diver_cents\", \"total_cents\", \"pass_through_cents\", \"tax_enabled\", \"tax_cents\", \"settled_total_cents\", \"collection_needs_review\", \"is_deposit\", \"expires_at\", \"completed_at\", \"async_payment_failed_at\", \"stripe_payment_intent_id\", \"refunded_cents\", \"paid_after_close_at\", \"paid_after_close_cents\", \"created_at\" from \"booking_checkouts\" where \"booking_checkouts\".\"purpose\" = 'fare'",
+        "with": null,
+        "withNoData": null,
+        "using": null,
+        "tablespace": null,
+        "materialized": false,
+        "entityType": "views"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "tip_checkouts",
+        "definition": "select \"id\", \"shop_id\", \"trip_id\", \"status\", \"purpose\", \"stripe_account_id\", \"stripe_session_id\", \"stripe_customer_id\", \"checkout_url\", \"customer_email\", \"abandoned_recovery_sent_at\", \"deal_id\", \"promo_code\", \"applied_discount_percent\", \"applied_discount_cents\", \"discount_off_cents\", \"currency\", \"amount_per_diver_cents\", \"total_cents\", \"pass_through_cents\", \"tax_enabled\", \"tax_cents\", \"settled_total_cents\", \"collection_needs_review\", \"is_deposit\", \"expires_at\", \"completed_at\", \"async_payment_failed_at\", \"stripe_payment_intent_id\", \"refunded_cents\", \"paid_after_close_at\", \"paid_after_close_cents\", \"created_at\" from \"booking_checkouts\" where \"booking_checkouts\".\"purpose\" = 'tip'",
+        "with": null,
+        "withNoData": null,
+        "using": null,
+        "tablespace": null,
+        "materialized": false,
+        "entityType": "views"
+      }
+    }
+  ]
+}

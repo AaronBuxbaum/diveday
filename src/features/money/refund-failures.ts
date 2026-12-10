@@ -8,10 +8,10 @@ import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { reverseTipRefundFailure } from "@/db/money/tip-reversals";
 import type { BookingCheckout, Order } from "@/db/schema/index";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookingPayments,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   orders,
   paymentOperationIntents,
   stripeRefundFailures,
@@ -301,13 +301,12 @@ async function reverseOnCheckout(
   const paidAfterClose = checkout.status === "expired" && checkout.paidAfterCloseCents !== null;
   if (checkout.status !== "completed" && !paidAfterClose) return { status: "not_found" };
   const covered = await db
-    .select({ bookingId: bookingCheckoutBookings.bookingId })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the fare this reversal was checked against above
+    .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
+    .from(checkoutBookingsOfEitherPurpose)
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, checkout.shopId),
-        eq(bookingCheckoutBookings.checkoutId, checkout.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, checkout.shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
       ),
     );
   const coveredIds = covered.map((row) => row.bookingId);
@@ -316,9 +315,8 @@ async function reverseOnCheckout(
     await lockSeatsInOrder(tx, coveredIds);
     const [current] = await tx
       .select()
-      .from(bookingCheckouts)
-      // diveday:any-checkout-purpose: the fare this reversal was checked against above
-      .where(eq(bookingCheckouts.id, checkout.id))
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id))
       .for("update");
     if (!current) return { status: "not_found" };
     if (await alreadyRecorded(tx, input.refund.id)) return { status: "already_recorded" };
@@ -334,10 +332,9 @@ async function reverseOnCheckout(
     }
 
     await tx
-      .update(bookingCheckouts)
-      // diveday:any-checkout-purpose: the fare this reversal was checked against above
+      .update(checkoutsOfEitherPurpose)
       .set({ refundedCents: current.refundedCents - reversed })
-      .where(eq(bookingCheckouts.id, current.id));
+      .where(eq(checkoutsOfEitherPurpose.id, current.id));
     await recordCheckoutCollection(tx, current.shopId, current.id, true);
     const bookingId = paidAfterClose
       ? null

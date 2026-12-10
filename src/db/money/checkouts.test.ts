@@ -5,9 +5,9 @@ import { askAnytime } from "@/db/bookings/interests";
 import { retryBookingConfirmation } from "@/db/messages/notifications";
 import {
   boats,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   integrationEvents,
   trips,
 } from "@/db/schema";
@@ -343,21 +343,21 @@ describe("startBookingCheckout", () => {
 
     // The gear subtotal is snapshotted per diver, not just in the checkout total.
     const [gearRow] = await db
-      .select({ gearCents: bookingCheckoutBookings.gearCents })
-      .from(bookingCheckoutBookings)
+      .select({ gearCents: checkoutBookingsOfEitherPurpose.gearCents })
+      .from(checkoutBookingsOfEitherPurpose)
       .where(
         and(
-          eq(bookingCheckoutBookings.checkoutId, outcome.checkout.id),
-          eq(bookingCheckoutBookings.bookingId, bookingIds[0]),
+          eq(checkoutBookingsOfEitherPurpose.checkoutId, outcome.checkout.id),
+          eq(checkoutBookingsOfEitherPurpose.bookingId, bookingIds[0]),
         ),
       );
     const [noGearRow] = await db
-      .select({ gearCents: bookingCheckoutBookings.gearCents })
-      .from(bookingCheckoutBookings)
+      .select({ gearCents: checkoutBookingsOfEitherPurpose.gearCents })
+      .from(checkoutBookingsOfEitherPurpose)
       .where(
         and(
-          eq(bookingCheckoutBookings.checkoutId, outcome.checkout.id),
-          eq(bookingCheckoutBookings.bookingId, bookingIds[1]),
+          eq(checkoutBookingsOfEitherPurpose.checkoutId, outcome.checkout.id),
+          eq(checkoutBookingsOfEitherPurpose.bookingId, bookingIds[1]),
         ),
       );
     expect(gearRow?.gearCents).toBe(6_000);
@@ -530,9 +530,9 @@ describe("startBookingCheckout", () => {
     // resurrect it — there is nothing to hand back — and must not refuse the
     // party either.
     await db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ checkoutUrl: null })
-      .where(eq(bookingCheckouts.id, first.checkout.id));
+      .where(eq(checkoutsOfEitherPurpose.id, first.checkout.id));
 
     const second = await startBookingCheckout(
       db,
@@ -606,9 +606,9 @@ describe("startBookingCheckout", () => {
     checkoutId: string,
   ) {
     const [row] = await db
-      .select({ status: bookingCheckouts.status })
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .select({ status: checkoutsOfEitherPurpose.status })
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     return row?.status ?? null;
   }
 
@@ -1127,8 +1127,8 @@ describe("retirePendingCheckoutIfRepriced", () => {
     expect(result.status).toBe("expired");
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     expect(row?.status).toBe("expired");
   });
 
@@ -1171,8 +1171,8 @@ describe("retirePendingCheckoutIfRepriced", () => {
     await retirePendingCheckoutIfRepriced(db, shop.id, checkout);
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     expect(row?.status).toBe("completed");
   });
 });
@@ -1639,8 +1639,8 @@ describe("checkout completion", () => {
     expect(result).toBeNull();
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, start.checkout.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, start.checkout.id));
     expect(row?.status).toBe("expired");
     expect(row?.completedAt).toBeNull();
     expect(await getBookingPayment(db, shop.id, bookingIds[0])).toBeNull();
@@ -1725,9 +1725,9 @@ describe("checkout completion", () => {
     if (!start.ok) throw new Error("checkout start failed");
 
     await db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ status: "completed", completedAt: nowDate() })
-      .where(eq(bookingCheckouts.id, start.checkout.id));
+      .where(eq(checkoutsOfEitherPurpose.id, start.checkout.id));
     for (const bookingId of bookingIds) {
       expect(await getBookingPayment(db, shop.id, bookingId)).toBeNull();
     }
@@ -1883,8 +1883,8 @@ describe("refreshCheckoutFromStripe", () => {
     );
     const [paidRow] = await paid.db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, paid.checkout.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, paid.checkout.id));
     expect(paidRow?.stripeCustomerId).toBe("cus_refreshed");
 
     // Recorded before the status branch, so an expiring session still leaves
@@ -1908,8 +1908,8 @@ describe("refreshCheckoutFromStripe", () => {
     );
     const [expiredRow] = await expiring.db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, expiring.checkout.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, expiring.checkout.id));
     expect(expiredRow?.status).toBe("expired");
     expect(expiredRow?.stripeCustomerId).toBe("cus_expired_session");
   });
@@ -2014,8 +2014,8 @@ describe("markCheckoutPaymentFailedBySessionId", () => {
   ) {
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     return row ?? null;
   }
 
@@ -2120,9 +2120,9 @@ describe("recordCheckoutStripeCustomer", () => {
     checkoutId: string,
   ) {
     const [row] = await db
-      .select({ stripeCustomerId: bookingCheckouts.stripeCustomerId })
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkoutId));
+      .select({ stripeCustomerId: checkoutsOfEitherPurpose.stripeCustomerId })
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
     return row?.stripeCustomerId ?? null;
   }
 
@@ -2257,8 +2257,8 @@ describe("startBookingCheckout across participant types", () => {
 
     const seats = await db
       .select()
-      .from(bookingCheckoutBookings)
-      .where(eq(bookingCheckoutBookings.checkoutId, outcome.checkout.id));
+      .from(checkoutBookingsOfEitherPurpose)
+      .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, outcome.checkout.id));
     const cents = new Map(seats.map((seat) => [seat.bookingId, seat.tripCents]));
     expect(bookingIds.map((id) => cents.get(id))).toEqual([REEF_PRICE_CENTS, 4_500, 0]);
   });
@@ -2760,9 +2760,9 @@ describe("a capped discount on the pass-through path", () => {
     );
     expect(retry.ok).toBe(true);
     const [earlier] = await db
-      .select({ status: bookingCheckouts.status })
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, first.checkout.id));
+      .select({ status: checkoutsOfEitherPurpose.status })
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, first.checkout.id));
     expect(earlier?.status).toBe("expired");
   });
 
@@ -2846,15 +2846,15 @@ describe("settledPartyPayment", () => {
     await markCheckoutPaidBySessionId(db, started.checkout.stripeSessionId, undefined, 31_590);
 
     await db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ refundedCents: 15_795 })
-      .where(eq(bookingCheckouts.id, started.checkout.id));
+      .where(eq(checkoutsOfEitherPurpose.id, started.checkout.id));
     expect(await settledPartyPayment(db, shop.id, lead)).toBeNull();
 
     await db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ refundedCents: 0 })
-      .where(eq(bookingCheckouts.id, started.checkout.id));
+      .where(eq(checkoutsOfEitherPurpose.id, started.checkout.id));
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, member));
     expect(await settledPartyPayment(db, shop.id, lead)).toBeNull();
   });

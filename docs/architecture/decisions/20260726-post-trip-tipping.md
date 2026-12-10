@@ -28,9 +28,9 @@ merchant-of-record model bookings use.
   schema and a guard instead of by table separation: `markCheckoutPaidBySessionId` settles a seat
   only for `purpose = 'fare'` and hands a tip to `settleTipCheckout`, which never touches the
   booking-payment gate or sends a party receipt; the check constraint `booking_checkouts_tip_shape`
-  forbids a tip any deposit, promo, discount, tax or pass-through fee; and
-  `scripts/check-checkout-purpose.mjs` fails any query on the checkout tables that names neither
-  `fareCheckout()` nor `tipCheckout()` (`src/db/money/checkout-purpose.ts`) nor says why it reads both.
+  forbids a tip any deposit, promo, discount, tax or pass-through fee; and a reader names its
+  purpose by reading the `fare_checkouts` or `tip_checkouts` view, while the table itself is
+  exported as `checkoutsOfEitherPurpose`, so a read of both says so in its name.
   One session-id space, one webhook path, no fallback.
 - **A bounded free-form field: three presets plus an "Other" amount, both clamped to $1–$500
   (`MIN_TIP_CENTS`/`MAX_TIP_CENTS`).** The recap page offers three preset amounts (`$5`/`$10`/`$20`)

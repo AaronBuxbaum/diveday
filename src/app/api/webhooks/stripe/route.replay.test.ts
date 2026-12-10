@@ -62,7 +62,7 @@ const { createOrder, recordPaymentOnOpenOrder, refundOrder } = await import("@/d
 const { getBookingPayment, listBookingPaymentEvents, setBookingPayment } = await import(
   "@/db/money/payments"
 );
-const { bookingCheckouts, integrationEvents, orders, paymentDisputes } = await import(
+const { checkoutsOfEitherPurpose, integrationEvents, orders, paymentDisputes } = await import(
   "@/db/schema"
 );
 const { recordPaymentOperationStripeObject, resolvePaymentOperation, startPaymentOperation } =
@@ -169,8 +169,8 @@ async function checkoutScenario({ fresh = false } = {}) {
 async function checkoutTerminal(db: Db, shopId: string, sessionId: string, bookingId: string) {
   const [checkout] = await db
     .select()
-    .from(bookingCheckouts)
-    .where(eq(bookingCheckouts.stripeSessionId, sessionId))
+    .from(checkoutsOfEitherPurpose)
+    .where(eq(checkoutsOfEitherPurpose.stripeSessionId, sessionId))
     .limit(1);
   const payment = await getBookingPayment(db, shopId, bookingId);
   const trail = await listBookingPaymentEvents(db, shopId, bookingId);
@@ -253,9 +253,9 @@ describe("checkout.session.* hostile sequences (real handlers, real db)", () => 
     expect(failed.paymentStatus).toBeNull();
     expect(failed.trail).toHaveLength(0);
     const [row] = await db
-      .select({ asyncPaymentFailedAt: bookingCheckouts.asyncPaymentFailedAt })
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.stripeSessionId, sessionId));
+      .select({ asyncPaymentFailedAt: checkoutsOfEitherPurpose.asyncPaymentFailedAt })
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.stripeSessionId, sessionId));
     expect(row?.asyncPaymentFailedAt).not.toBeNull();
 
     // Fresh-id duplicate of the failure, then the original completion replayed.
@@ -362,8 +362,8 @@ describe("tip session hostile sequences (real handlers, real db)", () => {
   }
 
   async function tipState(db: Db) {
-    const tipSession = eq(bookingCheckouts.stripeSessionId, "cs_1");
-    const [tip] = await db.select().from(bookingCheckouts).where(tipSession);
+    const tipSession = eq(checkoutsOfEitherPurpose.stripeSessionId, "cs_1");
+    const [tip] = await db.select().from(checkoutsOfEitherPurpose).where(tipSession);
     return { status: tip?.status ?? null, completedAt: tip?.completedAt ?? null };
   }
 
@@ -959,9 +959,9 @@ describe("charge.refunded hostile sequences (real handlers, real db)", () => {
     );
     expect(await checkoutTerminal(db, shop.id, sessionId, bookingId)).toEqual(after);
     const [checkout] = await db
-      .select({ refundedCents: bookingCheckouts.refundedCents })
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.stripeSessionId, sessionId));
+      .select({ refundedCents: checkoutsOfEitherPurpose.refundedCents })
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.stripeSessionId, sessionId));
     expect(checkout?.refundedCents).toBe(REEF_PRICE_CENTS);
   });
 
@@ -1014,9 +1014,9 @@ describe("charge.refunded hostile sequences (real handlers, real db)", () => {
       seatsBefore.map((p) => [p?.status, p?.amountCents]),
     );
     const [checkout] = await db
-      .select({ refundedCents: bookingCheckouts.refundedCents })
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.stripeSessionId, sessionId));
+      .select({ refundedCents: checkoutsOfEitherPurpose.refundedCents })
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.stripeSessionId, sessionId));
     expect(checkout?.refundedCents).toBe(5_000);
   });
 

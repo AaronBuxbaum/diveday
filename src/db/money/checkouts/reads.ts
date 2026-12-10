@@ -1,8 +1,12 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, getViewSelectedFields, inArray, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import type { BookingCheckout } from "@/db/schema";
-import { bookingCheckoutBookings, bookingCheckouts, bookings } from "@/db/schema";
+import {
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  fareCheckouts,
+} from "@/db/schema";
 
 /** The most recent checkout linked to any of these bookings. */
 export async function latestCheckoutForBookingIds(
@@ -11,19 +15,16 @@ export async function latestCheckoutForBookingIds(
   bookingIds: string[],
 ): Promise<BookingCheckout | null> {
   const [row] = await db
-    .select({ checkout: bookingCheckouts })
-    .from(bookingCheckoutBookings)
-    .innerJoin(bookingCheckouts, eq(bookingCheckouts.id, bookingCheckoutBookings.checkoutId))
+    .select({ checkout: getViewSelectedFields(fareCheckouts) })
+    .from(checkoutBookingsOfEitherPurpose)
+    .innerJoin(fareCheckouts, eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId))
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        inArray(bookingCheckoutBookings.bookingId, bookingIds),
-        // A seat's payment panel, party receipt and reuse check read its fare;
-        // a later tip on the same booking is not its checkout.
-        fareCheckout(),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        inArray(checkoutBookingsOfEitherPurpose.bookingId, bookingIds),
       ),
     )
-    .orderBy(desc(bookingCheckouts.createdAt))
+    .orderBy(desc(fareCheckouts.createdAt))
     .limit(1);
   return row?.checkout ?? null;
 }
@@ -57,17 +58,16 @@ export async function settledPartyPayment(
   // since means the settled total no longer says what the party paid for.
   if (checkout.refundedCents > 0) return null;
   const covered = await db
-    .select({ bookingId: bookingCheckoutBookings.bookingId, status: bookings.status })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the links of a checkout already read as a fare
+    .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId, status: bookings.status })
+    .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
       bookings,
-      and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
+      and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
     )
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        eq(bookingCheckoutBookings.checkoutId, checkout.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
       ),
     );
   if (covered.some((seat) => seat.status === "cancelled")) return null;
@@ -138,19 +138,18 @@ export async function recordCheckoutStripeCustomer(
 ): Promise<boolean> {
   if (input.stripeCustomerId.trim().length === 0) return false;
   const [updated] = await db
-    .update(bookingCheckouts)
-    // diveday:any-checkout-purpose: a Stripe session-id write, the same fact on a fare or a tip
+    .update(checkoutsOfEitherPurpose)
     .set({ stripeCustomerId: input.stripeCustomerId })
     .where(
       and(
-        eq(bookingCheckouts.stripeSessionId, input.stripeSessionId),
-        isNull(bookingCheckouts.stripeCustomerId),
+        eq(checkoutsOfEitherPurpose.stripeSessionId, input.stripeSessionId),
+        isNull(checkoutsOfEitherPurpose.stripeCustomerId),
         input.expectedAccountId === undefined
           ? undefined
-          : eq(bookingCheckouts.stripeAccountId, input.expectedAccountId),
+          : eq(checkoutsOfEitherPurpose.stripeAccountId, input.expectedAccountId),
       ),
     )
-    .returning({ id: bookingCheckouts.id });
+    .returning({ id: checkoutsOfEitherPurpose.id });
   return updated !== undefined;
 }
 
@@ -166,19 +165,18 @@ export async function recordCheckoutPaymentIntent(
 ): Promise<boolean> {
   if (input.paymentIntentId.trim().length === 0) return false;
   const [updated] = await db
-    .update(bookingCheckouts)
-    // diveday:any-checkout-purpose: a Stripe session-id write, the same fact on a fare or a tip
+    .update(checkoutsOfEitherPurpose)
     .set({ stripePaymentIntentId: input.paymentIntentId })
     .where(
       and(
-        eq(bookingCheckouts.stripeSessionId, input.stripeSessionId),
-        isNull(bookingCheckouts.stripePaymentIntentId),
+        eq(checkoutsOfEitherPurpose.stripeSessionId, input.stripeSessionId),
+        isNull(checkoutsOfEitherPurpose.stripePaymentIntentId),
         input.expectedAccountId === undefined
           ? undefined
-          : eq(bookingCheckouts.stripeAccountId, input.expectedAccountId),
+          : eq(checkoutsOfEitherPurpose.stripeAccountId, input.expectedAccountId),
       ),
     )
-    .returning({ id: bookingCheckouts.id });
+    .returning({ id: checkoutsOfEitherPurpose.id });
   return updated !== undefined;
 }
 
@@ -196,25 +194,24 @@ export async function expirePendingCheckoutsForBooking(
   bookingId: string,
 ): Promise<void> {
   const linked = tx
-    .select({ id: bookingCheckoutBookings.checkoutId })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the update below names the fare
+    .select({ id: checkoutBookingsOfEitherPurpose.checkoutId })
+    .from(checkoutBookingsOfEitherPurpose)
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        eq(bookingCheckoutBookings.bookingId, bookingId),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
       ),
     );
   await tx
-    .update(bookingCheckouts)
+    .update(checkoutsOfEitherPurpose)
     .set({ status: "expired" })
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "pending"),
+        eq(checkoutsOfEitherPurpose.shopId, shopId),
+        eq(checkoutsOfEitherPurpose.status, "pending"),
         // The seat's quote, not a tip the diver opened on its recap.
-        fareCheckout(),
-        inArray(bookingCheckouts.id, linked),
+        eq(checkoutsOfEitherPurpose.purpose, "fare"),
+        inArray(checkoutsOfEitherPurpose.id, linked),
       ),
     );
 }

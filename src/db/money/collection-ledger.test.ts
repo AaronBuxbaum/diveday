@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
-  bookingCheckouts,
   bookings,
+  checkoutsOfEitherPurpose,
   collectionEntries,
   orders,
   people,
@@ -173,7 +173,7 @@ describe("received-money collection ledger", () => {
   it("excludes the whole protected pass-through fee after a fare discount", async () => {
     const { db, shop, booking } = await fixture();
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -193,9 +193,9 @@ describe("received-money collection ledger", () => {
     await db.transaction((tx) => recordCheckoutCollection(tx, shop.id, checkout.id));
     expect((await db.select().from(collectionEntries))[0]?.amountCents).toBe(5_000);
     await db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ refundedCents: 3_000 })
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     await db.transaction((tx) => recordCheckoutCollection(tx, shop.id, checkout.id));
     expect((await db.select().from(collectionEntries)).map((row) => row.amountCents)).toEqual([
       5_000, -2_500,
@@ -205,7 +205,7 @@ describe("received-money collection ledger", () => {
   it("holds contradictory tax evidence instead of treating its clamp as an exact zero-fee receipt", async () => {
     const { db, shop, booking } = await fixture();
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -221,8 +221,12 @@ describe("received-money collection ledger", () => {
     if (!checkout) throw new Error("checkout missing");
     await markCheckoutPaidBySessionId(db, "cs_tax", "acct_tax", 10_000, 20_000);
     expect(
-      (await db.select().from(bookingCheckouts).where(eq(bookingCheckouts.id, checkout.id)))[0]
-        ?.collectionNeedsReview,
+      (
+        await db
+          .select()
+          .from(checkoutsOfEitherPurpose)
+          .where(eq(checkoutsOfEitherPurpose.id, checkout.id))
+      )[0]?.collectionNeedsReview,
     ).toBe(true);
     expect(await db.select().from(collectionEntries)).toHaveLength(0);
   });
@@ -230,7 +234,7 @@ describe("received-money collection ledger", () => {
   it("repairs late tax evidence without reviving an expired checkout or duplicating its receipt", async () => {
     const { db, shop, booking } = await fixture();
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -246,7 +250,12 @@ describe("received-money collection ledger", () => {
       .returning();
     if (!checkout) throw new Error("checkout missing");
     const read = async () =>
-      (await db.select().from(bookingCheckouts).where(eq(bookingCheckouts.id, checkout.id)))[0];
+      (
+        await db
+          .select()
+          .from(checkoutsOfEitherPurpose)
+          .where(eq(checkoutsOfEitherPurpose.id, checkout.id))
+      )[0];
 
     // A tax figure without an exact total is not enough. Later partial or
     // contradictory deliveries may fill in the total but cannot invent tax.
@@ -302,7 +311,7 @@ describe("received-money collection ledger", () => {
   it("flags a contradictory completed replay even when its first exact figures cannot change", async () => {
     const { db, shop, booking } = await fixture();
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -322,7 +331,12 @@ describe("received-money collection ledger", () => {
     for (const tax of [20_000, 20_000]) {
       await markCheckoutPaidBySessionId(db, "cs_replayed_tax", "acct_replayed_tax", 10_000, tax);
       expect(
-        (await db.select().from(bookingCheckouts).where(eq(bookingCheckouts.id, checkout.id)))[0],
+        (
+          await db
+            .select()
+            .from(checkoutsOfEitherPurpose)
+            .where(eq(checkoutsOfEitherPurpose.id, checkout.id))
+        )[0],
       ).toMatchObject({
         status: "completed",
         settledTotalCents: 10_000,
@@ -336,7 +350,7 @@ describe("received-money collection ledger", () => {
   it("holds tax exceeding the quote when the completed event omitted its actual total", async () => {
     const { db, shop, booking } = await fixture();
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -352,7 +366,12 @@ describe("received-money collection ledger", () => {
     if (!checkout) throw new Error("checkout missing");
     await markCheckoutPaidBySessionId(db, "cs_missing_total", "acct_missing_total", null, 12_000);
     expect(
-      (await db.select().from(bookingCheckouts).where(eq(bookingCheckouts.id, checkout.id)))[0],
+      (
+        await db
+          .select()
+          .from(checkoutsOfEitherPurpose)
+          .where(eq(checkoutsOfEitherPurpose.id, checkout.id))
+      )[0],
     ).toMatchObject({
       status: "completed",
       settledTotalCents: null,
@@ -364,7 +383,7 @@ describe("received-money collection ledger", () => {
   it("clears the review hold when a later read of Stripe agrees with itself, so billing can close the month", async () => {
     const { db, shop, booking } = await fixture();
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -379,7 +398,12 @@ describe("received-money collection ledger", () => {
       .returning();
     if (!checkout) throw new Error("checkout missing");
     const read = async () =>
-      (await db.select().from(bookingCheckouts).where(eq(bookingCheckouts.id, checkout.id)))[0];
+      (
+        await db
+          .select()
+          .from(checkoutsOfEitherPurpose)
+          .where(eq(checkoutsOfEitherPurpose.id, checkout.id))
+      )[0];
     await markCheckoutPaidBySessionId(db, "cs_reread", "acct_reread", null, 12_000);
     expect(await read()).toMatchObject({ collectionNeedsReview: true });
 
@@ -399,7 +423,7 @@ describe("received-money collection ledger", () => {
   it("keeps the hold when Stripe still reports more than DiveDay asked: a person decides", async () => {
     const { db, shop, booking } = await fixture();
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -415,7 +439,12 @@ describe("received-money collection ledger", () => {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       await markCheckoutPaidBySessionId(db, "cs_over", "acct_over", 15_000, null);
       expect(
-        (await db.select().from(bookingCheckouts).where(eq(bookingCheckouts.id, checkout.id)))[0],
+        (
+          await db
+            .select()
+            .from(checkoutsOfEitherPurpose)
+            .where(eq(checkoutsOfEitherPurpose.id, checkout.id))
+        )[0],
       ).toMatchObject({ collectionNeedsReview: true });
     }
     expect(await db.select().from(collectionEntries)).toHaveLength(0);

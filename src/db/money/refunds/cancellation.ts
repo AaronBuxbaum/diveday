@@ -1,6 +1,5 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import {
   awaitingStripeReconciliation,
@@ -16,7 +15,13 @@ import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import type { BookingPayment, PaymentOperationIntent } from "@/db/schema";
-import { bookingCheckouts, bookings, paymentOperationIntents, trips } from "@/db/schema";
+import {
+  bookings,
+  checkoutsOfEitherPurpose,
+  fareCheckouts,
+  paymentOperationIntents,
+  trips,
+} from "@/db/schema";
 import {
   checkoutRefundKey,
   enqueueCheckoutIntegrationEvent,
@@ -235,10 +240,10 @@ async function checkoutHasUnreconciledReversal(
     .select({ id: paymentOperationIntents.id })
     .from(paymentOperationIntents)
     .innerJoin(
-      bookingCheckouts,
+      fareCheckouts,
       and(
-        eq(bookingCheckouts.id, paymentOperationIntents.checkoutId),
-        eq(bookingCheckouts.shopId, paymentOperationIntents.shopId),
+        eq(fareCheckouts.id, paymentOperationIntents.checkoutId),
+        eq(fareCheckouts.shopId, paymentOperationIntents.shopId),
       ),
     )
     .where(
@@ -247,9 +252,8 @@ async function checkoutHasUnreconciledReversal(
         eq(paymentOperationIntents.kind, "refund"),
         eq(paymentOperationIntents.status, "started"),
         awaitingStripeReconciliation(),
-        eq(bookingCheckouts.stripeSessionId, plan.providerRef),
-        eq(bookingCheckouts.stripeAccountId, plan.stripeAccountId),
-        fareCheckout(),
+        eq(fareCheckouts.stripeSessionId, plan.providerRef),
+        eq(fareCheckouts.stripeAccountId, plan.stripeAccountId),
       ),
     )
     .limit(1);
@@ -335,19 +339,19 @@ export async function countCheckoutRefund(
   plan: Pick<BookingRefundPlan, "providerRef" | "stripeAccountId" | "refundCents">,
 ): Promise<void> {
   const [counted] = await tx
-    .update(bookingCheckouts)
-    .set({ refundedCents: sql`${bookingCheckouts.refundedCents} + ${plan.refundCents}` })
+    .update(checkoutsOfEitherPurpose)
+    .set({ refundedCents: sql`${checkoutsOfEitherPurpose.refundedCents} + ${plan.refundCents}` })
     .where(
       and(
-        eq(bookingCheckouts.stripeSessionId, plan.providerRef),
-        eq(bookingCheckouts.stripeAccountId, plan.stripeAccountId),
-        fareCheckout(),
+        eq(checkoutsOfEitherPurpose.stripeSessionId, plan.providerRef),
+        eq(checkoutsOfEitherPurpose.stripeAccountId, plan.stripeAccountId),
+        eq(checkoutsOfEitherPurpose.purpose, "fare"),
       ),
     )
     .returning({
-      id: bookingCheckouts.id,
-      shopId: bookingCheckouts.shopId,
-      refundedCents: bookingCheckouts.refundedCents,
+      id: checkoutsOfEitherPurpose.id,
+      shopId: checkoutsOfEitherPurpose.shopId,
+      refundedCents: checkoutsOfEitherPurpose.refundedCents,
     });
   // The shop's books hear about the refund in the same transaction that
   // counts it, keyed on the running total, so the `charge.refunded` webhook

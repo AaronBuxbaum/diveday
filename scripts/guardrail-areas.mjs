@@ -109,7 +109,7 @@ export function ruleFileKind(file) {
 const MONEY = [
   /^src\/lib\/money\//,
   /^src\/features\/money\//,
-  /^src\/db\/(?:checkouts?|checkout-purpose|refunds?|promo-caps|shop-promos|payments?|payment-operations|orders?|seat-payments|stripe-[^/]*|trip-credit[^/]*|counter-payment-hold)\b/,
+  /^src\/db\/(?:checkouts?|refunds?|promo-caps|shop-promos|payments?|payment-operations|orders?|seat-payments|stripe-[^/]*|trip-credit[^/]*|counter-payment-hold)\b/,
   /^src\/db\/schema\/(?:payments|billing|trip-credit)\.ts$/,
   /^src\/app\/api\/(?:webhooks\/(?:stripe|billing)|stripe)\//,
   /^src\/(?:lib|db|features)\/.*(?:refund|invoice|payout|pricing|discount|trip-credit)/,

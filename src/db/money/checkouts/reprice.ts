@@ -1,9 +1,15 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { getShopCurrency, getShopTaxEnabled } from "@/db/money/stripe-accounts";
 import type { BookingCheckout } from "@/db/schema";
-import { bookingCheckoutBookings, bookingCheckouts, bookings, courses, trips } from "@/db/schema";
+import {
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  courses,
+  fareCheckouts,
+  trips,
+} from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { liveTrip } from "@/db/trips/trips-live";
 import { isDiver } from "@/lib/bookings/participant-types";
@@ -142,15 +148,14 @@ export async function retirePendingCheckoutIfRepriced(
     await db
       .select({
         participantType: bookings.participantType,
-        tripCents: bookingCheckoutBookings.tripCents,
+        tripCents: checkoutBookingsOfEitherPurpose.tripCents,
       })
-      .from(bookingCheckoutBookings)
-      // diveday:any-checkout-purpose: the links of a checkout already read as a fare
-      .innerJoin(bookings, eq(bookings.id, bookingCheckoutBookings.bookingId))
+      .from(checkoutBookingsOfEitherPurpose)
+      .innerJoin(bookings, eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId))
       .where(
         and(
-          eq(bookingCheckoutBookings.checkoutId, existing.id),
-          eq(bookingCheckoutBookings.shopId, shopId),
+          eq(checkoutBookingsOfEitherPurpose.checkoutId, existing.id),
+          eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
           eq(bookings.shopId, shopId),
         ),
       )
@@ -172,9 +177,8 @@ export async function retirePendingCheckoutIfRepriced(
   const taxEnabled = await getShopTaxEnabled(db, shopId);
   const [{ diverCount }] = await db
     .select({ diverCount: sql<number>`count(*)` })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the links of a checkout already read as a fare
-    .where(eq(bookingCheckoutBookings.checkoutId, existing.id));
+    .from(checkoutBookingsOfEitherPurpose)
+    .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, existing.id));
   if (
     quotesCurrentTripCharge(existing, {
       amountPerDiverCents: charge.amountCents,
@@ -207,22 +211,20 @@ export async function retireOverlappingPendingCheckouts(
   bookingIds: string[],
 ): Promise<void> {
   const overlapping = await db
-    .selectDistinct({ checkout: bookingCheckouts })
-    .from(bookingCheckouts)
+    .selectDistinct({ checkout: getViewSelectedFields(fareCheckouts) })
+    .from(fareCheckouts)
     .innerJoin(
-      bookingCheckoutBookings,
+      checkoutBookingsOfEitherPurpose,
       and(
-        eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
-        eq(bookingCheckoutBookings.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, fareCheckouts.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
       ),
     )
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "pending"),
-        // A seat's new quote never withdraws a diver's open tip.
-        fareCheckout(),
-        inArray(bookingCheckoutBookings.bookingId, bookingIds),
+        eq(fareCheckouts.shopId, shopId),
+        eq(fareCheckouts.status, "pending"),
+        inArray(checkoutBookingsOfEitherPurpose.bookingId, bookingIds),
       ),
     );
   for (const { checkout } of overlapping) await retireStaleCheckout(db, checkout);
@@ -244,10 +246,14 @@ export async function retireOverlappingPendingCheckouts(
  */
 export async function retireStaleCheckout(db: AppDb, existing: BookingCheckout): Promise<void> {
   await db
-    .update(bookingCheckouts)
-    // diveday:any-checkout-purpose: retires a pending fare already read by its id
+    .update(checkoutsOfEitherPurpose)
     .set({ status: "expired" })
-    .where(and(eq(bookingCheckouts.id, existing.id), eq(bookingCheckouts.status, "pending")));
+    .where(
+      and(
+        eq(checkoutsOfEitherPurpose.id, existing.id),
+        eq(checkoutsOfEitherPurpose.status, "pending"),
+      ),
+    );
   log("checkout.retired_stale_quote", "info", {
     shopId: existing.shopId,
     checkoutId: existing.id,
@@ -282,16 +288,15 @@ export async function checkoutCoversExactly(
   bookingIds: string[],
 ): Promise<boolean> {
   const linked = await db
-    .select({ bookingId: bookingCheckoutBookings.bookingId })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the links of a checkout already read as a fare
+    .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
+    .from(checkoutBookingsOfEitherPurpose)
     // Shop-scoped like every other read in this file. The checkout was resolved
     // under the shop scope and its links are same-shop by construction, so no
     // result moves — the predicate is here so the rule holds by inspection.
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        eq(bookingCheckoutBookings.checkoutId, checkoutId),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
       ),
     );
   if (linked.length !== bookingIds.length) return false;

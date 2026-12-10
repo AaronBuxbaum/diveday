@@ -4,11 +4,11 @@ import type { AppDb } from "@/db/client";
 import { paymentEntries } from "@/db/money/payments";
 import {
   boats,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookings,
   cards,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   diveSites,
   people,
@@ -120,7 +120,7 @@ describe("each departure's net (item 26)", () => {
     // A taxed checkout: the departure's net leaves the tax out, as the month does.
     const taxed = await booking(db, shopId, reef);
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId,
@@ -137,7 +137,7 @@ describe("each departure's net (item 26)", () => {
       })
       .returning();
     if (!checkout) throw new Error("checkout insert failed");
-    await db.insert(bookingCheckoutBookings).values({
+    await db.insert(checkoutBookingsOfEitherPurpose).values({
       shopId,
       checkoutId: checkout.id,
       bookingId: taxed,

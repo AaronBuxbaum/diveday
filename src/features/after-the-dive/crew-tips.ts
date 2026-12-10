@@ -1,10 +1,10 @@
 import { and, asc, count, eq, gte, inArray, isNull, lt, lte, or, sql, sum } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { tipCheckout, tipNetCents } from "@/db/money/checkout-purpose";
+import { tipNetCents } from "@/db/money/tip-amounts";
 import { queryAll } from "@/db/platform/query-helpers";
+import { tipCheckouts } from "@/db/schema";
 import {
   boats,
-  bookingCheckouts,
   executedDives,
   tripAssignments,
   tripDives,
@@ -44,8 +44,8 @@ export async function crewTipShare(
 ): Promise<number> {
   const mine = await db
     .select({ tripId: trips.id, total: sum(tipNetCents) })
-    .from(bookingCheckouts)
-    .innerJoin(trips, and(eq(trips.id, bookingCheckouts.tripId), eq(trips.shopId, shopId)))
+    .from(tipCheckouts)
+    .innerJoin(trips, and(eq(trips.id, tipCheckouts.tripId), eq(trips.shopId, shopId)))
     .innerJoin(
       tripAssignments,
       and(eq(tripAssignments.tripId, trips.id), eq(tripAssignments.personId, personId)),
@@ -53,9 +53,8 @@ export async function crewTipShare(
     .where(
       and(
         liveTrip(),
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "completed"),
-        tipCheckout(),
+        eq(tipCheckouts.shopId, shopId),
+        eq(tipCheckouts.status, "completed"),
         gte(trips.startsAt, window.from),
         lt(trips.startsAt, window.to),
       ),
@@ -112,15 +111,14 @@ export async function tipsByDeparture(
       boatName: boats.name,
       total: sum(tipNetCents),
     })
-    .from(bookingCheckouts)
-    .innerJoin(trips, and(eq(trips.id, bookingCheckouts.tripId), eq(trips.shopId, shopId)))
+    .from(tipCheckouts)
+    .innerJoin(trips, and(eq(trips.id, tipCheckouts.tripId), eq(trips.shopId, shopId)))
     .leftJoin(boats, and(eq(boats.id, trips.boatId), eq(boats.shopId, shopId)))
     .where(
       and(
         liveTrip(),
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "completed"),
-        tipCheckout(),
+        eq(tipCheckouts.shopId, shopId),
+        eq(tipCheckouts.status, "completed"),
         gte(trips.startsAt, window.from),
         lt(trips.startsAt, window.to),
       ),

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
 import {
-  bookingCheckouts,
+  checkoutsOfEitherPurpose,
   collectionEntries,
   orderLineItems,
   orders,
@@ -140,7 +140,7 @@ async function unconfirmedMay(db: AppDb, shopId: string, withKnownMayReceipt: bo
     .returning();
   if (!trip) throw new Error("trip missing");
   const [checkout] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
@@ -544,9 +544,9 @@ describe("closePercentMonths", () => {
     expect(await closePercentMonths(db, options)).toMatchObject({ closed: 0, failed: 1 });
     expect(await db.select().from(pricingVolumeStatements)).toHaveLength(0);
     await db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ settledTotalCents: 50_000, taxCents: 0 })
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     await db.transaction((tx) => recordCheckoutCollection(tx, shopId, checkout.id));
     expect(await closePercentMonths(db, options)).toMatchObject({ closed: 2, reported: 2 });
     expect(
@@ -559,9 +559,9 @@ describe("closePercentMonths", () => {
     const shopId = await percentShop(db);
     const checkout = await unconfirmedMay(db, shopId, true);
     await db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ collectionNeedsReview: true })
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     const retrieveCheckoutSession = vi.fn(async () => ({
       status: "ok" as const,
       session: {

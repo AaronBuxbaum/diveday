@@ -397,6 +397,16 @@
           "src/features/people/divers/store.test.ts": "2760 -> 2761",
           "src/features/reports/reporting/store.test.ts": "1378 -> 1379"
         }
+      },
+      {
+        "why": "booking_checkouts exports renamed to say their purpose; the longer names re-wrap lines",
+        "files": {
+          "src/db/export/index.ts": "1633 -> 1634",
+          "src/db/export/tables.ts": "951 -> 954",
+          "src/db/schema/payments.ts": "1629 -> 1634",
+          "src/db/seed/index.ts": "1594 -> 1596",
+          "src/features/reports/reporting/store.ts": "1498 -> 1501"
+        }
       }
     ],
     ".github/workflows/ci.yml": 1394,
@@ -450,10 +460,10 @@
     "src/db/bookings/interests.ts": 1225,
     "src/db/certifications/self-declared-cards.test.ts": 1867,
     "src/db/export/index.test.ts": 936,
-    "src/db/export/index.ts": 1633,
+    "src/db/export/index.ts": 1634,
     "src/db/export/shared-files.ts": 2052,
     "src/db/export/shop-files.ts": 2825,
-    "src/db/export/tables.ts": 951,
+    "src/db/export/tables.ts": 954,
     "src/db/gear/rental-fit.test.ts": 1246,
     "src/db/messages/notifications.test.ts": 1861,
     "src/db/money/checkouts.test.ts": 2927,
@@ -469,11 +479,11 @@
     "src/db/schema/bookings.ts": 956,
     "src/db/schema/core.ts": 982,
     "src/db/schema/dive-day.ts": 989,
-    "src/db/schema/payments.ts": 1629,
+    "src/db/schema/payments.ts": 1634,
     "src/db/schema/trips.ts": 1019,
     "src/db/seed/booth.ts": 1025,
     "src/db/seed/history.ts": 1239,
-    "src/db/seed/index.ts": 1594,
+    "src/db/seed/index.ts": 1596,
     "src/db/seed/more-trips.ts": 1029,
     "src/db/shop-setup/shops.ts": 939,
     "src/db/sites/dive-sites.test.ts": 1154,
@@ -521,7 +531,7 @@
     "src/features/records/import/store.ts": 1057,
     "src/features/records/retention/store.test.ts": 1020,
     "src/features/reports/reporting/store.test.ts": 1379,
-    "src/features/reports/reporting/store.ts": 1498,
+    "src/features/reports/reporting/store.ts": 1501,
     "src/features/training/courses/store.test.ts": 1676,
     "src/i18n/label-maps.test.ts": 1217,
     "src/i18n/today-labels.ts": 1353,

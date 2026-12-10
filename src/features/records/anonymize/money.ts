@@ -1,8 +1,8 @@
 import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import type { AppTransaction } from "@/db/client";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   orderLineItems,
   orders,
 } from "@/db/schema/index";
@@ -17,10 +17,10 @@ import type { ProcessorErasureTargetInput } from "@/features/records/processor-e
  * can drift into returning less than the ledger needs.
  */
 export const CHECKOUT_PROCESSOR_HANDLES = {
-  id: bookingCheckouts.id,
-  stripeAccountId: bookingCheckouts.stripeAccountId,
-  stripeSessionId: bookingCheckouts.stripeSessionId,
-  stripeCustomerId: bookingCheckouts.stripeCustomerId,
+  id: checkoutsOfEitherPurpose.id,
+  stripeAccountId: checkoutsOfEitherPurpose.stripeAccountId,
+  stripeSessionId: checkoutsOfEitherPurpose.stripeSessionId,
+  stripeCustomerId: checkoutsOfEitherPurpose.stripeCustomerId,
 } as const;
 
 /**
@@ -217,13 +217,12 @@ export async function scrubCheckoutAddresses(
   // the trip departs.
   if (ctx.email) {
     const byAddress = await tx
-      .update(bookingCheckouts)
-      // diveday:any-checkout-purpose: erasure reaches a diver's fares and tips alike
+      .update(checkoutsOfEitherPurpose)
       .set({ customerEmail: null, checkoutUrl: null })
       .where(
         and(
-          eq(bookingCheckouts.shopId, shopId),
-          sql`lower(${bookingCheckouts.customerEmail}) = ${ctx.email.toLowerCase()}`,
+          eq(checkoutsOfEitherPurpose.shopId, shopId),
+          sql`lower(${checkoutsOfEitherPurpose.customerEmail}) = ${ctx.email.toLowerCase()}`,
         ),
       )
       .returning(CHECKOUT_PROCESSOR_HANDLES);
@@ -237,32 +236,30 @@ export async function scrubCheckoutAddresses(
     // page (minted with `customer_email` off this diver's `people.email`) goes
     // with the fare's.
     const covering = await tx
-      .selectDistinct({ checkoutId: bookingCheckoutBookings.checkoutId })
-      .from(bookingCheckoutBookings)
-      // diveday:any-checkout-purpose: erasure reaches a diver's fares and tips alike
+      .selectDistinct({ checkoutId: checkoutBookingsOfEitherPurpose.checkoutId })
+      .from(checkoutBookingsOfEitherPurpose)
       .where(
         and(
-          eq(bookingCheckoutBookings.shopId, shopId),
-          inArray(bookingCheckoutBookings.bookingId, bookingIds),
+          eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+          inArray(checkoutBookingsOfEitherPurpose.bookingId, bookingIds),
         ),
       );
     if (covering.length > 0) {
       const coveringIds = covering.map((row) => row.checkoutId);
       const allLinks = await tx
         .select({
-          checkoutId: bookingCheckoutBookings.checkoutId,
-          bookingId: bookingCheckoutBookings.bookingId,
+          checkoutId: checkoutBookingsOfEitherPurpose.checkoutId,
+          bookingId: checkoutBookingsOfEitherPurpose.bookingId,
         })
-        .from(bookingCheckoutBookings)
-        // diveday:any-checkout-purpose: erasure reaches a diver's fares and tips alike
+        .from(checkoutBookingsOfEitherPurpose)
         // Shop-scoped like every other read in this file. A checkout's links
         // are same-shop by construction and `coveringIds` was itself resolved
         // under the shop scope, so this changes no result today — it is here so
         // the rule holds by inspection rather than by argument.
         .where(
           and(
-            eq(bookingCheckoutBookings.shopId, shopId),
-            inArray(bookingCheckoutBookings.checkoutId, coveringIds),
+            eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+            inArray(checkoutBookingsOfEitherPurpose.checkoutId, coveringIds),
           ),
         );
       const soleOccupant = coveringIds.filter((checkoutId) =>
@@ -285,18 +282,19 @@ export async function scrubCheckoutAddresses(
         const soleOccupantRows = await tx
           .select({
             ...CHECKOUT_PROCESSOR_HANDLES,
-            customerEmail: bookingCheckouts.customerEmail,
-            checkoutUrl: bookingCheckouts.checkoutUrl,
+            customerEmail: checkoutsOfEitherPurpose.customerEmail,
+            checkoutUrl: checkoutsOfEitherPurpose.checkoutUrl,
           })
-          .from(bookingCheckouts)
-          // diveday:any-checkout-purpose: erasure reaches a diver's fares and tips alike
+          .from(checkoutsOfEitherPurpose)
           .where(
-            and(eq(bookingCheckouts.shopId, shopId), inArray(bookingCheckouts.id, soleOccupant)),
+            and(
+              eq(checkoutsOfEitherPurpose.shopId, shopId),
+              inArray(checkoutsOfEitherPurpose.id, soleOccupant),
+            ),
           );
         pushSessionTargets(processorTargets, soleOccupantRows);
         await tx
-          .update(bookingCheckouts)
-          // diveday:any-checkout-purpose: erasure reaches a diver's fares and tips alike
+          .update(checkoutsOfEitherPurpose)
           // The hosted page goes with the address: it is the same Stripe object
           // rendering the same customer, on the same reasoning that nulls
           // `orders.hosted_invoice_url`. Not redundant with the
@@ -304,7 +302,10 @@ export async function scrubCheckoutAddresses(
           // for is the changed-address one, which that sweep never matched.
           .set({ customerEmail: null, checkoutUrl: null })
           .where(
-            and(eq(bookingCheckouts.shopId, shopId), inArray(bookingCheckouts.id, soleOccupant)),
+            and(
+              eq(checkoutsOfEitherPurpose.shopId, shopId),
+              inArray(checkoutsOfEitherPurpose.id, soleOccupant),
+            ),
           );
         logFuzzyMatch(
           ctx,

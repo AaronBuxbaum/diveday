@@ -73,7 +73,6 @@
         "scripts/check-bundle-reach.test.mjs": 104,
         "scripts/check-capability-refusals.test.mjs": 131,
         "scripts/check-capability-runbook.test.mjs": 87,
-        "scripts/check-checkout-purpose.test.mjs": 57,
         "scripts/check-ci-change-detection.test.mjs": 304,
         "scripts/check-closing-keywords.test.mjs": 66,
         "scripts/check-comments.test.mjs": 58,

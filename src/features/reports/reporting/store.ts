@@ -21,16 +21,16 @@ import {
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import { levelCardLevel } from "@/db/certifications/card-columns";
 import type { DbExecutor } from "@/db/client";
-import { fareCheckout, tipCheckout, tipNetCents } from "@/db/money/checkout-purpose";
+import { tipNetCents } from "@/db/money/tip-amounts";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
+import { fareCheckouts, tipCheckouts } from "@/db/schema";
 import {
   boats,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
   cards,
+  checkoutBookingsOfEitherPurpose,
   courses,
   diveSites,
   importedPaymentHistory,
@@ -236,7 +236,7 @@ async function partnerReferredSeatsForWindow(
  * expired one is money nobody will get. Tips never reach the booking payment
  * gate — their own checkout purpose, their own Stripe session, 100% to the
  * shop (docs ADR 20260726-post-trip-tipping) — and every fare figure in `getMonthlyReport`
- * names `fareCheckout()`, so this can never double-count against them; it
+ * reads `fareCheckouts`, so this can never double-count against them; it
  * is returned as its own figure rather than added into them.
  *
  * Summed without a currency filter, exactly as `booking_payments` is in
@@ -247,15 +247,14 @@ async function partnerReferredSeatsForWindow(
  */
 async function monthTipTotals(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
   const [row] = await db
-    .select({ total: sum(tipNetCents), tipCount: count(bookingCheckouts.id) })
-    .from(bookingCheckouts)
-    .innerJoin(trips, eq(trips.id, bookingCheckouts.tripId))
+    .select({ total: sum(tipNetCents), tipCount: count(tipCheckouts.id) })
+    .from(tipCheckouts)
+    .innerJoin(trips, eq(trips.id, tipCheckouts.tripId))
     .where(
       and(
         inWindow,
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "completed"),
-        tipCheckout(),
+        eq(tipCheckouts.shopId, shopId),
+        eq(tipCheckouts.status, "completed"),
         // A tip refunded in full is no tip this month.
         sql`${tipNetCents} > 0`,
       ),
@@ -357,11 +356,11 @@ async function monthlySeatsByType(db: DbExecutor, shopId: string, inWindow: SQL 
 async function monthlyBilledCents(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
   // The biggest percent off any completed checkout gave this seat.
   const percentOff = sql<number | null>`(
-    select max(${bookingCheckouts.appliedDiscountPercent})
-    from ${bookingCheckoutBookings}
-    join ${bookingCheckouts} on ${bookingCheckouts.id} = ${bookingCheckoutBookings.checkoutId}
-    where ${bookingCheckoutBookings.bookingId} = ${bookings.id}
-      and ${bookingCheckouts.status} = 'completed'
+    select max(${fareCheckouts.appliedDiscountPercent})
+    from ${checkoutBookingsOfEitherPurpose}
+    join ${fareCheckouts} on ${fareCheckouts.id} = ${checkoutBookingsOfEitherPurpose.checkoutId}
+    where ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id}
+      and ${fareCheckouts.status} = 'completed'
   )`.mapWith(Number);
   const rows = await db
     .select({
@@ -465,114 +464,36 @@ export async function getMonthlyReport(
 
   const readTripRows = async () => monthTripSpine(db, shopId, inWindow);
 
-  // The one thing that current-state row loses: when a deposit is later topped
-  // up by a balance payment, `setBookingPayment` overwrites the deposit amount
-  // with the balance, so the base above drops the deposit. Add it back — this
-  // diver's share of every completed *deposit* checkout whose booking has
-  // since gone fully `paid`. A booking still `deposit_paid` keeps its deposit in
-  // the base and is excluded here, so nothing is double-counted.
-  //
-  // This seat's own trip ask (`trip_cents`) where the row has one, the same
-  // basis `markCheckoutPaidBySessionId` allocates on: a snorkeler's deposit is
-  // not the diver's (ADR 20261007-participant-types).
-  //
-  // The share is the money that *settled*, on the same basis as the per-booking
-  // payment rows the base sums: this diver's asked amount (deposit + their own
-  // gear) scaled by what Stripe actually collected against what was asked
-  // (PAY-H1/H2). With no settled figure the checkout's own total stands in, so
-  // a historical row still contributes exactly what it did before. Rounded per
-  // row rather than largest-remainder — a report tolerates a sub-cent of drift
-  // where the payment ledger cannot, and `nullif` keeps a zero-total checkout
-  // (nothing to recover) out of the sum instead of dividing by zero.
-  const recoveredDepositCents = sql<string>`coalesce(sum(round(
-    (coalesce(${bookingCheckoutBookings.tripCents}, ${bookingCheckouts.amountPerDiverCents}) + ${bookingCheckoutBookings.gearCents} + ${bookingCheckoutBookings.passThroughCents})
-      * coalesce(${bookingCheckouts.settledTotalCents}, ${bookingCheckouts.totalCents})::numeric
-      / nullif(${bookingCheckouts.totalCents}, 0)
-  )), 0)`;
-  // **Like against like.** The recovered *deposit* above is scaled by a
-  // tax-inclusive settled total over a pre-tax ask on purpose: that figure
-  // feeds `currentRevenueCents`, from which `taxCents` is subtracted once at
-  // the end, so the tax has to be in it. This figure is the opposite — it is
-  // subtracted from revenue, so carrying the tax into it takes the tax on the
-  // fee off a second time and under-states what the shop kept.
-  //
-  // `settled - tax` is Stripe's own settled figure net of the tax it reported
-  // on the same session, which is the pre-tax basis `totalCents` is already on.
-  // `null - x` is null, so a row with no settled figure still falls through to
-  // the asked total rather than silently subtracting a tax it never collected.
-  const recoveredPassThroughCents = sql<string>`coalesce(sum(round(
-    ${bookingCheckoutBookings.passThroughCents}
-      * greatest(coalesce(
-          ${bookingCheckouts.settledTotalCents} - coalesce(${bookingCheckouts.taxCents}, 0),
-          ${bookingCheckouts.totalCents}
-        ), 0)::numeric
-      / nullif(${bookingCheckouts.totalCents}, 0)
-  )), 0)`;
-  const readRecoveredDeposits = async () =>
-    db
-      .select({
-        tripId: trips.id,
-        total: recoveredDepositCents,
-        tax: sum(bookingCheckoutBookings.taxCents),
-        passThrough: recoveredPassThroughCents,
-      })
-      .from(bookingCheckouts)
-      .innerJoin(
-        bookingCheckoutBookings,
-        and(
-          eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
-          eq(bookingCheckoutBookings.shopId, shopId),
-        ),
-      )
-      .innerJoin(
-        bookings,
-        and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
-      )
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .innerJoin(
-        bookingPayments,
-        and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, shopId)),
-      )
-      .where(
-        and(
-          inWindow,
-          eq(bookingCheckouts.shopId, shopId),
-          eq(bookingCheckouts.isDeposit, true),
-          eq(bookingCheckouts.status, "completed"),
-          fareCheckout(),
-          replacementPaymentOwnsBalance(),
-        ),
-      )
-      .groupBy(trips.id);
-
   // Tax for a current booking payment comes from the checkout allocation, but
   // only while that checkout is still the payment row's provider. A later
   // invoice balance replaces the booking payment and has its own tax evidence
   // below; a deposit that it replaced is recovered by the query above.
   const readCurrentCheckoutTax = async () =>
     db
-      .select({ tripId: trips.id, total: sum(bookingCheckoutBookings.taxCents) })
-      .from(bookingCheckoutBookings)
+      .select({ tripId: trips.id, total: sum(checkoutBookingsOfEitherPurpose.taxCents) })
+      .from(checkoutBookingsOfEitherPurpose)
       .innerJoin(
-        bookingCheckouts,
+        fareCheckouts,
         and(
-          eq(bookingCheckouts.id, bookingCheckoutBookings.checkoutId),
-          eq(bookingCheckouts.shopId, shopId),
-          eq(bookingCheckouts.status, "completed"),
-          fareCheckout(),
+          eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
+          eq(fareCheckouts.shopId, shopId),
+          eq(fareCheckouts.status, "completed"),
         ),
       )
       .innerJoin(
         bookings,
-        and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
+        and(
+          eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
+          eq(bookings.shopId, shopId),
+        ),
       )
       .innerJoin(trips, eq(trips.id, bookings.tripId))
       .innerJoin(
         bookingPayments,
         and(
-          eq(bookingPayments.bookingId, bookingCheckoutBookings.bookingId),
+          eq(bookingPayments.bookingId, checkoutBookingsOfEitherPurpose.bookingId),
           eq(bookingPayments.shopId, shopId),
-          eq(bookingPayments.providerRef, bookingCheckouts.stripeSessionId),
+          eq(bookingPayments.providerRef, fareCheckouts.stripeSessionId),
         ),
       )
       .where(and(inWindow, inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES])))
@@ -583,28 +504,30 @@ export async function getMonthlyReport(
   // id so manual payments remain untouched.
   const readCurrentPassThrough = async () =>
     db
-      .select({ tripId: trips.id, total: sum(bookingCheckoutBookings.passThroughCents) })
-      .from(bookingCheckoutBookings)
+      .select({ tripId: trips.id, total: sum(checkoutBookingsOfEitherPurpose.passThroughCents) })
+      .from(checkoutBookingsOfEitherPurpose)
       .innerJoin(
-        bookingCheckouts,
+        fareCheckouts,
         and(
-          eq(bookingCheckouts.id, bookingCheckoutBookings.checkoutId),
-          eq(bookingCheckouts.shopId, shopId),
-          eq(bookingCheckouts.status, "completed"),
-          fareCheckout(),
+          eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
+          eq(fareCheckouts.shopId, shopId),
+          eq(fareCheckouts.status, "completed"),
         ),
       )
       .innerJoin(
         bookings,
-        and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
+        and(
+          eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
+          eq(bookings.shopId, shopId),
+        ),
       )
       .innerJoin(trips, eq(trips.id, bookings.tripId))
       .innerJoin(
         bookingPayments,
         and(
-          eq(bookingPayments.bookingId, bookingCheckoutBookings.bookingId),
+          eq(bookingPayments.bookingId, checkoutBookingsOfEitherPurpose.bookingId),
           eq(bookingPayments.shopId, shopId),
-          eq(bookingPayments.providerRef, bookingCheckouts.stripeSessionId),
+          eq(bookingPayments.providerRef, fareCheckouts.stripeSessionId),
         ),
       )
       .where(and(inWindow, inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES])))
@@ -787,7 +710,7 @@ export async function getMonthlyReport(
     readTripRows,
     () => monthlyWaiverRows(db, shopId, inWindow),
     () => monthlyBaseRevenue(db, shopId, inWindow),
-    readRecoveredDeposits,
+    () => readRecoveredDeposits(db, shopId, inWindow),
   ]);
   const [currentCheckoutTax, currentPassThrough, invoiceRevenue, invoiceBookingAmounts] =
     await queryAll(db, [
@@ -865,6 +788,86 @@ export async function getMonthlyReport(
     buddyReferredSeats,
     seatsByType,
   };
+}
+
+// The one thing that current-state row loses: when a deposit is later topped
+// up by a balance payment, `setBookingPayment` overwrites the deposit amount
+// with the balance, so the base above drops the deposit. Add it back — this
+// diver's share of every completed *deposit* checkout whose booking has
+// since gone fully `paid`. A booking still `deposit_paid` keeps its deposit in
+// the base and is excluded here, so nothing is double-counted.
+//
+// This seat's own trip ask (`trip_cents`) where the row has one, the same
+// basis `markCheckoutPaidBySessionId` allocates on: a snorkeler's deposit is
+// not the diver's (ADR 20261007-participant-types).
+//
+// The share is the money that *settled*, on the same basis as the per-booking
+// payment rows the base sums: this diver's asked amount (deposit + their own
+// gear) scaled by what Stripe actually collected against what was asked
+// (PAY-H1/H2). With no settled figure the checkout's own total stands in, so
+// a historical row still contributes exactly what it did before. Rounded per
+// row rather than largest-remainder — a report tolerates a sub-cent of drift
+// where the payment ledger cannot, and `nullif` keeps a zero-total checkout
+// (nothing to recover) out of the sum instead of dividing by zero.
+function readRecoveredDeposits(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
+  const recoveredDepositCents = sql<string>`coalesce(sum(round(
+  (coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) + ${checkoutBookingsOfEitherPurpose.gearCents} + ${checkoutBookingsOfEitherPurpose.passThroughCents})
+    * coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents})::numeric
+    / nullif(${fareCheckouts.totalCents}, 0)
+)), 0)`;
+  // **Like against like.** The recovered *deposit* above is scaled by a
+  // tax-inclusive settled total over a pre-tax ask on purpose: that figure
+  // feeds `currentRevenueCents`, from which `taxCents` is subtracted once at
+  // the end, so the tax has to be in it. This figure is the opposite — it is
+  // subtracted from revenue, so carrying the tax into it takes the tax on the
+  // fee off a second time and under-states what the shop kept.
+  //
+  // `settled - tax` is Stripe's own settled figure net of the tax it reported
+  // on the same session, which is the pre-tax basis `totalCents` is already on.
+  // `null - x` is null, so a row with no settled figure still falls through to
+  // the asked total rather than silently subtracting a tax it never collected.
+  const recoveredPassThroughCents = sql<string>`coalesce(sum(round(
+  ${checkoutBookingsOfEitherPurpose.passThroughCents}
+    * greatest(coalesce(
+        ${fareCheckouts.settledTotalCents} - coalesce(${fareCheckouts.taxCents}, 0),
+        ${fareCheckouts.totalCents}
+      ), 0)::numeric
+    / nullif(${fareCheckouts.totalCents}, 0)
+)), 0)`;
+  return db
+    .select({
+      tripId: trips.id,
+      total: recoveredDepositCents,
+      tax: sum(checkoutBookingsOfEitherPurpose.taxCents),
+      passThrough: recoveredPassThroughCents,
+    })
+    .from(fareCheckouts)
+    .innerJoin(
+      checkoutBookingsOfEitherPurpose,
+      and(
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, fareCheckouts.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+      ),
+    )
+    .innerJoin(
+      bookings,
+      and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
+    )
+    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(
+      bookingPayments,
+      and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, shopId)),
+    )
+    .where(
+      and(
+        inWindow,
+        eq(fareCheckouts.shopId, shopId),
+        eq(fareCheckouts.isDeposit, true),
+        eq(fareCheckouts.status, "completed"),
+        replacementPaymentOwnsBalance(),
+      ),
+    )
+    .groupBy(trips.id);
 }
 
 /**
@@ -1493,6 +1496,6 @@ export async function crewYearFacts(
 function replacementPaymentOwnsBalance() {
   return and(
     eq(bookingPayments.status, "paid"),
-    sql`${bookingPayments.providerRef} is distinct from ${bookingCheckouts.stripeSessionId}`,
+    sql`${bookingPayments.providerRef} is distinct from ${fareCheckouts.stripeSessionId}`,
   );
 }

@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setBookingPayment } from "@/db/money/payments";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   paymentOperationIntents,
 } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
@@ -38,7 +38,7 @@ async function aDashboardRefundOnAParty(db: AppDb, shopId: string) {
     .limit(1);
   if (!seat) throw new Error("the seed has no booking");
   const [checkout] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
@@ -52,10 +52,10 @@ async function aDashboardRefundOnAParty(db: AppDb, shopId: string) {
       refundedCents: 6_000,
       completedAt: nowDate(),
     })
-    .returning({ id: bookingCheckouts.id });
+    .returning({ id: checkoutsOfEitherPurpose.id });
   if (!checkout) throw new Error("checkout insert returned no row");
   await db
-    .insert(bookingCheckoutBookings)
+    .insert(checkoutBookingsOfEitherPurpose)
     .values({ shopId, checkoutId: checkout.id, bookingId: seat.id });
   await setBookingPayment(db, {
     shopId,

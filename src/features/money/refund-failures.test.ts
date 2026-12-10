@@ -13,7 +13,7 @@ import { getBookingPayment, listBookingPaymentEvents } from "@/db/money/payments
 import { refundBookingOnCancellation } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { bookingCheckouts, orders } from "@/db/schema/index";
+import { checkoutsOfEitherPurpose, orders } from "@/db/schema/index";
 import { editTrip, getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
@@ -252,8 +252,8 @@ describe("recordStripeRefundFailure on a checkout", () => {
     });
     const [row] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     expect(row?.refundedCents).toBe(0);
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "paid",

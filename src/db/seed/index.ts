@@ -20,14 +20,14 @@ import {
   boats,
   bookingArrivalEvents,
   bookingCapabilities,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingReferrals,
   bookings,
   buddyTeamEvents,
   buddyTeamMembers,
   capabilities,
   cards,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   collectionEntries,
   computerDiveProfiles,
   computerDives,
@@ -1107,7 +1107,9 @@ export async function clearDemoSchedule(
   // flake under the full suite). booking_checkout_bookings references both
   // booking_checkouts and bookings; payment_operation_intents references trips,
   // bookings, orders, and booking_checkouts — so both go before booking_checkouts.
-  await db.delete(bookingCheckoutBookings).where(eq(bookingCheckoutBookings.shopId, shopId));
+  await db
+    .delete(checkoutBookingsOfEitherPurpose)
+    .where(eq(checkoutBookingsOfEitherPurpose.shopId, shopId));
   await db.delete(paymentOperationIntents).where(eq(paymentOperationIntents.shopId, shopId));
   await deleteStripeReversals(db, shopId);
   // The codes themselves are shop config and survive a schedule reset.
@@ -1128,7 +1130,7 @@ export async function clearDemoSchedule(
   await db.delete(mediaDeletionAttempts).where(eq(mediaDeletionAttempts.shopId, shopId));
   await db.delete(divePackageEntitlements).where(eq(divePackageEntitlements.shopId, shopId));
   await db.delete(packageGifts).where(eq(packageGifts.shopId, shopId));
-  await db.delete(bookingCheckouts).where(eq(bookingCheckouts.shopId, shopId));
+  await db.delete(checkoutsOfEitherPurpose).where(eq(checkoutsOfEitherPurpose.shopId, shopId));
   // Orders (and their line items) reference bookings and people; the waitlist
   // references trips and people. Both must go before the parents below.
   await db.delete(orderLineItems).where(eq(orderLineItems.shopId, shopId));

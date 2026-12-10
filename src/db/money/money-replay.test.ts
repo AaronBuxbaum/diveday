@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking, createBookingParty, selfCancelBooking } from "@/db/bookings/bookings";
-import { bookingCheckouts, bookings } from "@/db/schema";
+import { bookings, checkoutsOfEitherPurpose } from "@/db/schema";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { sendDueCheckoutRecoveries } from "@/features/money/checkout-recovery/store";
@@ -355,9 +355,9 @@ describe("the recovery cron and the completion webhook, in every order that can 
     );
     if (!start.ok) throw new Error("checkout start failed");
     await db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ createdAt: new Date(nowDate().getTime() - 3 * HOUR_MS) })
-      .where(eq(bookingCheckouts.id, start.checkout.id));
+      .where(eq(checkoutsOfEitherPurpose.id, start.checkout.id));
     return {
       db,
       shop,
@@ -411,8 +411,8 @@ describe("the recovery cron and the completion webhook, in every order that can 
     ).toBeNull();
     const [checkout] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.stripeSessionId, sessionId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.stripeSessionId, sessionId));
     expect(checkout?.status).toBe("expired");
     const payment = await getBookingPayment(db, shop.id, bookingId);
     expect(payment?.status).toBe("paid");
@@ -453,8 +453,8 @@ describe("the recovery cron and the completion webhook, in every order that can 
     expect(await listBookingPaymentEvents(db, shop.id, bookingId)).toHaveLength(1);
     const [checkout] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.stripeSessionId, sessionId));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.stripeSessionId, sessionId));
     expect(checkout?.status).toBe("completed");
     expect(checkout?.settledTotalCents).toBe(REEF_PRICE_CENTS);
   });

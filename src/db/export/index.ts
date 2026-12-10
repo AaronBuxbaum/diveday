@@ -37,10 +37,10 @@ import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { shopRehearsalIds } from "@/db/demo/rehearsals";
 import { queryBatches } from "@/db/platform/query-helpers";
 import {
-  bookingCheckoutBookings,
   bookingReferrals,
   bookings,
   buddyTeamMembers,
+  checkoutBookingsOfEitherPurpose,
   courses,
   crewAssignmentRequests,
   crewAvailabilityBlocks,
@@ -546,11 +546,11 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
     ),
   );
 
-  const checkoutRows = await readScoped(tx, "bookingCheckouts", scope);
+  const checkoutRows = await readScoped(tx, "checkoutsOfEitherPurpose", scope);
 
   const departureRecords = await readDepartureRecords(tx, scope);
 
-  const checkoutBookingRows = await readScoped(tx, "bookingCheckoutBookings", scope);
+  const checkoutBookingRows = await readScoped(tx, "checkoutBookingsOfEitherPurpose", scope);
 
   const noteRows = await readScoped(tx, "internalNotes", scope);
 
@@ -1013,7 +1013,7 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
     }
   }
 
-  const checkoutBookingRows = await readScoped(tx, "bookingCheckoutBookings", scope);
+  const checkoutBookingRows = await readScoped(tx, "checkoutBookingsOfEitherPurpose", scope);
 
   const arrivalRows = await readScoped(tx, "bookingArrivalEvents", scope);
 
@@ -1416,9 +1416,10 @@ export async function loadShopExportCounts(
     "trip_credit_entries.csv": async () => scoped("trip_credit_entries.csv", "tripCreditEntries"),
     "booking_payment_events.csv": async () =>
       scoped("booking_payment_events.csv", "bookingPaymentEvents"),
-    "booking_checkouts.csv": async () => scoped("booking_checkouts.csv", "bookingCheckouts"),
+    "booking_checkouts.csv": async () =>
+      scoped("booking_checkouts.csv", "checkoutsOfEitherPurpose"),
     "booking_checkout_bookings.csv": async () =>
-      scoped("booking_checkout_bookings.csv", "bookingCheckoutBookings"),
+      scoped("booking_checkout_bookings.csv", "checkoutBookingsOfEitherPurpose"),
     "executed_dives.csv": async () => scoped("executed_dives.csv", "executedDives"),
     "trip_conservation.csv": async () => scoped("trip_conservation.csv", "tripConservation"),
     "trip_sightings.csv": async () => scoped("trip_sightings.csv", "tripSightings"),
@@ -1510,7 +1511,7 @@ export async function loadShopExportCounts(
       countShopTips(
         db,
         shopId,
-        exclusion("tips.csv", { bookingId: bookingCheckoutBookings.bookingId }),
+        exclusion("tips.csv", { bookingId: checkoutBookingsOfEitherPurpose.bookingId }),
       ),
     "dive_sites.csv": async () => scoped("dive_sites.csv", "diveSites"),
     "dive_site_creatures.csv": async () => scoped("dive_site_creatures.csv", "diveSiteCreatures"),

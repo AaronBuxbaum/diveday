@@ -1,6 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookingCheckoutBookings, bookingCheckouts, bookings, people, trips } from "@/db/schema";
+import {
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  people,
+  trips,
+} from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
 import { loadShopExportBundleInput, loadShopExportCounts } from ".";
@@ -55,7 +61,7 @@ describe("export counts (the settings page's cheap view)", () => {
     const before = await loadShopExportCounts(db, shop.id);
     for (const [index, refundedCents] of [0, 1500].entries()) {
       const [checkout] = await db
-        .insert(bookingCheckouts)
+        .insert(checkoutsOfEitherPurpose)
         .values({
           expiresAt: new Date("2099-01-01T00:00:00Z"),
           shopId: shop.id,
@@ -69,8 +75,8 @@ describe("export counts (the settings page's cheap view)", () => {
           totalCents: 1500,
           refundedCents,
         })
-        .returning({ id: bookingCheckouts.id });
-      await db.insert(bookingCheckoutBookings).values(
+        .returning({ id: checkoutsOfEitherPurpose.id });
+      await db.insert(checkoutBookingsOfEitherPurpose).values(
         seats.map((seat) => ({
           shopId: shop.id,
           checkoutId: checkout.id,
