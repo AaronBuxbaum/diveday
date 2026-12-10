@@ -121,6 +121,18 @@ seller on a charter and on two course sessions (the course's card and age gates 
 cells, 22,944 cleared, 14,112 refused. A cell readiness clears and the sale refuses fails the test
 and is printed. Both run in about four seconds.
 
+`src/app/shop/[shopSlug]/trips/[id]/roster-payment-actions.model.test.ts` walks one $120 seat
+through the real roster payment action (seven hand marks, by an owner and by a captain) and the
+real webhook writer (`setBookingPaymentIfNotFinal`, an online charge and an online deposit), four
+moves deep: 281 states, 1,968 steps, 1,158 refused. A ledger kept beside the walk counts money in
+and money back, and every step must keep the row's held money at or under what came in less what
+went back, never below zero, the manual part inside the whole; a captain never lands a write-off
+or lowers cash held; a hand mark lands only a hand status (or a part refund); a webhook never moves
+a status the transition table refuses. What an owner may do that the table refuses (reopen a
+refunded or waived seat) is pinned in the snapshot, as is the most money the seat ever held. Each
+step runs in a savepoint through `walkEveryState` (`src/test/model-walk.ts`), the walker the seat
+model uses too.
+
 Add a move to the model when a new door can take or free a seat. Write a second model only for a
 rule with few moving parts and a high cost of being wrong; the world must stay small enough to
 finish in seconds. It proves nothing about two connections racing: that stays with

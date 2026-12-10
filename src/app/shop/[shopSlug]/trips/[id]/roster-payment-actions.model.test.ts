@@ -1,0 +1,312 @@
+import { eq } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
+import { createBooking } from "@/db/bookings/bookings";
+import type { AppDb, AppTransaction } from "@/db/client";
+import { getBookingPayment, setBookingPaymentIfNotFinal } from "@/db/money/payments";
+import { trips } from "@/db/schema";
+import { createTrip } from "@/db/trips/trips";
+import { fileScopedShopContext } from "@/test/db";
+import { walkEveryState } from "@/test/model-walk";
+import {
+  redirectedTo,
+  SEEDED_CAPTAIN_EMAIL,
+  SEEDED_OWNER_EMAIL,
+  seededStaffPersonId,
+  staffSession,
+} from "@/test/staff-session";
+
+const ctx = fileScopedShopContext();
+
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((to: string) => {
+    throw new Error(`REDIRECT:${to}`);
+  }),
+  notFound: vi.fn(() => {
+    throw new Error("NOT_FOUND");
+  }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/db/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/db/client")>();
+  return { ...actual, getDb: vi.fn() };
+});
+vi.mock("@/features/accounts/session", () => ({
+  requireShopSurface: vi.fn(),
+  requireStaffSession: vi.fn(),
+}));
+
+const { getDb } = await import("@/db/client");
+const { requireStaffSession } = await import("@/features/accounts/session");
+const { markPaymentAction } = await import("./roster-payment-actions");
+
+const PRICE_CENTS = 12_000;
+const STATUSES_A_HAND_MAY_SET = ["unpaid", "deposit_paid", "paid", "waived", "refunded"];
+const STATUSES_NOTHING_LEAVES = ["refunded", "waived"];
+const STATUSES_HOLDING_MONEY = ["deposit_paid", "paid", "partly_refunded"];
+
+type Actor = "owner" | "captain";
+
+type Door =
+  | {
+      kind: "mark";
+      actor: Actor;
+      status: string;
+      amount?: string;
+      receiptCents?: number;
+      refundAmount?: string;
+    }
+  | { kind: "online_charge"; status: "paid" | "deposit_paid"; cents: number };
+
+const HAND_MARKS: readonly Omit<Extract<Door, { kind: "mark" }>, "actor">[] = [
+  { kind: "mark", status: "unpaid" },
+  { kind: "mark", status: "waived" },
+  { kind: "mark", status: "deposit_paid", amount: "30.00", receiptCents: 3_000 },
+  { kind: "mark", status: "paid", amount: "90.00", receiptCents: 9_000 },
+  { kind: "mark", status: "paid" },
+  { kind: "mark", status: "refunded" },
+  { kind: "mark", status: "refunded", refundAmount: "10.00" },
+];
+
+const DOORS: readonly Door[] = [
+  ...HAND_MARKS.map((mark) => ({ ...mark, actor: "owner" as const })),
+  ...HAND_MARKS.map((mark) => ({ ...mark, actor: "captain" as const })),
+  { kind: "online_charge", status: "paid", cents: PRICE_CENTS },
+  { kind: "online_charge", status: "deposit_paid", cents: 3_000 },
+];
+
+type Row = {
+  status: string;
+  amountCents: number | null;
+  manualHeldCents: number;
+  provider: string | null;
+} | null;
+
+type Ledger = { capturedCents: number; returnedCents: number };
+type State = { row: Row; ledger: Ledger };
+
+type World = {
+  shopId: string;
+  shopSlug: string;
+  tripId: string;
+  bookingId: string;
+  people: Record<Actor, string>;
+};
+
+type Findings = { handMovesTheTableRefuses: Set<string>; mostHeldCents: number };
+
+const held = (row: Row): number =>
+  row && STATUSES_HOLDING_MONEY.includes(row.status) ? (row.amountCents ?? 0) : 0;
+
+function expectMoneyAddsUp(state: State, trail: string) {
+  const { row, ledger } = state;
+  expect(ledger.returnedCents, trail).toBeLessThanOrEqual(ledger.capturedCents);
+  if (!row) return;
+  expect(row.amountCents ?? 0, trail).toBeGreaterThanOrEqual(0);
+  expect(row.manualHeldCents, trail).toBeGreaterThanOrEqual(0);
+  if (row.amountCents !== null) {
+    expect(row.manualHeldCents, trail).toBeLessThanOrEqual(row.amountCents);
+  }
+  expect(held(row), trail).toBeLessThanOrEqual(ledger.capturedCents - ledger.returnedCents);
+}
+
+function tableAllows(from: Row, to: string): boolean {
+  if (STATUSES_NOTHING_LEAVES.includes(to) || !from) return true;
+  if (STATUSES_NOTHING_LEAVES.includes(from.status)) return false;
+  return !(
+    from.status === "partly_refunded" &&
+    (from.provider === "stripe" || from.provider === "mixed")
+  );
+}
+
+async function rowOf(db: AppDb, world: World) {
+  const payment = await getBookingPayment(db, world.shopId, world.bookingId);
+  if (!payment) return { id: null, row: null };
+  return {
+    id: payment.id,
+    row: {
+      status: payment.status,
+      amountCents: payment.amountCents,
+      manualHeldCents: payment.manualHeldCents,
+      provider: payment.provider,
+    },
+  };
+}
+
+async function markByHand(
+  inside: AppDb,
+  world: World,
+  door: Extract<Door, { kind: "mark" }>,
+  entryId: string | null,
+) {
+  vi.mocked(getDb).mockResolvedValue(inside);
+  vi.mocked(requireStaffSession).mockResolvedValue(
+    staffSession({
+      shopId: world.shopId,
+      shopSlug: world.shopSlug,
+      personId: world.people[door.actor],
+      roles: [door.actor],
+    }),
+  );
+  const form = new FormData();
+  form.set("bookingId", world.bookingId);
+  form.set("status", door.status);
+  form.set("paymentEntryId", entryId ?? "");
+  if (door.amount) {
+    form.set("amount", door.amount);
+    form.set("method", "cash");
+  }
+  if (door.refundAmount) form.set("refundAmount", door.refundAmount);
+  return redirectedTo(() => markPaymentAction(world.tripId, form));
+}
+
+async function chargeOnline(
+  inside: AppDb,
+  world: World,
+  door: Extract<Door, { kind: "online_charge" }>,
+) {
+  await inside.transaction((tx) =>
+    setBookingPaymentIfNotFinal(tx as AppTransaction, {
+      shopId: world.shopId,
+      bookingId: world.bookingId,
+      status: door.status,
+      amountCents: door.cents,
+      currency: "usd",
+      provider: "stripe",
+      providerRef: `cs_model_${door.status}`,
+      operation: "checkout_settled",
+    }),
+  );
+}
+
+function ledgerAfter(before: State, after: Row, door: Door, accepted: boolean): Ledger {
+  const { capturedCents, returnedCents } = before.ledger;
+  if (!accepted) return before.ledger;
+  if (door.kind === "online_charge") {
+    const gained = Math.max(0, held(after) - held(before.row));
+    return { capturedCents: capturedCents + gained, returnedCents };
+  }
+  const returned =
+    door.status === "refunded" && before.row?.provider !== "stripe"
+      ? Math.max(0, (before.row?.manualHeldCents ?? 0) - (after?.manualHeldCents ?? 0))
+      : 0;
+  return {
+    capturedCents: capturedCents + (door.receiptCents ?? 0),
+    returnedCents: returnedCents + returned,
+  };
+}
+
+function expectHandRules(
+  before: State,
+  after: Row,
+  door: Extract<Door, { kind: "mark" }>,
+  trail: string,
+) {
+  if (!after) return;
+  const partialRefund = door.status === "refunded" && after.status === "partly_refunded";
+  expect(STATUSES_A_HAND_MAY_SET.includes(after.status) || partialRefund, trail).toBe(true);
+  if (door.actor === "captain") {
+    expect(STATUSES_NOTHING_LEAVES, trail).not.toContain(after.status);
+    expect(
+      before.row?.status !== undefined && STATUSES_NOTHING_LEAVES.includes(before.row.status),
+      trail,
+    ).toBe(false);
+    expect(after.manualHeldCents, trail).toBeGreaterThanOrEqual(before.row?.manualHeldCents ?? 0);
+  }
+}
+
+async function walkPayments(doors: readonly Door[], maxDepth: number) {
+  const { db, shop } = ctx;
+  const trip = await createTrip(db, {
+    shopId: shop.id,
+    title: "Model payment departure",
+    startsAt: new Date("2031-08-02T12:00:00Z"),
+    endsAt: new Date("2031-08-02T16:00:00Z"),
+    capacity: 4,
+  });
+  if (!trip) throw new Error("model departure not created");
+  await db.update(trips).set({ priceCents: PRICE_CENTS }).where(eq(trips.id, trip.id));
+  const seated = await createBooking(db, {
+    actor: "staff",
+    shopId: shop.id,
+    tripId: trip.id,
+    fullName: "Model Payer",
+    email: "model.payer@example.com",
+  });
+  if (!seated.ok) throw new Error("model seat not booked");
+  const world: World = {
+    shopId: shop.id,
+    shopSlug: shop.slug,
+    tripId: trip.id,
+    bookingId: seated.bookingId,
+    people: {
+      owner: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
+      captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
+    },
+  };
+  const findings: Findings = { handMovesTheTableRefuses: new Set(), mostHeldCents: 0 };
+  const start: State = { row: null, ledger: { capturedCents: 0, returnedCents: 0 } };
+  const walked = await walkEveryState<State, Door, string | null>({
+    db,
+    start,
+    startReal: null,
+    maxDepth,
+    steps: () => doors,
+    take: async (inside, { state, real: entryId }, door) => {
+      if (door.kind === "mark") await markByHand(inside, world, door, entryId);
+      else await chargeOnline(inside, world, door);
+      const after = await rowOf(inside, world);
+      const accepted = after.id !== entryId;
+      const next: State = {
+        row: after.row,
+        ledger: ledgerAfter(state, after.row, door, accepted),
+      };
+      const trail = JSON.stringify({ state, door, after: after.row });
+      expectMoneyAddsUp(next, trail);
+      findings.mostHeldCents = Math.max(findings.mostHeldCents, held(after.row));
+      if (accepted && after.row) {
+        if (door.kind === "mark") {
+          expectHandRules(state, after.row, door, trail);
+          if (!tableAllows(state.row, after.row.status)) {
+            findings.handMovesTheTableRefuses.add(
+              `${door.actor}: ${state.row?.status} -> ${after.row.status}`,
+            );
+          }
+        } else {
+          expect(tableAllows(state.row, after.row.status), trail).toBe(true);
+        }
+      }
+      return { accepted, state: next, real: after.id };
+    },
+  });
+  return {
+    ...walked,
+    handMovesTheTableRefuses: [...findings.handMovesTheTableRefuses].sort(),
+    mostHeldOnTheSeatCents: findings.mostHeldCents,
+    seatPriceCents: PRICE_CENTS,
+  };
+}
+
+describe("a seat's payment, checked in every state four moves deep", () => {
+  it("never holds negative money, returns more than came in, or lets crew decide about money", async () => {
+    const walked = await walkPayments(DOORS, 4);
+
+    expect(walked).toMatchInlineSnapshot(`
+      {
+        "handMovesTheTableRefuses": [
+          "owner: partly_refunded -> partly_refunded",
+          "owner: refunded -> deposit_paid",
+          "owner: refunded -> paid",
+          "owner: refunded -> unpaid",
+          "owner: waived -> deposit_paid",
+          "owner: waived -> paid",
+          "owner: waived -> unpaid",
+        ],
+        "mostHeldOnTheSeatCents": 29000,
+        "refused": 1158,
+        "seatPriceCents": 12000,
+        "states": 281,
+        "steps": 1968,
+      }
+    `);
+  }, 60_000);
+});
