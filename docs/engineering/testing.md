@@ -107,6 +107,10 @@ rolled back, and asserts two things: the code accepts or refuses exactly as a tw
 says, and no state seats past either limit. The inline snapshot pins the state and step counts, so
 a door that stops being explored fails the test.
 
+A door that multiplies the states gets its own small world, not a seat in the first one: the
+diver-or-snorkeler change walks one departure (108 states, 432 steps) with no move. Both worlds
+together took 50 seconds as one and take 12 as two.
+
 Add a move to the model when a new door can take or free a seat. Write a second model only for a
 rule with few moving parts and a high cost of being wrong; the world must stay small enough to
 finish in seconds. It proves nothing about two connections racing: that stays with

@@ -2,9 +2,15 @@ import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema";
-import { createTrip } from "@/db/trips/trips";
+import { createTrip, listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
-import { cancelBooking, createBooking, moveBooking, restoreBooking } from "./bookings";
+import {
+  cancelBooking,
+  createBooking,
+  moveBooking,
+  restoreBooking,
+  setBookingParticipantType,
+} from "./bookings";
 
 const ctx = fileScopedShopContext();
 
@@ -22,31 +28,41 @@ const GUESTS = [
   { fullName: "Model Snorkeler", participantType: "snorkeler" },
 ] as const;
 
-type Seat = { trip: TripKey; held: boolean } | null;
+type SeatType = (typeof GUESTS)[number]["participantType"];
+type Seat = { trip: TripKey; held: boolean; type: SeatType } | null;
 type State = readonly Seat[];
 
 type Step =
   | { kind: "book"; guest: number; trip: TripKey }
   | { kind: "cancel"; guest: number }
   | { kind: "restore"; guest: number }
-  | { kind: "move"; guest: number };
+  | { kind: "move"; guest: number }
+  | { kind: "retype"; guest: number };
 
 const otherTrip = (trip: TripKey): TripKey => (trip === "a" ? "b" : "a");
+const otherType = (type: SeatType): SeatType => (type === "diver" ? "snorkeler" : "diver");
+const bookedAs = (guest: number): SeatType => GUESTS[guest]?.participantType ?? "diver";
 
 function heldOn(state: State, trip: TripKey) {
-  const seats = state.flatMap((seat, guest) => (seat?.held && seat.trip === trip ? [guest] : []));
+  const seats = state.flatMap((seat) => (seat?.held && seat.trip === trip ? [seat] : []));
   return {
     aboard: seats.length,
-    divers: seats.filter((guest) => GUESTS[guest]?.participantType === "diver").length,
+    divers: seats.filter((seat) => seat.type === "diver").length,
   };
 }
 
-function hasRoom(state: State, trip: TripKey, guest: number): boolean {
-  const held = heldOn(state, trip);
+function hasDiverRoom(state: State, trip: TripKey): boolean {
   const limit = LIMITS[trip];
-  if (held.aboard >= limit.capacity) return false;
-  const isDiver = GUESTS[guest]?.participantType === "diver";
-  return !(isDiver && limit.diverCapacity !== null && held.divers >= limit.diverCapacity);
+  return (
+    limit.diverCapacity === null ||
+    limit.diverCapacity >= limit.capacity ||
+    heldOn(state, trip).divers < limit.diverCapacity
+  );
+}
+
+function hasRoom(state: State, trip: TripKey, type: SeatType): boolean {
+  if (heldOn(state, trip).aboard >= LIMITS[trip].capacity) return false;
+  return type !== "diver" || hasDiverRoom(state, trip);
 }
 
 function withinLimits(state: State): boolean {
@@ -60,15 +76,17 @@ function withinLimits(state: State): boolean {
   });
 }
 
-function enabledSteps(state: State): Step[] {
+type Doors = { trips: readonly TripKey[]; move: boolean; retype: boolean };
+
+function enabledSteps(state: State, doors: Doors): Step[] {
   return state.flatMap((seat, guest): Step[] => {
-    if (seat === null) return TRIP_KEYS.map((trip) => ({ kind: "book", guest, trip }));
-    if (seat.held)
-      return [
-        { kind: "cancel", guest },
-        { kind: "move", guest },
-      ];
-    return [{ kind: "restore", guest }];
+    if (seat === null) return doors.trips.map((trip) => ({ kind: "book", guest, trip }));
+    if (!seat.held) return [{ kind: "restore", guest }];
+    return [
+      { kind: "cancel", guest },
+      ...(doors.move ? [{ kind: "move", guest } as const] : []),
+      ...(doors.retype ? [{ kind: "retype", guest } as const] : []),
+    ];
   });
 }
 
@@ -76,21 +94,28 @@ function modelStep(state: State, step: Step): { accepted: boolean; state: State 
   const seat = state[step.guest] ?? null;
   const put = (next: Seat): State => state.map((old, guest) => (guest === step.guest ? next : old));
   if (step.kind === "book") {
-    return hasRoom(state, step.trip, step.guest)
-      ? { accepted: true, state: put({ trip: step.trip, held: true }) }
+    const type = bookedAs(step.guest);
+    return hasRoom(state, step.trip, type)
+      ? { accepted: true, state: put({ trip: step.trip, held: true, type }) }
       : { accepted: false, state };
   }
   if (seat === null) throw new Error(`${step.kind} is not enabled for a guest with no seat`);
-  if (step.kind === "cancel")
-    return { accepted: true, state: put({ trip: seat.trip, held: false }) };
+  if (step.kind === "cancel") return { accepted: true, state: put({ ...seat, held: false }) };
+  if (step.kind === "retype") {
+    const to = otherType(seat.type);
+    return to !== "diver" || hasDiverRoom(state, seat.trip)
+      ? { accepted: true, state: put({ ...seat, type: to }) }
+      : { accepted: false, state };
+  }
   const target = step.kind === "move" ? otherTrip(seat.trip) : seat.trip;
-  return hasRoom(state, target, step.guest)
-    ? { accepted: true, state: put({ trip: target, held: true }) }
+  return hasRoom(state, target, seat.type)
+    ? { accepted: true, state: put({ ...seat, trip: target, held: true }) }
     : { accepted: false, state };
 }
 
 type World = {
   shopId: string;
+  staffPersonId: string;
   tripIds: Record<TripKey, string>;
 };
 type BookingIds = readonly (string | null)[];
@@ -133,6 +158,17 @@ async function realStep(
     if (outcome !== "restored") expect(["trip_full", "divers_full"]).toContain(outcome);
     return { accepted: outcome === "restored", ids };
   }
+  if (step.kind === "retype") {
+    const outcome = await setBookingParticipantType(db, {
+      shopId: world.shopId,
+      tripId: world.tripIds[seat.trip],
+      bookingId,
+      to: otherType(seat.type),
+      actorPersonId: world.staffPersonId,
+    });
+    if (!outcome.ok) expect(outcome.reason).toBe("divers_full");
+    return { accepted: outcome.ok, ids };
+  }
   const outcome = await moveBooking(db, {
     shopId: world.shopId,
     fromTripId: world.tripIds[seat.trip],
@@ -149,7 +185,12 @@ async function realState(db: AppDb, world: World, ids: BookingIds): Promise<Stat
     known.length === 0
       ? []
       : await db
-          .select({ id: bookings.id, tripId: bookings.tripId, status: bookings.status })
+          .select({
+            id: bookings.id,
+            tripId: bookings.tripId,
+            status: bookings.status,
+            type: bookings.participantType,
+          })
           .from(bookings)
           .where(inArray(bookings.id, known));
   return ids.map((id) => {
@@ -157,74 +198,94 @@ async function realState(db: AppDb, world: World, ids: BookingIds): Promise<Stat
     if (!row) return null;
     const trip = TRIP_KEYS.find((key) => world.tripIds[key] === row.tripId);
     if (!trip) throw new Error(`booking ${row.id} sits on a departure outside the model`);
-    return { trip, held: row.status === "booked" };
+    if (row.type === "rider") throw new Error(`booking ${row.id} became a rider`);
+    return { trip, held: row.status === "booked", type: row.type };
   });
 }
 
 class Unwind extends Error {}
 
+async function walkEveryState(doors: Doors) {
+  const { db, shop } = ctx;
+  const tripIds = {} as Record<TripKey, string>;
+  for (const key of TRIP_KEYS) {
+    const trip = await createTrip(db, {
+      shopId: shop.id,
+      title: `Model departure ${key}`,
+      startsAt: new Date("2031-08-02T12:00:00Z"),
+      endsAt: new Date("2031-08-02T16:00:00Z"),
+      capacity: LIMITS[key].capacity,
+    });
+    if (!trip) throw new Error(`model departure ${key} not created`);
+    await db
+      .update(trips)
+      .set({ diverCapacity: LIMITS[key].diverCapacity })
+      .where(eq(trips.id, trip.id));
+    tripIds[key] = trip.id;
+  }
+  const [staff] = await listStaff(db, shop.id);
+  if (!staff) throw new Error("the seeded shop has no staff");
+  const world: World = { shopId: shop.id, staffPersonId: staff.person.id, tripIds };
+  const seen = new Set<string>();
+  const tally = { steps: 0, refused: 0 };
+
+  async function explore(at: AppDb, state: State, ids: BookingIds): Promise<void> {
+    expect(withinLimits(state), JSON.stringify(state)).toBe(true);
+    for (const step of enabledSteps(state, doors)) {
+      const expected = modelStep(state, step);
+      await at
+        .transaction(async (tx) => {
+          const inside = tx as unknown as AppDb;
+          const real = await realStep(inside, world, state, ids, step);
+          const trail = JSON.stringify({ state, step });
+          expect(real.accepted, trail).toBe(expected.accepted);
+          expect(await realState(inside, world, real.ids), trail).toEqual(expected.state);
+          tally.steps += 1;
+          if (!expected.accepted) tally.refused += 1;
+          const key = JSON.stringify(expected.state);
+          if (expected.accepted && !seen.has(key)) {
+            seen.add(key);
+            await explore(inside, expected.state, real.ids);
+          }
+          throw new Unwind();
+        })
+        .catch((error: unknown) => {
+          if (!(error instanceof Unwind)) throw error;
+        });
+    }
+  }
+
+  const empty: State = GUESTS.map(() => null);
+  seen.add(JSON.stringify(empty));
+  await explore(
+    db,
+    empty,
+    empty.map(() => null),
+  );
+  return { states: seen.size, steps: tally.steps, refused: tally.refused };
+}
+
 describe("seat capacity, checked against a model in every reachable state", () => {
-  it("never seats past either limit, and agrees with the model on every step", async () => {
-    const { db, shop } = ctx;
-    const tripIds = {} as Record<TripKey, string>;
-    for (const key of TRIP_KEYS) {
-      const trip = await createTrip(db, {
-        shopId: shop.id,
-        title: `Model departure ${key}`,
-        startsAt: new Date("2031-08-02T12:00:00Z"),
-        endsAt: new Date("2031-08-02T16:00:00Z"),
-        capacity: LIMITS[key].capacity,
-      });
-      if (!trip) throw new Error(`model departure ${key} not created`);
-      await db
-        .update(trips)
-        .set({ diverCapacity: LIMITS[key].diverCapacity })
-        .where(eq(trips.id, trip.id));
-      tripIds[key] = trip.id;
-    }
-    const world: World = { shopId: shop.id, tripIds };
-    const seen = new Set<string>();
-    const tally = { steps: 0, refused: 0 };
+  it("never seats past either limit across two departures, and agrees with the model on every step", async () => {
+    const walked = await walkEveryState({ trips: TRIP_KEYS, move: true, retype: false });
 
-    async function explore(at: AppDb, state: State, ids: BookingIds): Promise<void> {
-      expect(withinLimits(state), JSON.stringify(state)).toBe(true);
-      for (const step of enabledSteps(state)) {
-        const expected = modelStep(state, step);
-        await at
-          .transaction(async (tx) => {
-            const inside = tx as unknown as AppDb;
-            const real = await realStep(inside, world, state, ids, step);
-            const trail = JSON.stringify({ state, step });
-            expect(real.accepted, trail).toBe(expected.accepted);
-            expect(await realState(inside, world, real.ids), trail).toEqual(expected.state);
-            tally.steps += 1;
-            if (!expected.accepted) tally.refused += 1;
-            const key = JSON.stringify(expected.state);
-            if (expected.accepted && !seen.has(key)) {
-              seen.add(key);
-              await explore(inside, expected.state, real.ids);
-            }
-            throw new Unwind();
-          })
-          .catch((error: unknown) => {
-            if (!(error instanceof Unwind)) throw error;
-          });
-      }
-    }
-
-    const empty: State = GUESTS.map(() => null);
-    seen.add(JSON.stringify(empty));
-    await explore(
-      db,
-      empty,
-      empty.map(() => null),
-    );
-
-    expect(tally.refused).toBeGreaterThan(0);
-    expect({ states: seen.size, steps: tally.steps }).toMatchInlineSnapshot(`
+    expect(walked).toMatchInlineSnapshot(`
       {
+        "refused": 98,
         "states": 107,
         "steps": 500,
+      }
+    `);
+  }, 120_000);
+
+  it("never lets a snorkeler become a diver past the divers-only limit", async () => {
+    const walked = await walkEveryState({ trips: ["a"], move: false, retype: true });
+
+    expect(walked).toMatchInlineSnapshot(`
+      {
+        "refused": 75,
+        "states": 108,
+        "steps": 432,
       }
     `);
   }, 120_000);
