@@ -60,7 +60,6 @@ export async function seedHulls(db: DbExecutor, shopId: string): Promise<void> {
     assigned.map((row) => sql`(${row.tripId}::uuid, ${row.boatId}::uuid)`),
     sql`, `,
   );
-  // diveday:allow-deleted-trips: the seed's own departures, read live above.
   await db.execute(sql`
     update ${trips} set boat_id = hull.boat_id
     from (values ${hulls}) as hull(trip_id, boat_id)

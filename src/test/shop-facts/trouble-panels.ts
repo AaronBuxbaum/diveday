@@ -44,7 +44,7 @@ import { HOUR_MS } from "@/lib/time/clock";
 export async function declareNoCard(db: AppDb, shopId: string, now: Date): Promise<void> {
   const [nadia] = await db
     .select({ id: people.id })
-    .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
+    .from(people)
     .where(and(eq(people.shopId, shopId), eq(people.fullName, "Nadia Petrov")))
     .limit(1);
   if (nadia) {

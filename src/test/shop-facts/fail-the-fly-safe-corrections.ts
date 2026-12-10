@@ -44,7 +44,6 @@ export async function failTheFlySafeCorrections(db: AppDb, shop: { id: string },
     ["Contact Diver", "contact-diver@example.com"],
   ] as const) {
     const [person] = await db
-      // diveday:allow-person-insert: a test fact's own fixture diver, written only through /api/test/shop
       .insert(people)
       .values({ shopId: shop.id, fullName: name, email })
       .returning();

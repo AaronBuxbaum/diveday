@@ -146,7 +146,6 @@ export async function seedDawnBuddyTeams(
   const [dawn] = await db
     .select({ id: trips.id })
     .from(trips)
-    // diveday:allow-deleted-trips: the seed's own departure, inserted moments ago.
     .where(and(eq(trips.shopId, shopId), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)))
     .limit(1);
   if (!dawn) return;

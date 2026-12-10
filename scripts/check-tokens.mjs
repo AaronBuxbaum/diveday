@@ -4,7 +4,6 @@ import process from "node:process";
 
 import { filesUnder } from "./files-under.mjs";
 import { prepareLinePreservingSource } from "./line-preserving-source.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
  * Semantic design tokens only (docs ADR 0004-design-tokens).
@@ -12,9 +11,7 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  * Components style through the semantic utilities bound in
  * `src/app/globals.css` (`bg-surface`, `text-muted`, `border-border`, …) —
  * never a raw hex value, never a Tailwind palette-scale class
- * (`bg-cyan-600`). Until now that rule was held by review alone (review
- * finding I18N-4); this makes it a gate, ratcheted exactly like
- * `check-copy.mjs` and `check-architecture.mjs`.
+ * (`bg-cyan-600`).
  *
  * What counts as a violation, in `.ts`/`.tsx` under the guarded roots:
  *   - a hex color literal (`#0e7490`, `#fff`, `#22d3eecc`) outside a comment;
@@ -40,14 +37,6 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  *     valid color length and rejects a match that continues into an
  *     identifier (`#add-diver` never matches), and comments are stripped
  *     before scanning.
- *
- * The escape hatch is a baseline entry, never an inline-disable comment:
- * Its section of `scripts/ratchets.json` records how many violations a file still carries
- * (today: the embed-snippet generator, whose hex is copied into *third-party*
- * sites where our tokens do not exist). A file not in the baseline may have
- * none, a count may never rise, and a fall must be banked in the same change
- * (`--write`, which refuses to raise anything; `--absorb` records growth
- * arriving from a merge).
  */
 
 const ROOT = process.cwd();
@@ -308,54 +297,15 @@ async function main() {
     process.exit(1);
   }
 
-  const { counts: baselineCounts, exists: baselineExists } = await readCounts(ROOT, "tokens");
-  const { write, absorb } = ratchetFlags();
-  if (write || absorb !== null) {
-    process.exit(
-      await bankCounts({
-        root: ROOT,
-        guard: "tokens",
-        counts: details,
-        allowed: baselineCounts,
-        exists: baselineExists,
-        note: "Non-token color values still in components, per file. Written by `node scripts/check-tokens.mjs --write`. This number may only go down — see scripts/check-tokens.mjs. The embed-snippet generator is here by design: its hex is pasted into third-party sites where our tokens do not exist.",
-        refusal: "The ratchet only turns one way — use a semantic token instead",
-        absorb,
-        summary: (files, total) => `${files} files, ${total} values`,
-      }),
-    );
-  }
-
   const violations = [];
   for (const [file, hits] of details) {
-    const allowed = baselineCounts[file];
-    if (allowed === undefined) {
-      const sample = hits
-        .slice(0, 5)
-        .map((hit) => `\n    ${file}:${hit.line}  ${hit.text}`)
-        .join("");
-      violations.push(
-        `${file}: ${hits.length} non-token color value${hits.length === 1 ? "" : "s"} in a file with no baseline entry.${sample}`,
-      );
-      continue;
-    }
-    if (hits.length > allowed) {
-      violations.push(
-        `${file}: ${hits.length} non-token color values, baseline allows ${allowed}. Use a semantic token instead of raising the number.`,
-      );
-    }
-    if (hits.length < allowed) {
-      violations.push(
-        `${file}: down to ${hits.length} from ${allowed} — lower the baseline in this change (\`node scripts/check-tokens.mjs --write\`).`,
-      );
-    }
-  }
-  for (const file of Object.keys(baselineCounts)) {
-    if (!details.has(file)) {
-      violations.push(
-        `${file}: clean or gone — remove its baseline entry (\`node scripts/check-tokens.mjs --write\`).`,
-      );
-    }
+    const sample = hits
+      .slice(0, 5)
+      .map((hit) => `\n    ${file}:${hit.line}  ${hit.text}`)
+      .join("");
+    violations.push(
+      `${file}: ${hits.length} non-token color value${hits.length === 1 ? "" : "s"}.${sample}`,
+    );
   }
 
   if (violations.length > 0) {
@@ -366,12 +316,7 @@ async function main() {
     process.exit(1);
   }
 
-  const remaining = [...details.values()].reduce((sum, hits) => sum + hits.length, 0);
-  console.log(
-    remaining > 0
-      ? `tokens: no new non-token colors — ${remaining} baselined value${remaining === 1 ? "" : "s"} across ${details.size} file${details.size === 1 ? "" : "s"}`
-      : "tokens: components use semantic tokens only",
-  );
+  console.log("tokens: components use semantic tokens only");
 }
 
 if (import.meta.main) await main();

@@ -3,9 +3,8 @@ import { describe, expect, it } from "vitest";
 import { EXEMPT_FILE, findCopy, looksLikeCopy } from "./check-copy.mjs";
 
 /**
- * The `copy` section of `scripts/ratchets.json` names three files and no others, so this
- * check is a **full gate** over the rest of `src/app` and `src/components`: any
- * hard-coded copy anywhere else under those roots fails it. That makes the failure mode of a too-broad exclusion a green
+ * This check is a **full gate** over `src/app` and `src/components`: any
+ * hard-coded copy under those roots fails it. That makes the failure mode of a too-broad exclusion a green
  * run — nothing to notice, and the repository's main defence against
  * untranslated copy quietly off.
  *

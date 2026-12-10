@@ -62,7 +62,7 @@ export async function askForAnIntroSessionPastItsRatio(
     .orderBy(people.fullName);
   const [asker] = await db
     .select({ id: people.id, fullName: people.fullName })
-    .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
+    .from(people)
     .where(and(eq(people.shopId, shopId), eq(people.email, DEV_STAFF_LOGINS.divemaster.email)))
     .limit(1);
   const [kept, relief] = instructors;

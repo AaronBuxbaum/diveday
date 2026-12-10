@@ -35,7 +35,7 @@ async function twoTrips(db: AppDb, shopId: string) {
     .where(and(eq(bookings.shopId, shopId), isNotNull(bookings.diveIntent)));
   const rows = await db
     .select({ id: trips.id })
-    .from(trips) // diveday:allow-deleted-trips: fixture lookup — any two silent departures will do
+    .from(trips)
     .where(and(eq(trips.shopId, shopId), notInArray(trips.id, answered)))
     .limit(2);
   const [a, b] = rows;

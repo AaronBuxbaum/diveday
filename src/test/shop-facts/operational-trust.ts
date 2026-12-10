@@ -159,7 +159,6 @@ export async function seedOperationalTrust(
     const participantType =
       index === 2 ? ("snorkeler" as const) : index === 3 ? ("rider" as const) : ("diver" as const);
     const [person] = await db
-      // diveday:allow-person-insert: a test fact's own fixture person, written only through /api/test/shop
       .insert(people)
       .values({
         shopId: shop.id,
