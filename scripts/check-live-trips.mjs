@@ -74,7 +74,7 @@ const SOURCE_EXTENSIONS = new Set([".ts", ".tsx"]);
 const QUERY_WINDOW = 60;
 
 const ANCHOR =
-  /\.from\(trips\)|\.(?:inner|left)Join\(\s*trips,\s*eq\(trips\.id,\s*(tripAssignments|tripDives|tripScheduleDays|tripRequirements|deals|activityEventsAllAudiences|tripBlowouts)\./;
+  /\.from\(trips\)|\.(?:inner|left)Join\(\s*trips,\s*eq\(trips\.id,\s*(tripAssignments|tripDives|tripScheduleDays|tripRequirements|deals|activityEventsAllAudiences|diverActivityEvents|tripBlowouts)\./;
 const ALLOW = /diveday:allow-deleted-trips:/;
 const IS_TEST = /\.test\.tsx?$/;
 
