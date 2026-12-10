@@ -187,11 +187,7 @@
         }
       }
     ],
-    "docLines": {
-      "docs/agents/issue-tracker.md": 384,
-      "docs/agents/session-hooks.md": 308,
-      "docs/agents/verifying.md": 466
-    }
+    "docLines": {}
   },
   "copy": {
     "//": "Hard-coded user-facing strings still awaiting extraction, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs."
