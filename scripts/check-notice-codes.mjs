@@ -25,18 +25,20 @@ import { filesUnder } from "./files-under.mjs";
  * from a dead link — and nothing goes red, so it survives review, CI, and
  * production until a human reports "it just doesn't do anything".
  *
- * A literal passed straight to `noticeUrl` (src/lib/platform/staff-notices.ts) is the
- * compiler's: its parameter is `Code & KebabCode<Code>`, as `land()`'s is. The
- * shapes the type cannot see are checked here:
+ * Two shapes are checked, because after the migration to
+ * `noticeUrl`/`noticeCode` (src/lib/platform/staff-notices.ts) most codes no longer sit
+ * next to the literal text `notice=`:
  *
  * 1. **`notice=<literal>`** anywhere in the guarded roots — the raw query
  *    string, in source, in a comment, or in an e2e URL assertion. An
  *    interpolated `notice=${…}` is skipped: its value is a runtime one, and
  *    `noticeCode` normalises those at the one door instead.
- * 2. **`searchParams.set("notice", …)`** — the `URL`-object spelling the two
- *    Stripe Connect callback routes use. It builds the same query as the first
- *    and forked the same way, but shares no syntax with either.
- * 3. **`notice === "<literal>"`** — the *reader* side. The first two shapes
+ * 2. **The second argument of `noticeUrl(…)`** when it is a string literal.
+ *    Without this the rule would go blind the moment the migration finished.
+ * 3. **`searchParams.set("notice", …)`** — the `URL`-object spelling the two
+ *    Stripe Connect callback routes use. It builds the same query as the other
+ *    two and forked the same way, but shares no syntax with either.
+ * 4. **`notice === "<literal>"`** — the *reader* side. The first three shapes
  *    are all emitters, and an emitter renamed without its reader is precisely
  *    the silent banner this rule exists to stop. Not hypothetical: the
  *    2026-08-15 migration renamed `walkin_trip_prerequisite` in the walk-in
@@ -44,11 +46,11 @@ import { filesUnder } from "./files-under.mjs";
  *    two lines below it, which quietly turned the counter's "which card is
  *    missing" sentence back into the generic one. A security review caught it;
  *    nothing else could have.
- * 4. **A page-local helper that forwards its own argument to `noticeUrl`** —
+ * 5. **A page-local helper that forwards its own argument to `noticeUrl`** —
  *    `done(path, notice)` in the WhatsApp settings actions, `done(path, notice,
  *    reason?)` in the export actions, `backTo(base, notice, form?, card?)` on
  *    the diver record. Together those three carry about 60 literals the guard
- *    could not see, because the type holds only a literal passed *directly* to
+ *    could not see, because shape 2 reads only a literal passed *directly* to
  *    `noticeUrl` and these pass a variable. A snake_case code sat on the
  *    WhatsApp page for a while and worked, because `noticeCode` lower-cases and
  *    replaces underscores on the way through — one code with two spellings in
@@ -89,6 +91,11 @@ const NOTICE_CODE_PATTERN = /^[a-z0-9-]+$/;
 const allowed = new Set([
   path.normalize("scripts/check-notice-codes.mjs"),
   path.normalize("scripts/check-notice-codes.test.mjs"),
+  // `noticeUrl`'s own test, which must feed it the spellings this rule refuses:
+  // its whole job is proving that a `snake_case` domain reason comes out kebab
+  // and that a code trying to smuggle a second `notice=` comes out inert. Given
+  // only canonical codes it would assert nothing.
+  path.normalize("src/lib/platform/staff-notices.test.ts"),
 ]);
 
 async function walk(relativeDirectory) {
@@ -271,7 +278,9 @@ export function noticeSinks(contents) {
  */
 function noticeUrlArguments(contents) {
   const found = [];
-  for (const [name, position] of noticeSinks(contents)) {
+  const calls = [["noticeUrl", 1]];
+  for (const [name, position] of noticeSinks(contents)) calls.push([name, position]);
+  for (const [name, position] of calls) {
     for (const match of contents.matchAll(new RegExp(String.raw`\b${name}\s*\(`, "g"))) {
       const args = callArguments(contents, match.index + match[0].length);
       const argument = args?.[position];
@@ -308,7 +317,11 @@ export function findNoticeCodes(contents) {
     }
   });
   for (const { code, line, call } of noticeUrlArguments(contents)) {
-    found.push({ code, line, shape: `${call}(…, "${code}") → noticeUrl` });
+    found.push({
+      code,
+      line,
+      shape: call === "noticeUrl" ? `noticeUrl(…, "${code}")` : `${call}(…, "${code}") → noticeUrl`,
+    });
   }
   return found;
 }
