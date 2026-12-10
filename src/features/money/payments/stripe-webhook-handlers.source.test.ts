@@ -25,6 +25,16 @@ describe("paymentIntentToResolve", () => {
     });
   });
 
+  it.each([
+    ["a bare id", "p"],
+    ["an expanded PaymentIntent", { id: "p" }],
+  ])("takes any non-empty id, %s of one character included", (_name, payment_intent) => {
+    expect(paymentIntentToResolve(event("charge.refunded", { payment_intent }))).toEqual({
+      stripeAccountId: "acct_1",
+      paymentIntentId: "p",
+    });
+  });
+
   it("reads an expanded PaymentIntent as its id", () => {
     expect(
       paymentIntentToResolve(event("charge.refunded", { payment_intent: { id: "pi_2" } })),
