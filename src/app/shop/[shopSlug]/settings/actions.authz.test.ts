@@ -811,6 +811,24 @@ describe("saveProfileAction's pick", () => {
     expect((await getShopById(db, shop.id))?.pickTripId).toBeNull();
   });
 
+  it("keeps the pick when the form is saved before the pick select has streamed in", async () => {
+    const { db, shop, owner } = await context();
+    signIn(shop, owner);
+    const { pickChoices } = await import("@/features/public-site/shop-pick");
+    const [trip] = (await pickChoices(db, shop, nowDate())).trips;
+    if (!trip) throw new Error("the seeded shop has an upcoming trip");
+    await redirectedTo(() => saveProfileAction(profile(`trip:${trip.id}`)));
+
+    const withoutPick = profile("");
+    withoutPick.delete("pick");
+    expect(await redirectedTo(() => saveProfileAction(withoutPick))).toContain(
+      "notice=profile-saved",
+    );
+    const after = await getShopById(db, shop.id);
+    expect(after?.pickTripId).toBe(trip.id);
+    expect(after?.tagline).toBe("Pick test tagline");
+  });
+
   it("refuses a pick that is not a trip or a course", async () => {
     const { shop, owner } = await context();
     signIn(shop, owner);

@@ -8,7 +8,14 @@ import {
   setShopProfile,
   setShopSearchListing,
 } from "@/db/shop-setup/shops";
-import { allValues, checkbox, formValue, text, trimmedText } from "@/features/platform/form-parse";
+import {
+  allValues,
+  checkbox,
+  formValue,
+  single,
+  text,
+  trimmedText,
+} from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
 import { type ShopPick, setShopPick } from "@/features/public-site/shop-pick";
 import {
@@ -47,7 +54,7 @@ const profileSchema = z.object({
 const profileForm = z.object({
   noticeText: trimmedText(),
   storefrontLeads: text(),
-  pick: text(),
+  pick: single(z.string().optional()),
   welcomeText: trimmedText(),
   welcomeSigner: trimmedText(),
   tagline: trimmedText(),
@@ -63,11 +70,11 @@ const profileForm = z.object({
   badge: allValues(),
 });
 /** "trip:<id>" or "course:<id>" as the profile's pick field posts it; blank is no pick. */
-function parsePick(value: string): ShopPick | null | undefined {
+function parsePick(value: string): ShopPick | null | "invalid" {
   if (value === "") return null;
   const [kind, id] = value.split(":");
   const known = kind === "trip" || kind === "course";
-  return known && z.uuid().safeParse(id).success ? { kind, id: id as string } : undefined;
+  return known && z.uuid().safeParse(id).success ? { kind, id: id as string } : "invalid";
 }
 
 /** The photo strip as posted: what to take off, and the files picked. */
@@ -100,8 +107,8 @@ export const saveProfileAction = defineAction({
       establishedYear: form.establishedYear,
     });
     if (!parsed.success) return land(page, "profile-invalid");
-    const pick = parsePick(form.pick);
-    if (pick === undefined) return land(page, "profile-invalid");
+    const pick = form.pick === undefined ? undefined : parsePick(form.pick);
+    if (pick === "invalid") return land(page, "profile-invalid");
     const brandColor = parseBrandColor(form.brandColor);
     if (!brandColor.valid) return land(page, "profile-invalid");
     const fontInput = form.brandDisplayFont;
@@ -154,7 +161,9 @@ export const saveProfileAction = defineAction({
     });
 
     // After the profile saved, so a pick that has since sailed refuses alone and the rest stays.
-    if (!(await setShopPick(db, shop, pick, nowDate()))) return land(page, "pick-gone");
+    if (pick !== undefined && !(await setShopPick(db, shop, pick, nowDate()))) {
+      return land(page, "pick-gone");
+    }
 
     if (logoUrl !== undefined && shop.logoUrl && shop.logoUrl !== logoUrl) {
       await queueAndAttemptMediaDeletion(db, { shopId, kind: "shop_logo", url: shop.logoUrl });

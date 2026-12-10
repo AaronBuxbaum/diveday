@@ -292,10 +292,12 @@ export function ManifestRosterFreshness({
     confirmedHistory.generation === sessionInvalidationGeneration()
       ? confirmedHistory.label
       : "";
-  if (compact && confirmed && historicalLabel) return null;
+  const freshness = confirmed && historicalLabel ? "confirmed" : "unconfirmed";
+  if (compact && freshness === "confirmed")
+    return <span hidden data-roster-freshness={freshness} />;
   return (
-    <p role="status" className="text-sm font-medium text-muted">
-      <span>{confirmed && historicalLabel ? copy.confirmed : copy.unconfirmed}</span>
+    <p role="status" data-roster-freshness={freshness} className="text-sm font-medium text-muted">
+      <span>{freshness === "confirmed" ? copy.confirmed : copy.unconfirmed}</span>
       {historicalLabel ? (
         <>
           {" "}
