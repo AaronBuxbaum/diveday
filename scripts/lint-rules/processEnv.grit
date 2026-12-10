@@ -4,6 +4,15 @@
 // inlines at build), the clock writer and the test harness's setup writers.
 language js
 
-`process.env` as $read where {
+or {
+  `process.env`,
+  `import $_ from "node:process"`,
+  `import $_ from "process"`,
+  `import * as $_ from "node:process"`,
+  `import * as $_ from "process"`,
+  `const { $_ } = process`,
+  `require("node:process")`,
+  `require("process")`
+} as $read where {
   register_diagnostic(span=$read, message="processEnv: read the environment with readEnv(key) or take an env: Environment parameter defaulted to liveEnvironment(), both from @/lib/platform/env; NODE_ENV and NEXT_PUBLIC_* come from inlinedEnvironment in @/lib/platform/inlined-env. A key with no row needs one in config/env-registry.mjs first.", severity="error")
 }

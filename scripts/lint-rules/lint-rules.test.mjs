@@ -627,6 +627,19 @@ describe("processEnv", () => {
     ],
     ["the bare object", "export const env = process.env;\n"],
     ["a default parameter", "export function f(env = process.env) {\n  return env;\n}\n"],
+    [
+      "env imported from Node",
+      'import { env } from "node:process";\nexport const a = env.CRON_SECRET;\n',
+    ],
+    [
+      "env imported from the bare module",
+      'import { env } from "process";\nexport const a = env.CRON_SECRET;\n',
+    ],
+    [
+      "the whole module imported",
+      'import * as node from "node:process";\nexport const a = node.env.CRON_SECRET;\n',
+    ],
+    ["env pulled out of process", "const { env } = process;\nexport const a = env.CRON_SECRET;\n"],
   ])("refuses %s in src", (_name, source) => {
     expect(refusals({ "src/features/x/y.ts": source }, "processEnv")).toEqual([
       "src/features/x/y.ts:1",
