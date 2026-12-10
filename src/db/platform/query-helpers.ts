@@ -29,11 +29,15 @@ import type { DbExecutor } from "@/db/client";
 export async function queryAll<T extends readonly unknown[] | []>(
   db: DbExecutor,
   queries: { [K in keyof T]: () => Promise<T[K]> },
-): Promise<T> {
-  if (!isTransactionExecutor(db)) return Promise.all(queries.map((run) => run())) as Promise<T>;
+): Promise<T>;
+export async function queryAll(
+  db: DbExecutor,
+  queries: readonly (() => Promise<unknown>)[],
+): Promise<unknown[]> {
+  if (!isTransactionExecutor(db)) return Promise.all(queries.map((run) => run()));
   const results = [];
   for (const run of queries) results.push(await run());
-  return results as unknown as T;
+  return results;
 }
 
 /** Bound independent pool reads without queuing concurrent work on a pinned transaction. */

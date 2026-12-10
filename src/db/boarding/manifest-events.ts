@@ -75,10 +75,11 @@ type ListenState = {
 
 // Survive Next.js dev-server HMR the same way src/db/client.ts's db promise
 // does: module state resets on reload, globalThis doesn't.
-const globalForManifestEvents = globalThis as unknown as {
-  divedayManifestListeners?: Set<Listener>;
-  divedayManifestListen?: ListenState;
-};
+declare global {
+  var divedayManifestListeners: Set<Listener> | undefined;
+  var divedayManifestListen: ListenState | undefined;
+}
+const globalForManifestEvents = globalThis;
 
 function listeners(): Set<Listener> {
   globalForManifestEvents.divedayManifestListeners ??= new Set();

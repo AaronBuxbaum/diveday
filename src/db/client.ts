@@ -28,7 +28,10 @@ export type AppTransaction = TransactionCallback extends (tx: infer T) => Promis
 export type DbExecutor = AppDb | AppTransaction;
 
 // Survive Next.js dev-server HMR: module state resets on reload, globalThis doesn't.
-const globalForDb = globalThis as unknown as { divedayDbPromise?: Promise<AppDb> };
+declare global {
+  var divedayDbPromise: Promise<AppDb> | undefined;
+}
+const globalForDb = globalThis;
 
 /**
  * Embedded Postgres (PGlite) and Neon Postgres are both bootstrapped with the

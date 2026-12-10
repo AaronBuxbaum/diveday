@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ALL_ROLES } from "@/lib/accounts/authz";
+import { ALL_ROLES, isRole } from "@/lib/accounts/authz";
 import { DIVER_LOCALES } from "./settings";
 import { staffTranslator } from "./staff-messages";
 import {
-  isRole,
   STAFF_ROLE_LABEL_KEYS,
   staffJobWithRatings,
   staffRoleLabel,

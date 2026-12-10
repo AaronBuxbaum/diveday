@@ -122,9 +122,11 @@ export async function readForeignKeys(db: DbExecutor): Promise<ForeignKey[]> {
   });
 }
 
-export async function rows<T>(db: DbExecutor, query: SQL): Promise<T[]> {
-  const result = await db.execute(query);
-  return (result as unknown as { rows: T[] }).rows;
+export async function rows<T extends Record<string, unknown>>(
+  db: DbExecutor,
+  query: SQL,
+): Promise<T[]> {
+  return db.execute<T>(query, "objects");
 }
 
 export async function count(db: DbExecutor, query: string): Promise<number> {

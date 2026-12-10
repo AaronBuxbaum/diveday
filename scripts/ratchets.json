@@ -632,23 +632,8 @@
   },
   "unknown-casts": {
     "//": "`as unknown as` casts left in production src, per file. Written by `node scripts/check-unknown-casts.mjs --write`. This number may only go down — see scripts/check-unknown-casts.mjs.",
-    "src/components/map/leaflet-basemap.ts": 1,
-    "src/db/platform/catalog.ts": 1,
-    "src/db/client.ts": 2,
-    "src/db/sites/dive-site-photos.ts": 2,
-    "src/db/shop-setup/integration-events.ts": 3,
-    "src/db/boarding/manifest-events.ts": 1,
-    "src/db/platform/query-helpers.ts": 1,
-    "src/features/platform/log-shipping/cloudwatch.ts": 1,
-    "src/i18n/use-staff-translations.ts": 1,
-    "src/db/accounts/auth.ts": 4,
-    "src/lib/after-the-dive/computer-import/archive.ts": 1,
-    "src/lib/messages/notifications/revive-dates.ts": 3,
-    "src/lib/bookings/returning-diver.ts": 2,
-    "src/lib/people/self-registration.ts": 1,
-    "src/lib/waivers/waiver-integrity.ts": 1,
-    "src/proxy.ts": 1,
-    "src/worker/manifest-sw.ts": 1
+    "src/db/client.ts": 1,
+    "src/i18n/use-staff-translations.ts": 1
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

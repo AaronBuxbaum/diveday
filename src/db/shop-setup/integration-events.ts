@@ -235,7 +235,7 @@ export async function enqueueOrderIntegrationEvent(
     entityType: "order",
     entityId: input.orderId,
     idempotencyKey: input.idempotencyKey,
-    payload: payload as unknown as Record<string, unknown>,
+    payload,
   });
 }
 
@@ -376,7 +376,7 @@ export async function enqueueCheckoutIntegrationEvent(
     entityType: "checkout",
     entityId: input.checkoutId,
     idempotencyKey: input.idempotencyKey,
-    payload: payload as unknown as Record<string, unknown>,
+    payload,
     ...(input.onlyIntegration ? { onlyIntegration: input.onlyIntegration } : {}),
   });
 }
@@ -449,7 +449,7 @@ export async function enqueueTipIntegrationEvent(
     entityType: "tip",
     entityId: row.tip.id,
     idempotencyKey: tipPaidKey(row.tip.id),
-    payload: payload as unknown as Record<string, unknown>,
+    payload,
     ...(input.onlyIntegration ? { onlyIntegration: input.onlyIntegration } : {}),
   });
 }

@@ -1,4 +1,4 @@
-import { ALL_ROLES, type Role } from "@/lib/accounts/authz";
+import { ALL_ROLES, isRole, type Role } from "@/lib/accounts/authz";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
 
 /**
@@ -27,11 +27,6 @@ export const STAFF_ROLE_LABEL_KEYS: Record<Role, StaffMessageKey> = {
   crew: "settings.team.roleLabels.crew",
   diver: "settings.team.roleLabels.diver",
 };
-
-/** Is this string one of the roles a person can hold? */
-export function isRole(value: string): value is Role {
-  return (ALL_ROLES as readonly string[]).includes(value);
-}
 
 /**
  * The word for one role code, for the callers that hold *strings* rather than
