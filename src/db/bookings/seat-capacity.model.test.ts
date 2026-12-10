@@ -4,6 +4,7 @@ import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
+import { walkEveryState } from "@/test/model-walk";
 import {
   cancelBooking,
   createBooking,
@@ -203,9 +204,7 @@ async function realState(db: AppDb, world: World, ids: BookingIds): Promise<Stat
   });
 }
 
-class Unwind extends Error {}
-
-async function walkEveryState(doors: Doors) {
+async function walkSeats(doors: Doors) {
   const { db, shop } = ctx;
   const tripIds = {} as Record<TripKey, string>;
   for (const key of TRIP_KEYS) {
@@ -226,48 +225,27 @@ async function walkEveryState(doors: Doors) {
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("the seeded shop has no staff");
   const world: World = { shopId: shop.id, staffPersonId: staff.person.id, tripIds };
-  const seen = new Set<string>();
-  const tally = { steps: 0, refused: 0 };
-
-  async function explore(at: AppDb, state: State, ids: BookingIds): Promise<void> {
-    expect(withinLimits(state), JSON.stringify(state)).toBe(true);
-    for (const step of enabledSteps(state, doors)) {
-      const expected = modelStep(state, step);
-      await at
-        .transaction(async (tx) => {
-          const inside = tx as unknown as AppDb;
-          const real = await realStep(inside, world, state, ids, step);
-          const trail = JSON.stringify({ state, step });
-          expect(real.accepted, trail).toBe(expected.accepted);
-          expect(await realState(inside, world, real.ids), trail).toEqual(expected.state);
-          tally.steps += 1;
-          if (!expected.accepted) tally.refused += 1;
-          const key = JSON.stringify(expected.state);
-          if (expected.accepted && !seen.has(key)) {
-            seen.add(key);
-            await explore(inside, expected.state, real.ids);
-          }
-          throw new Unwind();
-        })
-        .catch((error: unknown) => {
-          if (!(error instanceof Unwind)) throw error;
-        });
-    }
-  }
-
   const empty: State = GUESTS.map(() => null);
-  seen.add(JSON.stringify(empty));
-  await explore(
+  return walkEveryState<State, Step, BookingIds>({
     db,
-    empty,
-    empty.map(() => null),
-  );
-  return { states: seen.size, steps: tally.steps, refused: tally.refused };
+    start: empty,
+    startReal: empty.map(() => null),
+    steps: (state) => enabledSteps(state, doors),
+    check: (state) => expect(withinLimits(state), JSON.stringify(state)).toBe(true),
+    take: async (inside, { state, real: ids }, step) => {
+      const expected = modelStep(state, step);
+      const real = await realStep(inside, world, state, ids, step);
+      const trail = JSON.stringify({ state, step });
+      expect(real.accepted, trail).toBe(expected.accepted);
+      expect(await realState(inside, world, real.ids), trail).toEqual(expected.state);
+      return { accepted: expected.accepted, state: expected.state, real: real.ids };
+    },
+  });
 }
 
 describe("seat capacity, checked against a model in every reachable state", () => {
   it("never seats past either limit across two departures, and agrees with the model on every step", async () => {
-    const walked = await walkEveryState({ trips: TRIP_KEYS, move: true, retype: false });
+    const walked = await walkSeats({ trips: TRIP_KEYS, move: true, retype: false });
 
     expect(walked).toMatchInlineSnapshot(`
       {
@@ -279,7 +257,7 @@ describe("seat capacity, checked against a model in every reachable state", () =
   }, 120_000);
 
   it("never lets a snorkeler become a diver past the divers-only limit", async () => {
-    const walked = await walkEveryState({ trips: ["a"], move: false, retype: true });
+    const walked = await walkSeats({ trips: ["a"], move: false, retype: true });
 
     expect(walked).toMatchInlineSnapshot(`
       {
