@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   exists,
+  gt,
   gte,
   ilike,
   inArray,
@@ -21,7 +22,7 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import type { Course } from "@/db/schema/index";
-import { courses, shops, trips } from "@/db/schema/index";
+import { courses, shops, tripRequirements, trips } from "@/db/schema/index";
 import {
   attachStandardCourseForms,
   courseFormsAwaitingTextByCourse,
@@ -44,6 +45,7 @@ import {
 } from "@/lib/training/course-template-sync";
 import { type CourseContent, canonicalAgency } from "@/lib/training/courses";
 import { REFRESHER_TEMPLATE_SLUGS } from "@/lib/training/re-entry";
+import { rungOffsetMs } from "@/lib/trips/departure-clock";
 
 export type NewCourse = {
   shopId: string;
@@ -589,6 +591,35 @@ function courseTemplateUpdateFromCourse(course: Course): CourseTemplateUpdate | 
   };
 }
 
+async function sessionsNotSailedFollowCourseLevel(
+  tx: DbExecutor,
+  shopId: string,
+  course: Pick<Course, "id" | "minimumCertificationLevel">,
+) {
+  const sailedBefore = new Date(nowDate().getTime() - rungOffsetMs("sailing_grace_over"));
+  await tx
+    .update(tripRequirements)
+    .set({ minimumCertificationLevel: course.minimumCertificationLevel })
+    .where(
+      and(
+        eq(tripRequirements.shopId, shopId),
+        inArray(
+          tripRequirements.tripId,
+          tx
+            .select({ id: trips.id })
+            .from(trips)
+            .where(
+              and(
+                eq(trips.shopId, shopId),
+                eq(trips.courseId, course.id),
+                gt(trips.startsAt, sailedBefore),
+              ),
+            ),
+        ),
+      ),
+    );
+}
+
 /**
  * Return a template revision only when a course has a valid source baseline and
  * the code-owned template has moved forward. A missing or malformed baseline
@@ -654,6 +685,7 @@ export async function pullCourseTemplateUpdates(
       .where(and(eq(courses.id, courseId), eq(courses.shopId, shopId)))
       .returning();
     if (!course) return { status: "unavailable" as const };
+    await sessionsNotSailedFollowCourseLevel(tx, shopId, course);
     // A sync also sets up any standard form new in this template version,
     // empty until the shop pastes the agency's wording in (ADR
     // 20261008-course-forms). It only adds, and never re-adds a form the shop
