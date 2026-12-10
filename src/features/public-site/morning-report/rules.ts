@@ -8,7 +8,7 @@ import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-d
  */
 
 /** A species as the crew logged it: DiveDay's catalog slug, or the shop's own word. */
-export type ReportSpecies = { slug: string | null; name: string | null };
+type ReportSpecies = { slug: string | null; name: string | null };
 
 export type MorningReportDive = {
   tripId: string;

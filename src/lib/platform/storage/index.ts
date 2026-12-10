@@ -51,7 +51,7 @@ export const MEDIA_KEY_PREFIXES = [
   "staff-profiles",
 ] as const;
 
-export type MediaKeyPrefix = (typeof MEDIA_KEY_PREFIXES)[number];
+type MediaKeyPrefix = (typeof MEDIA_KEY_PREFIXES)[number];
 
 export type ImageUpload = {
   /** Stable-ish key prefix, e.g. "courses", "recap"; a random suffix keeps names unique. */
@@ -85,14 +85,10 @@ type StorageEnvironment = Readonly<Record<string, string | undefined>>;
 export {
   isManagedStorageUrl,
   managedImageRemotePatterns,
-  managedStorageOrigins,
 } from "../blob-host";
 export {
   deleteS3Image,
   readS3Object,
-  type S3StorageConfig,
-  s3ImageStorageProvider,
-  s3StorageConfigSchema,
 } from "./s3";
 
 /** Every accepted upload is re-encoded to JPEG (`processImage`); keep the stored name honest. */

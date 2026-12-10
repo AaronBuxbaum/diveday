@@ -2,6 +2,6 @@
 
 export type { FileReviewRow } from "./file-review";
 export { previewDiveSiteGuides, previewDiveSiteImport, previewGearImport } from "./file-review";
-export { type ImportRowOutcome, previewContactImportMatches } from "./preview";
-export type { DeclinedSizeNote, ImportSummary } from "./store";
+export { previewContactImportMatches } from "./preview";
+export type { ImportSummary } from "./store";
 export { canPersonImportShopData, commitContactImport } from "./store";

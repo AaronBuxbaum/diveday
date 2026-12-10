@@ -36,7 +36,7 @@ import { nowDate } from "@/lib/time/clock";
  * it; this writes down whose it was.
  */
 
-export type UnattributedRefundSeat = {
+type UnattributedRefundSeat = {
   bookingId: string;
   diverName: string;
   /** What this seat still holds from the checkout's payment. */

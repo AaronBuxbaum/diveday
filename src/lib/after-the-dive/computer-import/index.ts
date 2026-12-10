@@ -7,7 +7,7 @@ import { COMPUTER_IMPORT_LIMITS as LIMIT, type ParsedComputerDive, refuse } from
 import { parseUddf } from "./uddf";
 import { descendants, localName, parseXml } from "./xml";
 
-export { COMPUTER_CSV_TEMPLATE, inspectCsvColumns } from "./csv";
+export { COMPUTER_CSV_TEMPLATE } from "./csv";
 export * from "./options";
 export * from "./providers";
 export * from "./types";

@@ -24,7 +24,7 @@ import { uuidParam } from "@/lib/platform/uuid";
  */
 
 /** The departure page every roster door sends the staffer back to. */
-export const tripPath = (shopSlug: string, tripId: string) => shopPath(shopSlug, "trips", tripId);
+const _tripPath = (shopSlug: string, tripId: string) => shopPath(shopSlug, "trips", tripId);
 
 /** True only for a well-formed id of a booking of `shopId` on `tripId`. */
 export async function isRosterBooking(

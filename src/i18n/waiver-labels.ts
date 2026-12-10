@@ -26,7 +26,7 @@ const WAIVER_STATUS_KEYS: Record<Exclude<WaiverRowState, "failed">, StaffMessage
 };
 
 /** The one word a shop-level waiver standing goes by, in the staff bundle's language. */
-export function shopWaiverStatusText(t: StaffTranslator, status: ShopWaiverStanding): string {
+function _shopWaiverStatusText(t: StaffTranslator, status: ShopWaiverStanding): string {
   return t(WAIVER_STATUS_KEYS[status.state]);
 }
 

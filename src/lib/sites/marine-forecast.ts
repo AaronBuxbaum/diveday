@@ -44,12 +44,12 @@ export type AutomatedWind = {
   direction: CardinalDirection | null;
 };
 
-export type AutomatedCurrent = {
+type AutomatedCurrent = {
   velocityKnots: number;
   direction: CardinalDirection | null;
 };
 
-export type AutomatedSun = {
+type AutomatedSun = {
   sunrise: Date | null;
   sunset: Date | null;
 };

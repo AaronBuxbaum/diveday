@@ -6,7 +6,7 @@ export type IntegrationEventType =
   | "order.refunded"
   | "order.voided";
 
-export type IntegrationCapability =
+type IntegrationCapability =
   | "catalog_sync"
   | "accounting_export"
   | "outbound_events"
@@ -56,11 +56,11 @@ export const INTEGRATION_PROVIDER_REGISTRY = {
   },
 } as const satisfies Record<IntegrationProvider, IntegrationProviderDefinition>;
 
-export const INTEGRATION_PROVIDER_IDS = Object.keys(
+const INTEGRATION_PROVIDER_IDS = Object.keys(
   INTEGRATION_PROVIDER_REGISTRY,
 ) as IntegrationProvider[];
 
-export function integrationProviderDefinition(provider: IntegrationProvider) {
+function _integrationProviderDefinition(provider: IntegrationProvider) {
   return INTEGRATION_PROVIDER_REGISTRY[provider];
 }
 

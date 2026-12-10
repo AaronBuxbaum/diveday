@@ -12,8 +12,6 @@ export const emergencyContactSchema = z.object({
   emergencyContactPhone: z.string().trim().max(40).optional(),
 });
 
-export type EmergencyContactInput = z.infer<typeof emergencyContactSchema>;
-
 /**
  * What a submitted pair of boxes means, decided once for every surface that
  * writes a diver's emergency contact.

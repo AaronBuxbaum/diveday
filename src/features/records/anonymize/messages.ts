@@ -25,10 +25,10 @@ import {
 import type { ProcessorErasureTargetInput } from "@/features/records/processor-erasure";
 
 /** Meta's message ids start `wamid.`; SES's and SNS's never do. */
-export const WHATSAPP_MESSAGE_ID = "wamid.%";
+const WHATSAPP_MESSAGE_ID = "wamid.%";
 
 /** A `wamid.` this erasure already rewrote: the prefix and a SHA-256, nothing else. */
-export const FORGOTTEN_WHATSAPP_MESSAGE_ID = "^wamid\\.[0-9a-f]{64}$";
+const FORGOTTEN_WHATSAPP_MESSAGE_ID = "^wamid\\.[0-9a-f]{64}$";
 
 /**
  * Rewrite every WhatsApp message id kept for this diver to `wamid.` plus a

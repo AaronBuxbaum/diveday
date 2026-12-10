@@ -48,14 +48,14 @@ export type ShopYearDay = {
 };
 
 /** How many days of the year one hull was at sea. */
-export type ShopYearBoat = { name: string; days: number };
+type ShopYearBoat = { name: string; days: number };
 
 /**
  * A site and the times the shop dived it. A site the shop has since deleted
  * still counts — the year is what happened — but `live` is false and the row
  * is not a door, because the page behind it is gone.
  */
-export type ShopYearSite = { siteId: string; name: string; times: number; live: boolean };
+type ShopYearSite = { siteId: string; name: string; times: number; live: boolean };
 
 /** Everything the read hands the summary. */
 export type ShopYearInput = {

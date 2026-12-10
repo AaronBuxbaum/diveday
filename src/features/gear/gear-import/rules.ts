@@ -11,7 +11,7 @@ import {
 import { normalizeImportKey } from "@/lib/records/import-key";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
-export type PreparedGearImportRow = {
+type PreparedGearImportRow = {
   rowNumber: number;
   label: string;
   /** Null when the file names no kind or one we do not know: a matched unit keeps its own. */
@@ -52,7 +52,7 @@ export type PreparedGearImport = {
 export const MAX_GEAR_IMPORT_ROWS = Math.min(2_000, MAX_IMPORT_ROWS);
 
 /** Why a whole file was refused; each one has a notice of its own on the Import page. */
-export type GearImportFatal =
+type GearImportFatal =
   | "file_empty"
   | "no_gear_column"
   | "file_too_large"
@@ -92,7 +92,7 @@ export const GEAR_IMPORT_ALIASES = Object.fromEntries(
 
 export const GEAR_IMPORT_COLUMNS = Object.values(aliases).map((names) => names[0]);
 
-export function gearImportColumn(header: string): string {
+function _gearImportColumn(header: string): string {
   const normalized = normalizeImportKey(header);
   return (
     Object.values(aliases).find((names) =>

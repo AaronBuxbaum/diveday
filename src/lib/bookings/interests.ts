@@ -20,9 +20,6 @@ export type InterestScope = (typeof INTEREST_SCOPES)[number];
 const INTEREST_ASKED_BY = ["diver", "shop"] as const;
 export type InterestAskedBy = (typeof INTEREST_ASKED_BY)[number];
 
-/** How an interest ended. Mirrors the `interest_closed_as` enum. */
-export type InterestClosedAs = "booked" | "done" | "unsubscribed";
-
 /**
  * The mail class of an offer: **service** reaches the diver whatever their
  * courtesy-email setting and carries no unsubscribe; **commercial** carries the
@@ -179,7 +176,7 @@ export type LastMinuteDepartureBar = CertRequirementSource;
  * False for every row when the departure asks for no level: there is no bar, so
  * nobody is under it.
  */
-export type LastMinuteRecipientRow<T> = {
+type LastMinuteRecipientRow<T> = {
   recipient: T;
   belowRequirement: boolean;
 };

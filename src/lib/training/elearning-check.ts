@@ -27,7 +27,7 @@ import { escapeRegExp } from "@/lib/platform/escape-regexp";
 
 /** Agencies whose eLearning the extension can read. PADI first; the rest later. */
 export const ELEARNING_AGENCIES = ["padi"] as const;
-export type ElearningAgency = (typeof ELEARNING_AGENCIES)[number];
+type ElearningAgency = (typeof ELEARNING_AGENCIES)[number];
 
 export type ElearningQuery = {
   agency: ElearningAgency;

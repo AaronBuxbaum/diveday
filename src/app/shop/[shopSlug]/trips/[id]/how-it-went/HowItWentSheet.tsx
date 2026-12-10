@@ -29,7 +29,7 @@ type Props = {
 };
 
 /** The title's own words: which boat, by its weekday and time ("How Saturday's 8:30 AM went"). */
-export function howItWentTitle(meta: HowItWentMeta, locale: string, t: StaffTranslator) {
+function howItWentTitle(meta: HowItWentMeta, locale: string, t: StaffTranslator) {
   const startsAt = new Date(meta.tripStartsAt);
   return t("howItWent.title", {
     weekday: formatWeekday(startsAt, locale, meta.timezone),

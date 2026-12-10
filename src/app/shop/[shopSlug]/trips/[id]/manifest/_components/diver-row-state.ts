@@ -13,7 +13,7 @@ import { rollCallRecordedTone, rollCallRowState } from "./RollCallControls";
  * Which of the row's exceptions took its one capsule — or none. The printed
  * block reads it to say the *other* facts without repeating this one.
  */
-export type DiverCapsuleKind =
+type DiverCapsuleKind =
   | "buddy"
   | "blocked"
   | "medicalHold"

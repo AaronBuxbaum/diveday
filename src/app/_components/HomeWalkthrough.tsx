@@ -36,7 +36,7 @@ export type WalkLabels = {
 };
 
 /** A beat with nothing to do before its tap waits this long (ms) on its first screen. */
-export const DEFAULT_LEAD_MS = 700;
+const DEFAULT_LEAD_MS = 700;
 
 /** The tap itself, from a fingertip landing to the finished screen (ms). */
 const TAP_MS = 1800;
@@ -46,7 +46,7 @@ const TAP_MS = 1800;
  * page and has time to look at it before it moves (ms). It was 3 s, and a
  * phone reader still saw the page go within a flick of the thumb.
  */
-export const FIRST_CARD_HOLD_MS = 7000;
+const FIRST_CARD_HOLD_MS = 7000;
 
 /** How long the finished screen stays for reading (ms), about a hundred seconds a walk. */
 const HOLD_AFTER_MS = 4200;

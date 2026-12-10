@@ -283,7 +283,7 @@ export type MetricComparison = {
 };
 
 /** Below this baseline, a percent change reads as noise rather than a trend. */
-export const COUNT_SMALL_BASE = 10;
+const COUNT_SMALL_BASE = 10;
 
 export function compareMetric(
   current: number,

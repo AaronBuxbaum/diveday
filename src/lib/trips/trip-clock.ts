@@ -24,7 +24,7 @@ export type ClockPhase = (typeof CLOCK_PHASES)[number];
 
 type ClockInput = Parameters<typeof tripPhaseOf>[0];
 
-export function isClockPhase(value: unknown): value is ClockPhase {
+function isClockPhase(value: unknown): value is ClockPhase {
   return typeof value === "string" && (CLOCK_PHASES as readonly string[]).includes(value);
 }
 

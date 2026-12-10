@@ -10,7 +10,7 @@ import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
  * have to agree on a shape (the same split `src/i18n/readiness-labels.ts`
  * draws for certification levels).
  */
-export const GUARDIAN_RELATIONSHIP_KEYS: Record<GuardianRelationship, StaffMessageKey> = {
+const GUARDIAN_RELATIONSHIP_KEYS: Record<GuardianRelationship, StaffMessageKey> = {
   parent: "shared.guardian.relationship.parent",
   legal_guardian: "shared.guardian.relationship.legalGuardian",
 };

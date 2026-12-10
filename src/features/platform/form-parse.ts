@@ -175,6 +175,6 @@ export function checkbox(on = "on") {
  * The one shape every CSV importer posts: a single non-empty file named
  * `file`. An empty pick and no pick at all are the same refusal.
  */
-export const csvUploadForm = z.object({
+const _csvUploadForm = z.object({
   file: z.instanceof(File).refine((file) => file.size > 0),
 });

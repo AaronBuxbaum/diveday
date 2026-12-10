@@ -27,7 +27,7 @@ export function cleanDietaryNote(raw: string | null | undefined): string | null 
   return note || null;
 }
 
-export type LunchNote = { name: string; note: string };
+type LunchNote = { name: string; note: string };
 
 export type LunchSummary = {
   /** Everyone fed: every seat on the roster and the crew rostered aboard. */

@@ -34,7 +34,7 @@ async function lockOwnedTrip(db: DbExecutor, shopId: string, tripId: string): Pr
   return ownedTrip !== undefined;
 }
 
-export async function offlineManifestTripExists(
+async function _offlineManifestTripExists(
   db: AppDb,
   shopId: string,
   tripId: string,

@@ -120,7 +120,7 @@ const { templateUpdateUndo: _templateUpdateUndo, ...boardDiveSiteColumnsRest } =
 export const boardDiveSiteColumns = boardDiveSiteColumnsRest;
 
 /** A course as a board row carries it ({@link boardCourseColumns}). */
-export type BoardCourse = Omit<
+type BoardCourse = Omit<
   typeof courses.$inferSelect,
   | "sourceTemplateSnapshot"
   | "overview"
@@ -132,7 +132,7 @@ export type BoardCourse = Omit<
   | "learningMaterials"
 >;
 /** A dive site as a board row carries it ({@link boardDiveSiteColumns}). */
-export type BoardDiveSite = Omit<typeof diveSites.$inferSelect, "templateUpdateUndo">;
+type BoardDiveSite = Omit<typeof diveSites.$inferSelect, "templateUpdateUndo">;
 
 export type TripWithBookedCount = typeof trips.$inferSelect & {
   booked: number;
@@ -451,7 +451,7 @@ export const seatNotCancelled = ne(bookings.status, "cancelled");
  * only: such a seat is not on the expected list until the observation is
  * applied.
  */
-export const seatAwaitedAtDock = and(
+const seatAwaitedAtDock = and(
   eq(bookings.status, "no_show"),
   sql`exists (select 1 from ${boardingObservations} where ${boardingObservations.bookingId} = ${bookings.id} and ${boardingObservations.tripId} = ${bookings.tripId} and ${boardingObservations.shopId} = ${bookings.shopId} and (${boardingObservations.state} = 'pending' or (${boardingObservations.state} = 'conflict' and ${inArray(boardingObservations.conflictCode, [...SEAT_WAITING_CONFLICTS])})))`,
 );
@@ -1006,7 +1006,7 @@ export async function tripDiveSiteSummaries(
  * Trips with no rows at all are simply absent from the map — callers read that
  * as the single implicit day every trip is created with.
  */
-export async function tripScheduleDayCounts(
+async function _tripScheduleDayCounts(
   db: DbExecutor,
   tripIds: string[],
 ): Promise<Map<string, number>> {

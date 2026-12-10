@@ -29,7 +29,7 @@ import {
  */
 
 /** How one departure's head count ended. */
-export type RollCallClosure = "closed" | "open" | "none";
+type RollCallClosure = "closed" | "open" | "none";
 
 export type SafetyDepartureInput = {
   tripId: string;
@@ -210,7 +210,7 @@ function standing(events: readonly SafetyRollCallEvent[]) {
  *
  * A departure with no roll-call event of either kind is `none`, never closed.
  */
-export function rollCallClosure(
+function rollCallClosure(
   departure: SafetyDepartureInput,
   diverResult: (subjectId: string, checkpoint: string) => RollCallState,
   crewResult: (subjectId: string, checkpoint: string) => RollCallState,

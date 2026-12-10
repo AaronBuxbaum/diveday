@@ -7,22 +7,7 @@
  * server instance.
  */
 export {
-  type CloudWatchLogsSink,
-  type FlushDeferrer,
   flushLogs,
   recordLogLine,
-  resetLogShipper,
   setFlushDeferrer,
-  setLogShipperSink,
 } from "./cloudwatch";
-export type { LogRecord } from "./cloudwatch-batch";
-export {
-  batchRecords,
-  EVENT_OVERHEAD_BYTES,
-  MAX_BATCH_BYTES,
-  MAX_BATCH_RECORDS,
-  MAX_EVENT_BYTES,
-  TRUNCATION_EVENT,
-  truncateMessage,
-} from "./cloudwatch-batch";
-export { type CloudWatchLogsConfig, readCloudWatchLogsConfig } from "./cloudwatch-config";

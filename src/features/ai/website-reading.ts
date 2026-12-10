@@ -87,7 +87,7 @@ export function websiteReadingCall(input: {
 }
 
 /** What a line proposes, by the writer that would take it. */
-export const SETUP_LINE_KINDS = [
+const SETUP_LINE_KINDS = [
   "tagline",
   "description",
   "phone",
@@ -98,7 +98,7 @@ export const SETUP_LINE_KINDS = [
 ] as const;
 export type SetupLineKind = (typeof SETUP_LINE_KINDS)[number];
 
-export type SetupLineStatus = "open" | "accepted" | "dismissed";
+type SetupLineStatus = "open" | "accepted" | "dismissed";
 
 /**
  * One proposal as it is stored and shown. `text` is what would be written
@@ -118,7 +118,7 @@ export type SetupLine = {
   closesMinute?: number;
 };
 
-export const SetupLineSchema = z.object({
+const SetupLineSchema = z.object({
   key: z.string(),
   kind: z.enum(SETUP_LINE_KINDS),
   text: z.string(),
@@ -132,7 +132,7 @@ export const SetupLineSchema = z.object({
 });
 
 /** The bounds of the writers each kind lands in, so an accepted line always saves. */
-export const SETUP_LIMITS = {
+const SETUP_LIMITS = {
   tagline: 120,
   description: 1_000,
   phone: 40,

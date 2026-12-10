@@ -13,7 +13,7 @@ import { importedPaymentHistory, people } from "@/db/schema/index";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /** A second bounded list inside Orders; source history can span decades. */
-export const IMPORTED_PAYMENT_HISTORY_PAGE_SIZE = PAGE_SIZE.list;
+const IMPORTED_PAYMENT_HISTORY_PAGE_SIZE = PAGE_SIZE.list;
 
 export type ImportedPaymentHistoryFilter = {
   personId?: string;

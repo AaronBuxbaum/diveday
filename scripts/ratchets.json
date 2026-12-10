@@ -422,7 +422,7 @@
     "src/db/bookings/booking-capabilities.ts": 1453,
     "src/db/bookings/bookings.test.ts": 3512,
     "src/db/bookings/interest-offers.ts": 1123,
-    "src/db/bookings/interests.ts": 1225,
+    "src/db/bookings/interests.ts": 1223,
     "src/db/certifications/self-declared-cards.test.ts": 1867,
     "src/db/export/index.test.ts": 936,
     "src/db/export/index.ts": 1633,
@@ -437,7 +437,7 @@
     "src/db/people/diver-merge.test.ts": 1154,
     "src/db/people/diver-merge.ts": 1324,
     "src/db/people/person-columns.ts": 1825,
-    "src/db/platform/operations.ts": 1125,
+    "src/db/platform/operations.ts": 1114,
     "src/db/safety/fly-safe-correction.ts": 1151,
     "src/db/safety/incident-reports.test.ts": 966,
     "src/db/safety/incident-reports.ts": 1619,
@@ -501,7 +501,7 @@
     "src/i18n/label-maps.test.ts": 1217,
     "src/i18n/today-labels.ts": 1353,
     "src/lib/boarding/manifests.test.ts": 1013,
-    "src/lib/boarding/manifests.ts": 1241,
+    "src/lib/boarding/manifests.ts": 1217,
     "src/lib/boarding/offline-manifests.test.ts": 2045,
     "src/lib/boarding/offline-manifests.ts": 1832,
     "src/lib/boarding/readiness.test.ts": 1554,
@@ -621,7 +621,7 @@
       }
     ],
     "src/app/(token)": 22043,
-    "src/app/s": 21682
+    "src/app/s": 21664
   },
   "tokens": {
     "//": "Non-token color values still in components, per file. Written by `node scripts/check-tokens.mjs --write`. This number may only go down — see scripts/check-tokens.mjs. The embed-snippet generator is here by design: its hex is pasted into third-party sites where our tokens do not exist."

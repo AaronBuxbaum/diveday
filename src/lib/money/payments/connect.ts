@@ -12,7 +12,7 @@ import { logStripeRequestThrew } from "./stripe-request-log";
  * no per-shop credential needs to be stored beyond the returned account id.
  */
 
-export type ConnectAccountStatus = {
+type ConnectAccountStatus = {
   chargesEnabled: boolean;
   payoutsEnabled: boolean;
   detailsSubmitted: boolean;
@@ -20,7 +20,7 @@ export type ConnectAccountStatus = {
   defaultCurrency: string;
 };
 
-export type ConnectOAuthResult =
+type ConnectOAuthResult =
   | { status: "connected"; stripeAccountId: string }
   | { status: "not_configured" }
   | { status: "failed" };
@@ -30,7 +30,7 @@ export type AccountStatusResult =
   | { status: "not_configured" }
   | { status: "failed" };
 
-export type DeauthorizeResult = { status: "ok" | "not_configured" | "failed" };
+type DeauthorizeResult = { status: "ok" | "not_configured" | "failed" };
 
 export interface StripeConnectProvider {
   /** Null when Connect isn't configured — callers should hide the connect button, not link to a dead redirect. */

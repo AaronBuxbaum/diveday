@@ -103,7 +103,7 @@ export function stripCommentsAndStrings(source: string): string {
  * the function, so a dropped call is a dropped write here too.
  */
 export const REGISTRY_WRITE = "registeredTable";
-export const REGISTRY_DELETES_CALL = /(?<!function )\bdeleteRegisteredPersonRows\(\s*tx\b/;
+const REGISTRY_DELETES_CALL = /(?<!function )\bdeleteRegisteredPersonRows\(\s*tx\b/;
 
 export function registryDeletesRun(strippedSource: string): boolean {
   const calls = [...strippedSource.matchAll(new RegExp(REGISTRY_DELETES_CALL, "g"))];
@@ -122,7 +122,7 @@ export function inRegistryDeleteFunction(strippedSource: string, index: number):
 }
 
 /** The `scrub*` sweep whose body holds `index`, or null. */
-export function sweepContaining(strippedSource: string, index: number): string | null {
+function sweepContaining(strippedSource: string, index: number): string | null {
   for (const match of strippedSource.matchAll(/^(?:export )?async function (scrub\w+)\(/gm)) {
     const start = match.index ?? 0;
     const end = strippedSource.indexOf("\n}\n", start);

@@ -1,4 +1,3 @@
-import type { getBookingReadiness, getTripRequirements } from "@/db/boarding/readiness";
 import type { getBookingForTrip } from "@/db/bookings/bookings";
 import type { DiverRentalFit } from "@/db/gear/rental-fit";
 import type { getTripWithBooked, listTripDives, listTripScheduleDays } from "@/db/trips/trips";
@@ -9,12 +8,10 @@ import type { fetchAutomatedMarineForecast } from "@/lib/sites/marine-forecast";
 
 export type Shop = NonNullable<Awaited<ReturnType<typeof shopBySlugCached>>>;
 export type Trip = NonNullable<Awaited<ReturnType<typeof getTripWithBooked>>>;
-export type TripDive = Awaited<ReturnType<typeof listTripDives>>[number];
+type TripDive = Awaited<ReturnType<typeof listTripDives>>[number];
 /** One day a departure meets on — a `trip_schedule_days` row. */
 export type TripMeetingDay = Awaited<ReturnType<typeof listTripScheduleDays>>[number];
 export type Confirmed = NonNullable<Awaited<ReturnType<typeof getBookingForTrip>>>;
-export type Readiness = Awaited<ReturnType<typeof getBookingReadiness>>;
-export type Requirement = Awaited<ReturnType<typeof getTripRequirements>>;
 /** Diver-facing projection — never the raw row (src/db/gear/rental-fit.ts). */
 export type RentalFit = DiverRentalFit | null;
 export type AutomatedForecast = Awaited<ReturnType<typeof fetchAutomatedMarineForecast>>;
@@ -84,18 +81,3 @@ export const ERROR_MESSAGE_KEYS: Record<ErrorCode, DiverMessageKey> = {
 export function isErrorCode(value: string): value is ErrorCode {
   return Object.hasOwn(ERROR_MESSAGE_KEYS, value);
 }
-
-/** What the confirmation's payment panel shows; null hides the panel entirely. */
-export type PaymentPanel =
-  | {
-      state: "paid";
-      amountCents: number | null;
-      currency: string;
-      /** True when only a deposit has been paid; a balance is still owed. */
-      isDeposit: boolean;
-      /** The per-diver balance still due after a deposit, or 0 when paid in full. */
-      balanceDueCents: number;
-    }
-  | { state: "pending"; checkoutUrl: string }
-  | { state: "payable" }
-  | null;

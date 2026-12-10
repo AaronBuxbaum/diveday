@@ -21,7 +21,7 @@ import { nowDate } from "@/lib/time/clock";
 
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 
-export type IntegrationKeyRefusal = "encryption_key_unset" | "encryption_key_invalid";
+type IntegrationKeyRefusal = "encryption_key_unset" | "encryption_key_invalid";
 
 export type IntegrationCredentialResult =
   | { status: "ok"; credentials: IntegrationCredentials }
