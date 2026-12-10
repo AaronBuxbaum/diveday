@@ -66,6 +66,18 @@ it("holds the warning back on a healthy load until the first check answers", asy
   expect(screen.queryByText(copy.unconfirmed)).toBeNull();
 });
 
+it("draws the warning into the page itself, held by the stylesheet, for a page that never wakes", () => {
+  const container = document.createElement("div");
+  container.innerHTML = renderToString(freshness());
+
+  const held = container.querySelector(".roster-warning-held");
+  expect(held).toHaveTextContent(copy.unconfirmed);
+  expect(container.querySelector("[data-roster-freshness]")).toHaveAttribute(
+    "data-roster-freshness",
+    "checking",
+  );
+});
+
 it("says the warning once the first check is refused", async () => {
   vi.mocked(fetch).mockResolvedValue(new Response("sign in", { status: 401 }));
   const page = hydrateWithPage();

@@ -316,13 +316,17 @@ export function ManifestRosterFreshness({
     return <span hidden data-roster-freshness={freshness} />;
   return (
     <p role="status" data-roster-freshness={freshness} className="text-sm font-medium text-muted">
-      <span>
-        {
-          { confirmed: copy.confirmed, checking: "\u00a0", unconfirmed: copy.unconfirmed }[
-            freshness
-          ]
-        }
-      </span>
+      {freshness === "checking" && drawnWithThePage ? (
+        <span className="roster-warning-held">{copy.unconfirmed}</span>
+      ) : (
+        <span>
+          {
+            { confirmed: copy.confirmed, checking: "\u00a0", unconfirmed: copy.unconfirmed }[
+              freshness
+            ]
+          }
+        </span>
+      )}
       {historicalLabel ? (
         <>
           {" "}

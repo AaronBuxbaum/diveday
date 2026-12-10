@@ -1823,6 +1823,17 @@ select:not([multiple]):not([size]):dir(rtl) {
 }
 
 /* Earned-moment entrance (confirmation panels). Reduced-motion kill-switch below covers it. */
+@keyframes roster-warning-late {
+  to {
+    visibility: visible;
+  }
+}
+
+.roster-warning-held {
+  visibility: hidden;
+  animation: roster-warning-late 0s 10s forwards;
+}
+
 @keyframes rise-in {
   from {
     opacity: 0;
