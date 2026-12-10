@@ -7,6 +7,7 @@ import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { closePglite } from "@/db/platform/close-pglite";
+import type { Environment } from "../lib/platform/env";
 import { ensureTestDbTemplate, type TemplateTiming } from "./db-template";
 import { templateBytes, VARIANTS } from "./db-template-read";
 import { TEST_FROZEN_CLOCK } from "./frozen-clock";
@@ -19,10 +20,12 @@ export async function measurePhase<T>(run: () => Promise<T>, clock = () => perfo
 
 async function main() {
   // Identical isolation and clock inputs to global-setup; never a production database.
-  process.env.DATABASE_URL = "";
-  process.env.DATABASE_URL_UNPOOLED = "";
-  process.env.DIVEDAY_CLOCK = TEST_FROZEN_CLOCK;
-  process.env.TZ = "UTC";
+  Object.assign(process.env, {
+    DATABASE_URL: "",
+    DATABASE_URL_UNPOOLED: "",
+    DIVEDAY_CLOCK: TEST_FROZEN_CLOCK,
+    TZ: "UTC",
+  } satisfies Environment);
   const timings: TemplateTiming[] = [];
   await ensureTestDbTemplate({ onTiming: (timing) => timings.push(timing) });
   const hydrations = [];

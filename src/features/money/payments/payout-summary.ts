@@ -3,6 +3,7 @@ import { keyLivemode } from "@/lib/money/payments/payment-sources";
 import { fromStripeAmountOrNull } from "@/lib/money/payments/stripe-amounts";
 import { stripeAnsweredStatus, stripeRequest } from "@/lib/money/payments/stripe-client";
 import { logStripeRequestThrew } from "@/lib/money/payments/stripe-request-log";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 
 /**
@@ -201,7 +202,7 @@ const disabledPayoutSummaryLookup: PayoutSummaryLookup = {
  * cannot see the payout, so it is never asked.
  */
 export function payoutSummaryLookupFromEnvironment(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Environment = liveEnvironment(),
   fetchImpl: Fetch = fetch,
   event: { livemode?: boolean } = {},
 ): PayoutSummaryLookup {

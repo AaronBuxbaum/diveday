@@ -3,6 +3,7 @@ import {
   PRICING_BOUNDS,
   type PricingConfig,
 } from "@/lib/money/billing/pricing-plans";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 
 /**
@@ -11,8 +12,6 @@ import { log } from "@/lib/platform/log";
  * percent), so "PRICING_MONTHLY_CENTS=0" never also turns the percent off. Turning a component off
  * is an explicit 0. Invalid values refuse the entire configuration.
  */
-
-type Environment = Readonly<Record<string, string | undefined>>;
 
 const NUMBER_VARIABLES = {
   PRICING_MONTHLY_CENTS: "monthlyCents",
@@ -67,7 +66,7 @@ const announced = new Set<string>();
  * rather than on every render; the effective terms are logged once per
  * distinct value, so the fee a deploy runs on is never a guess.
  */
-export function pricingConfig(env: Environment = process.env): PricingConfig {
+export function pricingConfig(env: Environment = liveEnvironment()): PricingConfig {
   const read = readPricingFlags(env);
   const terms = `${read.config.monthlyCents}/${read.config.basisPoints}`;
   if (!announced.has(terms)) {

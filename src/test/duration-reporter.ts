@@ -1,6 +1,7 @@
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { ModuleDiagnostic, Reporter, TestModule, TestRunEndReason, Vitest } from "vitest/node";
+import { readEnv } from "../lib/platform/env";
 
 /**
  * Records how long each test file took, so the shard sequencer can deal by
@@ -80,7 +81,7 @@ export default class DurationReporter implements Reporter {
     errors: ReadonlyArray<unknown> = [],
     reason: TestRunEndReason = "passed",
   ): void {
-    const out = process.env[DURATIONS_OUT_ENV];
+    const out = readEnv(DURATIONS_OUT_ENV);
     if (!out || testModules.length === 0) return;
     const root = testModules[0].project.config.root;
     const durations = collectDurations(
@@ -92,16 +93,16 @@ export default class DurationReporter implements Reporter {
     );
     mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
     const metadata = {
-      sha: process.env.GITHUB_SHA ?? "local",
-      runId: process.env.GITHUB_RUN_ID ?? "local",
-      runner: `${process.platform}-${process.arch}-${process.env.ImageOS ?? (process.env.CI ? "self-hosted" : "local")}`,
+      sha: readEnv("GITHUB_SHA") ?? "local",
+      runId: readEnv("GITHUB_RUN_ID") ?? "local",
+      runner: `${process.platform}-${process.arch}-${readEnv("ImageOS") ?? (readEnv("CI") ? "self-hosted" : "local")}`,
       nodeMajor: Number(process.versions.node.split(".")[0]),
       coverage: this.context?.config.coverage.enabled ?? false,
       shard: this.context?.config.shard?.index ?? 1,
       shards: this.context?.config.shard?.count ?? 1,
       files: testModules.length,
       createdAt: new Date().toISOString(),
-      templateCacheHit: process.env.DIVEDAY_TEMPLATE_CACHE_HIT === "true",
+      templateCacheHit: readEnv("DIVEDAY_TEMPLATE_CACHE_HIT") === "true",
       success: reason === "passed" && errors.length === 0,
     };
     const phases = Object.fromEntries(
@@ -120,7 +121,8 @@ export default class DurationReporter implements Reporter {
       { setup: 0, imports: 0, body: 0 },
     );
     const summary = `### Unit duration profile\n\n${metadata.runner}, Node ${metadata.nodeMajor}, coverage ${metadata.coverage}; SHA ${metadata.sha}; template cache hit ${metadata.templateCacheHit}.\n\n${Object.keys(durations).length} files; aggregate file work ${Math.round(Object.values(durations).reduce((a, b) => a + b, 0))} ms (not shard elapsed). Setup ${Math.round(totals.setup)} ms; imports/collection ${Math.round(totals.imports)} ms; bodies/hooks ${Math.round(totals.body)} ms.\n`;
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+    const stepSummary = readEnv("GITHUB_STEP_SUMMARY");
+    if (stepSummary) appendFileSync(stepSummary, summary);
     console.log(durationsLogLine(durations));
   }
 }

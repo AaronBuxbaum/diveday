@@ -1,0 +1,15 @@
+// A value named env is an Environment (src/lib/platform/env.ts), whose keys are the rows of
+// config/env-registry.mjs, so reading an unregistered key off it fails tsc. A looser type would
+// read any key. Scoped in biome.json to src minus tests, src/worker and the clock writer.
+language js
+
+or {
+  JsFormalParameter(binding=$name, type_annotation=$type),
+  TsPropertySignatureTypeMember(name=$name, type_annotation=$type),
+  JsVariableDeclarator(id=$name, variable_annotation=$type)
+} as $declaration where {
+  $name <: `env`,
+  $type <: r"(?s)\s*\??:.*",
+  $type <: not r"\??:\s*Environment",
+  register_diagnostic(span=$declaration, message="envType: type env as Environment from @/lib/platform/env, whose keys are config/env-registry.mjs's rows; a key it lacks gets a row there, never a looser type.", severity="error")
+}

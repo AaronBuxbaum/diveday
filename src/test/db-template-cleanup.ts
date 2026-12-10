@@ -1,6 +1,7 @@
 import { readdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { readEnv } from "../lib/platform/env";
 
 /** Explicit maintenance only: the caller must have stopped all cache readers and writers. */
 export async function cleanTemplateCache(
@@ -45,7 +46,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const args = process.argv.slice(2);
   const keepFlag = args.find((arg) => arg.startsWith("--keep="));
   const directory =
-    process.env.DIVEDAY_TEST_CACHE_DIR ?? path.join(process.cwd(), "node_modules/.cache/diveday");
+    readEnv("DIVEDAY_TEST_CACHE_DIR") ?? path.join(process.cwd(), "node_modules/.cache/diveday");
   const result = await cleanTemplateCache(directory, {
     idle: args.includes("--idle"),
     keep: keepFlag ? Number(keepFlag.slice("--keep=".length)) : 3,

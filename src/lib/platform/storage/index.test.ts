@@ -787,6 +787,7 @@ describe("mediaStorageConfigFromEnvironment", () => {
    */
   it("does not accept the MEDIA_S3_* names the medical-clearance route used to read", () => {
     const parsed = mediaStorageConfigFromEnvironment({
+      // @ts-expect-error the MEDIA_S3_* names have no row in config/env-registry.mjs
       MEDIA_S3_BUCKET: "diveday-media",
       MEDIA_S3_REGION: "us-east-1",
       MEDIA_S3_ACCESS_KEY_ID: "AKIA-test",

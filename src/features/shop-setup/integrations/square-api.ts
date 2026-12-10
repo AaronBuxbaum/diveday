@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { nowMs } from "@/lib/time/clock";
 
 /** Read-only receipt evidence. No payment, refund, customer or catalog write scope. */
@@ -55,7 +56,7 @@ const locationSchema = z.object({
 });
 
 export function squareConfigFromEnvironment(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Environment = liveEnvironment(),
 ): SquareConfig | null {
   const clientId = env.SQUARE_CLIENT_ID?.trim();
   const clientSecret = env.SQUARE_CLIENT_SECRET?.trim();

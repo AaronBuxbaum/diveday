@@ -1,3 +1,4 @@
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 /**
  * Looking a shop's address up instead of typing it.
  *
@@ -352,7 +353,7 @@ export type AddressLookupConfig = {
  * sharing a key would hand a mail sender a geocoding budget and vice versa.
  */
 export function addressLookupConfigFromEnvironment(
-  env: NodeJS.ProcessEnv = process.env,
+  env: Environment = liveEnvironment(),
 ): AddressLookupConfig | null {
   const region = env.PLACES_AWS_REGION?.trim();
   const accessKeyId = env.PLACES_AWS_ACCESS_KEY_ID?.trim();
@@ -362,6 +363,6 @@ export function addressLookupConfigFromEnvironment(
 }
 
 /** Whether this deployment can look an address up at all. */
-export function isAddressLookupConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+export function isAddressLookupConfigured(env: Environment = liveEnvironment()): boolean {
   return addressLookupConfigFromEnvironment(env) !== null;
 }

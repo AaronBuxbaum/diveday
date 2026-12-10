@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { configuredValue } from "@/lib/platform/configured";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { stripeAnsweredStatus, stripeRequest } from "./stripe-client";
 import { logStripeRequestThrew } from "./stripe-request-log";
 
@@ -41,7 +42,6 @@ export interface StripeConnectProvider {
 }
 
 type Fetch = typeof fetch;
-type PaymentEnvironment = Readonly<Record<string, string | undefined>>;
 
 /**
  * DiveDay's Connect application, from the platform's own Stripe Connect OAuth
@@ -180,7 +180,7 @@ const disabledConnectProvider: StripeConnectProvider = {
 };
 
 export function connectProviderFromEnvironment(
-  env: PaymentEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   fetchImpl: Fetch = fetch,
 ): StripeConnectProvider {
   const config = connectConfigSchema.safeParse({

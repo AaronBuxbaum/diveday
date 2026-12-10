@@ -612,16 +612,10 @@
         "files": {
           "src/app/(token)": "21853 -> 21913"
         }
-      },
-      {
-        "why": "Each token link's door is now a declared value (throttle, verify, refusal landing) shared by its actions, replacing the hand-written prologue in every action",
-        "files": {
-          "src/app/(token)": "21913 -> 22038"
-        }
       }
     ],
-    "src/app/(token)": 22043,
-    "src/app/s": 21682
+    "src/app/(token)": 22037,
+    "src/app/s": 21677
   },
   "tokens": {
     "//": "Non-token color values still in components, per file. Written by `node scripts/check-tokens.mjs --write`. This number may only go down — see scripts/check-tokens.mjs. The embed-snippet generator is here by design: its hex is pasted into third-party sites where our tokens do not exist."

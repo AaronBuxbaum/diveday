@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { signPayload, tagMatches } from "@/lib/platform/signed-token";
 
 /**
@@ -42,10 +43,8 @@ export const DEV_DEMO_QUIET_KEY = "diveday-dev-quiet-demo-key-not-for-production
  */
 export const MIN_DEMO_QUIET_KEY_LENGTH = 24;
 
-type Env = Readonly<Record<string, string | undefined>>;
-
 /** The key this deployment accepts, or null when nothing can be marked. */
-export function demoQuietKey(env: Env = process.env): string | null {
+export function demoQuietKey(env: Environment = liveEnvironment()): string | null {
   const configured = env.DEMO_QUIET_KEY?.trim();
   if (configured) {
     // Written in this public repository, so it is no key at all.
@@ -60,21 +59,24 @@ export function demoQuietKey(env: Env = process.env): string | null {
  * is not. Compared as fixed-length digests in constant time, so neither the
  * length nor a prefix of the key leaks through timing.
  */
-export function isDemoQuietKey(candidate: unknown, env: Env = process.env): boolean {
+export function isDemoQuietKey(candidate: unknown, env: Environment = liveEnvironment()): boolean {
   const key = demoQuietKey(env);
   if (!key || typeof candidate !== "string" || !candidate) return false;
   return timingSafeEqual(digest(candidate), digest(key));
 }
 
 /** The value a marked browser holds on this deployment, or null when nothing can be marked. */
-export function quietDemoToken(env: Env = process.env): string | null {
+export function quietDemoToken(env: Environment = liveEnvironment()): string | null {
   const key = demoQuietKey(env);
   if (!key) return null;
   return signPayload(key, "diveday quiet demo device v1");
 }
 
 /** Whether a cookie value marks this browser as the founder's. */
-export function isQuietDemoDevice(candidate: unknown, env: Env = process.env): boolean {
+export function isQuietDemoDevice(
+  candidate: unknown,
+  env: Environment = liveEnvironment(),
+): boolean {
   const token = quietDemoToken(env);
   if (!token || typeof candidate !== "string" || !candidate) return false;
   return tagMatches(candidate, token);

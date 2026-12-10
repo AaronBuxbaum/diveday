@@ -8,7 +8,6 @@ export {
 } from "./e2e-fixtures";
 export { FRONT_FIXTURES } from "./front-fixtures";
 export type {
-  AssistEnvironment,
   AssistGate,
   AssistOptions,
   AssistOutcome,

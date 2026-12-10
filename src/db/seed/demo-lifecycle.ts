@@ -146,6 +146,7 @@ import {
   workOrders,
 } from "@/db/schema";
 import { deleteHeldSendsAndDeskRows } from "@/db/trips/departure-notes";
+import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 
@@ -574,7 +575,7 @@ export async function purgeMintedDemoShops(
 export const DEFAULT_DEMO_SHOP_MAX_LIVE = 200;
 
 function mintedDemoCap(): number {
-  const configured = Number(process.env.DEMO_SHOP_MAX_LIVE);
+  const configured = Number(readEnv("DEMO_SHOP_MAX_LIVE"));
   return Number.isFinite(configured) && configured > 0 ? configured : DEFAULT_DEMO_SHOP_MAX_LIVE;
 }
 

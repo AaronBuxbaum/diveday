@@ -25,6 +25,7 @@ import { publicAppUrl } from "@/lib/messages/notifications";
 import { toShopCurrency } from "@/lib/money/money";
 import { CONNECT_CLIENT_ID } from "@/lib/money/payments/connect";
 import { configuredValue } from "@/lib/platform/configured";
+import { readEnv } from "@/lib/platform/env";
 import { MAX_IMAGE_MB, MAX_SHOPFRONT_PHOTOS } from "@/lib/platform/image-limits";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { type NoticeMessages, noticeFromParam } from "@/lib/platform/staff-notices";
@@ -181,8 +182,8 @@ export default async function SettingsPage({
   // deployment where the flow works perfectly. Only the secret key is a real
   // environment secret with nothing to fall back to.
   const connectConfigured = Boolean(
-    process.env.STRIPE_SECRET_KEY &&
-      configuredValue(process.env.STRIPE_CONNECT_CLIENT_ID, CONNECT_CLIENT_ID) &&
+    readEnv("STRIPE_SECRET_KEY") &&
+      configuredValue(readEnv("STRIPE_CONNECT_CLIENT_ID"), CONNECT_CLIENT_ID) &&
       publicAppUrl(),
   );
   // The fleet's door names the boats the emergency card still reads off the

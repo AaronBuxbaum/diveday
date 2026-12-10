@@ -12,6 +12,7 @@ import { buildCsv, type CsvValue } from "@/lib/platform/csv";
 
 export { buildCsv, type CsvValue, csvCell } from "@/lib/platform/csv";
 
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import {
   isManagedStorageUrl,
   mediaStorageConfigFromEnvironment,
@@ -507,7 +508,7 @@ export type ExportMedia = { photos: ExportPhoto[]; manifest: ExportMediaManifest
 export async function fetchExportPhotos(
   urls: readonly string[],
   fetchImpl: typeof fetch = fetch,
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Environment = liveEnvironment(),
   limits: ExportResourceLimits = EXPORT_RESOURCE_LIMITS,
 ): Promise<ExportMedia> {
   const unique = [...new Set(urls)].filter((url) => isManagedStorageUrl(url, env)).sort();

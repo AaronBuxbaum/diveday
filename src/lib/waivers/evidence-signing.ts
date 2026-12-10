@@ -1,9 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 
 /** Field-set versions live with the records; this envelope identifies only the signing key. */
 const KEY_ID = /^[A-Za-z0-9_-]{1,48}$/;
 const HEX_DIGEST = /^[a-f0-9]{64}$/;
-type Environment = Readonly<Record<string, string | undefined>>;
 type KeyRing = { active: string; keys: Record<string, string> };
 
 /**
@@ -54,7 +54,7 @@ function envelopePayload(id: string, value: string): string {
 }
 
 /** New seals use the active key; existing installations do not rotate merely by deploying code. */
-export function signEvidence(value: string, env: Environment = process.env): string {
+export function signEvidence(value: string, env: Environment = liveEnvironment()): string {
   const ring = keyRing(env);
   return `hmac-sha256:${ring.active}:${digest(envelopePayload(ring.active, value), ring.keys[ring.active])}`;
 }
@@ -63,7 +63,7 @@ export function signEvidence(value: string, env: Environment = process.env): str
 export function verifyEvidence(
   value: string,
   seal: string,
-  env: Environment = process.env,
+  env: Environment = liveEnvironment(),
 ): boolean {
   try {
     const ring = keyRing(env);

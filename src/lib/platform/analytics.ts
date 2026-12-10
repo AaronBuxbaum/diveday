@@ -2,6 +2,7 @@ import { type BeforeSend, track as vercelTrack } from "@vercel/analytics/server"
 import type { BookingRefusal } from "@/db/bookings/bookings";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import type { DemoRoleId } from "@/lib/demo/demo-roles";
+import { liveEnvironment } from "@/lib/platform/env";
 import type { FunnelSource } from "@/lib/reports/funnel";
 import { redactCapabilityUrl } from "./capability-urls";
 import { log } from "./log";
@@ -258,7 +259,7 @@ export async function trackEvent(
   // merely unreachable still charges its full stall to a user-facing flow.
   // Best-effort has to mean latency too, not just errors. Passing an explicit
   // tracker still exercises the seam in unit tests (mirrors marine-forecast.ts).
-  if (externalHttpBlocked(process.env, tracker, vercelTrack)) return;
+  if (externalHttpBlocked(liveEnvironment(), tracker, vercelTrack)) return;
 
   const { name, ...properties } = event;
   try {

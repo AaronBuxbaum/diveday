@@ -1,3 +1,5 @@
+import { readEnv } from "@/lib/platform/env";
+import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 /**
  * The one shared secret behind every signed thing in this app: better-auth's
  * session cookies (`src/db/accounts/auth.ts`), the `?gate=` HMAC
@@ -16,5 +18,7 @@
  * must set `AUTH_SECRET` (better-auth fails loudly without it there).
  */
 export const authSecret =
-  process.env.AUTH_SECRET ??
-  (process.env.NODE_ENV === "production" ? undefined : "diveday-dev-secret-not-for-production");
+  readEnv("AUTH_SECRET") ??
+  (inlinedEnvironment.NODE_ENV === "production"
+    ? undefined
+    : "diveday-dev-secret-not-for-production");

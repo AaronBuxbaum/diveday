@@ -5,6 +5,7 @@ import { getRentalFit, recordRentalFit } from "@/db/gear/rental-fit";
 import { createPerson } from "@/db/people/people";
 import { cards, people, waiverDeliveries, waiverRecords } from "@/db/schema/index";
 import { completeWaiver, getWaiverForToken, issueWaiverRequest } from "@/db/waivers/waivers";
+import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { deliverSelfRegistrationWaiver, registerDiverAtShop } from "./self-registration";
@@ -148,7 +149,11 @@ describe("self-registration", () => {
     const { personId } = await registerDiverAtShop(db, {
       shopId: shop.id,
       ...walkIn(),
-      fit: { wetsuitSize: "M", bootSize: "9", finSize: "L" },
+      fit: {
+        wetsuitSize: fitSize.parse("M"),
+        bootSize: fitSize.parse("9"),
+        finSize: fitSize.parse("L"),
+      },
     });
     const fit = await getRentalFit(db, shop.id, personId);
     expect(fit).toMatchObject({ wetsuitSize: "M", bootSize: "9", finSize: "L", rentsBcd: false });
@@ -339,15 +344,19 @@ describe("self-registration", () => {
         rentsGloves: false,
         rentsTorch: false,
         rentsSmb: false,
-        wetsuitSize: "L",
-        bootSize: "11",
-        finSize: "XL",
+        wetsuitSize: fitSize.parse("L"),
+        bootSize: fitSize.parse("11"),
+        finSize: fitSize.parse("XL"),
       });
 
       await registerDiverAtShop(db, {
         shopId: shop.id,
         ...walkIn({ email, now: new Date(now.getTime() + 86_400_000) }),
-        fit: { wetsuitSize: "XS", bootSize: "5", finSize: "S" },
+        fit: {
+          wetsuitSize: fitSize.parse("XS"),
+          bootSize: fitSize.parse("5"),
+          finSize: fitSize.parse("S"),
+        },
       });
 
       // Unchanged — flags included. `recordRentalFit` upserts all seven, so a

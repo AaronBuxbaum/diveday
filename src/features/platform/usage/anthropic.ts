@@ -1,5 +1,5 @@
 import { periodBounds, type UsageSample } from "@/lib/platform/cost-guardrails";
-import type { Environment } from "@/lib/platform/seam";
+import type { Environment } from "@/lib/platform/env";
 
 /**
  * Reads one month's Claude spend from DiveDay's own ledger (`claude_usage`),

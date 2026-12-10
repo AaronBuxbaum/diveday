@@ -10,6 +10,7 @@ import { MONDAY_READ_SYSTEM, mondayReadFixture } from "@/features/reports/monday
 import { SITE_BRIEF_SYSTEM, siteBriefFixture } from "@/features/sites/site-brief";
 import { SHOP_TRANSLATE_SYSTEM, shopTranslateFixture } from "@/lib/ai/assists/shop-translate";
 import type { ClaudeMessage, ClaudeProvider, ClaudeRequest } from "@/lib/ai/claude/provider";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { FRONT_FIXTURES } from "./front-fixtures";
 
@@ -101,9 +102,7 @@ function armedShops(): Set<string> {
 }
 
 /** True only inside the browser fleet's own server. */
-export function e2eFixturesAllowed(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): boolean {
+export function e2eFixturesAllowed(env: Environment = liveEnvironment()): boolean {
   return runtimeMode(env).e2eHarness;
 }
 
@@ -124,7 +123,7 @@ export function claudeFixturesArmed(shopId: string): boolean {
 /** The fixture provider for an armed shop in the fleet, otherwise null. */
 export function e2eClaudeFixtureProvider(
   shopId: string,
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Environment = liveEnvironment(),
 ): ClaudeProvider | null {
   if (!e2eFixturesAllowed(env) || !armedShops().has(shopId)) return null;
   return { createMessage: async (request) => fixtureMessage(request) };

@@ -1,3 +1,4 @@
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
 import { isUuid } from "@/lib/platform/uuid";
 import { BOOKING_LINK_TOKEN_SHAPE } from "./booking-link-shape";
@@ -68,10 +69,8 @@ export type BookingLinkKeyring = {
   keyFor(version: number): Buffer | null;
 };
 
-type Env = Readonly<Record<string, string | undefined>>;
-
 /** Where a development secret must never sign: anything that could be a real deployment. */
-function devSecretAllowed(env: Env): boolean {
+function devSecretAllowed(env: Environment): boolean {
   if (env.NODE_ENV === "production") return false;
   if (env.VERCEL_ENV) return false;
   const url = env.DATABASE_URL;
@@ -88,7 +87,7 @@ function longEnough(secret: string): boolean {
   return Buffer.byteLength(secret, "utf8") >= MIN_SECRET_BYTES;
 }
 
-function v1Root(env: Env): string | null {
+function v1Root(env: Environment): string | null {
   const secret = env.AUTH_SECRET ?? (env.NODE_ENV === "production" ? undefined : DEV_AUTH_SECRET);
   if (!secret || !longEnough(secret)) return null;
   if (secret === DEV_AUTH_SECRET && !devSecretAllowed(env)) return null;
@@ -107,7 +106,7 @@ function parseVersioned(name: string, value: string): Versioned | Error {
 }
 
 /** The deployment's booking-link keys, read from `env`. Pure: pass a record to test it. */
-export function bookingLinkKeyring(env: Env): BookingLinkKeyring {
+export function bookingLinkKeyring(env: Environment): BookingLinkKeyring {
   const keys = new Map<number, Buffer>();
   const root = v1Root(env);
   if (root) keys.set(1, deriveLabelKey(root, "diveday-booking-capability-v1"));
@@ -163,7 +162,7 @@ let cached: { fingerprint: string; keyring: BookingLinkKeyring } | null = null;
 
 /** The keyring for `process.env`, rebuilt only when one of the variables it reads changes. */
 export function deploymentKeyring(): BookingLinkKeyring {
-  const env = process.env;
+  const env = liveEnvironment();
   const fingerprint = [
     env.AUTH_SECRET,
     env.BOOKING_LINK_SECRET,

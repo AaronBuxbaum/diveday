@@ -46,6 +46,10 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { ANONYMIZED_PERSON_NAME, REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
+import {
+  rentalFitSizeText as fitSize,
+  rentalFitWeightPreferenceText as fitWeight,
+} from "@/lib/gear/rental-fit-text";
 import type { DeleteCustomerResult } from "@/lib/money/payments/customers";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";
@@ -271,10 +275,10 @@ describe("person-first diver records", () => {
       rentsGloves: false,
       rentsTorch: false,
       rentsSmb: false,
-      bcdSize: "M",
-      wetsuitSize: "3 mm / M",
-      finSize: "L",
-      weightPreference: "12 lb",
+      bcdSize: fitSize.parse("M"),
+      wetsuitSize: fitSize.parse("3 mm / M"),
+      finSize: fitSize.parse("L"),
+      weightPreference: fitWeight.parse("12 lb"),
     });
     expect(profile).toMatchObject({ bcdSize: "M", wetsuitSize: "3 mm / M" });
 
@@ -987,7 +991,7 @@ describe("listBookableDivers (returning-diver picker)", () => {
       rentsGloves: false,
       rentsTorch: false,
       rentsSmb: false,
-      wetsuitSize: "5 mm / M",
+      wetsuitSize: fitSize.parse("5 mm / M"),
     });
 
     const matches = await listBookableDivers(db, shop.id, trip.id, { query: "marina" });
@@ -1225,11 +1229,11 @@ describe("diver erasure", () => {
       rentsGloves: false,
       rentsTorch: false,
       rentsSmb: false,
-      bcdSize: "M",
-      wetsuitSize: "3 mm / M",
-      bootSize: "9",
-      finSize: "L",
-      weightPreference: "12 lb",
+      bcdSize: fitSize.parse("M"),
+      wetsuitSize: fitSize.parse("3 mm / M"),
+      bootSize: fitSize.parse("9"),
+      finSize: fitSize.parse("L"),
+      weightPreference: fitWeight.parse("12 lb"),
       note: "Elena prefers a longer hose",
     });
 

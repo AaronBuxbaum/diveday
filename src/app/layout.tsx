@@ -16,6 +16,7 @@ import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 // the app to obtain a URL string. `app-url.ts` imports `@/lib/platform/configured` and
 // one type, and nothing else.
 import { publicAppUrl } from "@/lib/messages/notifications";
+import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 import { openGraphSite, sharedLinkCardImage } from "@/lib/public-site/site-metadata";
 import { fontVariables } from "./_fonts/fonts";
 import { Observability } from "./observability-client";
@@ -104,7 +105,10 @@ export default function RootLayout({
     >
       <head>
         {/* The build this document came from; the offline shell worker compares it with its asset list's. */}
-        <meta name="diveday-build" content={process.env.NEXT_PUBLIC_DIVEDAY_BUILD_ID ?? "dev"} />
+        <meta
+          name="diveday-build"
+          content={inlinedEnvironment.NEXT_PUBLIC_DIVEDAY_BUILD_ID ?? "dev"}
+        />
         <script
           suppressHydrationWarning
           // biome-ignore lint/security/noDangerouslySetInnerHtml: static, locally-generated script (no user input) that corrects `lang` before first paint — see lang-script.ts

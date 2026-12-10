@@ -1,3 +1,4 @@
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { log } from "./log";
 
 /**
@@ -59,9 +60,7 @@ export function isPgBouncerUrl(url: string | undefined): boolean {
   }
 }
 
-export function getDbPoolConfig(
-  env: Record<string, string | undefined> = process.env,
-): DbPoolConfig {
+export function getDbPoolConfig(env: Environment = liveEnvironment()): DbPoolConfig {
   const defaultMax = isPgBouncerUrl(env.DATABASE_URL) ? DEFAULT_POOLER_POOL_MAX : DEFAULT_POOL_MAX;
   return {
     max: positiveIntFromEnv(env.DATABASE_POOL_MAX, defaultMax),

@@ -4,6 +4,7 @@ import {
   notify,
   recipientLocale,
 } from "@/lib/messages/notifications";
+import { liveEnvironment } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import {
   type SetupReceiptOutcome,
@@ -37,7 +38,7 @@ export async function sendSetupRequestReceipt(id: string): Promise<void> {
           to: request.email,
           locale: recipientLocale(request.locale, undefined),
         },
-        notificationProviderFromEnvironment(process.env, { maxAttempts: 1 }),
+        notificationProviderFromEnvironment(liveEnvironment(), { maxAttempts: 1 }),
       );
       outcome = setupReceiptOutcome(delivery);
     } catch {

@@ -6,6 +6,7 @@ import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { people } from "@/db/schema/index";
 import { issueAndDeliverPersonWaiver } from "@/db/waivers/waiver-issue";
+import type { RentalFitSizeText } from "@/lib/gear/rental-fit-text";
 import { NOTHING_RENTED } from "@/lib/gear/rentals";
 import type { CourtesyProviders } from "@/lib/messages/notifications";
 import type { SelfDeclaredAgency, SelfDeclaredLevel } from "@/lib/people/self-registration";
@@ -65,9 +66,9 @@ export type SelfRegistrationInput = {
     identifier?: string;
   };
   fit?: {
-    wetsuitSize?: string;
-    bootSize?: string;
-    finSize?: string;
+    wetsuitSize?: RentalFitSizeText;
+    bootSize?: RentalFitSizeText;
+    finSize?: RentalFitSizeText;
   };
   now?: Date;
 };

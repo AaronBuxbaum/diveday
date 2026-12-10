@@ -226,6 +226,44 @@
       "plugins": ["./scripts/lint-rules/actionInTry.grit"]
     },
     {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/lib/platform/env.ts",
+        "!src/lib/platform/inlined-env.ts",
+        "!src/features/platform/test-clock.ts",
+        "!src/test/global-setup.ts",
+        "!src/test/db-template-profile.ts",
+        "!src/test/setup.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/processEnv.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/test/**",
+        "!src/lib/platform/runtime-mode.ts",
+        "!src/features/platform/test-clock.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/harnessSwitch.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/worker/**",
+        "!src/features/platform/test-clock.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/envType.grit"]
+    },
+    {
       "includes": ["e2e/**/*.spec.ts"],
       "linter": {
         "rules": {

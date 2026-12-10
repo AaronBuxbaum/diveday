@@ -4,6 +4,8 @@ import { markSetupRequestNotified } from "@/features/reports/funnel";
 import { issueSetupLink } from "@/features/shop-setup/setup-links";
 import { notify, publicAppUrl } from "@/lib/messages/notifications";
 import { trackEvent } from "@/lib/platform/analytics";
+import { readEnv } from "@/lib/platform/env";
+import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 import { log } from "@/lib/platform/log";
 import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";
 import { eventSource } from "@/lib/reports/funnel";
@@ -68,7 +70,7 @@ export async function announceSetupRequest(request: SetupRequest): Promise<void>
     // A workstation has no mail to read, so the link is printed for the
     // developer instead. Never on a deployment: there the mail is the only
     // place the token exists outside its hash.
-    else if (link && process.env.NODE_ENV !== "production" && !process.env.DATABASE_URL) {
+    else if (link && inlinedEnvironment.NODE_ENV !== "production" && !readEnv("DATABASE_URL")) {
       console.info(`announceSetupRequest: setup link for ${request.shopName}: ${link.url}`);
     }
   } catch (error) {

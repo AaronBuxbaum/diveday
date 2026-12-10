@@ -2,8 +2,9 @@ import { createPrivateKey, X509Certificate } from "node:crypto";
 import { authSecret } from "@/lib/accounts/auth-secret";
 import type { WalletPlatform } from "@/lib/boarding/wallet-passes";
 import { publicAppUrl } from "@/lib/messages/notifications";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 
-export function appleCredentials(env: Partial<NodeJS.ProcessEnv> = process.env) {
+export function appleCredentials(env: Environment = liveEnvironment()) {
   const passTypeIdentifier = env.APPLE_PASS_TYPE_ID?.trim();
   const teamIdentifier = env.APPLE_TEAM_ID?.trim();
   const signerCert = env.APPLE_PASS_CERTIFICATE_PEM?.trim();
@@ -28,7 +29,7 @@ export function appleCredentials(env: Partial<NodeJS.ProcessEnv> = process.env) 
   };
 }
 
-export function googleCredentials(env: Partial<NodeJS.ProcessEnv> = process.env) {
+export function googleCredentials(env: Environment = liveEnvironment()) {
   const issuerId = env.GOOGLE_WALLET_ISSUER_ID?.trim();
   if (!issuerId || !env.GOOGLE_WALLET_SERVICE_ACCOUNT_JSON?.trim()) return null;
   try {
@@ -53,7 +54,7 @@ export function googleCredentials(env: Partial<NodeJS.ProcessEnv> = process.env)
 
 /** ADR 20260907-nothing-from-nowhere: incomplete credentials keep each platform dark. */
 export function configuredWalletPlatforms(
-  env: Partial<NodeJS.ProcessEnv> = process.env,
+  env: Environment = liveEnvironment(),
 ): readonly WalletPlatform[] {
   const platforms: WalletPlatform[] = [];
   if (appleCredentials(env) && authSecret && walletOrigin(env)) platforms.push("apple");
@@ -61,7 +62,7 @@ export function configuredWalletPlatforms(
   return platforms;
 }
 
-export function walletOrigin(env: Partial<NodeJS.ProcessEnv> = process.env): string | null {
+export function walletOrigin(env: Environment = liveEnvironment()): string | null {
   const origin = publicAppUrl(env);
   return origin?.startsWith("https://") ? origin : null;
 }

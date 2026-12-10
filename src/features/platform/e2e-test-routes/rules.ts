@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { claudeFixturesArmed } from "@/features/ai/assists";
+import { readEnv } from "@/lib/platform/env";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
@@ -31,7 +32,7 @@ export function e2eTestRouteAuthorized(request: Request): boolean {
   const provided = Buffer.from(request.headers.get("authorization") ?? "", "utf8");
   if (!runtimeMode().testRoutesOpen) return false;
 
-  const secret = process.env.DIVEDAY_E2E_SECRET;
+  const secret = readEnv("DIVEDAY_E2E_SECRET");
   if (!secret) return false;
   const expected = Buffer.from(`Bearer ${secret}`, "utf8");
   return expected.length === provided.length && timingSafeEqual(expected, provided);

@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { GRAPH_API_ORIGIN, GRAPH_API_VERSION } from "@/lib/messages/notifications/index";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { thrownErrorToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { safeJson } from "@/lib/platform/safe-json";
@@ -60,7 +61,7 @@ const signupConfigSchema = z.object({
  * unavailable rather than launching a flow that would fail at Meta's end.
  */
 export function whatsAppSignupConfigFromEnvironment(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Environment = liveEnvironment(),
 ): WhatsAppSignupConfig | null {
   const parsed = signupConfigSchema.safeParse({
     appId: env.META_APP_ID,

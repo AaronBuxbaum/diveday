@@ -1,10 +1,10 @@
 import { configuredValue } from "@/lib/platform/configured";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import type { Notification } from "./kinds";
 import { notificationSchema } from "./kinds";
 import {
   disabledNotificationProvider,
   type NotificationDelivery,
-  type NotificationEnvironment,
   type NotificationProvider,
 } from "./provider";
 import type { SesProviderOptions } from "./ses";
@@ -58,7 +58,7 @@ export async function notify(
  * flow degrades to "email not configured" instead of failing outright.
  */
 export function notificationProviderFromEnvironment(
-  env: NotificationEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   sesProviderOptions: SesProviderOptions = {},
 ): NotificationProvider {
   const sender = configuredValue(env.SES_FROM_EMAIL, DEFAULT_SENDER);
@@ -118,7 +118,6 @@ export { threadableMessageId, type WeeklyDigestEmailSection } from "./kinds-mess
 export {
   NOTIFICATION_PROVIDER_TIMEOUT_MS,
   type NotificationDelivery,
-  type NotificationEnvironment,
   type NotificationProvider,
   notificationProviderSignal,
 } from "./provider";

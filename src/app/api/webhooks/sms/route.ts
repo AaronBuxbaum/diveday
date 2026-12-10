@@ -10,6 +10,7 @@ import {
   parseSmsReply,
 } from "@/features/messages/sms-webhook";
 import { gateSnsWebhook } from "@/features/messages/sns-webhook";
+import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -31,7 +32,7 @@ import { nowDate } from "@/lib/time/clock";
  * bad signature, before any record is read.
  */
 export async function POST(request: Request) {
-  const gate = await gateSnsWebhook(request, process.env.SMS_SNS_TOPIC_ARN, "sms");
+  const gate = await gateSnsWebhook(request, readEnv("SMS_SNS_TOPIC_ARN"), "sms");
   if (gate.kind === "response") return gate.response;
   const { message } = gate;
 

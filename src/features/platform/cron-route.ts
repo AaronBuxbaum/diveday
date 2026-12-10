@@ -1,6 +1,7 @@
 import { requireCronSecret } from "@/features/platform/cron-auth";
 import { flushLogs } from "@/features/platform/log-shipping";
 import { sentry } from "@/features/platform/sentry-server";
+import { type ReadableEnvKey, readEnv } from "@/lib/platform/env";
 import { errorClassToken, errorCodeToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 
@@ -37,17 +38,15 @@ import { log } from "@/lib/platform/log";
  * preflight, a route that answers a status other than 503). Those keep their
  * own, and still open with `requireCronSecret`.
  */
-export type CronRouteOptions<Summary = unknown> = {
+export type CronRouteOptions<Summary = unknown, Id extends string = string> = {
   /** Kebab-case name: the monitor `diveday-<id>`, the log `cron_<id_>` and the `cron_scan` tag. */
-  id: string;
+  id: Id;
   /** The deployed schedule (config/crons.json); Sentry reads it to decide a check-in is missing. */
   crontab: string;
   /** Minutes late before Sentry calls the check-in missing. */
   checkinMargin?: number;
   /** Minutes a run may take before Sentry calls it timed out; above `maxDuration`. */
   maxRuntime?: number;
-  /** Override variable when it is not `SENTRY_<ID>_CRON_MONITOR_SLUG`. */
-  slugEnv?: string;
   /** The monitor's slug when it is not `diveday-<id>`: a monitor that predates the shape keeps its identity. */
   monitorSlug?: string;
   /** The pass. Its return value is the 200 body; a throw is the 503. */
@@ -58,16 +57,30 @@ export type CronRouteOptions<Summary = unknown> = {
    * failing the pass. Omitted, a pass that returns is ok.
    */
   healthy?: (summary: Summary) => boolean;
-};
+} & SlugEnvOption<Id>;
 
-export function cronRoute<Summary>(
-  options: CronRouteOptions<Summary>,
+type Snake<S extends string> = S extends `${infer Head}-${infer Tail}`
+  ? `${Head}_${Snake<Tail>}`
+  : S;
+
+type DerivedSlugEnv<Id extends string> = `SENTRY_${Uppercase<Snake<Id>>}_CRON_MONITOR_SLUG`;
+
+type SlugEnvOption<Id extends string> =
+  DerivedSlugEnv<Id> extends ReadableEnvKey
+    ? { slugEnv?: ReadableEnvKey }
+    : { slugEnv: ReadableEnvKey };
+
+function derivedSlugEnv<Id extends string>(id: Id): DerivedSlugEnv<Id> {
+  return `SENTRY_${id.toUpperCase().replaceAll("-", "_")}_CRON_MONITOR_SLUG` as DerivedSlugEnv<Id>;
+}
+
+export function cronRoute<Summary, Id extends string>(
+  options: CronRouteOptions<Summary, Id>,
 ): (request: Request) => Promise<Response> {
   const { id, crontab, run } = options;
   const logName = `cron_${id.replaceAll("-", "_")}`;
-  const slugEnv =
-    options.slugEnv ?? `SENTRY_${id.toUpperCase().replaceAll("-", "_")}_CRON_MONITOR_SLUG`;
-  const monitorSlug = process.env[slugEnv] || options.monitorSlug || `diveday-${id}`;
+  const slugEnv = options.slugEnv ?? (derivedSlugEnv(id) as ReadableEnvKey);
+  const monitorSlug = readEnv(slugEnv) || options.monitorSlug || `diveday-${id}`;
   const monitorConfig = {
     schedule: { type: "crontab", value: crontab },
     checkinMargin: options.checkinMargin ?? 20,

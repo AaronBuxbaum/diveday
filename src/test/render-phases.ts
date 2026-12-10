@@ -1,6 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import type { AppDb } from "@/db/client";
+import { readEnv } from "@/lib/platform/env";
 
 /**
  * **The render-cost tripwires' two instruments**, shared by the staff renders
@@ -14,7 +15,7 @@ import type { AppDb } from "@/db/client";
  * `DIVEDAY_PRINT_QUERY_COUNTS=1` prints each number as `[query-count] label: n`.
  */
 export function report(label: string, queries: number): number {
-  if (process.env.DIVEDAY_PRINT_QUERY_COUNTS === "1") {
+  if (readEnv("DIVEDAY_PRINT_QUERY_COUNTS") === "1") {
     console.info(`[query-count] ${label}: ${queries}`);
   }
   return queries;

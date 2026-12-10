@@ -5,6 +5,10 @@ import type { AppDb } from "@/db/client";
 import { bookings, people, rentalFitProfiles } from "@/db/schema";
 import { setShopRentalItems } from "@/db/shop-setup/shops.test-support";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import {
+  rentalFitSizeText as fitSize,
+  rentalFitWeightPreferenceText as fitWeight,
+} from "@/lib/gear/rental-fit-text";
 import { NOTHING_RENTED, RENTABLE_ITEMS, rentalFitCompleteness } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
 import { rentalFitLine } from "@/lib/trips/dive-prep";
@@ -62,11 +66,11 @@ function baseFitInput(shopId: string, personId: string) {
     rentsGloves: false,
     rentsTorch: false,
     rentsSmb: false,
-    bcdSize: "M",
-    wetsuitSize: "3 mm / M",
-    bootSize: "9",
-    finSize: "M",
-    weightPreference: "12 lbs",
+    bcdSize: fitSize.parse("M"),
+    wetsuitSize: fitSize.parse("3 mm / M"),
+    bootSize: fitSize.parse("9"),
+    finSize: fitSize.parse("M"),
+    weightPreference: fitWeight.parse("12 lbs"),
   };
 }
 
@@ -93,7 +97,10 @@ describe("recordRentalFit / getRentalFit", () => {
     const { personId } = await bookVisitor(db, shopId, tripId, "Nora Quinn");
 
     const first = await recordRentalFit(db, baseFitInput(shopId, personId));
-    const second = await recordRentalFit(db, { ...baseFitInput(shopId, personId), bcdSize: "L" });
+    const second = await recordRentalFit(db, {
+      ...baseFitInput(shopId, personId),
+      bcdSize: fitSize.parse("L"),
+    });
     expect(second?.id).toBe(first?.id);
 
     const fetched = await getRentalFit(db, shopId, personId);
@@ -109,7 +116,7 @@ describe("recordRentalFit / getRentalFit", () => {
       note: "Titanium hip, runs heavy",
     });
     // Staff correcting a boot size through a form that never carried the note field.
-    await recordRentalFit(db, { ...baseFitInput(shopId, personId), bootSize: "10" });
+    await recordRentalFit(db, { ...baseFitInput(shopId, personId), bootSize: fitSize.parse("10") });
 
     const fetched = await getRentalFit(db, shopId, personId);
     expect(fetched?.note).toBe("Titanium hip, runs heavy");
@@ -127,7 +134,7 @@ describe("recordRentalFit / getRentalFit", () => {
     // save must go through, and must not blank what the diver already gave
     // -- re-adding the item would otherwise show an empty box.
     const { weightPreference: _dropped, ...withoutWeights } = baseFitInput(shopId, personId);
-    const saved = await recordRentalFit(db, { ...withoutWeights, bcdSize: "L" });
+    const saved = await recordRentalFit(db, { ...withoutWeights, bcdSize: fitSize.parse("L") });
     expect(saved).not.toBeNull();
 
     const fetched = await getRentalFit(db, shopId, personId);
@@ -136,7 +143,10 @@ describe("recordRentalFit / getRentalFit", () => {
 
     // Absent and empty stay different answers: a box the shop *does* render,
     // emptied on purpose, is the diver taking the size back.
-    await recordRentalFit(db, { ...baseFitInput(shopId, personId), weightPreference: "  " });
+    await recordRentalFit(db, {
+      ...baseFitInput(shopId, personId),
+      weightPreference: fitWeight.parse("  "),
+    });
     expect((await getRentalFit(db, shopId, personId))?.weightPreference).toBeNull();
   });
 
@@ -175,7 +185,7 @@ describe("recordRentalFit / getRentalFit", () => {
     await recordRentalFit(db, {
       ...baseFitInput(shopId, personId),
       rentsDrysuit: true,
-      drysuitSize: "  ML  ",
+      drysuitSize: fitSize.parse("  ML  "),
     });
 
     const fetched = await getRentalFit(db, shopId, personId);
@@ -190,11 +200,11 @@ describe("recordRentalFit / getRentalFit", () => {
     await recordRentalFit(db, {
       ...baseFitInput(shopId, personId),
       rentsDrysuit: true,
-      drysuitSize: "MT",
+      drysuitSize: fitSize.parse("MT"),
     });
     // A shop that has since dropped drysuits from its catalog posts no
     // `drysuitSize` key at all — the same rule every other size column keeps.
-    await recordRentalFit(db, { ...baseFitInput(shopId, personId), bcdSize: "L" });
+    await recordRentalFit(db, { ...baseFitInput(shopId, personId), bcdSize: fitSize.parse("L") });
 
     expect((await getRentalFit(db, shopId, personId))?.drysuitSize).toBe("MT");
   });
@@ -208,8 +218,8 @@ describe("recordRentalFit / getRentalFit", () => {
       ...baseFitInput(shopId, personId),
       rentsHood: false,
       rentsGloves: true,
-      hoodSize: "",
-      gloveSize: "  L ",
+      hoodSize: fitSize.parse(""),
+      gloveSize: fitSize.parse("  L "),
     });
 
     const fetched = await getRentalFit(db, shopId, personId);
@@ -221,7 +231,7 @@ describe("recordRentalFit / getRentalFit", () => {
     await recordRentalFit(db, {
       ...baseFitInput(shopId, personId),
       rentsHood: true,
-      hoodSize: "M",
+      hoodSize: fitSize.parse("M"),
     });
     await setShopRentalItems(
       db,
@@ -261,7 +271,7 @@ describe("recordRentalFit / getRentalFit", () => {
         ...baseFitInput(shopId, personId),
         rentsWetsuit: false,
         rentsDrysuit: true,
-        drysuitSize: "MT",
+        drysuitSize: fitSize.parse("MT"),
       });
       await setShopRentalItems(db, shopId, withoutDrysuit(shop.rentalItems));
 
@@ -273,7 +283,7 @@ describe("recordRentalFit / getRentalFit", () => {
         ...baseFitInput(shopId, personId),
         rentsWetsuit: false,
         rentsDrysuit: false,
-        bcdSize: "L",
+        bcdSize: fitSize.parse("L"),
       });
 
       const fetched = await getRentalFit(db, shopId, personId);
@@ -291,7 +301,7 @@ describe("recordRentalFit / getRentalFit", () => {
         ...baseFitInput(shopId, personId),
         rentsWetsuit: false,
         rentsDrysuit: true,
-        drysuitSize: "MT",
+        drysuitSize: fitSize.parse("MT"),
       });
       await setShopRentalItems(db, shopId, withoutDrysuit(shop.rentalItems));
       await recordRentalFit(db, {
@@ -679,7 +689,7 @@ describe("setNeedsStaffFit (H-20260724-initial-gear-policy-sizing fallback)", ()
 
     // A stale flag costs one extra look; a silently-cleared one puts a diver in
     // gear nobody checked. Only the explicit clear above may take it down.
-    await recordRentalFit(db, { ...baseFitInput(shopId, personId), bcdSize: "S" });
+    await recordRentalFit(db, { ...baseFitInput(shopId, personId), bcdSize: fitSize.parse("S") });
     const after = await getRentalFit(db, shopId, personId);
     expect(after?.bcdSize).toBe("S");
     expect(after?.needsStaffFitAt).toBeInstanceOf(Date);
@@ -1015,7 +1025,7 @@ describe("rental fit completeness over a stored profile", () => {
       rentsGloves: false,
       rentsTorch: false,
       rentsSmb: false,
-      finSize: "M",
+      finSize: fitSize.parse("M"),
     });
 
     const stored = await getRentalFit(db, shopId, personId);
@@ -1033,7 +1043,7 @@ describe("rental fit completeness over a stored profile", () => {
     });
 
     // Staff blank the BCD size — the row is still there, the fit is not done.
-    await recordRentalFit(db, { ...baseFitInput(shopId, personId), bcdSize: "" });
+    await recordRentalFit(db, { ...baseFitInput(shopId, personId), bcdSize: fitSize.parse("") });
     expect(rentalFitCompleteness(await getRentalFit(db, shopId, personId))).toEqual({
       state: "incomplete",
       missing: ["bcd"],
@@ -1182,7 +1192,7 @@ describe("countFitsAskingForDroppedItems", () => {
     await fitFor("Dana Dry", {
       rentsWetsuit: false,
       rentsDrysuit: true,
-      drysuitSize: "ML",
+      drysuitSize: fitSize.parse("ML"),
       rentsTorch: true,
     });
     await fitFor("Wendy Wet", {});
@@ -1199,7 +1209,7 @@ describe("countFitsAskingForDroppedItems", () => {
     await fitFor("Dana Dry", {
       rentsWetsuit: false,
       rentsDrysuit: true,
-      drysuitSize: "ML",
+      drysuitSize: fitSize.parse("ML"),
     });
     expect(await countFitsAskingForDroppedItems(db, shopId, everything)).toBe(0);
   });

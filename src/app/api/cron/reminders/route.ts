@@ -6,6 +6,7 @@ import { cleanupPrivatePersonPhotos } from "@/features/people/person-photo";
 import { cronRoute } from "@/features/platform/cron-route";
 import { sentry } from "@/features/platform/sentry-server";
 import { retryPendingProcessorErasures } from "@/features/records/processor-erasure";
+import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { DAY_MS } from "@/lib/time/clock";
 import { DAILY_TICK_CRONTAB } from "@/lib/time/cron-schedule";
@@ -29,7 +30,7 @@ export const maxDuration = 300;
  * ignoring any non-positive or non-numeric value.
  */
 function demoShopMaxAgeMs(): number | undefined {
-  const days = Number(process.env.DEMO_SHOP_TTL_DAYS);
+  const days = Number(readEnv("DEMO_SHOP_TTL_DAYS"));
   return Number.isFinite(days) && days > 0 ? days * DAY_MS : undefined;
 }
 

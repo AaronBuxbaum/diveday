@@ -4,6 +4,7 @@ import { writeTargetPersonId } from "@/db/people/people";
 import { bookings, people, type rentalFitItem, rentalFitProfiles, shops } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { seatName } from "@/lib/bookings/held-seat";
+import type { RentalFitSizeText, RentalFitWeightPreferenceText } from "@/lib/gear/rental-fit-text";
 import {
   NOTHING_RENTED,
   offeredRentalFitFields,
@@ -42,14 +43,14 @@ export type RentalFitInput = {
   rentsGloves?: boolean;
   rentsTorch?: boolean;
   rentsSmb?: boolean;
-  bcdSize?: string;
-  wetsuitSize?: string;
-  drysuitSize?: string;
-  hoodSize?: string;
-  gloveSize?: string;
-  bootSize?: string;
-  finSize?: string;
-  weightPreference?: string;
+  bcdSize?: RentalFitSizeText;
+  wetsuitSize?: RentalFitSizeText;
+  drysuitSize?: RentalFitSizeText;
+  hoodSize?: RentalFitSizeText;
+  gloveSize?: RentalFitSizeText;
+  bootSize?: RentalFitSizeText;
+  finSize?: RentalFitSizeText;
+  weightPreference?: RentalFitWeightPreferenceText;
   /**
    * The diver is in a drysuit, theirs or ours (H-20260916-rental-fit-describe-shop). Optional like the
    * flags: a caller that did not ask the suit question omits it, and the

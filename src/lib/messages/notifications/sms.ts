@@ -1,5 +1,6 @@
 import { PublishCommand, SNSClient } from "@aws-sdk/client-sns";
 import { z } from "zod";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { awsProviderErrorInfo } from "./aws-error-info";
 import type { CourtesyDelivery } from "./courtesy";
@@ -34,8 +35,6 @@ export interface SmsProvider {
   /** False when no SMS credentials are set, so every send is `not_configured`. */
   readonly configured?: boolean;
 }
-
-type SmsEnvironment = Readonly<Record<string, string | undefined>>;
 
 const E164 = /^\+[1-9]\d{6,14}$/;
 
@@ -203,7 +202,7 @@ const disabledSmsProvider: SmsProvider = {
 };
 
 export function smsProviderFromEnvironment(
-  env: SmsEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   options: SnsProviderOptions = {},
 ): SmsProvider {
   const config = snsConfigSchema.safeParse({

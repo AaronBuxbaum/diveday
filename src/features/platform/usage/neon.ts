@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { periodBounds, type UsageSample } from "@/lib/platform/cost-guardrails";
-import { type Environment, externalHttpBlocked, type Fetch } from "@/lib/platform/seam";
+import type { Environment } from "@/lib/platform/env";
+import { liveEnvironment } from "@/lib/platform/env";
+import { externalHttpBlocked, type Fetch } from "@/lib/platform/seam";
 import { nowDate } from "@/lib/time/clock";
 import { httpFailureReason, type ProbeOptions, probeRequest, unavailable } from "./probe";
 
@@ -113,7 +115,7 @@ function credentials(env: Environment): { apiKey: string; orgId: string } | null
 }
 
 export async function fetchNeonUsage(options: ProbeOptions = {}): Promise<NeonUsageResult> {
-  const env = options.env ?? process.env;
+  const env = options.env ?? liveEnvironment();
   const fetcher: Fetch = options.fetcher ?? fetch;
   const now = options.now ?? nowDate();
 

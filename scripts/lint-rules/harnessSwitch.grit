@@ -1,0 +1,14 @@
+// Only runtimeMode() (src/lib/platform/runtime-mode.ts) knows how the e2e harness is switched on.
+// Scoped in biome.json to src minus tests, src/test, runtime-mode.ts and the clock writer
+// (src/features/platform/test-clock.ts).
+language js
+
+or {
+  JsStaticMemberExpression(member=$key),
+  JsComputedMemberExpression(member=$key),
+  JsObjectBindingPatternProperty(member=$key),
+  JsObjectBindingPatternShorthandProperty(identifier=$key)
+} as $read where {
+  $key <: r"[\"']?DIVEDAY_(?:E2E|CLOCK)[\"']?",
+  register_diagnostic(span=$read, message="harnessSwitch: ask runtimeMode() from @/lib/platform/runtime-mode (e2eHarness, frozenClockMs, ...) instead of reading DIVEDAY_E2E or DIVEDAY_CLOCK; a new harness question is a new RuntimeMode field.", severity="error")
+}

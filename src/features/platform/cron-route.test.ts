@@ -170,7 +170,7 @@ describe("cronRoute monitor slug", () => {
 
   it("passes a route's own margin and runtime to the monitor", async () => {
     const GET = cronRoute({
-      id: "slow",
+      id: "daily-sweeps",
       crontab: "0 4 * * 1",
       checkinMargin: 60,
       maxRuntime: 30,

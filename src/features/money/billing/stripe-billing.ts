@@ -6,6 +6,7 @@ import {
   stripeErrorTokens,
   stripeRequest,
 } from "@/lib/money/payments/stripe-client";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 
 /**
  * DiveDay's own subscription on DiveDay's own Stripe account — the money a
@@ -37,7 +38,6 @@ import {
 export const BILLING_LEDGER_PREFIX = "billing:";
 
 type Fetch = typeof fetch;
-type BillingEnvironment = Readonly<Record<string, string | undefined>>;
 
 export type BillingConfig = {
   secretKey: string;
@@ -74,7 +74,7 @@ const billingConfigSchema = z.object({
  * is checked rather than merely the presence.
  */
 export function billingConfigFromEnvironment(
-  env: BillingEnvironment = process.env,
+  env: Environment = liveEnvironment(),
 ): BillingConfig | null {
   const parsed = billingConfigSchema.safeParse({
     secretKey: env.BILLING_STRIPE_SECRET_KEY,
@@ -111,7 +111,7 @@ const percentBillingSchema = z.object({
 });
 
 export function percentBillingFromEnvironment(
-  env: BillingEnvironment = process.env,
+  env: Environment = liveEnvironment(),
 ): PercentBillingConfig | null {
   const parsed = percentBillingSchema.safeParse({
     priceId: env.BILLING_STRIPE_PERCENT_PRICE_ID,
@@ -557,7 +557,7 @@ export function stripeBillingProvider(config: BillingConfig, fetchImpl: Fetch): 
 
 /** The configured provider, or null when billing is not turned on. */
 export function billingProviderFromEnvironment(
-  env: BillingEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   fetchImpl: Fetch = fetch,
 ): BillingProvider | null {
   const config = billingConfigFromEnvironment(env);

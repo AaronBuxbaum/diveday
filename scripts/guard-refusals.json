@@ -126,11 +126,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "env-reads": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "error-toasts": {
       "firstSeen": "2026-11-13",
       "lastRefused": "2026-11-13",
@@ -155,11 +150,6 @@
       "firstSeen": "2026-10-15",
       "lastRefused": null,
       "refusals": 0
-    },
-    "harness-env": {
-      "firstSeen": "2026-11-03",
-      "lastRefused": "2026-11-10",
-      "refusals": 2
     },
     "human-decisions": {
       "firstSeen": "2026-11-01",
@@ -253,11 +243,6 @@
     },
     "person-door": {
       "firstSeen": "2026-11-02",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "rental-fit-caps": {
-      "firstSeen": "2026-10-15",
       "lastRefused": null,
       "refusals": 0
     },

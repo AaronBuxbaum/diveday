@@ -1,7 +1,7 @@
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { z } from "zod";
 import { MAX_INBOUND_MESSAGE_BYTES } from "@/features/messages/inbound-email";
-import type { NotificationEnvironment } from "@/lib/messages/notifications/index";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 
 /**
@@ -58,7 +58,7 @@ const configSchema = z.object({
  * — the route answers 503 then, exactly as it does for a missing topic ARN.
  */
 export function inboundMailStoreFromEnvironment(
-  env: NotificationEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   client?: InboundMailObjectClient,
 ): InboundMailStore | null {
   const config = configSchema.safeParse({

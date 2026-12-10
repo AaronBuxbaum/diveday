@@ -6,7 +6,8 @@ import { setBookingNitrox } from "@/db/gear/nitrox";
 import { recordRentalFit } from "@/db/gear/rental-fit";
 import { defineTokenAction, go } from "@/features/platform/token-action";
 import { seatRentalAnswer } from "@/lib/bookings/participant-types";
-import { nitroxAvailableOn, RENTAL_FIT_TEXT_LIMITS, suitFlagsFromPost } from "@/lib/gear/rentals";
+import { rentalFitTextFields } from "@/lib/gear/rental-fit-text";
+import { nitroxAvailableOn, suitFlagsFromPost } from "@/lib/gear/rentals";
 import { base } from "./action-helpers";
 import { readyWriteDoor } from "./ready-doors";
 
@@ -37,14 +38,7 @@ const fitSchema = z.object({
   // stored size for every item the shop does not currently offer, which is the
   // destructive half of the same bug; `recordRentalFit` leaves an absent size
   // alone instead (`src/db/gear/rental-fit.ts`).
-  bcdSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  wetsuitSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  drysuitSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  hoodSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  gloveSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  bootSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  finSize: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.size).optional(),
-  weightPreference: z.string().trim().max(RENTAL_FIT_TEXT_LIMITS.weightPreference).optional(),
+  ...rentalFitTextFields,
 });
 
 export const saveFitFromReady = defineTokenAction({

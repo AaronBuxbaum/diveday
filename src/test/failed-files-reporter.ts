@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { Reporter, TestModule } from "vitest/node";
+import { readEnv } from "../lib/platform/env";
 
 /**
  * Names each failed test file as a GitHub annotation whose path is the test file itself.
@@ -24,7 +25,7 @@ export function failedFileCommand(moduleId: string, root: string): string {
 
 export default class FailedFilesReporter implements Reporter {
   onTestRunEnd(testModules: ReadonlyArray<TestModule>): void {
-    if (process.env.GITHUB_ACTIONS !== "true") return;
+    if (readEnv("GITHUB_ACTIONS") !== "true") return;
     for (const module of testModules) {
       if (module.state() !== "failed") continue;
       console.log(failedFileCommand(module.moduleId, module.project.config.root));

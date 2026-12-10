@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { BaseSequencer, type TestSpecification } from "vitest/node";
+import { readEnv } from "../lib/platform/env";
 
 /**
  * Shards the unit suite by *cost* rather than by file count.
@@ -209,7 +210,7 @@ function isDuration(value: unknown): value is number {
  * less even one.
  */
 export function readDurations(root: string, coverage = false): Durations {
-  const key = `${process.platform}-${process.arch}-${process.env.ImageOS ?? (process.env.CI ? "self-hosted" : "local")}|node${process.versions.node.split(".")[0]}|coverage:${coverage}`;
+  const key = `${process.platform}-${process.arch}-${readEnv("ImageOS") ?? (readEnv("CI") ? "self-hosted" : "local")}|node${process.versions.node.split(".")[0]}|coverage:${coverage}`;
   try {
     const catalog = JSON.parse(
       readFileSync(path.join(root, "scripts/test-duration-profiles.json"), "utf8"),
@@ -294,7 +295,8 @@ export class CostWeightedSequencer extends BaseSequencer {
       throw new Error("Shard partition must execute each test exactly once");
     const summary = `test-weights: ${measured}/${keyed.length} files measured (${((100 * measured) / Math.max(1, keyed.length)).toFixed(1)}%); predicted critical path ${Math.round(Math.max(...loads))} ms, total work ${Math.round(loads.reduce((a, b) => a + b, 0))} ms\n`;
     console.log(summary);
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+    const stepSummary = readEnv("GITHUB_STEP_SUMMARY");
+    if (stepSummary) appendFileSync(stepSummary, summary);
     return bins[index - 1];
   }
 }

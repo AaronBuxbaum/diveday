@@ -7,6 +7,7 @@ import { withExplicitSslMode } from "@/db/platform/connection-string";
 import { bookings, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
@@ -198,7 +199,7 @@ export async function connectAndListen(
   retryDelayMs: number,
   createClient?: () => NotifyClient,
 ): Promise<void> {
-  const connectionString = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+  const connectionString = readEnv("DATABASE_URL_UNPOOLED") ?? readEnv("DATABASE_URL");
   if (!createClient && !connectionString) return;
   const state = listenState();
   // Claimed synchronously, before the first await, so a second caller landing
@@ -308,7 +309,7 @@ export function subscribeManifestEvents(
   // the connection that is already open, rather than being handed one that is
   // about to close underneath it.
   cancelIdleClose();
-  if (process.env.DATABASE_URL) ensureListening();
+  if (readEnv("DATABASE_URL")) ensureListening();
   const listener: Listener = { shopId, tripId, onEvent };
   listeners().add(listener);
   return () => {
@@ -385,7 +386,7 @@ async function chartersMarkedOn(db: AppDb, shopId: string, tripId: string): Prom
 /** {@link publishManifestEvent} for one departure alone. */
 async function publishOne(db: AppDb, shopId: string, tripId: string): Promise<void> {
   try {
-    if (!process.env.DATABASE_URL) {
+    if (!readEnv("DATABASE_URL")) {
       dispatch({ shopId, tripId });
       return;
     }

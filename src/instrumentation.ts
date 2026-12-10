@@ -1,5 +1,6 @@
 import type { captureRequestError } from "@sentry/nextjs";
 import { SENTRY_DSN } from "@/features/platform/sentry-dsn";
+import { inlinedEnvironment } from "@/lib/platform/inlined-env";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 
 /**
@@ -16,6 +17,7 @@ import { runtimeMode } from "@/lib/platform/runtime-mode";
  * the runtime guard below means it never actually runs there.
  */
 export async function register() {
+  // biome-ignore lint/plugin/processEnv: Next drops the Node-only imports below from the Edge bundle only when NEXT_RUNTIME is read literally here
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
   // Structured log lines ship to CloudWatch after the response rather than
@@ -58,7 +60,7 @@ export async function register() {
   // compiled in, an override is the only thing that can be malformed, and it
   // is still the thing that must fail the boot rather than mis-link.
   const { appHost, checkPublicHost } = await import("@/lib/messages/notifications");
-  const result = checkPublicHost(appHost(), process.env.NODE_ENV === "production");
+  const result = checkPublicHost(appHost(), inlinedEnvironment.NODE_ENV === "production");
   if (result.status === "invalid") {
     throw new Error(`Invalid APP_HOST configuration: ${result.reason}`);
   }
@@ -88,7 +90,7 @@ async function initSentry(dsn: string) {
   ]);
   Sentry.init({
     dsn,
-    environment: process.env.NODE_ENV,
+    environment: inlinedEnvironment.NODE_ENV,
     tracesSampleRate: 0,
     // Errors and cron check-ins do not need a tracer provider. Sampling at
     // zero still installs Sentry's propagator in Next.js; cached renders can

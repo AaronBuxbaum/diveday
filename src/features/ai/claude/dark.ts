@@ -1,3 +1,4 @@
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 /**
  * **When an assist is dark** (ADR 20261018-claude-assists): it answers "no
  * assist" and the feature behind it works exactly as it does without Claude.
@@ -86,9 +87,7 @@ function capFromEnv(raw: string | undefined, fallbackUsd: number): number {
 }
 
 /** A demo tenant's own cap in micro-USD, overridden by `DIVEDAY_CLAUDE_DEMO_SHOP_MONTHLY_CAP_USD`. */
-export function demoShopMonthlyCapMicroUsd(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): number {
+export function demoShopMonthlyCapMicroUsd(env: Environment = liveEnvironment()): number {
   return capFromEnv(
     env.DIVEDAY_CLAUDE_DEMO_SHOP_MONTHLY_CAP_USD,
     DEFAULT_DEMO_SHOP_MONTHLY_CAP_USD,
@@ -96,9 +95,7 @@ export function demoShopMonthlyCapMicroUsd(
 }
 
 /** Every demo's shared cap in micro-USD, overridden by `DIVEDAY_CLAUDE_DEMO_MONTHLY_CAP_USD`. */
-export function demoMonthlyCapMicroUsd(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): number {
+export function demoMonthlyCapMicroUsd(env: Environment = liveEnvironment()): number {
   return capFromEnv(env.DIVEDAY_CLAUDE_DEMO_MONTHLY_CAP_USD, DEFAULT_DEMO_MONTHLY_CAP_USD);
 }
 
@@ -107,15 +104,11 @@ export function demoMonthlyCapMicroUsd(
  * `DIVEDAY_CLAUDE_SHOP_MONTHLY_CAP_USD` (dollars); an override that is not a
  * plain non-negative number is ignored.
  */
-export function shopMonthlyCapMicroUsd(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): number {
+export function shopMonthlyCapMicroUsd(env: Environment = liveEnvironment()): number {
   return capFromEnv(env.DIVEDAY_CLAUDE_SHOP_MONTHLY_CAP_USD, DEFAULT_SHOP_MONTHLY_CAP_USD);
 }
 
 /** True when this process must not call Claude (the same switch every provider seam honours). */
-export function externalHttpDisabled(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): boolean {
+export function externalHttpDisabled(env: Environment = liveEnvironment()): boolean {
   return env.DIVEDAY_DISABLE_EXTERNAL_HTTP === "1";
 }

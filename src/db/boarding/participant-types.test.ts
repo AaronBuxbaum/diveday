@@ -34,6 +34,7 @@ import { issueWaiverRequest } from "@/db/waivers/waivers";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -1145,8 +1146,8 @@ describe("the manifest packs each seat its own kit", () => {
       rentsRegulator: true,
       rentsMask: false,
       rentsFins: true,
-      bcdSize: "M",
-      finSize: "M",
+      bcdSize: fitSize.parse("M"),
+      finSize: fitSize.parse("M"),
     });
 
     const manifest = await getTripManifest(db, shop.id, trip.id);

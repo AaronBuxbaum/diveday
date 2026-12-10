@@ -36,6 +36,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueWaiverRequest } from "@/db/waivers/waivers";
 import { createDiver } from "@/features/people/divers/store";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
+import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import {
   computeWaiverIntegrityHash,
@@ -576,7 +577,7 @@ describe("createBooking stamps its own clock (D15's comparison)", () => {
       rentsGloves: false,
       rentsTorch: false,
       rentsSmb: false,
-      bcdSize: "M",
+      bcdSize: fitSize.parse("M"),
     });
     expect(saved?.fitStatedAt).toBeInstanceOf(Date);
     // Not "greater than": one frozen clock writes both, so they are equal, and

@@ -1,3 +1,4 @@
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 /**
  * Where the structured log lines go, when they go anywhere at all.
  *
@@ -49,7 +50,7 @@ function required(value: string | undefined): string | null {
  * present in its environment.
  */
 export function readCloudWatchLogsConfig(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: Environment = liveEnvironment(),
 ): CloudWatchLogsConfig | null {
   if (env.DIVEDAY_DISABLE_EXTERNAL_HTTP === "1") return null;
   const region = required(env.CLOUDWATCH_AWS_REGION);

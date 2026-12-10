@@ -14,6 +14,7 @@ import {
   whatsAppChallengeResponse,
 } from "@/features/messages/whatsapp-webhook";
 import { logWebhookRefusal } from "@/features/platform/webhook-refusal";
+import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -33,7 +34,7 @@ import { nowDate } from "@/lib/time/clock";
 export async function GET(request: Request) {
   const challenge = whatsAppChallengeResponse(
     new URL(request.url).searchParams,
-    process.env.META_WHATSAPP_WEBHOOK_VERIFY_TOKEN,
+    readEnv("META_WHATSAPP_WEBHOOK_VERIFY_TOKEN"),
   );
   if (!challenge) return new Response(null, { status: 403 });
   return new Response(challenge, {
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
   const verification = verifyWhatsAppSignature(
     payload,
     request.headers.get("x-hub-signature-256"),
-    process.env.META_APP_SECRET,
+    readEnv("META_APP_SECRET"),
   );
   if (verification.status !== "verified") {
     logWebhookRefusal("whatsapp", verification.status);

@@ -39,8 +39,6 @@ export function notificationProviderSignal(): AbortSignal {
   return AbortSignal.timeout(NOTIFICATION_PROVIDER_TIMEOUT_MS);
 }
 
-export type NotificationEnvironment = Readonly<Record<string, string | undefined>>;
-
 const reservedTestEmailDomains = [
   "example.com",
   "example.org",

@@ -3,6 +3,7 @@ import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES, PDF_CONTENT_TYPE } from "
 export { MAX_IMAGE_BYTES, MAX_IMAGE_MB } from "../image-limits";
 export { allocatePrivatePersonPhoto, uploadPrivatePersonPhoto } from "./private-person-photo";
 
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { processImage } from "./process-image";
 import { deleteS3Image, s3ImageStorageProvider, s3StorageConfigSchema } from "./s3";
 import { purgeS3Versions } from "./s3-versions";
@@ -75,7 +76,6 @@ const MAX_ARRIVAL_IMAGE_BYTES = MAX_IMAGE_BYTES;
 const ALLOWED_CONTENT_TYPES = new Set<string>(ALLOWED_IMAGE_CONTENT_TYPES);
 
 type Fetch = typeof fetch;
-type StorageEnvironment = Readonly<Record<string, string | undefined>>;
 
 /**
  * Re-exported so existing callers keep working unchanged. Lives in its own
@@ -141,7 +141,7 @@ const disabledImageStorageProvider: ImageStorageProvider = {
  * not four renames -- it is one accessor, so that a fifth caller cannot invent a
  * fifth spelling.
  */
-export function mediaStorageConfigFromEnvironment(env: StorageEnvironment = process.env) {
+export function mediaStorageConfigFromEnvironment(env: Environment = liveEnvironment()) {
   return s3StorageConfigSchema.safeParse({
     bucket: env.MEDIA_BUCKET_NAME,
     region: env.MEDIA_AWS_REGION,
@@ -152,7 +152,7 @@ export function mediaStorageConfigFromEnvironment(env: StorageEnvironment = proc
 }
 
 export function imageStorageProviderFromEnvironment(
-  env: StorageEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   fetchImpl: Fetch = fetch,
 ): ImageStorageProvider {
   const config = mediaStorageConfigFromEnvironment(env);
@@ -171,7 +171,7 @@ export type DeleteImageResult = { ok: true } | { ok: false; error: string };
  */
 export async function deleteStoredImageTracked(
   url: string,
-  env: StorageEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   fetchImpl: Fetch = fetch,
 ): Promise<DeleteImageResult> {
   const config = mediaStorageConfigFromEnvironment(env);
@@ -186,7 +186,7 @@ export async function deleteStoredImageTracked(
  */
 export async function deleteStoredImage(
   url: string,
-  env: StorageEnvironment = process.env,
+  env: Environment = liveEnvironment(),
   fetchImpl: Fetch = fetch,
 ): Promise<void> {
   await deleteStoredImageTracked(url, env, fetchImpl);

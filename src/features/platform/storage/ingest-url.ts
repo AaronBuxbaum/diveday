@@ -7,6 +7,7 @@ import {
   type ResolveHost,
   resolveHost,
 } from "@/features/platform/net";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { externalHttpBlocked, type Fetch } from "@/lib/platform/seam";
 import {
   type ImageUpload,
@@ -70,11 +71,11 @@ export async function ingestImageUrl(
   options: {
     fetchImpl?: Fetch;
     lookup?: ResolveHost;
-    env?: Readonly<Record<string, string | undefined>>;
+    env?: Environment;
   } = {},
 ): Promise<IngestResult> {
   if (rawUrl.startsWith("/")) return { status: "unchanged", url: rawUrl };
-  if (isManagedStorageUrl(rawUrl, options.env ?? process.env)) {
+  if (isManagedStorageUrl(rawUrl, options.env ?? liveEnvironment())) {
     return { status: "unchanged", url: rawUrl };
   }
 
@@ -96,7 +97,7 @@ export async function ingestImageUrl(
   // run, not a stubbed-out one. Passing an explicit `lookup` still exercises the real code path
   // in unit tests.
   const lookup = options.lookup ?? resolveHost;
-  if (externalHttpBlocked(process.env, lookup, resolveHost) && !isIP(parsed.hostname)) {
+  if (externalHttpBlocked(liveEnvironment(), lookup, resolveHost) && !isIP(parsed.hostname)) {
     return { status: "failed" };
   }
   let addresses: ResolvedAddress[];

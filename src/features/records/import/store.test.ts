@@ -21,6 +21,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
+import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
@@ -213,7 +214,7 @@ describe("commitContactImport", () => {
       rentsWetsuit: true,
       rentsMask: false,
       rentsFins: true,
-      wetsuitSize: "3mm/M",
+      wetsuitSize: fitSize.parse("3mm/M"),
     });
 
     // A later file carrying a size must merge with that, not flatten it: the

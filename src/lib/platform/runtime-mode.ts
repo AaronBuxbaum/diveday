@@ -1,4 +1,4 @@
-import type { Environment } from "./seam";
+import { type Environment, liveEnvironment } from "./env";
 
 /**
  * **One answer to "is this the real thing?"**.
@@ -16,9 +16,7 @@ import type { Environment } from "./seam";
  * changes nothing.
  *
  * Not named "rehearsal": that word is taken by rehearsal departures (ADR
- * 20261012-rehearsal-departures). The first modules on it are `clock.ts`,
- * `e2e-test-routes.ts` and `marine-life-tiles.ts`; `scripts/check-harness-env.mjs`
- * lists the one file left that still reads a harness variable (the clock writer).
+ * 20261012-rehearsal-departures).
  *
  * Takes the environment as a parameter, defaulted to the live one, because the
  * answers must follow a test's stubbed variables; the record is frozen.
@@ -62,7 +60,7 @@ export type RuntimeMode = Readonly<{
   secureSessionCookies: boolean;
 }>;
 
-export function runtimeMode(env: Environment = process.env): RuntimeMode {
+export function runtimeMode(env: Environment = liveEnvironment()): RuntimeMode {
   const realDatabase = Boolean(env.DATABASE_URL);
   if (realDatabase) {
     return Object.freeze({

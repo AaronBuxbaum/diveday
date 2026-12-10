@@ -14,6 +14,7 @@ import {
   sesMessageIdFromHeader,
 } from "@/lib/messages/inbox";
 import { inboundEmailDomain } from "@/lib/messages/notifications";
+import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -37,7 +38,7 @@ import { nowDate } from "@/lib/time/clock";
 export async function POST(request: Request) {
   const gate = await gateSnsWebhook(
     request,
-    process.env.EMAIL_INBOUND_SNS_TOPIC_ARN,
+    readEnv("EMAIL_INBOUND_SNS_TOPIC_ARN"),
     "email_inbound",
   );
   if (gate.kind === "response") return gate.response;

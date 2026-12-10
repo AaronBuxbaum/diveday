@@ -1,3 +1,5 @@
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
+
 /**
  * Split out from `./storage/index.ts` with no server-only imports (same reasoning as
  * `image-limits.ts`): `storage/index.ts` pulls in `sharp` via `process-image.ts`,
@@ -6,8 +8,6 @@
  * imports this file directly instead of the barrel, so that question never
  * drags `sharp` along with it.
  */
-
-type StorageEnvironment = Readonly<Record<string, string | undefined>>;
 
 /**
  * The origins DiveDay's own media could have been written to, derived from the
@@ -21,7 +21,7 @@ type StorageEnvironment = Readonly<Record<string, string | undefined>>;
  * briefing pages, the SSRF guard on the export photo fetch, and whether a URL
  * may be queued for deletion), so a wildcard there hands all three away.
  */
-export function managedStorageOrigins(env: StorageEnvironment = process.env): string[] {
+export function managedStorageOrigins(env: Environment = liveEnvironment()): string[] {
   const origins: string[] = [];
   const base = toOrigin(env.MEDIA_PUBLIC_URL_BASE?.trim());
   if (base) origins.push(base);
@@ -91,7 +91,7 @@ function toOrigin(value: string | undefined): string | null {
  * environment re-store a pasted photo and queue no deletions, rather than
  * trust a host on the strength of its name.
  */
-export function isManagedStorageUrl(url: string, env: StorageEnvironment = process.env): boolean {
+export function isManagedStorageUrl(url: string, env: Environment = liveEnvironment()): boolean {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -135,7 +135,7 @@ export function isManagedStorageUrl(url: string, env: StorageEnvironment = proce
  * {@link isManagedStorageUrl}, in the same shape.
  */
 export function managedImageRemotePatterns(
-  env: StorageEnvironment = process.env,
+  env: Environment = liveEnvironment(),
 ): { protocol: "https"; hostname: string; port: string; pathname: "/**" }[] {
   return managedStorageOrigins(env).flatMap((origin) => {
     const url = toUrl(origin);

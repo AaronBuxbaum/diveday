@@ -1,3 +1,5 @@
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
+
 /**
  * HOME_DIVER_DOOR: whether the home hero carries the one line for a diver
  * ("Booked a dive? Find your booking").
@@ -13,8 +15,6 @@
  * rather than showing an empty list to buyers.
  */
 
-type Environment = Readonly<Record<string, string | undefined>>;
-
-export function homeDiverDoorEnabled(env: Environment = process.env): boolean {
+export function homeDiverDoorEnabled(env: Environment = liveEnvironment()): boolean {
   return env.HOME_DIVER_DOOR?.trim() === "1";
 }
