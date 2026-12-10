@@ -42,7 +42,6 @@ export async function logFiveDivesForPrint(
     .where(and(eq(people.shopId, shop.id), eq(people.id, first.personId)));
   for (let index = 0; index < 10; index++) {
     const [person] = await db
-      // diveday:allow-person-insert: a test fact's own fixture person, written only through /api/test/shop
       .insert(people)
       .values({
         shopId: shop.id,

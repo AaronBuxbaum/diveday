@@ -49,7 +49,7 @@ async function makeDiver(
 async function twoTrips(db: AppDb, shopId: string) {
   const rows = await db
     .select({ id: trips.id })
-    .from(trips) // diveday:allow-deleted-trips: fixture lookup — any two departures will do
+    .from(trips)
     .where(eq(trips.shopId, shopId))
     .limit(2);
   const [a, b] = rows;
