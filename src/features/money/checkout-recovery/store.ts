@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, lte, ne, not, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, ne, not, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
   findCourtesyEmailRecipientByAddress,
@@ -31,7 +31,7 @@ import {
 import { DEFAULT_SEND_WINDOW } from "@/lib/messages/send-window";
 import { type CheckoutProvider, sessionIsSettled } from "@/lib/money/payments/checkout";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
-import { dueCheckoutRecovery, oldestOpenableCreatedAt, RECOVERY_DELAY_HOURS } from "./rules";
+import { dueCheckoutRecovery, RECOVERY_DELAY_HOURS } from "./rules";
 
 /** One cron tick's worth of work — keeps a growing backlog from starving the other jobs on the same daily run. */
 const BATCH_LIMIT = 200;
@@ -122,7 +122,6 @@ export async function sendDueCheckoutRecoveries(
   const emailProvider = notificationProviderForDb(options.emailProvider);
   const checkoutProvider = options.checkoutProvider ?? checkoutProviderFromEnvironment();
   const staleBefore = new Date(now.getTime() - RECOVERY_DELAY_HOURS * HOUR_MS);
-  const oldestOpenable = oldestOpenableCreatedAt(now);
 
   // Coarse SQL filter, index-backed (booking_checkouts_recovery_scan_idx) and
   // batch-limited — the exact rule is still `dueCheckoutRecovery`, applied
@@ -148,10 +147,7 @@ export async function sendDueCheckoutRecoveries(
         fareCheckout(),
         isNull(bookingCheckouts.abandonedRecoverySentAt),
         lte(bookingCheckouts.createdAt, staleBefore),
-        or(
-          gt(bookingCheckouts.expiresAt, now),
-          and(isNull(bookingCheckouts.expiresAt), gt(bookingCheckouts.createdAt, oldestOpenable)),
-        ),
+        gt(bookingCheckouts.expiresAt, now),
         // Only shops inside their send window right now. A shop that is asleep
         // would otherwise fill the batch oldest-first with rows the loop below
         // can only defer, and starve a shop whose window is open.

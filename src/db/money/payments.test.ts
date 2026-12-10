@@ -557,6 +557,7 @@ describe("booking_payment_events (append-only money trail)", () => {
       bookingId: entry.booking.id,
       currency: "usd",
       provider: "stripe",
+      providerRef: "cs_fold",
     } as const;
     await db.transaction(async (tx) => {
       // One transaction under the test clock: both entries share `occurred_at`.

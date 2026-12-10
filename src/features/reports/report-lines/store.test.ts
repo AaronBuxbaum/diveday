@@ -257,6 +257,7 @@ describe("the month's money by line", () => {
       const [row] = await db
         .insert(bookingCheckouts)
         .values({
+          expiresAt: new Date("2099-01-01T00:00:00Z"),
           shopId: shop.shopId,
           currency: "usd",
           tripId,
@@ -321,6 +322,7 @@ describe("what left the month's money", () => {
     seq += 1;
     const reef = await trip(db, shopId, new Date("2031-07-04T13:00:00Z"));
     await db.insert(bookingCheckouts).values({
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
       currency: "usd",
       tripId: reef,

@@ -1,0 +1,5 @@
+-- diveday:allow-destructive set-not-null booking_checkouts.expires_at: every writer in this and the previous release stores Stripe's expires_at, which Stripe always returns
+-- diveday:allow-destructive drop-constraint deals.deals_trip_shape: re-added in the same statement with max_redemptions required, which every last-minute deal writer in this and the previous release already stores
+ALTER TABLE "booking_checkouts" ALTER COLUMN "expires_at" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "booking_payment_events" ADD CONSTRAINT "booking_payment_events_stripe_capture_evidence" CHECK ("provider" is distinct from 'stripe' or "status" not in ('deposit_paid', 'paid', 'partly_refunded') or ("amount_cents" is not null and "provider_ref" is not null));--> statement-breakpoint
+ALTER TABLE "deals" DROP CONSTRAINT "deals_trip_shape", ADD CONSTRAINT "deals_trip_shape" CHECK ("trip_id" is null or ("expires_at" is not null and "max_redemptions" is not null and "starts_at" is null and "status" <> 'disabled' and "scope" = 'all' and "description" is null));

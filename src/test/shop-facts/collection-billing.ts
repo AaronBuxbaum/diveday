@@ -206,6 +206,7 @@ export async function seedMixedDeposit(db: AppDb, shop: { id: string }, now: Dat
   const [checkout] = await db
     .insert(bookingCheckouts)
     .values({
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId: shop.id,
       tripId: fact.tripId,
       stripeAccountId: "acct_visual_collection",

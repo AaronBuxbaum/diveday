@@ -569,7 +569,7 @@ describe("refreshCheckoutFromStripe", () => {
               amountTotalCents: 1000,
               taxAmountCents: null,
               stripeCustomerId: "cus_tip_refreshed",
-              expiresAt: null,
+              expiresAt: new Date("2099-01-01T00:00:00Z"),
             },
           };
         },

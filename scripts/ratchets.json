@@ -359,8 +359,7 @@
           "src/app/api/webhooks/stripe/route.replay.test.ts": "1250 -> 1252",
           "src/db/waivers/waiver-issue.test.ts": "1077 -> 1083",
           "src/features/boarding/roll-call-gaps.ts": "1072 -> 1076",
-          "src/features/bookings/seat-claims/store.test.ts": "1525 -> 1528",
-          "src/features/people/divers/store.test.ts": "2756 -> 2759"
+          "src/features/bookings/seat-claims/store.test.ts": "1525 -> 1528"
         }
       },
       {
@@ -372,8 +371,7 @@
       {
         "why": "tests for the Stripe webhook's one-transaction claim and the checkout-recovery age-out",
         "files": {
-          "src/app/api/webhooks/stripe/route.test.ts": "1693 -> 1697",
-          "src/features/money/checkout-recovery/store.test.ts": "901 -> 916"
+          "src/app/api/webhooks/stripe/route.test.ts": "1693 -> 1697"
         }
       }
     ],
@@ -408,7 +406,7 @@
     "src/app/api/webhooks/stripe/route.test.ts": 1697,
     "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.test.tsx": 923,
     "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1026,
-    "src/app/shop/[shopSlug]/orders/page.test.tsx": 926,
+    "src/app/shop/[shopSlug]/orders/page.test.tsx": 925,
     "src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx": 984,
     "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": 1102,
     "src/components/search/CommandPalette.tsx": 910,
@@ -419,7 +417,7 @@
     "src/db/boarding/buddy-teams.test.ts": 967,
     "src/db/boarding/buddy-teams.ts": 1281,
     "src/db/boarding/manifests.test.ts": 3559,
-    "src/db/boarding/participant-types.test.ts": 1192,
+    "src/db/boarding/participant-types.test.ts": 1190,
     "src/db/boarding/readiness.test.ts": 1323,
     "src/db/boarding/roll-call-causal-store.ts": 954,
     "src/db/bookings/booking-capabilities.ts": 1453,
@@ -447,7 +445,7 @@
     "src/db/schema/bookings.ts": 956,
     "src/db/schema/core.ts": 986,
     "src/db/schema/dive-day.ts": 989,
-    "src/db/schema/payments.ts": 1629,
+    "src/db/schema/payments.ts": 1628,
     "src/db/schema/trips.ts": 1022,
     "src/db/seed/booth.ts": 1025,
     "src/db/seed/history.ts": 1239,
@@ -491,14 +489,14 @@
     "src/features/gear/work-orders.test.ts": 1396,
     "src/features/gear/work-orders.ts": 1470,
     "src/features/messages/reminders.ts": 984,
-    "src/features/money/checkout-recovery/store.test.ts": 916,
-    "src/features/people/divers/store.test.ts": 2759,
+    "src/features/money/checkout-recovery/store.test.ts": 915,
+    "src/features/people/divers/store.test.ts": 2756,
     "src/features/people/divers/store.ts": 1304,
-    "src/features/records/anonymize.test.ts": 1547,
+    "src/features/records/anonymize.test.ts": 1542,
     "src/features/records/import/store.test.ts": 1074,
     "src/features/records/import/store.ts": 1057,
     "src/features/records/retention/store.test.ts": 1020,
-    "src/features/reports/reporting/store.test.ts": 1379,
+    "src/features/reports/reporting/store.test.ts": 1378,
     "src/features/reports/reporting/store.ts": 1498,
     "src/features/training/courses/store.test.ts": 1676,
     "src/i18n/label-maps.test.ts": 1217,

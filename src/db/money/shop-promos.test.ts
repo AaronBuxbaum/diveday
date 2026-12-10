@@ -867,6 +867,7 @@ describe("tripMayTakeACode", () => {
     await db.insert(deals).values({
       shopId: shop.id,
       tripId: dealTrip.id,
+      maxRedemptions: 10,
       status: "active",
       discountPercent: 20,
       code: "LASTCALL20",

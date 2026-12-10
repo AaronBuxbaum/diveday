@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { DbExecutor } from "@/db/client";
 import {
   markCheckoutExpiredBySessionId,
@@ -253,6 +254,27 @@ export const stripeWebhookHandlers = {
 } satisfies Record<string, StripeWebhookHandler>;
 
 export type HandledStripeEventType = keyof typeof stripeWebhookHandlers;
+
+const PAYMENT_SOURCE_EVENTS = new Set<string>([
+  "charge.refunded",
+  "charge.refund.updated",
+  "charge.dispute.created",
+  "charge.dispute.updated",
+  "charge.dispute.closed",
+] satisfies HandledStripeEventType[]);
+
+const paymentIntentHolderSchema = z.object({
+  payment_intent: z.union([z.string().min(1), z.object({ id: z.string().min(1) })]).nullish(),
+});
+
+export function paymentIntentToResolve(
+  event: StripeWebhookEvent,
+): { stripeAccountId: string; paymentIntentId: string } | null {
+  if (!event.account || !PAYMENT_SOURCE_EVENTS.has(event.type)) return null;
+  const holder = paymentIntentHolderSchema.safeParse(event.data.object);
+  const paymentIntentId = holder.success ? idOf(holder.data.payment_intent) : null;
+  return paymentIntentId ? { stripeAccountId: event.account, paymentIntentId } : null;
+}
 
 export function stripeWebhookHandlerFor(type: string): StripeWebhookHandler | null {
   return Object.hasOwn(stripeWebhookHandlers, type)

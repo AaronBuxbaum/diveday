@@ -96,6 +96,7 @@ async function seedPromosInTransaction(
       amountPerDiverCents: source.amountCents,
       totalCents: source.amountCents,
       settledTotalCents,
+      expiresAt: at(-1, 10),
       completedAt: at(-2, 11),
       createdAt: at(-2, 10),
     })

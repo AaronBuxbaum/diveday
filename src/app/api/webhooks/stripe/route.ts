@@ -1,8 +1,10 @@
 import { getDb } from "@/db/client";
 import { stripeAccountHolder } from "@/db/money/stripe-accounts";
+import { paymentSourceAhead } from "@/db/money/stripe-payment-targets";
 import { paymentSourceLookupFromEnvironment } from "@/db/money/stripe-providers";
 import {
   accountObjectSchema,
+  paymentIntentToResolve,
   stripeWebhookHandlerFor,
   verifyStripeWebhook,
 } from "@/features/money/payments";
@@ -133,6 +135,11 @@ export async function POST(request: Request) {
     return new Response(null, { status: 200 });
   }
 
+  const sourceLookup = await paymentSourceAhead(
+    db,
+    paymentIntentToResolve(event),
+    paymentSourceLookupFromEnvironment(process.env, fetch, { livemode: expectedLivemode }),
+  );
   let handlerError: { error: unknown } | null = null;
   const delivery = await db
     .transaction(async (tx): Promise<Delivery> => {
@@ -150,10 +157,7 @@ export async function POST(request: Request) {
             event,
             occurredAt,
             expectedLivemode,
-            sourceLookup: paymentSourceLookupFromEnvironment(process.env, fetch, {
-              livemode: expectedLivemode,
-              db: async () => handlerTx,
-            }),
+            sourceLookup,
             logOutcome,
           }),
         );

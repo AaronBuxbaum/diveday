@@ -136,10 +136,7 @@ export async function refundBookingOnShopCancellation(
       if (payment.provider !== "stripe" || !payment.providerRef) {
         return { proceed: false, outcome: { status: "manual", reason: "not_stripe" } };
       }
-      const refundCents = payment.amountCents ?? 0;
-      if (refundCents <= 0) {
-        // A Stripe payment with no recorded amount shouldn't happen; don't fire
-        // a zero/blank refund — hand it to staff to reconcile.
+      if (!payment.amountCents) {
         return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
       }
 
@@ -150,7 +147,7 @@ export async function refundBookingOnShopCancellation(
       return {
         proceed: true,
         plan: {
-          refundCents,
+          refundCents: payment.amountCents,
           stripeAccountId: account.stripeAccountId,
           providerRef: payment.providerRef,
           currency: payment.currency,

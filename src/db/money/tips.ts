@@ -266,11 +266,7 @@ async function claimTipAttempt(
     }
 
     const existing = await getLatestTipForBooking(tx, shopId, bookingId);
-    if (
-      existing?.status === "pending" &&
-      existing.checkoutUrl &&
-      (!existing.expiresAt || existing.expiresAt > nowDate())
-    ) {
+    if (existing?.status === "pending" && existing.checkoutUrl && existing.expiresAt > nowDate()) {
       return { ok: true, checkoutUrl: existing.checkoutUrl };
     }
     if (await tipAttemptAtStripe(tx, bookingId)) {
@@ -343,7 +339,7 @@ export type SeedTip = {
   checkoutUrl: string | null;
   currency: string;
   amountCents: number;
-  expiresAt: Date | null;
+  expiresAt: Date;
   completedAt: Date | null;
   createdAt: Date;
 };

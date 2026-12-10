@@ -148,6 +148,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "money/stripe-accounts.ts:disconnectShopStripeAccount",
       "money/stripe-accounts.ts:refreshShopStripeAccountStatus",
       "money/stripe-payment-targets.ts:findStripePaymentTarget",
+      "money/stripe-payment-targets.ts:paymentSourceAhead",
       "money/tip-reversals.ts:recordTipRefund",
       "money/tip-reversals.ts:recordTipLostDispute",
       "money/tip-reversals.ts:reverseTipRefundFailure",

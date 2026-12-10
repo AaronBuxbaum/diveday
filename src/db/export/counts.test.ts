@@ -57,6 +57,7 @@ describe("export counts (the settings page's cheap view)", () => {
       const [checkout] = await db
         .insert(bookingCheckouts)
         .values({
+          expiresAt: new Date("2099-01-01T00:00:00Z"),
           shopId: shop.id,
           tripId: seats[0].tripId,
           purpose: "tip",

@@ -40,6 +40,7 @@ async function aDashboardRefundOnAParty(db: AppDb, shopId: string) {
   const [checkout] = await db
     .insert(bookingCheckouts)
     .values({
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId,
       tripId: seat.tripId,
       status: "completed",

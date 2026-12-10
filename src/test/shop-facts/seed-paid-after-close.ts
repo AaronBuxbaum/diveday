@@ -19,6 +19,7 @@ export async function seedPaidAfterClose(db: AppDb, shopId: string, now: Date): 
     const [lateCheckout] = await db
       .insert(bookingCheckouts)
       .values({
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shopId,
         tripId: lateSeat.tripId,
         status: "expired",
