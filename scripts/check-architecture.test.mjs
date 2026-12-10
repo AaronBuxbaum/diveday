@@ -3,13 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import {
-  auditBaseline,
-  collectViolations,
-  importsOf,
-  renderRuleSplit,
-  ruleSplit,
-} from "./check-architecture.mjs";
+import { collectViolations, importsOf } from "./check-architecture.mjs";
 
 // ---------------------------------------------------------------------------
 // Throwaway trees shaped like the repo, because the thing under test is
@@ -368,46 +362,6 @@ describe("a test reset stays in tests", () => {
   });
 });
 
-describe("the ratchet", () => {
-  const violations = new Map([
-    ["src/components/A.tsx", ["src/components/A.tsx: imports @/app/x"]],
-    [
-      "src/components/B.tsx",
-      ["src/components/B.tsx: imports @/app/x", "src/components/B.tsx: imports @/app/y"],
-    ],
-  ]);
-
-  it("is silent when the baseline matches reality", () => {
-    expect(
-      auditBaseline(violations, { "src/components/A.tsx": 1, "src/components/B.tsx": 2 }),
-    ).toEqual([]);
-  });
-
-  it("fails a file with no baseline entry, listing the imports", () => {
-    const failures = auditBaseline(violations, { "src/components/B.tsx": 2 });
-    expect(failures).toEqual(["src/components/A.tsx: imports @/app/x"]);
-  });
-
-  it("fails a count that rose", () => {
-    const failures = auditBaseline(violations, {
-      "src/components/A.tsx": 1,
-      "src/components/B.tsx": 1,
-    });
-    expect(failures).toHaveLength(1);
-    expect(failures[0]).toContain("baseline allows 1");
-  });
-
-  it("fails an unbanked reduction and a stale entry, so the baseline tracks reality", () => {
-    const failures = auditBaseline(violations, {
-      "src/components/A.tsx": 1,
-      "src/components/B.tsx": 3,
-      "src/components/Gone.tsx": 1,
-    });
-    expect(failures.some((f) => f.includes("down to 2 from 3"))).toBe(true);
-    expect(failures.some((f) => f.includes("Gone.tsx: clean or gone"))).toBe(true);
-  });
-});
-
 describe("server-only modules stay out of client bundles", () => {
   it("keeps partner OAuth credentials and clients out of browser bundles", async () => {
     const root = await fixture({
@@ -617,37 +571,4 @@ it("allows a native Node import of a concept folder's explicit index", async () 
     "scripts/states.mjs": 'import { states } from "../src/features/day/world/index.ts";',
   });
   expect(flat(await collectViolations(root))).toEqual([]);
-});
-
-describe("ruleSplit", () => {
-  const door = (file, module) =>
-    `${file}: imports @/${module}/x — src/${module} is a module, reach it through "@/${module}" (its index.ts)`;
-
-  it("splits the banked violations by rule, largest first, with the modules reached past", () => {
-    const violations = new Map([
-      [
-        "src/a.ts",
-        [door("src/a.ts", "lib/messages/notifications"), door("src/a.ts", "lib/platform/storage")],
-      ],
-      [
-        "src/b.ts",
-        [
-          door("src/b.ts", "lib/messages/notifications"),
-          "src/b.ts: value-imports @/db/client — src/lib is the framework-free domain layer",
-        ],
-      ],
-    ]);
-    const split = ruleSplit(violations);
-    expect(split.map(({ count }) => count)).toEqual([3, 1]);
-    expect(split[0].modules).toEqual([
-      ["src/lib/messages/notifications", 2],
-      ["src/lib/platform/storage", 1],
-    ]);
-    expect(renderRuleSplit(split)[0]).toContain("most reached: src/lib/messages/notifications 2");
-    expect(renderRuleSplit(split)[1]).toBe("- 1: src/lib is the framework-free domain layer");
-  });
-
-  it("says nothing for a clean tree", () => {
-    expect(ruleSplit(new Map())).toEqual([]);
-  });
 });
