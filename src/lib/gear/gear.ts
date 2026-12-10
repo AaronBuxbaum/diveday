@@ -25,34 +25,36 @@ import type { RentalItemKind } from "@/lib/trips/dive-prep";
  * What a tracked unit is. The prep list's eight rental kinds plus the physical
  * mask and fins units and register-only
  * fleet categories. Register-only kinds never become rental-fit options until
- * a separate product decision says they should. Keep aligned with the
- * `gear_item_kind` pg enum.
+ * a separate product decision says they should.
  */
-export type GearItemKind =
-  | "bcd"
-  | "regulator"
-  | "wetsuit"
-  | "boots"
-  | "mask"
-  | "fins"
-  | "weights"
-  | "dive_computer"
-  | "gopro"
-  | "tank"
-  | "drysuit"
-  | "hood"
-  | "gloves"
-  | "torch"
-  | "dpv"
-  | "smb"
-  | "reel"
-  | "camera"
-  | "nitrox_analyzer"
-  | "o2_kit"
-  | "aed"
-  | "first_aid_kit"
-  | "flares"
-  | "other";
+export const GEAR_ITEM_KINDS = [
+  "bcd",
+  "regulator",
+  "wetsuit",
+  "boots",
+  "mask",
+  "fins",
+  "weights",
+  "dive_computer",
+  "gopro",
+  "tank",
+  "drysuit",
+  "hood",
+  "gloves",
+  "torch",
+  "dpv",
+  "smb",
+  "reel",
+  "camera",
+  "nitrox_analyzer",
+  "o2_kit",
+  "aed",
+  "first_aid_kit",
+  "flares",
+  "other",
+] as const;
+
+export type GearItemKind = (typeof GEAR_ITEM_KINDS)[number];
 
 /**
  * Whether a unit is on the wall or off it for bench work. A unit the shop is

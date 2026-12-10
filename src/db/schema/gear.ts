@@ -13,6 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { GEAR_ITEM_KINDS, GEAR_ITEM_STATUSES, GEAR_SERVICE_KINDS } from "@/lib/gear/gear";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
@@ -228,34 +229,9 @@ export const rentalFitProfiles = makeRentalFitProfiles({});
  * (torch, SMB, camera tray) a shop still wants on the register. `o2_kit`,
  * `aed`, `first_aid_kit` and `flares` are the boat's **safety kit**: units
  * with expiry clocks that may live aboard one hull (`gear_items.aboard_boat_id`,
- * roadmap N-08). Keep aligned with `GearItemKind` in `src/lib/gear/gear.ts`.
+ * roadmap N-08).
  */
-export const gearItemKind = pgEnum("gear_item_kind", [
-  "bcd",
-  "regulator",
-  "wetsuit",
-  "boots",
-  "mask",
-  "fins",
-  "weights",
-  "dive_computer",
-  "gopro",
-  "tank",
-  "drysuit",
-  "hood",
-  "gloves",
-  "torch",
-  "dpv",
-  "smb",
-  "reel",
-  "camera",
-  "nitrox_analyzer",
-  "o2_kit",
-  "aed",
-  "first_aid_kit",
-  "flares",
-  "other",
-]);
+export const gearItemKind = pgEnum("gear_item_kind", GEAR_ITEM_KINDS);
 
 /**
  * A unit's fitness for renting: on the wall, or off it for bench work.
@@ -268,7 +244,7 @@ export const gearItemKind = pgEnum("gear_item_kind", [
  * *deleted*, which stamps `deleted_at` below and keeps every service event and
  * rental window attached to the row.
  */
-export const gearItemStatus = pgEnum("gear_item_status", ["in_service", "needs_service"]);
+export const gearItemStatus = pgEnum("gear_item_status", GEAR_ITEM_STATUSES);
 
 /**
  * **How a rental set came home**.
@@ -311,16 +287,7 @@ export const tankFillO2CleanGap = pgEnum("tank_fill_o2_clean_gap", ["lapsed", "n
  * of its own. Deliberately not a work order: no parts, no labor, no billing
  * (vision non-goal — DiveDay never repairs customer gear).
  */
-export const gearServiceKind = pgEnum("gear_service_kind", [
-  "service",
-  "hydro_test",
-  "visual_inspection",
-  "o2_clean",
-  "aed_pads",
-  "aed_battery",
-  "expiry",
-  "note",
-]);
+export const gearServiceKind = pgEnum("gear_service_kind", GEAR_SERVICE_KINDS);
 
 /**
  * One physical unit of the shop's own rental fleet — "BCD 14". The gear
@@ -718,8 +685,6 @@ export const priorGearAssignments = pgTable(
 );
 
 export type GearItem = typeof gearItems.$inferSelect;
-
-export type GearItemKindValue = (typeof gearItemKind.enumValues)[number];
 
 export type GearItemStatus = (typeof gearItemStatus.enumValues)[number];
 

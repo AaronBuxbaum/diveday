@@ -17,8 +17,9 @@
  * not sentences).
  */
 
-/** How a shop reads temperature. Mirrors the `temperature_unit` pg enum. */
-export type TemperatureUnit = "celsius" | "fahrenheit";
+/** How a shop reads temperature. */
+export const TEMPERATURE_UNITS = ["celsius", "fahrenheit"] as const;
+export type TemperatureUnit = (typeof TEMPERATURE_UNITS)[number];
 
 /**
  * The unit a shop reads water temperature in: its own stored setting, with

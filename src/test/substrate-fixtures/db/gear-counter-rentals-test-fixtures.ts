@@ -3,7 +3,6 @@ import type { AppDb } from "@/db/client";
 import { createGearItem } from "@/db/gear/gear";
 import {
   cards,
-  type GearItemKindValue,
   gearReservations,
   people,
   personRoles,
@@ -11,6 +10,7 @@ import {
   userAccounts,
 } from "@/db/schema/index";
 import { createCounterRental } from "@/features/gear/gear-counter-rentals";
+import type { GearItemKind } from "@/lib/gear/gear";
 import { unseededTestDb } from "@/test/db";
 
 /** Shared by `gear-counter-rentals.test.ts` and `gear-counter-rentals.screens.test.ts`. */
@@ -73,12 +73,7 @@ export async function person(
   return row;
 }
 
-export async function unit(
-  db: AppDb,
-  shopId: string,
-  label: string,
-  kind: GearItemKindValue = "bcd",
-) {
+export async function unit(db: AppDb, shopId: string, label: string, kind: GearItemKind = "bcd") {
   const created = await createGearItem(db, { shopId, kind, label, size: "M" });
   if (!created.ok) throw new Error(`unit refused: ${created.reason}`);
   return created.item;

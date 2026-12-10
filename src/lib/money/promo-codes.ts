@@ -46,8 +46,8 @@ export function normalizePromoCode(raw: unknown): string | null {
 /** What a booking is buying — the axis a code's scope is checked against. */
 export type PromoBookingKind = "trip" | "course";
 
-/** Mirrors the `shop_promo_scope` pg enum. */
-export type PromoScope = "all" | "trips" | "courses";
+export const PROMO_SCOPES = ["all", "trips", "courses"] as const;
+export type PromoScope = (typeof PROMO_SCOPES)[number];
 
 /** True when a code issued at this scope may be spent on this kind of booking. */
 export function promoScopeCovers(scope: PromoScope, kind: PromoBookingKind): boolean {

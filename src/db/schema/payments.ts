@@ -16,6 +16,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { PROMO_SCOPES } from "@/lib/money/promo-codes";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { people, shops } from "./core";
@@ -28,7 +29,7 @@ import { trips } from "./trips";
  */
 
 /** What a shop-wide promo code may be spent on; `all` is both. */
-export const shopPromoScope = pgEnum("shop_promo_scope", ["all", "trips", "courses"]);
+export const shopPromoScope = pgEnum("shop_promo_scope", PROMO_SCOPES);
 
 /**
  * Which departures a dive package covers. `fun_dives` excludes course sessions,

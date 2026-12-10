@@ -30,7 +30,7 @@ import { trips } from "./trips";
 /**
  * What the interest asked for: `departure` (this boat), `date` (a day that is not
  * on the board) or `anytime` (the last-minute list, "tell me if something
- * opens"). Mirrors `InterestScope` in src/lib/bookings/interests.ts; keep both in sync.
+ * opens").
  */
 export const interestScope = pgEnum("interest_scope", ["departure", "date", "anytime"]);
 

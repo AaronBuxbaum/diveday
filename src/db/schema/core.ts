@@ -16,12 +16,15 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { NITROX_FILL_METHODS } from "@/lib/gear/nitrox-fill";
 import { DEFAULT_SHOP_RENTAL_ITEMS, type RentalPricing } from "@/lib/gear/rentals";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
 import type { SpokenLanguageTag } from "@/lib/people/spoken-languages";
 import type { EmergencyReference } from "@/lib/safety/emergency-reference";
+import { DEPTH_UNITS } from "@/lib/sites/depth-units";
+import { TEMPERATURE_UNITS } from "@/lib/sites/temperature-units";
 import type { TripDefaults } from "@/lib/trips/trip-defaults";
 import { appNowTimestamp } from "./columns";
 
@@ -35,7 +38,7 @@ import { appNowTimestamp } from "./columns";
 export const medicalJurisdiction = pgEnum("medical_jurisdiction", ["rstc", "uk"]);
 
 /** How a shop reads depth. Storage stays metres either way (src/lib/sites/depth-units.ts). */
-export const depthUnit = pgEnum("depth_unit", ["meters", "feet"]);
+export const depthUnit = pgEnum("depth_unit", DEPTH_UNITS);
 
 /**
  * The six display faces a shop may choose for its storefront's headings
@@ -58,7 +61,7 @@ export const brandDisplayFont = pgEnum("brand_display_font", [
  * How a shop reads water temperature. Storage stays Celsius either way
  * (src/lib/sites/temperature-units.ts).
  */
-export const temperatureUnit = pgEnum("temperature_unit", ["celsius", "fahrenheit"]);
+export const temperatureUnit = pgEnum("temperature_unit", TEMPERATURE_UNITS);
 
 /** How a shop takes money at the desk (src/lib/money/desk-payment.ts). */
 export const deskPayment = pgEnum("desk_payment", DESK_PAYMENTS);
@@ -870,14 +873,7 @@ export const certificationAgency = pgEnum("certification_agency", CERTIFICATION_
 /** One name for the agency list, so a widening lands everywhere at once. */
 export type CertificationAgency = (typeof certificationAgency.enumValues)[number];
 
-/** Ordered in src/lib/boarding/readiness/ — extend deliberately with the rank map. */
-export const certificationLevel = pgEnum("certification_level", [
-  "open_water",
-  "advanced_open_water",
-  "rescue",
-  "divemaster",
-  "instructor",
-]);
+export const certificationLevel = pgEnum("certification_level", CERTIFICATION_LEVELS);
 
 export const certificationStatus = pgEnum("certification_status", ["pending", "verified"]);
 

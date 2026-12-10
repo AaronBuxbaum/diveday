@@ -3,14 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { latestServiceClocks, recordGearService } from "@/db/gear/gear";
-import {
-  cards,
-  type GearItemKindValue,
-  orders,
-  people,
-  personRoles,
-  userAccounts,
-} from "@/db/schema/index";
+import { cards, orders, people, personRoles, userAccounts } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips-create";
 import {
   completeWaiver,
@@ -21,6 +14,7 @@ import {
   retireMedicalRefusal,
 } from "@/db/waivers/waivers";
 import { counterRentalWaiverFlag } from "@/lib/gear/counter-rentals";
+import type { GearItemKind } from "@/lib/gear/gear";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
@@ -134,7 +128,7 @@ describe("the card rule: life support needs a verified card", () => {
   it("refuses every life-support kind and lends soft goods to anybody", async () => {
     const { db, shop } = await rentalShop();
     const walkIn = await person(db, shop.id, "Snorkeler", undefined, { card: false });
-    const lifeSupport: GearItemKindValue[] = [
+    const lifeSupport: GearItemKind[] = [
       "regulator",
       "bcd",
       "tank",

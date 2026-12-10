@@ -1,4 +1,8 @@
 import type { CertificationAgency } from "@/db/schema";
+import {
+  CERTIFICATION_LEVELS,
+  type CertificationLevel,
+} from "@/lib/certifications/certification-levels";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { normalizeImportKey } from "@/lib/records/import-key";
 
@@ -52,15 +56,8 @@ export const MAX_IMPORT_CELL_LENGTH = 2_000;
 export const IMPORT_AGENCIES = CERTIFICATION_AGENCIES;
 export type ImportAgency = CertificationAgency;
 
-/** Recreational ladder rungs; mirrors the certification_level pg enum. */
-export const IMPORT_LEVELS = [
-  "open_water",
-  "advanced_open_water",
-  "rescue",
-  "divemaster",
-  "instructor",
-] as const;
-export type ImportLevel = (typeof IMPORT_LEVELS)[number];
+export const IMPORT_LEVELS = CERTIFICATION_LEVELS;
+export type ImportLevel = CertificationLevel;
 
 /** Canonical fields the importer understands. Everything else is left in the file, noted. */
 export const IMPORT_FIELDS = [

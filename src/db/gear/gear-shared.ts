@@ -1,24 +1,9 @@
 /**
  * Gear: what every gear module shares — the live-rows filters for units and
- * reservations, the holder of a reservation, and the drift checks between the
- * lib unions and the pg enums. Imported by the `gear-*` siblings only.
+ * reservations, and the holder of a reservation. Imported by the `gear-*` siblings only.
  */
 import { and, isNull, sql } from "drizzle-orm";
-import { bookings, gearItemKind, gearItems, gearReservations, gearServiceKind } from "@/db/schema";
-import {
-  GEAR_KIND_ORDER,
-  GEAR_SERVICE_KINDS,
-  type GearItemKind,
-  type GearServiceKind,
-} from "@/lib/gear/gear";
-
-// The lib unions and the pg enums must never drift: both directions are
-// compile errors here — a value added to one side without the other fails
-// the build, not a migration at 2am.
-gearItemKind.enumValues satisfies readonly GearItemKind[];
-GEAR_KIND_ORDER satisfies readonly (typeof gearItemKind.enumValues)[number][];
-gearServiceKind.enumValues satisfies readonly GearServiceKind[];
-GEAR_SERVICE_KINDS satisfies readonly (typeof gearServiceKind.enumValues)[number][];
+import { bookings, gearItems, gearReservations } from "@/db/schema";
 
 /**
  * The register's own live-rows filter (ADR 20260820-every-delete-is-soft).
