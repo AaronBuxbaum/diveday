@@ -151,6 +151,10 @@ certificate, three divers and two crew who can be rostered on and off: 104 state
 refused; a seat is granted exactly when one more passenger fits the certificate and, with the crew
 aboard, the hull. Rostering crew is never refused, so states over the hull are reached and no seat
 is granted from them.
+`src/db/bookings/bookings/create.model.test.ts`: a three-place boat with two divers' places,
+two parties (two divers; a diver and a snorkeler) and two lone guests booked and cancelled: 9
+states, 36 steps, 12 refused; a party lands whole or not at all. Group-hold expiry is not walked
+yet.
 
 Add a move to the model when a new door can take or free a seat. Write a second model only for a
 rule with few moving parts and a high cost of being wrong; the world must stay small enough to
