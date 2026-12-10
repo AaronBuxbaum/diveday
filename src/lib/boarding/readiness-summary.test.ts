@@ -22,6 +22,12 @@ function requirement(overrides: Partial<TripRequirement> = {}): TripRequirement 
 const ready: ReadinessResult = { status: "ready", blockers: [] };
 
 describe("buildDiverChecklist", () => {
+  it("says the shop is still setting up when the departure has no requirement on file", () => {
+    expect(buildDiverChecklist(null, ready, { participantType: "diver" })).toMatchObject([
+      { category: "setup", state: "waiting", detailCode: "setup_generic" },
+    ]);
+  });
+
   it("never tells a snorkeler or rider their card is verified, since no card is asked of them", () => {
     for (const type of ["snorkeler", "rider"] as const) {
       const items = buildDiverChecklist(requirement(), ready, { participantType: type });
