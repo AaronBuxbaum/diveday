@@ -133,6 +133,15 @@ refunded or waived seat) is pinned in the snapshot, as is the most money the sea
 step runs in a savepoint through `walkEveryState` (`src/test/model-walk.ts`), the walker the seat
 model uses too.
 
+`src/db/boarding/manifests/roll-call.model.test.ts` puts two guests (one cleared to board, one with
+an unsigned waiver) and one crew member on a boat that left ten minutes ago, and walks the real
+rail writers (`recordRollCall`, `recordCrewRollCall`, their undo) and the desk's (`turnBookingAway`,
+`markBookingNoShow`). At departure, three moves deep: 72 states, 260 steps, 58 refused. After the
+dive, with everyone boarded first: 27 states, 108 steps, none refused. On every state the
+manifest's physical head count equals the people the model has aboard, no turned-away row reads
+boarded, the desk never releases someone the rail has on the water, nobody boards past readiness,
+and the after-dive checkpoint reads complete exactly when nobody is still out.
+
 Add a move to the model when a new door can take or free a seat. Write a second model only for a
 rule with few moving parts and a high cost of being wrong; the world must stay small enough to
 finish in seconds. It proves nothing about two connections racing: that stays with
