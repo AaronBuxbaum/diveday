@@ -488,7 +488,7 @@ export async function refundBookingOnCancellation(
         shopId: input.shopId,
         bookingId: input.bookingId,
         status: "refunded",
-        amountCents: plan.refundCents,
+        amountCents: 0,
         currency: plan.currency,
         provider: "stripe",
         providerRef: result.refundId ?? plan.providerRef,

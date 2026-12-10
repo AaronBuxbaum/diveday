@@ -261,7 +261,7 @@ export async function attributeUnattributedRefund(
       // The shape a one-seat dashboard refund writes: a partial leaves what the
       // shop still holds and stays `partly_refunded`.
       status: kept + manualHeldCents > 0 ? "partly_refunded" : "refunded",
-      amountCents: kept + manualHeldCents > 0 ? kept + manualHeldCents : heldCents,
+      amountCents: kept + manualHeldCents,
       manualHeldCents,
       method: payment.method,
       currency: payment.currency,

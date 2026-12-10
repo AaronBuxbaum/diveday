@@ -416,7 +416,7 @@ async function applyStripeChargeRefund(
       // The same shape an order refund writes: a partial leaves what the shop
       // still holds and stays `partly_refunded`, which still clears boarding.
       status: remaining > 0 ? "partly_refunded" : "refunded",
-      amountCents: remaining > 0 ? remaining : held,
+      amountCents: remaining,
       currency: seat.currency,
       manualHeldCents,
       method: manualHeldCents > 0 ? seat.method : null,

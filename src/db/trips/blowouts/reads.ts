@@ -6,6 +6,7 @@ import { paymentsByBooking } from "@/db/money/payments";
 import { queryAll } from "@/db/platform/query-helpers";
 import type { BlowoutCause, BlowoutMessageStatus, PaymentStatus } from "@/db/schema";
 import {
+  bookingPaymentEvents,
   bookingPayments,
   bookings,
   disruptionRecoveryEvents,
@@ -340,6 +341,34 @@ export type WeatherCalls = {
   moved: number;
 };
 
+function moneyReturnedPerSeat(db: DbExecutor, shopId: string) {
+  const step = db
+    .select({
+      bookingId: bookingPaymentEvents.bookingId,
+      status: bookingPaymentEvents.status,
+      operation: bookingPaymentEvents.operation,
+      heldCents: sql<number>`coalesce(${bookingPaymentEvents.amountCents}, 0)`.as("held_cents"),
+      heldBeforeCents:
+        sql<number>`coalesce(lag(${bookingPaymentEvents.amountCents}) over (partition by ${bookingPaymentEvents.bookingId} order by ${bookingPaymentEvents.occurredAt}, ${bookingPaymentEvents.seq}), 0)`.as(
+          "held_before_cents",
+        ),
+    })
+    .from(bookingPaymentEvents)
+    .where(eq(bookingPaymentEvents.shopId, shopId))
+    .as("payment_step");
+  return db
+    .select({
+      bookingId: step.bookingId,
+      returnedCents: sql<number>`sum(case
+        when ${step.status} in ('refunded', 'partly_refunded') then greatest(0, ${step.heldBeforeCents} - ${step.heldCents})
+        when ${step.operation} = 'refund_failed' then -greatest(0, ${step.heldCents} - ${step.heldBeforeCents})
+        else 0 end)`.as("returned_cents"),
+    })
+    .from(step)
+    .groupBy(step.bookingId)
+    .as("seat_returns");
+}
+
 /**
  * **The weather's share of a month or a year**: every
  * blow-out whose cause is the weather (`run_ended` is a schedule decision, not
@@ -373,6 +402,7 @@ export async function weatherCallsInWindow(
     gte(trips.startsAt, window.startUtc),
     lt(trips.startsAt, window.endUtc),
   );
+  const seatReturns = moneyReturnedPerSeat(db, shopId);
   const [departureRows, diverRows, refundRows, movedRows] = await queryAll(db, [
     () =>
       db
@@ -392,7 +422,7 @@ export async function weatherCallsInWindow(
         .where(and(called, liveTrip(), eq(tripBlowoutDivers.shopId, shopId))),
     () =>
       db
-        .select({ cents: sql<string>`coalesce(sum(${bookingPayments.amountCents}), 0)` })
+        .select({ cents: sql<string>`coalesce(sum(${seatReturns.returnedCents}), 0)` })
         .from(tripBlowoutDivers)
         .innerJoin(tripBlowouts, eq(tripBlowouts.id, tripBlowoutDivers.blowoutId))
         .innerJoin(trips, eq(trips.id, tripBlowouts.tripId))
@@ -404,6 +434,7 @@ export async function weatherCallsInWindow(
             eq(bookingPayments.status, "refunded"),
           ),
         )
+        .innerJoin(seatReturns, eq(seatReturns.bookingId, tripBlowoutDivers.bookingId))
         .where(and(called, liveTrip(), eq(tripBlowoutDivers.shopId, shopId))),
     () =>
       db

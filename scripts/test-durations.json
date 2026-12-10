@@ -1670,7 +1670,7 @@
   "src/db/money/query-budgets-orders.test.ts": 3881,
   "src/db/money/query-budgets.test.ts": 7570,
   "src/db/money/refund-failures-order.test.ts": 1151,
-  "src/db/money/refunds.dashboard.test.ts": 3980,
+  "src/db/money/refunds/external.test.ts": 3980,
   "src/db/money/refunds.postgres.test.ts": 32,
   "src/db/money/refunds.queued.test.ts": 1244,
   "src/db/money/refunds.test.ts": 10196,

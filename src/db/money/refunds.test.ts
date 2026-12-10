@@ -259,7 +259,7 @@ describe("refundBookingOnCancellation", () => {
     expect(outcome).toEqual({ status: "refunded", amountCents: REEF_PRICE_CENTS });
     const payment = await getBookingPayment(db, shop.id, bookingId);
     expect(payment?.status).toBe("refunded");
-    expect(payment?.amountCents).toBe(REEF_PRICE_CENTS);
+    expect(payment?.amountCents).toBe(0);
     expect(payment?.providerRef).toBe("re_ok");
   });
 
@@ -397,7 +397,7 @@ describe("refundBookingOnCancellation", () => {
     for (const bookingId of bookingIds) {
       const payment = await getBookingPayment(db, shop.id, bookingId);
       expect(payment?.status).toBe("refunded");
-      expect(payment?.amountCents).toBe(REEF_PRICE_CENTS);
+      expect(payment?.amountCents).toBe(0);
     }
   });
 
@@ -568,7 +568,7 @@ describe("refundBookingOnCancellation", () => {
     const payment = await getBookingPayment(db, shop.id, bookingId);
     expect(payment).toMatchObject({
       status: "refunded",
-      amountCents: REEF_PRICE_CENTS,
+      amountCents: 0,
       providerRef: "re_once",
     });
   });
@@ -595,7 +595,7 @@ describe("refundBookingOnCancellation", () => {
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "refunded",
       currency: "usd",
-      amountCents: REEF_PRICE_CENTS,
+      amountCents: 0,
     });
   });
 
@@ -635,7 +635,7 @@ describe("refundBookingOnShopCancellation", () => {
     expect(outcome).toEqual({ status: "refunded", amountCents: REEF_PRICE_CENTS });
     const payment = await getBookingPayment(db, shop.id, bookingId);
     expect(payment?.status).toBe("refunded");
-    expect(payment?.amountCents).toBe(REEF_PRICE_CENTS);
+    expect(payment?.amountCents).toBe(0);
     expect(payment?.providerRef).toBe("re_shop");
   });
 
