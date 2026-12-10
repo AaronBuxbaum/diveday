@@ -1,6 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookingCheckoutBookings, bookingCheckouts, bookings, trips } from "@/db/schema/index";
+import {
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  trips,
+} from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 
 /**
@@ -17,7 +22,7 @@ export async function seedPaidAfterClose(db: AppDb, shopId: string, now: Date): 
     .limit(1);
   if (lateSeat) {
     const [lateCheckout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shopId,
@@ -32,10 +37,10 @@ export async function seedPaidAfterClose(db: AppDb, shopId: string, now: Date): 
         paidAfterCloseCents: 14_500,
       })
       .onConflictDoNothing()
-      .returning({ id: bookingCheckouts.id });
+      .returning({ id: checkoutsOfEitherPurpose.id });
     if (lateCheckout) {
       await db
-        .insert(bookingCheckoutBookings)
+        .insert(checkoutBookingsOfEitherPurpose)
         .values({ shopId: shopId, checkoutId: lateCheckout.id, bookingId: lateSeat.id });
     }
   }

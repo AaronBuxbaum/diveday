@@ -2,7 +2,7 @@ import { and, eq, exists, gte, inArray, isNull, sql } from "drizzle-orm";
 import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import { people, rollCallEvents, shops, trips, userAccounts } from "@/db/schema";
+import { people, rollCallEventsBothSubjects, shops, trips, userAccounts } from "@/db/schema";
 import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import {
   type NotificationProvider,
@@ -120,12 +120,14 @@ export async function sendDueHowItWentEmails(
         gte(trips.endsAt, dueFrom),
         eq(shops.isDemo, false),
         exists(
-          // diveday:roll-call-both-subjects: any mark, seat or crew, means somebody counted.
           db
             .select({ one: sql`1` })
-            .from(rollCallEvents)
+            .from(rollCallEventsBothSubjects)
             .where(
-              and(eq(rollCallEvents.tripId, trips.id), eq(rollCallEvents.shopId, trips.shopId)),
+              and(
+                eq(rollCallEventsBothSubjects.tripId, trips.id),
+                eq(rollCallEventsBothSubjects.shopId, trips.shopId),
+              ),
             ),
         ),
       ),

@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   people,
   shops,
   trips,
@@ -43,7 +43,7 @@ async function fixture() {
     .returning();
   if (!booking) throw new Error("booking missing");
   const [checkout] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId: shop.id,
@@ -62,7 +62,7 @@ async function fixture() {
     .returning();
   if (!checkout) throw new Error("checkout missing");
   await db
-    .insert(bookingCheckoutBookings)
+    .insert(checkoutBookingsOfEitherPurpose)
     .values({ shopId: shop.id, checkoutId: checkout.id, bookingId: booking.id, tripCents: 10_000 });
   await db.transaction((tx) => recordCheckoutCollection(tx, shop.id, checkout.id));
   await setBookingPayment(db, {
@@ -84,9 +84,9 @@ async function fixture() {
     });
   const refundedCents = async () => {
     const [row] = await db
-      .select({ refundedCents: bookingCheckouts.refundedCents })
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .select({ refundedCents: checkoutsOfEitherPurpose.refundedCents })
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     return row?.refundedCents;
   };
   return { db, shop, booking, refund, refundedCents };

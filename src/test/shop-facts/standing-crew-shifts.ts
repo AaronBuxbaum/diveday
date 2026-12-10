@@ -20,11 +20,7 @@ export async function standingCrewShifts(db: AppDb, shopId: string, title: strin
   )
     throw new Error("standing crew fixture needs one materialized series of at least three dates");
   for (const fullName of ["Alex Series", "Sam Series"]) {
-    const [person] = await db
-      // diveday:allow-person-insert: isolated test shop's dedicated series crew
-      .insert(people)
-      .values({ shopId, fullName })
-      .returning();
+    const [person] = await db.insert(people).values({ shopId, fullName }).returning();
     if (!person) throw new Error("standing crew fixture person missing");
     await db.insert(personRoles).values({ personId: person.id, role: "divemaster" });
     for (const day of dates) {

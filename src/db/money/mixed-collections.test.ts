@@ -2,9 +2,9 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listUnfinished } from "@/db/platform/unfinished";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   collectionEntries,
   paymentOperationIntents,
   people,
@@ -52,7 +52,7 @@ async function fixture({ onlineSettled = true } = {}) {
     .returning();
   if (!booking) throw new Error("booking missing");
   const [checkout] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId: shop.id,
@@ -72,7 +72,7 @@ async function fixture({ onlineSettled = true } = {}) {
     .returning();
   if (!checkout) throw new Error("checkout missing");
   await db
-    .insert(bookingCheckoutBookings)
+    .insert(checkoutBookingsOfEitherPurpose)
     .values({ shopId: shop.id, checkoutId: checkout.id, bookingId: booking.id, tripCents: 5_000 });
   if (onlineSettled) {
     await db.transaction((tx) => recordCheckoutCollection(tx, shop.id, checkout.id));
@@ -247,9 +247,9 @@ describe("mixed Stripe deposit and external balance", () => {
     const f = await fixture({ onlineSettled: false });
     await f.db.delete(collectionEntries).where(eq(collectionEntries.sourceId, f.checkout.id));
     await f.db
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ status: "pending", settledTotalCents: null, completedAt: null })
-      .where(eq(bookingCheckouts.id, f.checkout.id));
+      .where(eq(checkoutsOfEitherPurpose.id, f.checkout.id));
     advanceClock();
     await setBookingPayment(f.db, {
       shopId: f.shop.id,
@@ -262,8 +262,12 @@ describe("mixed Stripe deposit and external balance", () => {
     advanceClock();
     await markCheckoutPaidBySessionId(f.db, "cs_mixed", "acct_mixed", 5_000, 0);
     expect(
-      (await f.db.select().from(bookingCheckouts).where(eq(bookingCheckouts.id, f.checkout.id)))[0]
-        ?.status,
+      (
+        await f.db
+          .select()
+          .from(checkoutsOfEitherPurpose)
+          .where(eq(checkoutsOfEitherPurpose.id, f.checkout.id))
+      )[0]?.status,
     ).toBe("completed");
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       currency: "mxn",
@@ -570,7 +574,7 @@ describe("mixed Stripe deposit and external balance", () => {
       }
       const before = await getBookingPayment(f.db, f.shop.id, f.booking.id);
       const [extra] = await f.db
-        .insert(bookingCheckouts)
+        .insert(checkoutsOfEitherPurpose)
         .values({
           expiresAt: new Date("2099-01-01T00:00:00Z"),
           shopId: f.shop.id,
@@ -583,7 +587,7 @@ describe("mixed Stripe deposit and external balance", () => {
         })
         .returning();
       if (!extra || !before) throw new Error("missing source");
-      await f.db.insert(bookingCheckoutBookings).values({
+      await f.db.insert(checkoutBookingsOfEitherPurpose).values({
         shopId: f.shop.id,
         bookingId: f.booking.id,
         checkoutId: extra.id,

@@ -11,7 +11,7 @@ import {
   executedDives,
   interests,
   orders,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripBlowouts,
   trips,
 } from "@/db/schema";
@@ -256,8 +256,8 @@ describe("the demo's booth stories", () => {
     if (!session) throw new Error("expected Rescue course");
     const marks = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.tripId, session.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, session.id));
     for (const subjectKind of ["seat", "crew"] as const) {
       const rows = marks.filter((mark) => mark.subjectKind === subjectKind);
       expect(rows).toHaveLength(subjectKind === "seat" ? 10 : 5);

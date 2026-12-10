@@ -1,23 +1,21 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray } from "drizzle-orm";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { getBookingPayment } from "@/db/money/payments";
 import { currentTripCreditCoverage } from "@/db/money/trip-credit-ledger";
 import { recordDeskLine, recordTripActivity } from "@/db/platform/operations";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
   buddyTeamMembers,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   gearItemKind,
   people,
-  rollCallEvents,
+  seatMarks,
   trips,
 } from "@/db/schema";
 import { dropTrainingMarkWithin } from "@/db/training/training-marks";
@@ -183,18 +181,17 @@ async function boardedAtDeparture(
   bookingId: string,
 ): Promise<boolean> {
   const rows = await tx
-    .select({ event: rollCallEvents, day: rollCallDayIndex() })
-    .from(rollCallEvents)
+    .select({ event: getViewSelectedFields(seatMarks), day: rollCallDayIndex(seatMarks) })
+    .from(seatMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        eq(rollCallEvents.tripId, tripId),
-        eq(rollCallEvents.bookingId, bookingId),
-        eq(rollCallEvents.checkpoint, "departure"),
+        eq(seatMarks.shopId, shopId),
+        eq(seatMarks.tripId, tripId),
+        eq(seatMarks.bookingId, bookingId),
+        eq(seatMarks.checkpoint, "departure"),
       ),
     )
-    .orderBy(...newestMarkFirst());
+    .orderBy(...newestMarkFirst(seatMarks));
   const [newest] = await effectiveCausalRowsForDb(tx, rows);
   return newest?.event.status === "boarded";
 }
@@ -365,24 +362,23 @@ async function changeParticipantType(
     // never completed at a figure for a seat that is no longer that seat; a
     // completion that already landed is money that moved, and is left alone.
     const linked = tx
-      .select({ id: bookingCheckoutBookings.checkoutId })
-      .from(bookingCheckoutBookings)
-      // diveday:any-checkout-purpose: the update below names the fare.
+      .select({ id: checkoutBookingsOfEitherPurpose.checkoutId })
+      .from(checkoutBookingsOfEitherPurpose)
       .where(
         and(
-          eq(bookingCheckoutBookings.shopId, shopId),
-          eq(bookingCheckoutBookings.bookingId, booking.id),
+          eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+          eq(checkoutBookingsOfEitherPurpose.bookingId, booking.id),
         ),
       );
     await tx
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ status: "expired" })
       .where(
         and(
-          eq(bookingCheckouts.shopId, shopId),
-          eq(bookingCheckouts.status, "pending"),
-          fareCheckout(),
-          inArray(bookingCheckouts.id, linked),
+          eq(checkoutsOfEitherPurpose.shopId, shopId),
+          eq(checkoutsOfEitherPurpose.status, "pending"),
+          eq(checkoutsOfEitherPurpose.purpose, "fare"),
+          inArray(checkoutsOfEitherPurpose.id, linked),
         ),
       );
     const [subject] = await tx

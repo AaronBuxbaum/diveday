@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, diveParticipationNotes, rollCallEvents, shops } from "@/db/schema";
+import { bookings, diveParticipationNotes, rollCallEventsBothSubjects, shops } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -87,14 +87,17 @@ describe("dive participation notes (in-memory PGlite)", () => {
     const before = await getTripManifest(db, shop.id, reef.id, "after_dive_2");
     const eventsBefore = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.tripId, reef.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, reef.id));
     await recordDiveParticipation(db, { ...base, diveNumber: 2, participation: "sat_out" });
     const after = await getTripManifest(db, shop.id, reef.id, "after_dive_2");
     expect(after?.summary).toEqual(before?.summary);
     expect(after?.completeness).toEqual(before?.completeness);
     expect(
-      await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id)),
+      await db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.tripId, reef.id)),
     ).toEqual(eventsBefore);
   });
 

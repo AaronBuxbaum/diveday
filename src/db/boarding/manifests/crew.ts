@@ -1,7 +1,6 @@
 import { and, asc, eq, exists, inArray, isNotNull, or, sql } from "drizzle-orm";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
-import { people, personRoles, rollCallEvents, tripAssignments, trips } from "@/db/schema";
+import { crewMarks, people, personRoles, tripAssignments, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { ManifestCrewMember } from "@/lib/boarding/manifests";
@@ -41,13 +40,12 @@ export function isOnTripCrew(db: DbExecutor, shopId: string, tripId: string) {
     exists(
       db
         .select({ present: sql`1` })
-        .from(rollCallEvents)
+        .from(crewMarks)
         .where(
           and(
-            eq(rollCallEvents.shopId, shopId),
-            crewMarks(),
-            eq(rollCallEvents.tripId, tripId),
-            eq(rollCallEvents.crewPersonId, tripAssignments.personId),
+            eq(crewMarks.shopId, shopId),
+            eq(crewMarks.tripId, tripId),
+            eq(crewMarks.crewPersonId, tripAssignments.personId),
           ),
         ),
     ),

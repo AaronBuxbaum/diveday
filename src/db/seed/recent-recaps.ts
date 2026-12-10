@@ -1,13 +1,12 @@
 import { and, asc, eq, gte, inArray, lt, ne } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { tipCheckout } from "@/db/money/checkout-purpose";
 import { recordSeedTips, type SeedTip } from "@/db/money/tips";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
   people,
   shops,
+  tipCheckouts,
   tripReviews,
   trips,
 } from "@/db/schema";
@@ -135,14 +134,16 @@ export async function seedRecentRecaps(
   // Serial, never `Promise.all`: this can be handed a transaction, and a drizzle
   // transaction is one checked-out client (scripts/check-db-concurrency.mjs).
   const existingTips = await db
-    .select({ bookingId: bookingCheckoutBookings.bookingId })
-    .from(bookingCheckouts)
-    .innerJoin(bookingCheckoutBookings, eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id))
+    .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
+    .from(tipCheckouts)
+    .innerJoin(
+      checkoutBookingsOfEitherPurpose,
+      eq(checkoutBookingsOfEitherPurpose.checkoutId, tipCheckouts.id),
+    )
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        tipCheckout(),
-        inArray(bookingCheckoutBookings.bookingId, bookingIds),
+        eq(tipCheckouts.shopId, shopId),
+        inArray(checkoutBookingsOfEitherPurpose.bookingId, bookingIds),
       ),
     );
   const existingReviews = await db

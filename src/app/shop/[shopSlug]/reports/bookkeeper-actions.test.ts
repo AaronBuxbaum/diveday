@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { canPersonExportShopData } from "@/db/export";
-import { activityEvents, people, shops } from "@/db/schema";
+import { activityEventsAllAudiences, people, shops } from "@/db/schema";
 import {
   consumeBookkeeperConfirmation,
   issueBookkeeperConfirmation,
@@ -113,9 +113,9 @@ const kinds = () => sent.list.map((n) => n.kind);
 
 async function activityCodes(db: typeof ctx.db, shopId: string) {
   const rows = await db
-    .select({ code: activityEvents.code })
-    .from(activityEvents)
-    .where(eq(activityEvents.shopId, shopId));
+    .select({ code: activityEventsAllAudiences.code })
+    .from(activityEventsAllAudiences)
+    .where(eq(activityEventsAllAudiences.shopId, shopId));
   return rows.map((row) => row.code).filter((code) => code.startsWith("bookkeeper_"));
 }
 

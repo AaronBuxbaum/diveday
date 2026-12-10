@@ -9,7 +9,7 @@ import {
   recordActivityRow,
   recordDeskLine,
 } from "@/db/platform/operations";
-import { activityEvents, bookings, people, personRoles, trips } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, people, personRoles, trips } from "@/db/schema";
 import { DESK_ONLY_CODES, type DeskOnlyCode } from "@/lib/records/activity";
 import { fileScopedShopContext } from "@/test/db";
 import { listTripChangeEvents } from "./trip-change-events";
@@ -71,9 +71,14 @@ async function deskLinesAboutOneDiver() {
     params: { diver: "Diver" },
   });
   const deskRows = await db
-    .select({ id: activityEvents.id })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.tripId, seat.tripId)));
+    .select({ id: activityEventsAllAudiences.id })
+    .from(activityEventsAllAudiences)
+    .where(
+      and(
+        eq(activityEventsAllAudiences.shopId, shop.id),
+        eq(activityEventsAllAudiences.tripId, seat.tripId),
+      ),
+    );
   ids.push(...deskRows.map((row) => row.id));
   return { db, shop, seat, desk, flaggedId: flagged?.id, ids };
 }
@@ -87,9 +92,17 @@ describe("desk lines never reach a diver-facing read", () => {
   it("stores every desk line for staff, whatever the writer", async () => {
     const { db, shop, seat } = await deskLinesAboutOneDiver();
     const rows = await db
-      .select({ code: activityEvents.code, audience: activityEvents.audience })
-      .from(activityEvents)
-      .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.tripId, seat.tripId)));
+      .select({
+        code: activityEventsAllAudiences.code,
+        audience: activityEventsAllAudiences.audience,
+      })
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.tripId, seat.tripId),
+        ),
+      );
     expect(rows.length).toBeGreaterThan(DESK_ONLY_CODES.length);
     expect(rows.filter((row) => row.audience !== "staff")).toEqual([]);
   });
@@ -147,7 +160,7 @@ describe("diver-facing route modules", () => {
     "@/db/day/shop-activity",
     "listTripActivity",
     "pagedDiverActivity",
-    "activityEvents",
+    "activityEventsAllAudiences",
   ];
 
   function filesUnder(dir: string): string[] {

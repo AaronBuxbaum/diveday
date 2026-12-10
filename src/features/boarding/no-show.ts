@@ -14,7 +14,7 @@ import { listDepartureInterests } from "@/db/bookings/interests";
 import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
-import { activityEvents, bookings, people, trips } from "@/db/schema/index";
+import { activityEventsAllAudiences, bookings, people, trips } from "@/db/schema/index";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
@@ -217,7 +217,7 @@ export async function markBookingNoShow(
     // The released seat is not the diver's to pay for any more (dde-3 #3).
     await expirePendingCheckoutsForBooking(tx, input.shopId, seat.id);
 
-    await tx.insert(activityEvents).values({
+    await tx.insert(activityEventsAllAudiences).values({
       shopId: input.shopId,
       tripId: seat.tripId,
       bookingId: seat.id,

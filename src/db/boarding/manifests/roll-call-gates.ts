@@ -3,9 +3,17 @@ import { requireActiveStaffId } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { CLIENT_EVENT_CONFLICT } from "@/db/boarding/offline-replay";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
-import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
-import { activityEvents, bookings, people, rollCallEvents, shops, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  crewMarks,
+  people,
+  rollCallEventsBothSubjects,
+  seatMarks,
+  shops,
+  trips,
+} from "@/db/schema";
 import {
   type RETRACTION_SUPERSEDED,
   type RollCallCheckpoint,
@@ -68,18 +76,17 @@ export async function standingDiverRollCall(
   keys: { shopId: string; tripId: string; bookingId: string; checkpoint: string },
 ): Promise<Pick<RollCallRecord, "state"> | undefined> {
   const [newest] = await tx
-    .select({ status: rollCallEvents.status })
-    .from(rollCallEvents)
+    .select({ status: seatMarks.status })
+    .from(seatMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, keys.shopId),
-        seatMarks(),
-        eq(rollCallEvents.tripId, keys.tripId),
-        eq(rollCallEvents.bookingId, keys.bookingId),
-        eq(rollCallEvents.checkpoint, keys.checkpoint),
+        eq(seatMarks.shopId, keys.shopId),
+        eq(seatMarks.tripId, keys.tripId),
+        eq(seatMarks.bookingId, keys.bookingId),
+        eq(seatMarks.checkpoint, keys.checkpoint),
       ),
     )
-    .orderBy(...newestMarkFirst())
+    .orderBy(...newestMarkFirst(seatMarks))
     .limit(1);
   return newest && newest.status !== "cleared" ? { state: newest.status } : undefined;
 }
@@ -90,18 +97,17 @@ export async function standingCrewRollCall(
   keys: { shopId: string; tripId: string; personId: string; checkpoint: string },
 ): Promise<Pick<RollCallRecord, "state"> | undefined> {
   const [newest] = await tx
-    .select({ status: rollCallEvents.status })
-    .from(rollCallEvents)
+    .select({ status: crewMarks.status })
+    .from(crewMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, keys.shopId),
-        crewMarks(),
-        eq(rollCallEvents.tripId, keys.tripId),
-        eq(rollCallEvents.crewPersonId, keys.personId),
-        eq(rollCallEvents.checkpoint, keys.checkpoint),
+        eq(crewMarks.shopId, keys.shopId),
+        eq(crewMarks.tripId, keys.tripId),
+        eq(crewMarks.crewPersonId, keys.personId),
+        eq(crewMarks.checkpoint, keys.checkpoint),
       ),
     )
-    .orderBy(...newestMarkFirst())
+    .orderBy(...newestMarkFirst(crewMarks))
     .limit(1);
   return newest && newest.status !== "cleared" ? { state: newest.status } : undefined;
 }
@@ -351,7 +357,7 @@ export async function reclaimReleasedSeat(
     log("manifest.seat_reclaim_unnamed", "error", { bookingId: input.bookingId });
     return;
   }
-  await tx.insert(activityEvents).values({
+  await tx.insert(activityEventsAllAudiences).values({
     shopId: input.shopId,
     tripId: input.tripId,
     bookingId: input.bookingId,
@@ -415,7 +421,6 @@ export function scheduledOrCountingHeads(tripId: string, offlineOccurredAt: Date
     offlineOccurredAt
       ? sql`${trips.cancelledAt} > ${offlineOccurredAt.toISOString()}::timestamptz`
       : undefined,
-    // diveday:roll-call-both-subjects: a count under way on either half keeps the ledger open.
-    sql`exists (select 1 from ${rollCallEvents} where ${rollCallEvents.tripId} = ${tripId})`,
+    sql`exists (select 1 from ${rollCallEventsBothSubjects} where ${rollCallEventsBothSubjects.tripId} = ${tripId})`,
   );
 }

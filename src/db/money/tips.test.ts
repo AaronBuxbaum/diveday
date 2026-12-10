@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { DbExecutor } from "@/db/client";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   integrationEvents,
   paymentOperationIntents,
 } from "@/db/schema";
@@ -66,13 +66,19 @@ async function tipContext({ fresh = false }: { fresh?: boolean } = {}) {
 /** Every tip checkout on one booking, oldest first. */
 async function tipRowsFor(db: DbExecutor, bookingId: string) {
   const rows = await db
-    .select({ tip: bookingCheckouts })
-    .from(bookingCheckouts)
-    .innerJoin(bookingCheckoutBookings, eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id))
-    .where(
-      and(eq(bookingCheckoutBookings.bookingId, bookingId), eq(bookingCheckouts.purpose, "tip")),
+    .select({ tip: checkoutsOfEitherPurpose })
+    .from(checkoutsOfEitherPurpose)
+    .innerJoin(
+      checkoutBookingsOfEitherPurpose,
+      eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutsOfEitherPurpose.id),
     )
-    .orderBy(asc(bookingCheckouts.createdAt));
+    .where(
+      and(
+        eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
+        eq(checkoutsOfEitherPurpose.purpose, "tip"),
+      ),
+    )
+    .orderBy(asc(checkoutsOfEitherPurpose.createdAt));
   return rows.map((row) => row.tip);
 }
 
@@ -484,7 +490,10 @@ describe("recordCheckoutStripeCustomer", () => {
         stripeCustomerId: "cus_tipper",
       }),
     ).toBe(true);
-    const [first] = await db.select().from(bookingCheckouts).where(eq(bookingCheckouts.id, row.id));
+    const [first] = await db
+      .select()
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, row.id));
     expect(first?.stripeCustomerId).toBe("cus_tipper");
 
     // Write-once: a redelivered webhook moves nothing, and Stripe's first
@@ -497,8 +506,8 @@ describe("recordCheckoutStripeCustomer", () => {
     ).toBe(false);
     const [second] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, row.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, row.id));
     expect(second?.stripeCustomerId).toBe("cus_tipper");
   });
 
@@ -518,8 +527,8 @@ describe("recordCheckoutStripeCustomer", () => {
     ).toBe(false);
     const [untouched] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, row.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, row.id));
     expect(untouched?.stripeCustomerId).toBeNull();
 
     expect(
@@ -578,8 +587,8 @@ describe("refreshCheckoutFromStripe", () => {
     expect(refreshed?.status).toBe("completed");
     const [settled] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, row.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, row.id));
     expect(settled?.stripeCustomerId).toBe("cus_tip_refreshed");
   });
 });

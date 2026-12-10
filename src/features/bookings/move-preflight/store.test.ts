@@ -8,7 +8,7 @@ import {
   gearReservations,
   notificationDeliveries,
   notificationKind,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   trips,
 } from "@/db/schema/index";
@@ -55,9 +55,14 @@ async function writableState(shopId: string, tripId: string) {
       .orderBy(asc(notificationDeliveries.id)),
     ctx.db
       .select()
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shopId), eq(rollCallEvents.tripId, tripId)))
-      .orderBy(asc(rollCallEvents.id)),
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shopId),
+          eq(rollCallEventsBothSubjects.tripId, tripId),
+        ),
+      )
+      .orderBy(asc(rollCallEventsBothSubjects.id)),
   ]);
   return { trip, seats, reservations, deliveries, rollCall };
 }

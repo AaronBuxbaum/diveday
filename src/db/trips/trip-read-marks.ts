@@ -15,7 +15,7 @@ import {
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   people,
   tripHelpRequests,
@@ -51,7 +51,7 @@ import { seatNotCancelled } from "./trips-queries";
 
 /** A row the catch-up strip reads: its code is flagged for the desk. */
 export function deskLine() {
-  return inArray(activityEvents.code, [...DESK_FLAGGED_CODES]);
+  return inArray(activityEventsAllAudiences.code, [...DESK_FLAGGED_CODES]);
 }
 
 /**
@@ -165,43 +165,52 @@ export async function listCatchUpSince(
 
   const rows = await db
     .select({
-      code: activityEvents.code,
-      params: activityEvents.params,
-      seq: activityEvents.seq,
-      occurredAt: activityEvents.occurredAt,
+      code: activityEventsAllAudiences.code,
+      params: activityEventsAllAudiences.params,
+      seq: activityEventsAllAudiences.seq,
+      occurredAt: activityEventsAllAudiences.occurredAt,
       subjectName: people.fullName,
     })
-    .from(activityEvents)
-    .innerJoin(trips, eq(trips.id, activityEvents.tripId))
-    .leftJoin(people, and(eq(people.id, activityEvents.subjectPersonId), eq(people.shopId, shopId)))
-    .leftJoin(bookings, and(eq(bookings.id, activityEvents.bookingId), eq(bookings.shopId, shopId)))
+    .from(activityEventsAllAudiences)
+    .innerJoin(trips, eq(trips.id, activityEventsAllAudiences.tripId))
+    .leftJoin(
+      people,
+      and(eq(people.id, activityEventsAllAudiences.subjectPersonId), eq(people.shopId, shopId)),
+    )
+    .leftJoin(
+      bookings,
+      and(eq(bookings.id, activityEventsAllAudiences.bookingId), eq(bookings.shopId, shopId)),
+    )
     .leftJoin(
       tripHelpRequests,
       and(
-        eq(tripHelpRequests.bookingId, activityEvents.bookingId),
+        eq(tripHelpRequests.bookingId, activityEventsAllAudiences.bookingId),
         eq(tripHelpRequests.shopId, shopId),
       ),
     )
     .where(
       and(
-        eq(activityEvents.shopId, shopId),
-        eq(activityEvents.tripId, tripId),
-        eq(activityEvents.audience, "staff"),
+        eq(activityEventsAllAudiences.shopId, shopId),
+        eq(activityEventsAllAudiences.tripId, tripId),
+        eq(activityEventsAllAudiences.audience, "staff"),
         deskLine(),
         eq(trips.shopId, shopId),
         liveTrip(),
-        gt(activityEvents.seq, mark.seq),
+        gt(activityEventsAllAudiences.seq, mark.seq),
         rosterStillSaysIt(),
         // The manifest's roster says who is running late on every row; the
         // strip does not repeat it (Today's catch-up does).
-        notInArray(activityEvents.code, deskCodesFeeding("running_late")),
+        notInArray(activityEventsAllAudiences.code, deskCodesFeeding("running_late")),
         // A null actor is a diver acting on their own link, which is news to
         // every staffer — `ne` alone would drop those rows, since SQL's
         // three-valued logic makes `null <> '…'` neither true nor false.
-        or(isNull(activityEvents.actorPersonId), ne(activityEvents.actorPersonId, personId)),
+        or(
+          isNull(activityEventsAllAudiences.actorPersonId),
+          ne(activityEventsAllAudiences.actorPersonId, personId),
+        ),
       ),
     )
-    .orderBy(activityEvents.seq);
+    .orderBy(activityEventsAllAudiences.seq);
 
   return { mark, events: asCatchUpEvents(rows) };
 }
@@ -225,11 +234,11 @@ export function asCatchUpEvents<
  */
 export function rosterStillSaysIt() {
   return and(
-    or(notInArray(activityEvents.code, [...DESK_SEAT_CODES]), isNotNull(bookings.id)),
+    or(notInArray(activityEventsAllAudiences.code, [...DESK_SEAT_CODES]), isNotNull(bookings.id)),
     or(
-      notInArray(activityEvents.code, deskCodesFeeding("running_late")),
+      notInArray(activityEventsAllAudiences.code, deskCodesFeeding("running_late")),
       and(
-        eq(bookings.tripId, activityEvents.tripId),
+        eq(bookings.tripId, activityEventsAllAudiences.tripId),
         eq(bookings.status, "booked"),
         sql`${bookings.runningLateAt} is not null`,
         // Seen at the desk is not late, whatever the stamp says.
@@ -237,15 +246,15 @@ export function rosterStillSaysIt() {
       ),
     ),
     or(
-      notInArray(activityEvents.code, deskCodesFeeding("arrival")),
-      and(eq(bookings.tripId, activityEvents.tripId), seatCheckedIn),
+      notInArray(activityEventsAllAudiences.code, deskCodesFeeding("arrival")),
+      and(eq(bookings.tripId, activityEventsAllAudiences.tripId), seatCheckedIn),
     ),
     or(
-      notInArray(activityEvents.code, deskCodesFeeding("seat_taken")),
-      and(eq(bookings.tripId, activityEvents.tripId), seatNotCancelled),
+      notInArray(activityEventsAllAudiences.code, deskCodesFeeding("seat_taken")),
+      and(eq(bookings.tripId, activityEventsAllAudiences.tripId), seatNotCancelled),
     ),
     or(
-      notInArray(activityEvents.code, deskCodesFeeding("help_request")),
+      notInArray(activityEventsAllAudiences.code, deskCodesFeeding("help_request")),
       inArray(tripHelpRequests.status, ["requested", "acknowledged"]),
     ),
   );
@@ -275,9 +284,14 @@ export async function markTripCaughtUp(
     .limit(1);
   if (!trip) return false;
   const [latest] = await db
-    .select({ seq: max(activityEvents.seq) })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.shopId, input.shopId), eq(activityEvents.tripId, input.tripId)));
+    .select({ seq: max(activityEventsAllAudiences.seq) })
+    .from(activityEventsAllAudiences)
+    .where(
+      and(
+        eq(activityEventsAllAudiences.shopId, input.shopId),
+        eq(activityEventsAllAudiences.tripId, input.tripId),
+      ),
+    );
   await advanceReadMark(db, {
     shopId: input.shopId,
     tripId: input.tripId,

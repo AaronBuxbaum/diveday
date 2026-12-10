@@ -137,8 +137,6 @@ export async function seedLenses(db: DbExecutor, shopId: string): Promise<void> 
   for (const [lensId, titles] of titlesByLens) {
     await db
       .update(trips)
-      // diveday:allow-deleted-trips: this is the seed hanging its own fixture
-      // rows on a word, not a surface reading the board.
       .set({ lensId })
       .where(and(eq(trips.shopId, shopId), inArray(trips.title, titles)));
   }

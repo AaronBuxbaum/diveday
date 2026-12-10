@@ -38,7 +38,7 @@ export async function askForAPieceTheShopNoLongerRents(
   const fullName = "June Park";
   const [diver] = await db
     .select({ id: people.id })
-    .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
+    .from(people)
     .where(and(eq(people.shopId, shopId), eq(people.fullName, fullName)))
     .limit(1);
   if (!diver) return null;

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import type { BookingCheckout, Order } from "@/db/schema";
-import { bookingCheckouts, orders } from "@/db/schema";
+import { checkoutsOfEitherPurpose, orders } from "@/db/schema";
 import type { PaymentSource, PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { log } from "@/lib/platform/log";
 import { recordCheckoutPaymentIntent } from "./checkouts";
@@ -87,12 +87,11 @@ export async function findStripePaymentTarget(
   if (source.status === "checkout_session") {
     const [found] = await db
       .select()
-      // diveday:any-checkout-purpose: a tip's session is found here too, and answered by checkoutTarget.
-      .from(bookingCheckouts)
+      .from(checkoutsOfEitherPurpose)
       .where(
         and(
-          eq(bookingCheckouts.stripeSessionId, source.stripeSessionId),
-          eq(bookingCheckouts.stripeAccountId, input.stripeAccountId),
+          eq(checkoutsOfEitherPurpose.stripeSessionId, source.stripeSessionId),
+          eq(checkoutsOfEitherPurpose.stripeAccountId, input.stripeAccountId),
         ),
       )
       .limit(1);
@@ -145,12 +144,11 @@ async function localStripePaymentTarget(
 
   const [checkout] = await db
     .select()
-    // diveday:any-checkout-purpose: a tip's charge is found here too, and answered by checkoutTarget.
-    .from(bookingCheckouts)
+    .from(checkoutsOfEitherPurpose)
     .where(
       and(
-        eq(bookingCheckouts.stripePaymentIntentId, input.paymentIntentId),
-        eq(bookingCheckouts.stripeAccountId, input.stripeAccountId),
+        eq(checkoutsOfEitherPurpose.stripePaymentIntentId, input.paymentIntentId),
+        eq(checkoutsOfEitherPurpose.stripeAccountId, input.stripeAccountId),
       ),
     )
     .limit(1);

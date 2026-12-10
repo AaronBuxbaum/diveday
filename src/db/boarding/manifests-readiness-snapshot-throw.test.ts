@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { rollCallEvents } from "@/db/schema";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -67,14 +67,14 @@ describe("a readiness read that throws at an after-dive count", () => {
 
     const [row] = await db
       .select({
-        status: rollCallEvents.status,
-        checkpoint: rollCallEvents.checkpoint,
-        readinessStatus: rollCallEvents.readinessStatus,
-        readinessBlockers: rollCallEvents.readinessBlockers,
+        status: rollCallEventsBothSubjects.status,
+        checkpoint: rollCallEventsBothSubjects.checkpoint,
+        readinessStatus: rollCallEventsBothSubjects.readinessStatus,
+        readinessBlockers: rollCallEventsBothSubjects.readinessBlockers,
       })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, booking.id))
-      .orderBy(desc(rollCallEvents.seq))
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, booking.id))
+      .orderBy(desc(rollCallEventsBothSubjects.seq))
       .limit(1);
     expect(row).toEqual({
       status: "boarded",

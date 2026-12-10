@@ -13,14 +13,13 @@ import {
   sql,
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { packageOrderStillBacks } from "@/db/money/dive-packages";
 import { queryAll } from "@/db/platform/query-helpers";
+import { fareCheckouts } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
   divePackageEntitlements,
   divePackages,
   importedPaymentHistory,
@@ -200,18 +199,16 @@ async function moneyOut(
     .where(and(eq(orders.shopId, shopId), gte(orders.paidAt, startUtc), lt(orders.paidAt, endUtc)));
   const [checkoutMoney] = await db
     .select({
-      refunded: sql<string>`coalesce(sum(${bookingCheckouts.refundedCents}), 0)`,
-      discounted: sql<string>`coalesce(sum(${bookingCheckouts.discountOffCents}), 0)`,
+      refunded: sql<string>`coalesce(sum(${fareCheckouts.refundedCents}), 0)`,
+      discounted: sql<string>`coalesce(sum(${fareCheckouts.discountOffCents}), 0)`,
     })
-    .from(bookingCheckouts)
+    .from(fareCheckouts)
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "completed"),
-        // Fares only; tips are their own line in the month's figures.
-        fareCheckout(),
-        gte(bookingCheckouts.completedAt, startUtc),
-        lt(bookingCheckouts.completedAt, endUtc),
+        eq(fareCheckouts.shopId, shopId),
+        eq(fareCheckouts.status, "completed"),
+        gte(fareCheckouts.completedAt, startUtc),
+        lt(fareCheckouts.completedAt, endUtc),
       ),
     );
   const [lostDisputes] = await db
@@ -287,33 +284,31 @@ async function moneyParts(
   // and its pass-through nowhere.
   const checkoutSeats = await db
     .select({
-      tripCents: sql<number>`coalesce(${bookingCheckoutBookings.tripCents}, ${bookingCheckouts.amountPerDiverCents})`,
-      gearCents: bookingCheckoutBookings.gearCents,
-      totalCents: bookingCheckouts.totalCents,
-      settledTotalCents: bookingCheckouts.settledTotalCents,
-      taxCents: bookingCheckouts.taxCents,
-      refundedCents: bookingCheckouts.refundedCents,
+      tripCents: sql<number>`coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents})`,
+      gearCents: checkoutBookingsOfEitherPurpose.gearCents,
+      totalCents: fareCheckouts.totalCents,
+      settledTotalCents: fareCheckouts.settledTotalCents,
+      taxCents: fareCheckouts.taxCents,
+      refundedCents: fareCheckouts.refundedCents,
       courseTrip: sql<boolean>`${trips.courseId} is not null`,
     })
-    .from(bookingCheckoutBookings)
+    .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
-      bookingCheckouts,
+      fareCheckouts,
       and(
-        eq(bookingCheckouts.id, bookingCheckoutBookings.checkoutId),
-        eq(bookingCheckouts.shopId, shopId),
+        eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
+        eq(fareCheckouts.shopId, shopId),
       ),
     )
     // diveday:allow-rehearsal: money only, and a rehearsal can never be
     // checked out (`startBookingCheckout` refuses it).
-    .innerJoin(trips, and(eq(trips.id, bookingCheckouts.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(trips, and(eq(trips.id, fareCheckouts.tripId), eq(trips.shopId, shopId)))
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        eq(bookingCheckouts.status, "completed"),
-        // Fares only; tips are their own line in the month's figures.
-        fareCheckout(),
-        gte(bookingCheckouts.completedAt, startUtc),
-        lt(bookingCheckouts.completedAt, endUtc),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(fareCheckouts.status, "completed"),
+        gte(fareCheckouts.completedAt, startUtc),
+        lt(fareCheckouts.completedAt, endUtc),
       ),
     );
 

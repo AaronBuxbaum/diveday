@@ -8,7 +8,12 @@ import {
   startBookingCheckout,
 } from "@/db/money/checkouts";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookingCheckoutBookings, bookingCheckouts, bookings, people } from "@/db/schema/index";
+import {
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  people,
+} from "@/db/schema/index";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -188,7 +193,7 @@ describe("sendPartyPaymentReceipt", () => {
     // A newer, completed attempt over the same seats: the lead's latest.
     const { id: _id, ...rest } = checkout;
     const [newer] = await g.db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         ...rest,
         stripeSessionId: "cs_newer_attempt",
@@ -198,10 +203,10 @@ describe("sendPartyPaymentReceipt", () => {
     if (!newer) throw new Error("expected a newer checkout");
     const seats = await g.db
       .select()
-      .from(bookingCheckoutBookings)
-      .where(eq(bookingCheckoutBookings.checkoutId, checkout.id));
+      .from(checkoutBookingsOfEitherPurpose)
+      .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id));
     await g.db
-      .insert(bookingCheckoutBookings)
+      .insert(checkoutBookingsOfEitherPurpose)
       .values(seats.map(({ id: _seat, ...seat }) => ({ ...seat, checkoutId: newer.id })));
     expect(
       await sendPartyPaymentReceipt(

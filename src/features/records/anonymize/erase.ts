@@ -51,7 +51,6 @@
 import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { canPersonErasePersonalData } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
@@ -60,6 +59,7 @@ import {
   queueMediaDeletion,
   retryMediaDeletion,
 } from "@/db/platform/media-deletions";
+import { crewMarks } from "@/db/schema";
 import type { ProcessorErasureObligation } from "@/db/schema/index";
 import {
   bookings,
@@ -70,7 +70,6 @@ import {
   people,
   personRoles,
   privatePersonPhotoUploads,
-  rollCallEvents,
   shops,
   tripAssignments,
   userAccounts,
@@ -233,11 +232,10 @@ async function linkedToHeldIncident(
           sql`exists (select 1 from ${tripAssignments}
             where ${tripAssignments.tripId} = ${incidentReports.tripId}
             and ${tripAssignments.personId} = ${personId})`,
-          sql`exists (select 1 from ${rollCallEvents}
-            where ${rollCallEvents.tripId} = ${incidentReports.tripId}
-            and ${rollCallEvents.shopId} = ${shopId}
-            and ${crewMarks()}
-            and ${rollCallEvents.crewPersonId} = ${personId})`,
+          sql`exists (select 1 from ${crewMarks}
+            where ${crewMarks.tripId} = ${incidentReports.tripId}
+            and ${crewMarks.shopId} = ${shopId}
+            and ${crewMarks.crewPersonId} = ${personId})`,
         ),
       ),
     )

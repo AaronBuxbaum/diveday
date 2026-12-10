@@ -1,13 +1,9 @@
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, ne } from "drizzle-orm";
 import { z } from "zod";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import {
-  crewMarks,
-  markBookingId,
-  markCrewPersonId,
-  seatMarks,
-} from "@/db/boarding/roll-call-subject";
+import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
+import { crewMarks, seatMarks } from "@/db/schema";
 import {
   bookings,
   diveSites,
@@ -16,7 +12,6 @@ import {
   gearReservations,
   people,
   rentalFitProfiles,
-  rollCallEvents,
   tripAssignments,
   tripDives,
   trips,
@@ -306,39 +301,27 @@ async function closeHeadCounts(
       .where(and(liveTrip(), eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds))),
     db
       .select({
-        bookingId: markBookingId(),
-        checkpoint: rollCallEvents.checkpoint,
-        status: rollCallEvents.status,
-        occurredAt: rollCallEvents.occurredAt,
+        bookingId: markBookingId(seatMarks),
+        checkpoint: seatMarks.checkpoint,
+        status: seatMarks.status,
+        occurredAt: seatMarks.occurredAt,
       })
-      .from(rollCallEvents)
-      .where(
-        and(
-          eq(rollCallEvents.shopId, shopId),
-          seatMarks(),
-          inArray(rollCallEvents.tripId, tripIds),
-        ),
-      )
+      .from(seatMarks)
+      .where(and(eq(seatMarks.shopId, shopId), inArray(seatMarks.tripId, tripIds)))
       // Oldest first, so the last row read per subject and checkpoint is the
       // one that stands — the same order every reader of this trail uses.
-      .orderBy(...oldestMarkFirst()),
+      .orderBy(...oldestMarkFirst(seatMarks)),
     db
       .select({
-        tripId: rollCallEvents.tripId,
-        personId: markCrewPersonId(),
-        checkpoint: rollCallEvents.checkpoint,
-        status: rollCallEvents.status,
-        occurredAt: rollCallEvents.occurredAt,
+        tripId: crewMarks.tripId,
+        personId: markCrewPersonId(crewMarks),
+        checkpoint: crewMarks.checkpoint,
+        status: crewMarks.status,
+        occurredAt: crewMarks.occurredAt,
       })
-      .from(rollCallEvents)
-      .where(
-        and(
-          eq(rollCallEvents.shopId, shopId),
-          crewMarks(),
-          inArray(rollCallEvents.tripId, tripIds),
-        ),
-      )
-      .orderBy(...oldestMarkFirst()),
+      .from(crewMarks)
+      .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, tripIds)))
+      .orderBy(...oldestMarkFirst(crewMarks)),
   ]);
 
   const latestByBooking = new Map<string, (typeof events)[number]>();

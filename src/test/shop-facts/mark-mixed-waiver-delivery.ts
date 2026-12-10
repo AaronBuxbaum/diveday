@@ -14,7 +14,7 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 export async function markMixedWaiverDelivery(db: AppDb, shopId: string): Promise<void> {
   const [priya] = await db
     .select({ id: people.id })
-    .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
+    .from(people)
     .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma")))
     .limit(1);
   if (!priya) return;

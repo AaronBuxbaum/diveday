@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   deals,
   people,
 } from "@/db/schema";
@@ -80,7 +80,7 @@ async function seedPromosInTransaction(
   );
   const stripeSessionId = `cs_demo_reef10_redeemed_${shopId}`;
   const [insertedCheckout] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       shopId,
       tripId: booking.tripId,
@@ -100,21 +100,21 @@ async function seedPromosInTransaction(
       completedAt: at(-2, 11),
       createdAt: at(-2, 10),
     })
-    .onConflictDoNothing({ target: bookingCheckouts.stripeSessionId })
+    .onConflictDoNothing({ target: checkoutsOfEitherPurpose.stripeSessionId })
     .returning();
   const checkout =
     insertedCheckout ??
     (
       await db
         .select()
-        .from(bookingCheckouts)
-        .where(eq(bookingCheckouts.stripeSessionId, stripeSessionId))
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.stripeSessionId, stripeSessionId))
         .limit(1)
     )[0];
   if (!checkout) throw new Error("seedPromos: redeemed checkout missing after insert");
 
   await db
-    .insert(bookingCheckoutBookings)
+    .insert(checkoutBookingsOfEitherPurpose)
     .values({ shopId, checkoutId: checkout.id, bookingId: booking.id })
     .onConflictDoNothing();
 }

@@ -19,7 +19,7 @@ import { filesUnder } from "./files-under.mjs";
  *
  * ## What is guarded
  *
- * `.from(<table>)` for every `export const <name>Events = pgTable(...)` in
+ * `.from(<table>)` for every `export const <name>Events… = pgTable(...)` in
  * `src/db/schema/` that declares `shopId`, plus {@link EXTRA_TABLES}. A read
  * passes when `eq(<table>.shopId,` or `inArray(<table>.shopId,` appears
  * inside it (a projection, join or groupBy of the column does not count):
@@ -45,8 +45,15 @@ const QUERY_WINDOW = 40;
 const ALLOW = /diveday:allow-unscoped-event:/;
 const IS_TEST = /\.test\.tsx?$/;
 
-/** Append-only tables whose names do not end in `Events` but read the same way. */
-const EXTRA_TABLES = ["executedDives", "recapPhotos", "tripRecapPhotos"];
+/** Append-only tables not named for their events, and the views over event tables, read the same way. */
+const EXTRA_TABLES = [
+  "executedDives",
+  "recapPhotos",
+  "tripRecapPhotos",
+  "seatMarks",
+  "crewMarks",
+  "diverActivityEvents",
+];
 
 /**
  * `retention.ts` prunes every shop's expired rows in one pass (the seed writes the tables
@@ -59,7 +66,7 @@ const SKIPPED_FILES = new Set(
 /** The event tables a schema file declares with a `shopId` column. */
 export function eventTablesIn(schemaSource) {
   const tables = [];
-  const declaration = /^export const (\w+Events) = pgTable\(/gm;
+  const declaration = /^export const (\w+Events\w*) = pgTable\(/gm;
   for (const match of schemaSource.matchAll(declaration)) {
     const rest = schemaSource.slice(match.index + match[0].length);
     const end = rest.search(/^export /m);

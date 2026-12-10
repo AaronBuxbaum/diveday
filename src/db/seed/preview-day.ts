@@ -7,7 +7,7 @@ import {
   demoPreviews,
   preDepartureCheckEvents,
   rollCallDeckCounts,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripScheduleDays,
   tripStageEvents,
@@ -147,11 +147,10 @@ export async function undressPreviewBoats(db: DbExecutor, shopId: string): Promi
 async function tripsWithRecords(db: DbExecutor, tripIds: string[]): Promise<Set<string>> {
   if (tripIds.length === 0) return new Set();
   const reads = [
-    // diveday:roll-call-both-subjects: any mark, a seat's or the crew's, means the count has begun.
     db
-      .selectDistinct({ id: rollCallEvents.tripId })
-      .from(rollCallEvents)
-      .where(inArray(rollCallEvents.tripId, tripIds)),
+      .selectDistinct({ id: rollCallEventsBothSubjects.tripId })
+      .from(rollCallEventsBothSubjects)
+      .where(inArray(rollCallEventsBothSubjects.tripId, tripIds)),
     db
       .selectDistinct({ id: bookingArrivalEvents.tripId })
       .from(bookingArrivalEvents)

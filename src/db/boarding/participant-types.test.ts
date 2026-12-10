@@ -16,11 +16,11 @@ import { recordRentalFit } from "@/db/gear/rental-fit";
 import { setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
-  activityEvents,
-  bookingCheckoutBookings,
-  bookingCheckouts,
+  activityEventsAllAudiences,
   bookings,
   cards,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   gearItems,
   gearReservations,
@@ -623,11 +623,11 @@ describe("setBookingParticipantType", () => {
 
     const [entry] = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.tripId, trip.id),
-          eq(activityEvents.code, "participant_type_changed"),
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "participant_type_changed"),
         ),
       );
     expect(entry?.actorPersonId).toBe(staff.id);
@@ -637,7 +637,7 @@ describe("setBookingParticipantType", () => {
 
     const desk = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(sql`trip_id = ${trip.id} and params->>'type' = 'snorkeler'`);
     expect(desk).toHaveLength(1);
     expect(desk[0]?.bookingId).toBe(diver.bookingId);
@@ -718,11 +718,11 @@ describe("setBookingParticipantType", () => {
     });
     const [entry] = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.tripId, trip.id),
-          eq(activityEvents.code, "participant_type_changed"),
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "participant_type_changed"),
         ),
       );
     expect(entry?.params).toMatchObject({ type: "diver", certCheck: "overridden" });
@@ -770,7 +770,7 @@ describe("setBookingParticipantType", () => {
     const diver = await seat(db, shop.id, trip.id, "diver");
     if (!diver.ok) throw new Error("diver not seated");
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -784,7 +784,7 @@ describe("setBookingParticipantType", () => {
       })
       .returning();
     if (!checkout) throw new Error("checkout setup failed");
-    await db.insert(bookingCheckoutBookings).values({
+    await db.insert(checkoutBookingsOfEitherPurpose).values({
       shopId: shop.id,
       checkoutId: checkout.id,
       bookingId: diver.bookingId,
@@ -793,9 +793,9 @@ describe("setBookingParticipantType", () => {
 
     expect(await change(db, ids, diver.bookingId, "rider")).toMatchObject({ ok: true });
     const [after] = await db
-      .select({ status: bookingCheckouts.status })
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .select({ status: checkoutsOfEitherPurpose.status })
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     expect(after?.status).toBe("expired");
   });
 });
@@ -873,11 +873,11 @@ describe("a boarding record is not carried into the water", () => {
     expect(row?.participantType).toBe("snorkeler");
     const trail = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.tripId, trip.id),
-          eq(activityEvents.code, "participant_type_changed"),
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "participant_type_changed"),
         ),
       );
     expect(trail).toHaveLength(0);
@@ -891,7 +891,7 @@ describe("a boarding record is not carried into the water", () => {
     expect(await change(db, ids, bookingId, "diver")).toMatchObject({ ok: true, changed: true });
     const desk = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(sql`trip_id = ${trip.id} and params->>'type' = 'diver'`);
     expect(desk).toHaveLength(1);
   });
@@ -990,8 +990,13 @@ describe("what a type change leaves behind", () => {
     });
     const owed = await db
       .select()
-      .from(activityEvents)
-      .where(and(eq(activityEvents.tripId, trip.id), eq(activityEvents.code, "desk_balance_owed")));
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "desk_balance_owed"),
+        ),
+      );
     expect(owed).toHaveLength(1);
 
     // Cheaper the other way: nothing owed, and nothing said.

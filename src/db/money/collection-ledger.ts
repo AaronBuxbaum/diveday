@@ -1,16 +1,16 @@
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
-  bookingCheckouts,
   bookings,
+  checkoutsOfEitherPurpose,
   collectionEntries,
+  fareCheckouts,
   orders,
   paymentDisputes,
 } from "@/db/schema";
 import { collectionShareCents } from "@/lib/money/collection-money";
 import { isShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
-import { fareCheckout } from "./checkout-purpose";
 
 type Source = { shopId: string; sourceType: "order" | "checkout" | "booking"; sourceId: string };
 
@@ -42,7 +42,7 @@ export async function recordCollectionBalance(
     input.sourceType === "order"
       ? orders
       : input.sourceType === "checkout"
-        ? bookingCheckouts
+        ? checkoutsOfEitherPurpose
         : bookings;
   const [source] = await db
     .select({ id: table.id })
@@ -209,10 +209,8 @@ export async function recordCheckoutCollection(
 ): Promise<void> {
   const [checkout] = await db
     .select()
-    .from(bookingCheckouts)
-    .where(
-      and(eq(bookingCheckouts.shopId, shopId), eq(bookingCheckouts.id, checkoutId), fareCheckout()),
-    )
+    .from(fareCheckouts)
+    .where(and(eq(fareCheckouts.shopId, shopId), eq(fareCheckouts.id, checkoutId)))
     .for("update");
   if (!checkout || checkout.purpose === "tip" || checkout.collectionNeedsReview) return;
   const gross =

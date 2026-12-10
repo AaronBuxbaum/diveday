@@ -2,7 +2,6 @@ import { and, asc, count, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
-import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
@@ -14,8 +13,9 @@ import { rebindDepartureBoatSafetyTime } from "@/db/safety/boat-safety";
 import type { Trip } from "@/db/schema";
 import {
   bookings,
+  crewMarks,
   interests,
-  rollCallEvents,
+  seatMarks,
   shops,
   tripDives,
   tripScheduleDays,
@@ -130,7 +130,7 @@ export type MoveTripOutcome =
  * guards that turn on that fact (`moveTrip`, `deleteTrip`) have to ask the
  * whole question.
  *
- * Counting only `rollCallEvents` was the hole: a bookingless charter that
+ * Counting only `rollCallEventsBothSubjects` was the hole: a bookingless charter that
  * carried crew — a boat with a divemaster and no paying divers, or one whose
  * only head count was of its crew — walked past the guard, and `deleteTrip`
  * then deleted it straight into a foreign-key violation instead of refusing
@@ -158,17 +158,13 @@ export async function countRollCallEvidence(
     () =>
       tx
         .select({ n: count() })
-        .from(rollCallEvents)
-        .where(
-          and(eq(rollCallEvents.shopId, shopId), seatMarks(), eq(rollCallEvents.tripId, tripId)),
-        ),
+        .from(seatMarks)
+        .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, tripId))),
     () =>
       tx
         .select({ n: count() })
-        .from(rollCallEvents)
-        .where(
-          and(eq(rollCallEvents.shopId, shopId), crewMarks(), eq(rollCallEvents.tripId, tripId)),
-        ),
+        .from(crewMarks)
+        .where(and(eq(crewMarks.shopId, shopId), eq(crewMarks.tripId, tripId))),
   ]);
   return (divers?.n ?? 0) + (crew?.n ?? 0);
 }

@@ -1,6 +1,13 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { activityEvents, bookings, courseFormVersions, people, shops, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  courseFormVersions,
+  people,
+  shops,
+  trips,
+} from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -146,15 +153,15 @@ describe("course forms — the medical-screening marker (#2337)", () => {
       (
         await ctx.db
           .select({
-            code: activityEvents.code,
-            actorPersonId: activityEvents.actorPersonId,
-            params: activityEvents.params,
+            code: activityEventsAllAudiences.code,
+            actorPersonId: activityEventsAllAudiences.actorPersonId,
+            params: activityEventsAllAudiences.params,
           })
-          .from(activityEvents)
+          .from(activityEventsAllAudiences)
           .where(
             and(
-              eq(activityEvents.shopId, ctx.shop.id),
-              eq(activityEvents.code, "course_form_medical_changed"),
+              eq(activityEventsAllAudiences.shopId, ctx.shop.id),
+              eq(activityEventsAllAudiences.code, "course_form_medical_changed"),
             ),
           )
       ).filter((line) => line.params.form === "Health questionnaire");

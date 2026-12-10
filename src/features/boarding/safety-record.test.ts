@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, rollCallEvents, trips } from "@/db/schema";
+import { bookings, rollCallEventsBothSubjects, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -33,7 +33,7 @@ async function fixture() {
     .filter((trip) => (byTrip.get(trip.id)?.length ?? 0) > 0)
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   // A clean slate: the test writes every roll call it asks about.
-  await db.delete(rollCallEvents).where(eq(rollCallEvents.shopId, shop.id));
+  await db.delete(rollCallEventsBothSubjects).where(eq(rollCallEventsBothSubjects.shopId, shop.id));
   return { db, shop, now, withSeats, byTrip };
 }
 

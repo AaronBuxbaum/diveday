@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookingCheckouts, notificationSendQueue } from "@/db/schema";
+import { checkoutsOfEitherPurpose, notificationSendQueue } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
@@ -53,7 +53,7 @@ describe("a checkout reminder waiting in the queue", () => {
     const context = await seededBooking();
     const { db, shop, trip } = context;
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -67,7 +67,7 @@ describe("a checkout reminder waiting in the queue", () => {
         amountPerDiverCents: 18_000,
         totalCents: 18_000,
       })
-      .returning({ id: bookingCheckouts.id });
+      .returning({ id: checkoutsOfEitherPurpose.id });
     if (!checkout) throw new Error("checkout insert failed");
     const { provider, sent } = flakyProvider();
     await expect(

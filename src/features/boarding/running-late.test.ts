@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking, createBookingParty } from "@/db/bookings/bookings";
-import { activityEvents, bookings, people, shops, trips } from "@/db/schema/index";
+import { activityEventsAllAudiences, bookings, people, shops, trips } from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { initializeTodayCatchUp, readTodayCatchUp } from "@/features/day/today-catch-up";
@@ -69,12 +69,15 @@ async function context() {
 /** The trail lines filed on the diver's record for a staff-marked late message. */
 async function lateLines(personId: string) {
   return ctx.db
-    .select({ actor: activityEvents.actorPersonId, params: activityEvents.params })
-    .from(activityEvents)
+    .select({
+      actor: activityEventsAllAudiences.actorPersonId,
+      params: activityEventsAllAudiences.params,
+    })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.subjectPersonId, personId),
-        eq(activityEvents.code, "running_late_from_message"),
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        eq(activityEventsAllAudiences.code, "running_late_from_message"),
       ),
     );
 }
@@ -110,8 +113,8 @@ describe("markBookingRunningLate", () => {
     await markBookingRunningLate(db, { shopId: shop.id, bookingId, now });
     const events = await db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.bookingId, bookingId));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.bookingId, bookingId));
     expect(events.filter((event) => event.code === "desk_running_late")).toMatchObject([
       { shopId: shop.id, tripId: trip.id, subjectPersonId: personId, actorPersonId: null },
     ]);
@@ -480,8 +483,8 @@ describe("one statement for the people travelling together", () => {
     expect(await lateAt(member.bookingId)).toEqual(now);
     const events = await db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.code, "desk_running_late"));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.code, "desk_running_late"));
     expect(
       events.filter((event) => [lead.bookingId, member.bookingId].includes(event.bookingId ?? "")),
     ).toMatchObject([{ actorPersonId: null }, { actorPersonId: null }]);
@@ -563,8 +566,8 @@ describe("one statement for the people travelling together", () => {
     expect(await lateAt(member.bookingId)).toEqual(receivedAt);
     const events = await db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.code, "desk_running_late"));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.code, "desk_running_late"));
     expect(
       events.filter((event) => [lead.bookingId, member.bookingId].includes(event.bookingId ?? "")),
     ).toMatchObject([{ actorPersonId }, { actorPersonId }]);

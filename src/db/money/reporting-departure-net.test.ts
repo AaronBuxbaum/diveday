@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   importedPaymentHistory,
   orders,
   people,
@@ -101,7 +101,7 @@ describe("each departure's net", () => {
 
     // A party paid on one Stripe session, tax on top, one seat's line each.
     const [party] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -118,7 +118,7 @@ describe("each departure's net", () => {
       })
       .returning();
     if (!party) throw new Error("failed to insert party checkout");
-    await db.insert(bookingCheckoutBookings).values(
+    await db.insert(checkoutBookingsOfEitherPurpose).values(
       [party0, party1].map((bookingId) => ({
         shopId: shop.id,
         checkoutId: party.id,
@@ -135,7 +135,7 @@ describe("each departure's net", () => {
     }
     // A deposit, since topped up: the current row is the balance alone.
     const [depositCheckout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -151,7 +151,7 @@ describe("each departure's net", () => {
       })
       .returning();
     if (!depositCheckout) throw new Error("failed to insert deposit checkout");
-    await db.insert(bookingCheckoutBookings).values({
+    await db.insert(checkoutBookingsOfEitherPurpose).values({
       shopId: shop.id,
       checkoutId: depositCheckout.id,
       bookingId: deposit,

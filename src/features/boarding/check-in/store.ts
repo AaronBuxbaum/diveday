@@ -13,7 +13,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import { recordActivityRow } from "@/db/platform/operations";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingArrivalEvents,
   bookings,
   people,
@@ -934,7 +934,7 @@ export async function undoCheckInBooking(
       offlineSnapshotSavedAt: source === "offline" ? (input.offlineSnapshotSavedAt ?? null) : null,
       occurredAt,
     });
-    await tx.insert(activityEvents).values({
+    await tx.insert(activityEventsAllAudiences).values({
       shopId: input.shopId,
       tripId: booking.tripId,
       bookingId: booking.id,

@@ -4,13 +4,13 @@ import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { listDepartureBoardedBookingIds, recordRollCall } from "@/db/boarding/manifests";
 import { listTripsReadiness } from "@/db/boarding/readiness";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingArrivalEvents,
   bookings,
   people,
   personRoles,
   priorVisits,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   trips,
   userAccounts,
 } from "@/db/schema/index";
@@ -418,8 +418,12 @@ describe("counter check-in", () => {
      * undo adds none.
      */
     const trailCount = async () =>
-      (await db.select().from(activityEvents).where(eq(activityEvents.bookingId, booking.id)))
-        .length;
+      (
+        await db
+          .select()
+          .from(activityEventsAllAudiences)
+          .where(eq(activityEventsAllAudiences.bookingId, booking.id))
+      ).length;
     const before = await trailCount();
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id });
     expect(issued.ok).toBe(true);
@@ -574,9 +578,9 @@ describe("the counter check-in recorder must be live staff (defense in depth)", 
     const before = new Set(
       (
         await base.db
-          .select({ id: activityEvents.id })
-          .from(activityEvents)
-          .where(eq(activityEvents.bookingId, base.booking.id))
+          .select({ id: activityEventsAllAudiences.id })
+          .from(activityEventsAllAudiences)
+          .where(eq(activityEventsAllAudiences.bookingId, base.booking.id))
       ).map((row) => row.id),
     );
     return { ...base, before };
@@ -589,8 +593,8 @@ describe("the counter check-in recorder must be live staff (defense in depth)", 
   ) {
     const rows = await db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.bookingId, bookingId));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.bookingId, bookingId));
     return rows.filter((row) => !before.has(row.id));
   }
 
@@ -777,8 +781,8 @@ describe("a counter arrival queued with no signal", () => {
     expect(boarded.has(booking.id)).toBe(false);
     const rollCall = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, booking.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, booking.id));
     expect(rollCall).toHaveLength(0);
     const [queue] = await listCheckInQueue(db, shop.id, { query: booking.id });
     expect(queue).toMatchObject({ bookingStatus: "booked", checkedIn: true, boarded: false });
@@ -1161,7 +1165,10 @@ describe("a counter arrival queued with no signal", () => {
     expect(arrivals.map((row) => row.status)).toEqual(["arrived"]);
     // The refusal read roll call and wrote nothing there.
     expect(
-      await db.select().from(rollCallEvents).where(eq(rollCallEvents.bookingId, booking.id)),
+      await db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.bookingId, booking.id)),
     ).toHaveLength(1);
   });
 

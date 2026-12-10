@@ -2,9 +2,9 @@ import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import {
-  activityEvents,
-  bookingCheckouts,
+  activityEventsAllAudiences,
   bookings,
+  checkoutsOfEitherPurpose,
   orders,
   people,
   personRoles,
@@ -159,7 +159,7 @@ function linesUnion(shopId: string, filter: ShopActivityFilter): SQL | null {
         ae.actor_person_id::text as actor_person_id, ae.trip_id::text as trip_id,
         ae.order_id::text as order_id, ae.subject_person_id::text as subject_person_id,
         ae.occurred_at as occurred_at, ae.seq as seq
-      from ${activityEvents} ae
+      from ${activityEventsAllAudiences} ae
       where ae.shop_id = ${shopId}
         and ae.code not in (${sql.join(
           DESK_ONLY_CODES.map((code) => sql`${code}`),
@@ -489,10 +489,14 @@ async function writeShopActivity(
   } else if (write.code === "paid_after_close_refunded") {
     if (!isUuid(write.checkoutId)) return false;
     const [checkout] = await db
-      .select({ tripId: bookingCheckouts.tripId })
-      .from(bookingCheckouts)
-      // diveday:any-checkout-purpose: names the departure of a checkout already refunded by id
-      .where(and(eq(bookingCheckouts.id, write.checkoutId), eq(bookingCheckouts.shopId, shopId)))
+      .select({ tripId: checkoutsOfEitherPurpose.tripId })
+      .from(checkoutsOfEitherPurpose)
+      .where(
+        and(
+          eq(checkoutsOfEitherPurpose.id, write.checkoutId),
+          eq(checkoutsOfEitherPurpose.shopId, shopId),
+        ),
+      )
       .limit(1);
     if (!checkout) return false;
     values = {
@@ -611,7 +615,7 @@ async function writeShopActivity(
     };
   }
 
-  await db.insert(activityEvents).values({
+  await db.insert(activityEventsAllAudiences).values({
     shopId,
     tripId: values.tripId,
     bookingId: values.bookingId,

@@ -2,7 +2,7 @@ import { and, eq, ne, notExists, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
-import { activityEvents, bookings, people, shops, waiverRecords } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, people, shops, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
@@ -112,8 +112,8 @@ describe("a physician's letter that predates a re-signed referral", () => {
   async function earlierLetterEvents(ctx: Awaited<ReturnType<typeof signBoth>>) {
     return ctx.db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.code, "medical_answered_by_earlier_letter"));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.code, "medical_answered_by_earlier_letter"));
   }
 
   it("clears the re-signed referral with the earlier letter, and only that record", async () => {

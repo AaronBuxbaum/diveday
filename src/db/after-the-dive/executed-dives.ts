@@ -1,19 +1,15 @@
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
-import {
-  crewMarks,
-  markBookingId,
-  markCrewPersonId,
-  seatMarks,
-} from "@/db/boarding/roll-call-subject";
+import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine } from "@/db/platform/operations";
 import {
   bookings,
+  crewMarks,
   diveSites,
   executedDives,
   people,
-  rollCallEvents,
+  seatMarks,
   tripDives,
   trips,
 } from "@/db/schema";
@@ -295,20 +291,19 @@ async function sailedByRollCall(
 
   const diverRows = await db
     .select({
-      bookingId: markBookingId(),
-      checkpoint: rollCallEvents.checkpoint,
-      status: rollCallEvents.status,
+      bookingId: markBookingId(seatMarks),
+      checkpoint: seatMarks.checkpoint,
+      status: seatMarks.status,
     })
-    .from(rollCallEvents)
+    .from(seatMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        inArray(rollCallEvents.tripId, [...new Set(seats.map((seat) => seat.tripId))]),
-        inArray(rollCallEvents.bookingId, [...contested.keys()]),
+        eq(seatMarks.shopId, shopId),
+        inArray(seatMarks.tripId, [...new Set(seats.map((seat) => seat.tripId))]),
+        inArray(seatMarks.bookingId, [...contested.keys()]),
       ),
     )
-    .orderBy(...newestMarkFirst());
+    .orderBy(...newestMarkFirst(seatMarks));
   for (const bookingId of standingSailedSubjects(diverRows, (row) => row.bookingId)) {
     if (contested.has(bookingId)) sailed.add(bookingId);
   }
@@ -317,23 +312,20 @@ async function sailedByRollCall(
   if (unanswered.length === 0) return sailed;
   const crewRows = await db
     .select({
-      tripId: rollCallEvents.tripId,
-      personId: markCrewPersonId(),
-      checkpoint: rollCallEvents.checkpoint,
-      status: rollCallEvents.status,
+      tripId: crewMarks.tripId,
+      personId: markCrewPersonId(crewMarks),
+      checkpoint: crewMarks.checkpoint,
+      status: crewMarks.status,
     })
-    .from(rollCallEvents)
+    .from(crewMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        crewMarks(),
-        inArray(rollCallEvents.tripId, [...new Set(unanswered.map(([, seat]) => seat.tripId))]),
-        inArray(rollCallEvents.crewPersonId, [
-          ...new Set(unanswered.map(([, seat]) => seat.personId)),
-        ]),
+        eq(crewMarks.shopId, shopId),
+        inArray(crewMarks.tripId, [...new Set(unanswered.map(([, seat]) => seat.tripId))]),
+        inArray(crewMarks.crewPersonId, [...new Set(unanswered.map(([, seat]) => seat.personId))]),
       ),
     )
-    .orderBy(...newestMarkFirst());
+    .orderBy(...newestMarkFirst(crewMarks));
   // A crew result answers only for the departure the contested seat is on,
   // never for another boat that person crewed in the window.
   const crewSailed = standingSailedSubjects(crewRows, (row) => `${row.tripId}|${row.personId}`);

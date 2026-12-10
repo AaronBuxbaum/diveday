@@ -1,0 +1,45 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "43c58cce-321d-4da2-baea-6226c0774414",
+  "prevIds": [
+    "39962f16-3e37-4090-b81d-56ded9aa0fbc"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "diver_activity_events"
+      ],
+      "writes": [
+        "s|view|public.diver_activity_events",
+        "n|view|public.diver_activity_events",
+        "e|view|public.diver_activity_events",
+        "n|rel|public.diver_activity_events",
+        "n|type|public.diver_activity_events"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "diver_activity_events",
+        "definition": "select \"id\", \"shop_id\", \"trip_id\", \"booking_id\", \"actor_person_id\", \"system_reason\", \"subject_person_id\", \"order_id\", \"code\", \"params\", \"occurred_at\", \"seq\", \"audience\" from \"activity_events\" where \"activity_events\".\"audience\" = 'diver'",
+        "with": null,
+        "withNoData": null,
+        "using": null,
+        "tablespace": null,
+        "materialized": false,
+        "entityType": "views"
+      }
+    }
+  ]
+}

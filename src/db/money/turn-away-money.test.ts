@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import {
-  activityEvents,
-  bookingCheckouts,
+  activityEventsAllAudiences,
   bookings,
+  checkoutsOfEitherPurpose,
   notificationDeliveries,
   people,
   personRoles,
@@ -71,12 +71,12 @@ describe("a seat the desk turned away", () => {
     expect(await cancelBooking(db, shop.id, bookingId)).toMatchObject({ ok: true });
     expect(
       await db
-        .select({ kind: activityEvents.code })
-        .from(activityEvents)
+        .select({ kind: activityEventsAllAudiences.code })
+        .from(activityEventsAllAudiences)
         .where(
           and(
-            eq(activityEvents.bookingId, bookingId),
-            inArray(activityEvents.code, [...DESK_FLAGGED_CODES]),
+            eq(activityEventsAllAudiences.bookingId, bookingId),
+            inArray(activityEventsAllAudiences.code, [...DESK_FLAGGED_CODES]),
           ),
         ),
     ).toEqual([{ kind: "desk_seat_turned_away" }]);
@@ -268,11 +268,11 @@ describe("a checkout opened before the seat was released", () => {
     const checkoutRow = async () => {
       const [row] = await db
         .select({
-          status: bookingCheckouts.status,
-          paidAfterCloseAt: bookingCheckouts.paidAfterCloseAt,
+          status: checkoutsOfEitherPurpose.status,
+          paidAfterCloseAt: checkoutsOfEitherPurpose.paidAfterCloseAt,
         })
-        .from(bookingCheckouts)
-        .where(eq(bookingCheckouts.id, started.checkout.id));
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.id, started.checkout.id));
       return row;
     };
     return {

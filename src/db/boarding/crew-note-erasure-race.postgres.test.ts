@@ -7,7 +7,7 @@ import {
   personRoles,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
   trips,
@@ -177,18 +177,28 @@ async function fixture() {
     });
   const notes = async () =>
     pg.db
-      .select({ note: rollCallEvents.note })
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.crewPersonId, owner.id)));
+      .select({ note: rollCallEventsBothSubjects.note })
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.crewPersonId, owner.id),
+        ),
+      );
   const diverNotes = async () =>
     pg.db
       .select({
-        note: rollCallEvents.note,
-        status: rollCallEvents.status,
-        occurredAt: rollCallEvents.occurredAt,
+        note: rollCallEventsBothSubjects.note,
+        status: rollCallEventsBothSubjects.status,
+        occurredAt: rollCallEventsBothSubjects.occurredAt,
       })
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.bookingId, booking.id)));
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.bookingId, booking.id),
+        ),
+      );
   const checklistNotes = async () =>
     pg.db
       .select({ note: preDepartureCheckEvents.note, status: preDepartureCheckEvents.status })

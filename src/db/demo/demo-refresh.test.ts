@@ -9,7 +9,7 @@ import {
   executedDives,
   people,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   safetyDrillParticipants,
   shops,
   staffCredentials,
@@ -245,7 +245,9 @@ describe("refreshCanonicalDemoSchedule", () => {
     // A shop as it looks when it was seeded by a version of this code that had
     // never heard of her.
     await db.delete(tripAssignments).where(eq(tripAssignments.personId, relief[0].id));
-    await db.delete(rollCallEvents).where(eq(rollCallEvents.crewPersonId, relief[0].id));
+    await db
+      .delete(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.crewPersonId, relief[0].id));
     await db.delete(staffShifts).where(eq(staffShifts.personId, relief[0].id));
     await db
       .delete(crewAvailabilityBlocks)
@@ -532,13 +534,13 @@ describe("refreshCanonicalDemoSchedule", () => {
     }
     async function marks(db: AppDb, tripId: string) {
       const divers = await db
-        .select({ at: rollCallEvents.occurredAt })
-        .from(rollCallEvents)
-        .where(eq(rollCallEvents.tripId, tripId));
+        .select({ at: rollCallEventsBothSubjects.occurredAt })
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.tripId, tripId));
       const crew = await db
-        .select({ at: rollCallEvents.occurredAt })
-        .from(rollCallEvents)
-        .where(eq(rollCallEvents.tripId, tripId));
+        .select({ at: rollCallEventsBothSubjects.occurredAt })
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.tripId, tripId));
       return [...divers, ...crew].map((row) => row.at.getTime());
     }
 
@@ -718,13 +720,13 @@ describe("refreshCanonicalDemoSchedule", () => {
       expect(afterDiveTwo?.summary.awaiting).toBe(0);
       expect(afterDiveTwo?.summary.boarded).toBe(afterDiveTwo?.summary.totalDivers);
       const crewBack = await db
-        .select({ personId: rollCallEvents.crewPersonId })
-        .from(rollCallEvents)
+        .select({ personId: rollCallEventsBothSubjects.crewPersonId })
+        .from(rollCallEventsBothSubjects)
         .where(
           and(
-            eq(rollCallEvents.tripId, boat.id),
-            eq(rollCallEvents.subjectKind, "crew"),
-            eq(rollCallEvents.checkpoint, "after_dive_2"),
+            eq(rollCallEventsBothSubjects.tripId, boat.id),
+            eq(rollCallEventsBothSubjects.subjectKind, "crew"),
+            eq(rollCallEventsBothSubjects.checkpoint, "after_dive_2"),
           ),
         );
       const crew = await db
@@ -753,15 +755,15 @@ describe("refreshCanonicalDemoSchedule", () => {
       const anHourLater = new Date(boat.endsAt.getTime() + 60 * 60_000);
       const back = await db
         .select()
-        .from(rollCallEvents)
+        .from(rollCallEventsBothSubjects)
         .where(
           and(
-            eq(rollCallEvents.tripId, boat.id),
-            eq(rollCallEvents.checkpoint, "after_dive_2"),
-            eq(rollCallEvents.status, "boarded"),
+            eq(rollCallEventsBothSubjects.tripId, boat.id),
+            eq(rollCallEventsBothSubjects.checkpoint, "after_dive_2"),
+            eq(rollCallEventsBothSubjects.status, "boarded"),
           ),
         )
-        .orderBy(asc(rollCallEvents.occurredAt));
+        .orderBy(asc(rollCallEventsBothSubjects.occurredAt));
       const [first, second] = back;
       const last = back.at(-1);
       if (!first || !second || !last) throw new Error("expected divers counted back");
@@ -816,13 +818,13 @@ describe("refreshCanonicalDemoSchedule", () => {
       expect(afterDiveTwo?.summary.notBackAboard).toBe(0);
       expect(afterDiveTwo?.summary.boarded).toBe(afterDiveTwo?.summary.totalDivers);
       const crewBack = await db
-        .select({ personId: rollCallEvents.crewPersonId })
-        .from(rollCallEvents)
+        .select({ personId: rollCallEventsBothSubjects.crewPersonId })
+        .from(rollCallEventsBothSubjects)
         .where(
           and(
-            eq(rollCallEvents.tripId, boat.id),
-            eq(rollCallEvents.subjectKind, "crew"),
-            eq(rollCallEvents.checkpoint, "after_dive_2"),
+            eq(rollCallEventsBothSubjects.tripId, boat.id),
+            eq(rollCallEventsBothSubjects.subjectKind, "crew"),
+            eq(rollCallEventsBothSubjects.checkpoint, "after_dive_2"),
           ),
         );
       const crew = await db

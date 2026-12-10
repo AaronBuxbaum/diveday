@@ -2,7 +2,14 @@ import { and, count, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { refreshCanonicalDemoSchedule } from "@/db/demo/demo-refresh";
-import { bookingCheckouts, bookings, people, recapPhotos, tripReviews, trips } from "@/db/schema";
+import {
+  bookings,
+  checkoutsOfEitherPurpose,
+  people,
+  recapPhotos,
+  tripReviews,
+  trips,
+} from "@/db/schema";
 import { recapClosedReason } from "@/features/after-the-dive/recap/store";
 import { summarizeMonth } from "@/features/reports/reporting/rules";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
@@ -75,10 +82,12 @@ async function publishedReviewsInWindow(
 /** Every tip this shop holds, with the departure it was left on. */
 async function tipsWithDeparture(db: AppDb, shopId: string) {
   return db
-    .select({ status: bookingCheckouts.status, startsAt: trips.startsAt })
-    .from(bookingCheckouts)
-    .innerJoin(trips, eq(trips.id, bookingCheckouts.tripId))
-    .where(and(eq(bookingCheckouts.shopId, shopId), eq(bookingCheckouts.purpose, "tip")));
+    .select({ status: checkoutsOfEitherPurpose.status, startsAt: trips.startsAt })
+    .from(checkoutsOfEitherPurpose)
+    .innerJoin(trips, eq(trips.id, checkoutsOfEitherPurpose.tripId))
+    .where(
+      and(eq(checkoutsOfEitherPurpose.shopId, shopId), eq(checkoutsOfEitherPurpose.purpose, "tip")),
+    );
 }
 
 describe("seedRecentRecaps", () => {

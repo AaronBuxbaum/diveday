@@ -264,6 +264,39 @@
       "plugins": ["./scripts/lint-rules/envType.grit"]
     },
     {
+      "includes": [
+        "src/app/**/*.ts",
+        "src/app/**/*.tsx",
+        "src/lib/**/*.ts",
+        "src/lib/**/*.tsx",
+        "src/components/**/*.ts",
+        "src/components/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@/db/schema": {
+                    "importNames": ["activityEventsAllAudiences"],
+                    "message": "A route, a component or a lib helper never reads staff activity lines. Read `diverActivityEvents`; a staff reader or a writer lives in `src/db` or `src/features`."
+                  },
+                  "@/db/schema/index": {
+                    "importNames": ["activityEventsAllAudiences"],
+                    "message": "A route, a component or a lib helper never reads staff activity lines. Read `diverActivityEvents`; a staff reader or a writer lives in `src/db` or `src/features`."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["e2e/**/*.spec.ts"],
       "linter": {
         "rules": {

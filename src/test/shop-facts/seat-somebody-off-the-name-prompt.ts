@@ -35,7 +35,7 @@ export async function seatSomebodyOffTheNamePrompt(
 ): Promise<{ diver: string; tripId: string; bookingId: string } | null> {
   const [diver] = await db
     .select({ id: people.id, fullName: people.fullName })
-    .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
+    .from(people)
     .where(and(eq(people.shopId, shopId), eq(people.fullName, "Zoe Bennett")))
     .limit(1);
   if (!diver) return null;

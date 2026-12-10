@@ -18,7 +18,7 @@ export async function anActiveStaffPerson(
 ): Promise<{ id: string } | null> {
   const rows = await db
     .select({ id: people.id })
-    .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
+    .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
     .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])))
     .orderBy(people.fullName, people.id);

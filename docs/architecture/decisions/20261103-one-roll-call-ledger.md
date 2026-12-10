@@ -21,10 +21,9 @@ folds the first pair. Aaron chose to build it on 2026-11-02 (group 6).
 2. **Each half keeps its own evidence.** A seat's readiness and card snapshots and its
    `offline_snapshot_saved_at`, and a crew member's credential snapshot, are refused on the other
    kind by check constraints.
-3. **Every query names its half.** `seatMarks()` / `crewMarks()` (`src/db/boarding/roll-call-subject.ts`),
-   enforced by `scripts/check-roll-call-subject.mjs` in `pnpm check:repo`. A join to `bookings`
-   happens to drop crew rows; the guard does not accept that as the scope. A query that means both
-   halves says `diveday:roll-call-both-subjects: <why>`.
+3. **Every query names its half.** It reads the `seat_marks` or `crew_marks` view; the table is
+   exported as `rollCallEventsBothSubjects`, so a read of both halves says so in its name. A join
+   to `bookings` that happens to drop crew rows is never the scope.
 4. **One id namespace for offline replay.** Seat and crew share
    `roll_call_events_shop_client_event_unique`; the replay subject names its kind, so a crew event
    under an id a seat mark holds is `client_event_conflict`, never `duplicate`.

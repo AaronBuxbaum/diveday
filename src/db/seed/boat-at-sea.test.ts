@@ -6,7 +6,7 @@ import {
   boats,
   buddyTeamMembers,
   people,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripAssignments,
   tripDives,
   tripLenses,
@@ -88,13 +88,13 @@ describe("the boat at sea", () => {
     expect(afterDiveTwo?.summary.notBackAboard).toBe(0);
 
     const counted = await db
-      .select({ bookingId: rollCallEvents.bookingId })
-      .from(rollCallEvents)
+      .select({ bookingId: rollCallEventsBothSubjects.bookingId })
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.tripId, trip.id),
-          eq(rollCallEvents.subjectKind, "seat"),
-          eq(rollCallEvents.checkpoint, "after_dive_2"),
+          eq(rollCallEventsBothSubjects.tripId, trip.id),
+          eq(rollCallEventsBothSubjects.subjectKind, "seat"),
+          eq(rollCallEventsBothSubjects.checkpoint, "after_dive_2"),
         ),
       );
     const roster = readinessIds(await listTripReadiness(db, shop.id, trip.id));
@@ -110,13 +110,13 @@ describe("the boat at sea", () => {
   it("keeps a guide down with the last pair, her own count still open", async () => {
     const { db, trip } = await boatAtSea();
     const counted = await db
-      .select({ personId: rollCallEvents.crewPersonId })
-      .from(rollCallEvents)
+      .select({ personId: rollCallEventsBothSubjects.crewPersonId })
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.tripId, trip.id),
-          eq(rollCallEvents.subjectKind, "crew"),
-          eq(rollCallEvents.checkpoint, "after_dive_2"),
+          eq(rollCallEventsBothSubjects.tripId, trip.id),
+          eq(rollCallEventsBothSubjects.subjectKind, "crew"),
+          eq(rollCallEventsBothSubjects.checkpoint, "after_dive_2"),
         ),
       );
     const guides = await db
@@ -152,27 +152,27 @@ describe("the boat at sea", () => {
       .from(tripAssignments)
       .where(and(eq(tripAssignments.tripId, trip.id), eq(tripAssignments.tripRole, "divemaster")));
     const [guideBack] = await db
-      .select({ at: rollCallEvents.occurredAt })
-      .from(rollCallEvents)
+      .select({ at: rollCallEventsBothSubjects.occurredAt })
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.tripId, trip.id),
-          eq(rollCallEvents.checkpoint, "after_dive_2"),
+          eq(rollCallEventsBothSubjects.tripId, trip.id),
+          eq(rollCallEventsBothSubjects.checkpoint, "after_dive_2"),
           inArray(
-            rollCallEvents.crewPersonId,
+            rollCallEventsBothSubjects.crewPersonId,
             guides.map((guide) => guide.personId),
           ),
         ),
       );
     if (!guideBack) throw new Error("expected the first guide counted back");
     const divers = await db
-      .select({ at: rollCallEvents.occurredAt })
-      .from(rollCallEvents)
+      .select({ at: rollCallEventsBothSubjects.occurredAt })
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.tripId, trip.id),
-          eq(rollCallEvents.subjectKind, "seat"),
-          eq(rollCallEvents.checkpoint, "after_dive_2"),
+          eq(rollCallEventsBothSubjects.tripId, trip.id),
+          eq(rollCallEventsBothSubjects.subjectKind, "seat"),
+          eq(rollCallEventsBothSubjects.checkpoint, "after_dive_2"),
         ),
       );
     const upWithOrBefore = divers.filter((row) => row.at.getTime() <= guideBack.at.getTime());
@@ -183,13 +183,13 @@ describe("the boat at sea", () => {
     const { db, trip } = await boatAtSea();
     const now = nowDate().getTime();
     const divers = await db
-      .select({ at: rollCallEvents.occurredAt })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.tripId, trip.id));
+      .select({ at: rollCallEventsBothSubjects.occurredAt })
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, trip.id));
     const crew = await db
-      .select({ at: rollCallEvents.occurredAt })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.tripId, trip.id));
+      .select({ at: rollCallEventsBothSubjects.occurredAt })
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, trip.id));
     for (const row of [...divers, ...crew]) expect(row.at.getTime()).toBeLessThanOrEqual(now);
   });
 

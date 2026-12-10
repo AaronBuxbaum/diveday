@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { activityEvents, shops } from "@/db/schema";
+import { activityEventsAllAudiences, shops } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import type { Notification } from "@/lib/messages/notifications";
 import { rateLimitKey } from "@/lib/platform/rate-limit";
@@ -104,9 +104,9 @@ async function stored() {
 
 async function activityCodes() {
   const rows = await ctx.db
-    .select({ code: activityEvents.code })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.shopId, ctx.shop.id)));
+    .select({ code: activityEventsAllAudiences.code })
+    .from(activityEventsAllAudiences)
+    .where(and(eq(activityEventsAllAudiences.shopId, ctx.shop.id)));
   return rows.map((row) => row.code).filter((code) => code.startsWith("shore_alert"));
 }
 

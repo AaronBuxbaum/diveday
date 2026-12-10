@@ -24,7 +24,6 @@ export async function crewARatingThatStartsTomorrow(
   );
   if (!course) throw new Error("future crew fixture needs an entry course");
   const [person] = await db
-    // diveday:allow-person-insert: a test fact's own fixture person, written only through /api/test/shop
     .insert(people)
     .values({ shopId: shop.id, fullName: "Alex Future" })
     .returning();

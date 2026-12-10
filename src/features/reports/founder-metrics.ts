@@ -1,10 +1,10 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lte, min, ne, sql } from "drizzle-orm";
-import { markBookingId, seatMarks } from "@/db/boarding/roll-call-subject";
+import { markBookingId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { seatMarks } from "@/db/schema";
 import {
   notificationRateLimitState,
   people,
-  rollCallEvents,
   shopMilestones,
   shops,
   trips,
@@ -55,29 +55,25 @@ export async function departureRollCallEvents(
   return (
     db
       .select({
-        shopId: rollCallEvents.shopId,
-        bookingId: markBookingId(),
+        shopId: seatMarks.shopId,
+        bookingId: markBookingId(seatMarks),
         localDay,
-        status: rollCallEvents.status,
-        occurredAt: rollCallEvents.occurredAt,
-        createdAt: rollCallEvents.createdAt,
-        seq: rollCallEvents.seq,
+        status: seatMarks.status,
+        occurredAt: seatMarks.occurredAt,
+        createdAt: seatMarks.createdAt,
+        seq: seatMarks.seq,
       })
       // diveday:allow-unscoped-event: founder metrics read every real shop's
       // departure roll calls at once, by design; `shopId` is projected per row.
-      .from(rollCallEvents)
-      .innerJoin(
-        trips,
-        and(eq(trips.id, rollCallEvents.tripId), eq(trips.shopId, rollCallEvents.shopId)),
-      )
-      .innerJoin(shops, eq(shops.id, rollCallEvents.shopId))
+      .from(seatMarks)
+      .innerJoin(trips, and(eq(trips.id, seatMarks.tripId), eq(trips.shopId, seatMarks.shopId)))
+      .innerJoin(shops, eq(shops.id, seatMarks.shopId))
       .where(
         and(
           realShop(),
           liveTrip(),
           notRehearsal(),
-          seatMarks(),
-          eq(rollCallEvents.checkpoint, "departure"),
+          eq(seatMarks.checkpoint, "departure"),
           gte(localDay, range.from),
           lte(localDay, range.to),
         ),
@@ -142,13 +138,13 @@ export async function syncShopMilestones(db: AppDb): Promise<void> {
     {
       milestone: "first_roll_call",
       rows: db
-        .select({ shopId: rollCallEvents.shopId, reachedAt: min(rollCallEvents.occurredAt) })
+        .select({ shopId: seatMarks.shopId, reachedAt: min(seatMarks.occurredAt) })
         // diveday:allow-unscoped-event: each real shop's first boarding, every
         // shop in one pass, grouped by shop.
-        .from(rollCallEvents)
-        .innerJoin(shops, eq(shops.id, rollCallEvents.shopId))
-        .where(and(realShop(), seatMarks(), eq(rollCallEvents.status, "boarded")))
-        .groupBy(rollCallEvents.shopId),
+        .from(seatMarks)
+        .innerJoin(shops, eq(shops.id, seatMarks.shopId))
+        .where(and(realShop(), eq(seatMarks.status, "boarded")))
+        .groupBy(seatMarks.shopId),
     },
   ];
 

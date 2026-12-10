@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { activityEvents, bookings, people, personRoles } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, people, personRoles } from "@/db/schema";
 import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";
@@ -41,7 +41,7 @@ async function fixtures() {
 describe("erasing a former staffer's activity lines", () => {
   it("keeps a clearance on another diver's record and drops only the staffer's name", async () => {
     const { db, shop, owner, seat, formerId } = await fixtures();
-    await db.insert(activityEvents).values([
+    await db.insert(activityEventsAllAudiences).values([
       {
         shopId: shop.id,
         actorPersonId: formerId,
@@ -81,7 +81,10 @@ describe("erasing a former staffer's activity lines", () => {
     });
     expect(erased.ok).toBe(true);
 
-    const rows = await db.select().from(activityEvents).where(eq(activityEvents.shopId, shop.id));
+    const rows = await db
+      .select()
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.shopId, shop.id));
     const onOther = rows.find((row) => row.subjectPersonId === seat.personId);
     expect(onOther).toMatchObject({
       code: "note_added",
@@ -109,7 +112,7 @@ describe("erasing a former staffer's activity lines", () => {
     const own = seats[0];
     const other = seats.find((seat) => seat.personId !== own?.personId);
     if (!own || !other) throw new Error("expected seats for two different people");
-    await db.insert(activityEvents).values([
+    await db.insert(activityEventsAllAudiences).values([
       {
         shopId: shop.id,
         tripId: other.tripId,
@@ -137,9 +140,12 @@ describe("erasing a former staffer's activity lines", () => {
 
     const rows = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.shopId, shop.id), eq(activityEvents.actorPersonId, own.personId)),
+        and(
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.actorPersonId, own.personId),
+        ),
       );
     const onOther = rows.find((row) => row.bookingId === other.id);
     expect(onOther).toMatchObject({

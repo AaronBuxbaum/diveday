@@ -3,7 +3,7 @@ import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
 import { getTripManifests, listCountedAboardBlockedByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { rentalFitByBooking } from "@/db/gear/rental-fit";
-import { activityEvents } from "@/db/schema/index";
+import { activityEventsAllAudiences } from "@/db/schema/index";
 import { getIncidentExport } from "@/features/safety/incident-export";
 import type { TripManifest } from "@/lib/boarding/manifests";
 import { isTurnAwayReason, type TurnAwayReason } from "@/lib/boarding/turn-away";
@@ -47,22 +47,21 @@ async function refusalsKept(
 ): Promise<Map<string, { reason: TurnAwayReason | null; at: Date }>> {
   const rows = await db
     .select({
-      bookingId: activityEvents.bookingId,
-      params: activityEvents.params,
-      occurredAt: activityEvents.occurredAt,
+      bookingId: activityEventsAllAudiences.bookingId,
+      params: activityEventsAllAudiences.params,
+      occurredAt: activityEventsAllAudiences.occurredAt,
     })
-    .from(activityEvents)
-    // diveday:allow-staff-events: the owner's own account of the departure reads the desk's refusals.
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.shopId, shopId),
-        eq(activityEvents.tripId, tripId),
-        eq(activityEvents.code, "booking_turned_away"),
-        isNotNull(activityEvents.bookingId),
+        eq(activityEventsAllAudiences.shopId, shopId),
+        eq(activityEventsAllAudiences.tripId, tripId),
+        eq(activityEventsAllAudiences.code, "booking_turned_away"),
+        isNotNull(activityEventsAllAudiences.bookingId),
       ),
     )
     // The latest refusal wins when a seat was refused twice.
-    .orderBy(asc(activityEvents.occurredAt), asc(activityEvents.seq));
+    .orderBy(asc(activityEventsAllAudiences.occurredAt), asc(activityEventsAllAudiences.seq));
   const kept = new Map<string, { reason: TurnAwayReason | null; at: Date }>();
   for (const row of rows) {
     if (!row.bookingId) continue;

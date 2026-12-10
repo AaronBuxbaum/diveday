@@ -6,7 +6,7 @@ import {
   executedDives,
   people,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
   trips,
@@ -94,13 +94,13 @@ describePostgres("the demo boat at sea under a doubled pass", () => {
 
     expect((await first) + (await second)).toBe(1);
     const guideBack = await pg.db
-      .select({ id: rollCallEvents.id })
-      .from(rollCallEvents)
+      .select({ id: rollCallEventsBothSubjects.id })
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.tripId, trip.id),
-          eq(rollCallEvents.crewPersonId, guide.id),
-          eq(rollCallEvents.checkpoint, "after_dive_2"),
+          eq(rollCallEventsBothSubjects.tripId, trip.id),
+          eq(rollCallEventsBothSubjects.crewPersonId, guide.id),
+          eq(rollCallEventsBothSubjects.checkpoint, "after_dive_2"),
         ),
       );
     expect(guideBack).toHaveLength(1);

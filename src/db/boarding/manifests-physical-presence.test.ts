@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, rollCallEvents } from "@/db/schema";
+import { bookings, rollCallEventsBothSubjects } from "@/db/schema";
 import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
@@ -57,8 +57,8 @@ describe("explicit individual physical presence", () => {
     if (!recorded.ok) throw new Error("physical presence refused");
     const [stored] = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.id, recorded.eventId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.id, recorded.eventId));
     expect(stored).toMatchObject({
       occurredAt,
       createdAt: nowDate(),
@@ -93,7 +93,10 @@ describe("explicit individual physical presence", () => {
         reason: "booking_unavailable",
       });
       expect(
-        await db.select().from(rollCallEvents).where(eq(rollCallEvents.bookingId, input.bookingId)),
+        await db
+          .select()
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.bookingId, input.bookingId)),
       ).toHaveLength(0);
     });
   }

@@ -9,7 +9,6 @@ export async function mergeCandidatesState(
 ): Promise<{ sourceId: string; candidateIds: string[] }> {
   return db.transaction(async (tx) => {
     const records = await tx
-      // diveday:allow-person-insert: duplicate-looking fixture rows the merge panel ranks, with roles written below
       .insert(people)
       .values([
         {

@@ -1,15 +1,14 @@
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { lockSeatsInOrder } from "@/db/money/checkouts";
 import { heldUnattributedRefund } from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";
+import { fareCheckouts } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
   paymentOperationIntents,
   people,
   trips,
@@ -71,34 +70,33 @@ export async function listUnattributedRefunds(
   const held = await db
     .select({
       intentId: paymentOperationIntents.id,
-      checkoutId: bookingCheckouts.id,
+      checkoutId: fareCheckouts.id,
       amountCents: paymentOperationIntents.amountCents,
       chargeId: paymentOperationIntents.stripeObjectId,
       refundedAt: paymentOperationIntents.startedAt,
-      currency: bookingCheckouts.currency,
-      sessionId: bookingCheckouts.stripeSessionId,
-      tripId: bookingCheckouts.tripId,
+      currency: fareCheckouts.currency,
+      sessionId: fareCheckouts.stripeSessionId,
+      tripId: fareCheckouts.tripId,
       tripTitle: trips.title,
       tripStartsAt: trips.startsAt,
     })
     .from(paymentOperationIntents)
     .innerJoin(
-      bookingCheckouts,
+      fareCheckouts,
       and(
-        eq(bookingCheckouts.id, paymentOperationIntents.checkoutId),
-        eq(bookingCheckouts.shopId, paymentOperationIntents.shopId),
+        eq(fareCheckouts.id, paymentOperationIntents.checkoutId),
+        eq(fareCheckouts.shopId, paymentOperationIntents.shopId),
       ),
     )
     // diveday:allow-deleted-trips: money refunded on a deleted departure is
     // still somebody's; the row names the departure as it stood.
-    .leftJoin(trips, and(eq(trips.id, bookingCheckouts.tripId), eq(trips.shopId, shopId)))
+    .leftJoin(trips, and(eq(trips.id, fareCheckouts.tripId), eq(trips.shopId, shopId)))
     .where(
       and(
         eq(paymentOperationIntents.shopId, shopId),
         eq(paymentOperationIntents.status, "started"),
         heldUnattributedRefund(),
         gt(paymentOperationIntents.amountCents, 0),
-        fareCheckout(),
       ),
     )
     .orderBy(
@@ -113,20 +111,19 @@ export async function listUnattributedRefunds(
   const checkoutIds = [...new Set(held.map((row) => row.checkoutId))];
   const seatRows = await db
     .select({
-      checkoutId: bookingCheckoutBookings.checkoutId,
-      bookingId: bookingCheckoutBookings.bookingId,
+      checkoutId: checkoutBookingsOfEitherPurpose.checkoutId,
+      bookingId: checkoutBookingsOfEitherPurpose.bookingId,
       diverName: people.fullName,
       heldCents: bookingPayments.amountCents,
       manualHeldCents: bookingPayments.manualHeldCents,
       providerRef: bookingPayments.providerRef,
     })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the seats of a fare read above
+    .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
       bookings,
       and(
-        eq(bookings.id, bookingCheckoutBookings.bookingId),
-        eq(bookings.shopId, bookingCheckoutBookings.shopId),
+        eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
+        eq(bookings.shopId, checkoutBookingsOfEitherPurpose.shopId),
       ),
     )
     .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
@@ -136,8 +133,8 @@ export async function listUnattributedRefunds(
     )
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        inArray(bookingCheckoutBookings.checkoutId, checkoutIds),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        inArray(checkoutBookingsOfEitherPurpose.checkoutId, checkoutIds),
         inArray(bookingPayments.status, [...capturedPaymentStatuses]),
         gt(bookingPayments.amountCents, 0),
       ),
@@ -216,25 +213,18 @@ export async function attributeUnattributedRefund(
 
     const [checkout] = await tx
       .select()
-      .from(bookingCheckouts)
-      .where(
-        and(
-          eq(bookingCheckouts.id, peek.checkoutId),
-          eq(bookingCheckouts.shopId, shopId),
-          fareCheckout(),
-        ),
-      )
+      .from(fareCheckouts)
+      .where(and(eq(fareCheckouts.id, peek.checkoutId), eq(fareCheckouts.shopId, shopId)))
       .limit(1);
     if (!checkout) return { status: "not_found" };
     const [covered] = await tx
-      .select({ bookingId: bookingCheckoutBookings.bookingId })
-      .from(bookingCheckoutBookings)
-      // diveday:any-checkout-purpose: the seats of a fare read above
+      .select({ bookingId: checkoutBookingsOfEitherPurpose.bookingId })
+      .from(checkoutBookingsOfEitherPurpose)
       .where(
         and(
-          eq(bookingCheckoutBookings.shopId, shopId),
-          eq(bookingCheckoutBookings.checkoutId, checkout.id),
-          eq(bookingCheckoutBookings.bookingId, bookingId),
+          eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+          eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
+          eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
         ),
       )
       .limit(1);

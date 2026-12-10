@@ -6,7 +6,7 @@ import {
   onTheWaterByRollCall,
   recordRollCall,
 } from "@/db/boarding/manifests";
-import { boats, rollCallEvents, trips } from "@/db/schema";
+import { boats, rollCallEventsBothSubjects, trips } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import {
@@ -154,9 +154,9 @@ describePostgres("offline evidence across a boat change", () => {
       expect(restored?.offlineMeetingGeneration).not.toBe(original.offlineMeetingGeneration);
       if (order === "intake first" && checkpoint === "after_dive_1")
         await pg.db
-          .update(rollCallEvents)
+          .update(rollCallEventsBothSubjects)
           .set({ meetingDay: null })
-          .where(eq(rollCallEvents.clientEventId, input.clientEventId));
+          .where(eq(rollCallEventsBothSubjects.clientEventId, input.clientEventId));
       if (order === "boat first")
         expect(await recordRollCall(pg.db, input)).toMatchObject({
           ok: false,

@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { activityEvents, bookings, personRoles, waiverRecords } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, personRoles, waiverRecords } from "@/db/schema";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -82,12 +82,12 @@ function signIn(shop: { id: string; slug: string }, personId: string) {
 
 async function readLines(db: Awaited<ReturnType<typeof context>>["db"], personId: string) {
   return db
-    .select({ actor: activityEvents.actorPersonId })
-    .from(activityEvents)
+    .select({ actor: activityEventsAllAudiences.actorPersonId })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.subjectPersonId, personId),
-        eq(activityEvents.code, "medical_answers_read"),
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        eq(activityEventsAllAudiences.code, "medical_answers_read"),
       ),
     );
 }
@@ -202,12 +202,12 @@ describe("showMedicalAlertOnRecordAction", () => {
 
   async function alertLines(db: Awaited<ReturnType<typeof context>>["db"], personId: string) {
     return db
-      .select({ actor: activityEvents.actorPersonId })
-      .from(activityEvents)
+      .select({ actor: activityEventsAllAudiences.actorPersonId })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.subjectPersonId, personId),
-          eq(activityEvents.code, "medical_alert_read"),
+          eq(activityEventsAllAudiences.subjectPersonId, personId),
+          eq(activityEventsAllAudiences.code, "medical_alert_read"),
         ),
       );
   }

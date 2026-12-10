@@ -5,7 +5,7 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { standingReleaseByBooking } from "@/db/safety/medical-alerts";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   people,
   personRoles,
   tripAssignments,
@@ -100,12 +100,15 @@ const call = (tripId: string, headers: Record<string, string> = {}) =>
 
 async function savedLines(db: AppDb, diverId: string) {
   return db
-    .select({ actor: activityEvents.actorPersonId, params: activityEvents.params })
-    .from(activityEvents)
+    .select({
+      actor: activityEventsAllAudiences.actorPersonId,
+      params: activityEventsAllAudiences.params,
+    })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.subjectPersonId, diverId),
-        eq(activityEvents.code, "medical_alert_saved_offline"),
+        eq(activityEventsAllAudiences.subjectPersonId, diverId),
+        eq(activityEventsAllAudiences.code, "medical_alert_saved_offline"),
       ),
     );
 }

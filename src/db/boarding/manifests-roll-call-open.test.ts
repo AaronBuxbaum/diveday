@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { rollCallEvents, shops, tripAssignments, trips } from "@/db/schema";
+import { rollCallEventsBothSubjects, shops, tripAssignments, trips } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
@@ -33,8 +33,8 @@ async function reefDeparture() {
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("demo staff missing");
   // Start from a departure nobody has counted on, whatever the seed recorded.
-  await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id));
-  await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id));
+  await db.delete(rollCallEventsBothSubjects).where(eq(rollCallEventsBothSubjects.tripId, reef.id));
+  await db.delete(rollCallEventsBothSubjects).where(eq(rollCallEventsBothSubjects.tripId, reef.id));
   await db
     .insert(tripAssignments)
     .values({ tripId: reef.id, personId: staff.person.id })

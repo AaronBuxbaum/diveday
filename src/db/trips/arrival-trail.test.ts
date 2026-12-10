@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { moveBooking, restoreBooking, selfCancelBooking } from "@/db/bookings/bookings";
-import { bookingArrivalEvents, bookings, rollCallEvents, trips } from "@/db/schema";
+import { bookingArrivalEvents, bookings, rollCallEventsBothSubjects, trips } from "@/db/schema";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import {
   checkInBooking,
@@ -75,9 +75,9 @@ describe("arrival is read from the trail", () => {
     expect(await checkedIn(db, seat.booking.id)).toEqual({ status: "booked", checkedIn: true });
     // Decision 4 of the counter ADR, unchanged: the desk cannot say aboard.
     const aboard = await db
-      .select({ id: rollCallEvents.id })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, seat.booking.id));
+      .select({ id: rollCallEventsBothSubjects.id })
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, seat.booking.id));
     expect(aboard).toEqual([]);
 
     // The undo is the `cleared` row alone, and the seat stays held.

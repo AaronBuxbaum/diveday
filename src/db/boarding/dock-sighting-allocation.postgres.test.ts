@@ -3,7 +3,13 @@ import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { activityEvents, boardingObservations, bookings, people, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  boardingObservations,
+  bookings,
+  people,
+  trips,
+} from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
@@ -101,12 +107,12 @@ async function statusOf(db: AppDb, bookingId: string) {
 
 async function refusalLines(db: AppDb, bookingId: string) {
   return db
-    .select({ code: activityEvents.code, params: activityEvents.params })
-    .from(activityEvents)
+    .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.bookingId, bookingId),
-        eq(activityEvents.code, "booking_no_show_undo_refused"),
+        eq(activityEventsAllAudiences.bookingId, bookingId),
+        eq(activityEventsAllAudiences.code, "booking_no_show_undo_refused"),
       ),
     );
 }
@@ -303,10 +309,13 @@ describePostgres("an erasure racing the allocation", () => {
     }
     await Promise.all([erasure, settle]);
     const [line] = await pg.db
-      .select({ params: activityEvents.params })
-      .from(activityEvents)
+      .select({ params: activityEventsAllAudiences.params })
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.bookingId, late), eq(activityEvents.code, "booking_no_show_undone")),
+        and(
+          eq(activityEventsAllAudiences.bookingId, late),
+          eq(activityEventsAllAudiences.code, "booking_no_show_undone"),
+        ),
       );
     expect(line?.params).toMatchObject({ diver: "Erased Diver" });
   });
@@ -329,12 +338,12 @@ describePostgres("dismissing a sighting", () => {
       }),
     ).toBe(true);
     const lines = await pg.db
-      .select({ code: activityEvents.code })
-      .from(activityEvents)
+      .select({ code: activityEventsAllAudiences.code })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, late),
-          eq(activityEvents.code, "boarding_observation_dismissed"),
+          eq(activityEventsAllAudiences.bookingId, late),
+          eq(activityEventsAllAudiences.code, "boarding_observation_dismissed"),
         ),
       );
     expect(lines).toHaveLength(1);

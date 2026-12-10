@@ -8,10 +8,10 @@ import type {
   PaymentStatus,
 } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
   bookingPaymentEvents,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
   paymentOperationIntents,
   trips,
 } from "@/db/schema";
@@ -217,14 +217,13 @@ export async function setBookingPayment(
         .select({ id: paymentOperationIntents.id })
         .from(paymentOperationIntents)
         .leftJoin(
-          bookingCheckoutBookings,
+          checkoutBookingsOfEitherPurpose,
           and(
-            eq(bookingCheckoutBookings.shopId, input.shopId),
-            eq(bookingCheckoutBookings.checkoutId, paymentOperationIntents.checkoutId),
-            eq(bookingCheckoutBookings.bookingId, input.bookingId),
+            eq(checkoutBookingsOfEitherPurpose.shopId, input.shopId),
+            eq(checkoutBookingsOfEitherPurpose.checkoutId, paymentOperationIntents.checkoutId),
+            eq(checkoutBookingsOfEitherPurpose.bookingId, input.bookingId),
           ),
         )
-        // diveday:any-checkout-purpose: membership of the seat's held refund source only.
         .where(
           and(
             eq(paymentOperationIntents.shopId, input.shopId),
@@ -232,7 +231,7 @@ export async function setBookingPayment(
             eq(paymentOperationIntents.status, "started"),
             or(
               eq(paymentOperationIntents.bookingId, input.bookingId),
-              eq(bookingCheckoutBookings.bookingId, input.bookingId),
+              eq(checkoutBookingsOfEitherPurpose.bookingId, input.bookingId),
             ),
           ),
         )

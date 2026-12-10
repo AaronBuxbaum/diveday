@@ -10,7 +10,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import { recordDiverActivity } from "@/db/platform/operations";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   people,
   shops,
@@ -544,7 +544,7 @@ export async function recordMedicalEvaluation(
     const actorName = names.find((row) => row.id === recordedBy)?.name;
     const diverName = names.find((row) => row.id === input.personId)?.name;
     if (!actorName || !diverName) throw new Error("recordMedicalEvaluation: names missing");
-    await tx.insert(activityEvents).values({
+    await tx.insert(activityEventsAllAudiences).values({
       shopId: input.shopId,
       tripId: null,
       bookingId: null,
@@ -734,16 +734,16 @@ async function staffOpenedDiverForm(
     .limit(1);
   if (!source?.sentAt) return false;
   const [read] = await tx
-    .select({ id: activityEvents.id })
-    .from(activityEvents)
+    .select({ id: activityEventsAllAudiences.id })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.shopId, shopId),
-        eq(activityEvents.code, "diver_medical_form_opened"),
-        eq(activityEvents.actorPersonId, actorPersonId),
-        eq(activityEvents.subjectPersonId, personId),
-        sql`${activityEvents.params}->>'record' = ${form.recordId}`,
-        gte(activityEvents.occurredAt, source.sentAt),
+        eq(activityEventsAllAudiences.shopId, shopId),
+        eq(activityEventsAllAudiences.code, "diver_medical_form_opened"),
+        eq(activityEventsAllAudiences.actorPersonId, actorPersonId),
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        sql`${activityEventsAllAudiences.params}->>'record' = ${form.recordId}`,
+        gte(activityEventsAllAudiences.occurredAt, source.sentAt),
       ),
     )
     .limit(1);

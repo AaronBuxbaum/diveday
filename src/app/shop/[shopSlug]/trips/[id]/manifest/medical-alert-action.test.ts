@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   people,
   personRoles,
   shops,
@@ -104,9 +104,14 @@ async function readLines(
   code: "medical_alert_read" | "medical_alert_emergency_read" = "medical_alert_read",
 ) {
   return db
-    .select({ actor: activityEvents.actorPersonId })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.subjectPersonId, personId), eq(activityEvents.code, code)));
+    .select({ actor: activityEventsAllAudiences.actorPersonId })
+    .from(activityEventsAllAudiences)
+    .where(
+      and(
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        eq(activityEventsAllAudiences.code, code),
+      ),
+    );
 }
 
 /** An active owner of a second shop: the session's shop, not the ids, decides whose seat it is. */
@@ -137,9 +142,9 @@ async function otherShopOwner(db: Awaited<ReturnType<typeof alerted>>["db"]) {
 
 async function linesBy(db: Awaited<ReturnType<typeof alerted>>["db"], actorPersonId: string) {
   return db
-    .select({ code: activityEvents.code })
-    .from(activityEvents)
-    .where(eq(activityEvents.actorPersonId, actorPersonId));
+    .select({ code: activityEventsAllAudiences.code })
+    .from(activityEventsAllAudiences)
+    .where(eq(activityEventsAllAudiences.actorPersonId, actorPersonId));
 }
 
 describe("showSeatMedicalAlertAction", () => {

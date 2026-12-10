@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
-  bookingCheckoutBookings,
   bookings,
+  checkoutBookingsOfEitherPurpose,
   people,
   rentalFitProfiles,
   shops,
@@ -245,11 +245,11 @@ async function gearCentsOn(db: AppDb, tripId: string) {
     .from(bookings)
     .where(eq(bookings.tripId, tripId));
   return db
-    .select({ gearCents: bookingCheckoutBookings.gearCents })
-    .from(bookingCheckoutBookings)
+    .select({ gearCents: checkoutBookingsOfEitherPurpose.gearCents })
+    .from(checkoutBookingsOfEitherPurpose)
     .where(
       inArray(
-        bookingCheckoutBookings.bookingId,
+        checkoutBookingsOfEitherPurpose.bookingId,
         seats.map((seat) => seat.id),
       ),
     );

@@ -22,10 +22,10 @@ import {
 } from "@/db/money/stripe-providers";
 import type { BookingCheckout } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   trips,
 } from "@/db/schema";
@@ -565,7 +565,7 @@ export async function startBookingCheckout(
 
     const created = await db.transaction(async (tx) => {
       const [row] = await tx
-        .insert(bookingCheckouts)
+        .insert(checkoutsOfEitherPurpose)
         .values({
           shopId: input.shopId,
           tripId: input.tripId,
@@ -601,7 +601,7 @@ export async function startBookingCheckout(
         })
         .returning();
       if (!row) throw new Error("startBookingCheckout: insert returned no row");
-      await tx.insert(bookingCheckoutBookings).values(
+      await tx.insert(checkoutBookingsOfEitherPurpose).values(
         input.bookingIds.map((bookingId) => ({
           shopId: input.shopId,
           checkoutId: row.id,

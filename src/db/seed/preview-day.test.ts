@@ -135,7 +135,6 @@ describe("a preview shop's day", () => {
           courseId: trips.courseId,
         })
         .from(trips)
-        // diveday:allow-deleted-trips: a freshly seeded shop has deleted nothing.
         .where(and(eq(trips.shopId, shop.id), gt(trips.startsAt, now)));
       const times = upcoming
         .filter((row) => row.courseId === null && row.status === "scheduled")

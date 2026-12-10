@@ -1,13 +1,8 @@
 import { and, eq, gte, inArray, lt, sum } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { tipCheckout, tipNetCents } from "@/db/money/checkout-purpose";
-import {
-  bookingCheckouts,
-  people,
-  tripAssignments,
-  tripScheduleDays,
-  trips,
-} from "@/db/schema/index";
+import { tipNetCents } from "@/db/money/tip-amounts";
+import { tipCheckouts } from "@/db/schema";
+import { people, tripAssignments, tripScheduleDays, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips/trips";
 import type { MonthRef } from "@/lib/time/calendar";
 import { shopMonthBounds } from "@/lib/time/zoned";
@@ -101,15 +96,14 @@ export async function crewSheetForMonth(
   // money the sheet's unassigned row exists to keep visible.
   const tipRows = await db
     .select({ tripId: trips.id, total: sum(tipNetCents) })
-    .from(bookingCheckouts)
-    .innerJoin(trips, eq(trips.id, bookingCheckouts.tripId))
+    .from(tipCheckouts)
+    .innerJoin(trips, eq(trips.id, tipCheckouts.tripId))
     .where(
       and(
         liveTrip(),
         inMonth,
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "completed"),
-        tipCheckout(),
+        eq(tipCheckouts.shopId, shopId),
+        eq(tipCheckouts.status, "completed"),
       ),
     )
     .groupBy(trips.id);

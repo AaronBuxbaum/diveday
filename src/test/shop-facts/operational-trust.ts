@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { formBuddyTeam } from "@/db/boarding/buddy-teams";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
+import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
 import {
@@ -12,7 +12,7 @@ import {
   courses,
   people,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripAssignments,
   tripRequirements,
   trips,
@@ -67,7 +67,7 @@ export async function seedOperationalTrustFact(
     const seat = operationalTrust.seats[0];
     if (!seat) throw new Error("certification fixture seat missing");
     await db
-      .update(rollCallEvents)
+      .update(rollCallEventsBothSubjects)
       .set({
         occurredAt: new Date(now.getTime() + 1),
         certificationSnapshotStartedAt: new Date(now.getTime() + 45_125),
@@ -75,10 +75,10 @@ export async function seedOperationalTrustFact(
       })
       .where(
         and(
-          eq(rollCallEvents.shopId, shop.id),
-          seatMarks(),
-          eq(rollCallEvents.bookingId, seat.bookingId),
-          eq(rollCallEvents.checkpoint, "departure"),
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          markKindIs("seat"),
+          eq(rollCallEventsBothSubjects.bookingId, seat.bookingId),
+          eq(rollCallEventsBothSubjects.checkpoint, "departure"),
         ),
       );
   }
@@ -159,7 +159,6 @@ export async function seedOperationalTrust(
     const participantType =
       index === 2 ? ("snorkeler" as const) : index === 3 ? ("rider" as const) : ("diver" as const);
     const [person] = await db
-      // diveday:allow-person-insert: a test fact's own fixture person, written only through /api/test/shop
       .insert(people)
       .values({
         shopId: shop.id,

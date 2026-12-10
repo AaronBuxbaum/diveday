@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { bookings, cards, people, personRoles, rollCallEvents } from "@/db/schema";
+import { bookings, cards, people, personRoles, rollCallEventsBothSubjects } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -254,7 +254,10 @@ describe("departure-log certification captures", () => {
     expect(
       await anonymizeDiver(db, { shopId: shop.id, personId: reviewer.id, actorPersonId: staff.id }),
     ).toMatchObject({ ok: true });
-    const [after] = await db.select().from(rollCallEvents).where(eq(rollCallEvents.id, event.id));
+    const [after] = await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.id, event.id));
     const byId = new Map(after?.certificationSnapshot?.map((c) => [c.identifier, c]));
     expect(byId.get("BY-REVIEWER")).toMatchObject({
       reviewedByName: null,
@@ -308,8 +311,8 @@ describe("departure-log certification captures", () => {
     ).toMatchObject({ ok: true });
     const [scrubbedReviewer] = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.id, event.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.id, event.id));
     expect(scrubbedReviewer?.certificationSnapshot?.[0]).toMatchObject({
       reviewedByName: null,
       reviewedByPersonId: null,
@@ -324,8 +327,8 @@ describe("departure-log certification captures", () => {
     ).toMatchObject({ ok: true });
     const [scrubbedDiver] = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.id, event.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.id, event.id));
     // The sighting stands (ADR 20260802-diver-data-erasure); the number and the
     // reviewer's name do not.
     expect(scrubbedDiver?.certificationSnapshot).toEqual([
@@ -401,8 +404,8 @@ describe("departure-log certification captures", () => {
     if (!board.ok) throw new Error("boarding refused");
     const [before] = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.id, board.eventId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.id, board.eventId));
     expect(
       before?.certificationSnapshot?.find((card) => card.identifier === "MERGED-REVIEWER-CARD"),
     ).toMatchObject({ reviewedByPersonId: source.id, reviewedByName: "Former reviewer" });
@@ -411,8 +414,8 @@ describe("departure-log certification captures", () => {
     ).toMatchObject({ ok: true });
     const [after] = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.id, board.eventId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.id, board.eventId));
     expect(
       after?.certificationSnapshot?.find((card) => card.identifier === "MERGED-REVIEWER-CARD"),
     ).toMatchObject({ reviewedByPersonId: null, reviewedByName: null });
@@ -427,8 +430,8 @@ describe("departure-log certification captures", () => {
     if (!later.ok) throw new Error("later boarding refused");
     const [laterEvent] = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.id, later.eventId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.id, later.eventId));
     expect(
       laterEvent?.certificationSnapshot?.find((card) => card.identifier === "MERGED-REVIEWER-CARD"),
     ).toMatchObject({ reviewedByPersonId: null, reviewedByName: null });
@@ -501,8 +504,8 @@ describe("departure-log certification captures", () => {
     expect(left?.personId).toBe(first.person.id);
     const [before] = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.id, boarded.eventId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.id, boarded.eventId));
     expect(
       before?.certificationSnapshot?.find((card) => card.identifier === "LEFT-BEHIND-CARD"),
     ).toBeDefined();
@@ -511,8 +514,8 @@ describe("departure-log certification captures", () => {
     ).toMatchObject({ ok: true });
     const [after] = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.id, boarded.eventId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.id, boarded.eventId));
     // The seat on the merged-away shell is reached too: no number survives,
     // the sighting does.
     expect(JSON.stringify(after?.certificationSnapshot)).not.toContain("LEFT-BEHIND-CARD");

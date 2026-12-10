@@ -5,8 +5,8 @@ import type { AppDb } from "@/db/client";
 import { markCheckoutPaidBySessionId } from "@/db/money/checkouts";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   collectionEntries,
   orderLineItems,
   orders,
@@ -204,7 +204,7 @@ export async function seedCashReceipt(db: AppDb, shop: { id: string }, actorId: 
 export async function seedMixedDeposit(db: AppDb, shop: { id: string }, now: Date) {
   const fact = await collectionSeat(db, shop, now);
   const [checkout] = await db
-    .insert(bookingCheckouts)
+    .insert(checkoutsOfEitherPurpose)
     .values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId: shop.id,
@@ -218,7 +218,7 @@ export async function seedMixedDeposit(db: AppDb, shop: { id: string }, now: Dat
     })
     .returning();
   if (!checkout) throw new FactRefused("not_available");
-  await db.insert(bookingCheckoutBookings).values({
+  await db.insert(checkoutBookingsOfEitherPurpose).values({
     shopId: shop.id,
     checkoutId: checkout.id,
     bookingId: fact.bookingId,

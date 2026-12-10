@@ -2,17 +2,16 @@
 
 Each section is the reasoning that sat in the comment above the named declaration, moved here so the code reads in one screen. The code keeps the first paragraph and points here. Read a section before you change what it describes; delete one when its code goes.
 
-## rollCallEvents
+## rollCallEventsBothSubjects
 
 Append-only safety history: one row per tap, about one subject at one
 checkpoint. Absence means the subject is still awaiting roll call; the
 newest row per (trip, checkpoint, subject) answers their current state
 without rewriting what staff recorded earlier.
 
-**Every read names its subject kind** (`seatMarks()` or `crewMarks()` in
-`src/db/boarding/roll-call-subject.ts`): a diver count that picked up a crew row, or
-the reverse, would put somebody aboard who is not. The roll-call subject
-guard (`scripts/check-roll-call-subject.mjs`) refuses a read that does not.
+**Every read names its subject kind** by reading the `seatMarks` or `crewMarks`
+view: a diver count that picked up a crew row, or the reverse, would put somebody
+aboard who is not. A read of both halves names `rollCallEventsBothSubjects`.
 
 `roll_call_events_subject` is the shape: a seat row names a booking and no
 crew member, a crew row names a crew member and no booking, so neither
@@ -51,14 +50,14 @@ column for the same reason.
 a value reaching a response body, an export file or a client component
 would publish a monotonic counter every tenant shares — one shop able to
 read another's roll-call volume from two samples. Readers that select the whole row
-(`select({ event: rollCallEvents, … })`) reduce it to named fields, and
+(`select({ event: rollCallEventsBothSubjects, … })`) reduce it to named fields, and
 a `...event` spread would quietly undo that.
 
 ## bookingArrivalEvents
 
 **One tap at the counter** — a diver turned up, or that was taken back.
 Append-only, one row per tap, and the newest row per booking is the current
-answer, exactly like `rollCallEvents` and `preDepartureCheckEvents`.
+answer, exactly like `rollCallEventsBothSubjects` and `preDepartureCheckEvents`.
 
 **This table is the only record of an arrival** (ADR 20261104-arrival-is-a-trail):
 `bookings.status` says what the shop decided

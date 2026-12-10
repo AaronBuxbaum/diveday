@@ -1,7 +1,7 @@
 import { and, count, eq, gte, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { activityEvents, bookings, trips } from "@/db/schema/index";
+import { activityEventsAllAudiences, bookings, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips/trips";
 
 /**
@@ -62,17 +62,16 @@ export async function seatsGivenUpInWindow(
         ),
     () =>
       db
-        .select({ seats: count(activityEvents.id) })
-        .from(activityEvents)
-        // diveday:allow-staff-events: Internal cancellation metric counts allowlisted diver cancellation codes; no activity text is projected.
+        .select({ seats: count(activityEventsAllAudiences.id) })
+        .from(activityEventsAllAudiences)
 
-        .innerJoin(trips, eq(trips.id, activityEvents.tripId))
+        .innerJoin(trips, eq(trips.id, activityEventsAllAudiences.tripId))
         .where(
           and(
-            eq(activityEvents.shopId, shopId),
-            inArray(activityEvents.code, [...DIVER_CANCEL_CODES]),
+            eq(activityEventsAllAudiences.shopId, shopId),
+            inArray(activityEventsAllAudiences.code, [...DIVER_CANCEL_CODES]),
             isNotNull(trips.cancellationWindowHours),
-            sql`${activityEvents.occurredAt} > ${trips.startsAt} - make_interval(hours => ${trips.cancellationWindowHours})`,
+            sql`${activityEventsAllAudiences.occurredAt} > ${trips.startsAt} - make_interval(hours => ${trips.cancellationWindowHours})`,
             liveTrip(),
             inWindow,
           ),

@@ -3,7 +3,14 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookingCheckouts, bookings, people, shops, tripAssignments, trips } from "@/db/schema";
+import {
+  bookings,
+  checkoutsOfEitherPurpose,
+  people,
+  shops,
+  tripAssignments,
+  trips,
+} from "@/db/schema";
 import { crewTipShare, tipsByDeparture } from "@/features/after-the-dive/crew-tips";
 import { assembleCrewSheet } from "@/features/crew-and-boats/crew-sheet/rules";
 import { crewSheetForMonth } from "@/features/crew-and-boats/crew-sheet/store";
@@ -110,10 +117,12 @@ function dispute(name: string, status: string, at: string, amountCents: number) 
 
 async function refundedOf(db: AppDb, name: string) {
   const [row] = await db
-    .select({ refundedCents: bookingCheckouts.refundedCents, status: bookingCheckouts.status })
-    // diveday:any-checkout-purpose: a test reading back the tip it wrote
-    .from(bookingCheckouts)
-    .where(eq(bookingCheckouts.stripeSessionId, `cs_${name}`));
+    .select({
+      refundedCents: checkoutsOfEitherPurpose.refundedCents,
+      status: checkoutsOfEitherPurpose.status,
+    })
+    .from(checkoutsOfEitherPurpose)
+    .where(eq(checkoutsOfEitherPurpose.stripeSessionId, `cs_${name}`));
   return row;
 }
 

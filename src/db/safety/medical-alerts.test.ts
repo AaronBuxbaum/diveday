@@ -4,7 +4,7 @@ import { getTripManifest } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import * as operations from "@/db/platform/operations";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   people,
   personRoles,
@@ -287,9 +287,17 @@ async function staffer(
 
 async function trailLines(db: AppDb, personId: string, code: string) {
   return db
-    .select({ actor: activityEvents.actorPersonId, params: activityEvents.params })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.subjectPersonId, personId), eq(activityEvents.code, code)));
+    .select({
+      actor: activityEventsAllAudiences.actorPersonId,
+      params: activityEventsAllAudiences.params,
+    })
+    .from(activityEventsAllAudiences)
+    .where(
+      and(
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        eq(activityEventsAllAudiences.code, code),
+      ),
+    );
 }
 
 /**

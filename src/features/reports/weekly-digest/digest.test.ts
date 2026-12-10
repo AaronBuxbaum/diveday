@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   courses,
   interests,
@@ -608,7 +608,7 @@ describe("the emergency reads in the Monday email", () => {
       code?: "medical_alert_emergency_read" | "medical_alert_read";
     },
   ) {
-    await db.insert(activityEvents).values({
+    await db.insert(activityEventsAllAudiences).values({
       shopId: input.shopId,
       tripId: null,
       bookingId: null,
@@ -790,7 +790,7 @@ describe("the emergency reads in the Monday email", () => {
       .where(eq(trips.shopId, shop.id))
       .limit(1);
     if (!departure) throw new Error("expected a seeded departure");
-    await db.insert(activityEvents).values({
+    await db.insert(activityEventsAllAudiences).values({
       shopId: shop.id,
       actorPersonId: owner.personId,
       code: "medical_alert_emergency_read",

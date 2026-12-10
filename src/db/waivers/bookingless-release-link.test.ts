@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mintCapability } from "@/db/accounts/capabilities";
 import { revokeLinksSentToOldContact } from "@/db/people/contact-change";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   capabilities,
   people,
   personRoles,
@@ -206,12 +206,12 @@ describe("who took a copied link", () => {
     });
     expect(copied).toMatchObject({ ok: true, delivery: "link_only" });
     const trail = await ctx.db
-      .select({ actor: activityEvents.actorPersonId })
-      .from(activityEvents)
+      .select({ actor: activityEventsAllAudiences.actorPersonId })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.subjectPersonId, person.id),
-          eq(activityEvents.code, "waiver_link_copied"),
+          eq(activityEventsAllAudiences.subjectPersonId, person.id),
+          eq(activityEventsAllAudiences.code, "waiver_link_copied"),
         ),
       );
     expect(trail).toEqual([{ actor: staffer }]);

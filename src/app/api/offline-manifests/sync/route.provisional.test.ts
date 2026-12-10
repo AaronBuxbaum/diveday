@@ -7,7 +7,7 @@ import {
   bookings,
   people,
   preDepartureCheckEvents,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   trips,
 } from "@/db/schema";
@@ -101,7 +101,10 @@ it("refuses a cached review-protocol client before settling a batch", async () =
   vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1");
   expect(response.status).toBe(426);
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, eventId)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, eventId)),
   ).toHaveLength(0);
 });
 
@@ -181,7 +184,10 @@ it("does not replay an observation after a schedule edit and revert", async () =
     reason: "review_required",
   });
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, id)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, id)),
   ).toHaveLength(0);
 });
 
@@ -219,8 +225,8 @@ it("applies an unchanged witnessed seat observation and persists its capture gen
   });
   const [event] = await db
     .select()
-    .from(rollCallEvents)
-    .where(eq(rollCallEvents.clientEventId, id));
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.clientEventId, id));
   expect(event).toMatchObject({
     offlineMeetingGeneration: 0,
     offlineAssignmentGeneration: 0,
@@ -281,7 +287,10 @@ it("keeps an unbound previously recorded observation pending rather than calling
     reason: "review_required",
   });
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, id)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, id)),
   ).toHaveLength(1);
 });
 
@@ -370,7 +379,10 @@ it("keeps an unwitnessed crew observation pending for review", async () => {
     reason: "review_required",
   });
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, id)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, id)),
   ).toHaveLength(0);
 });
 
@@ -414,7 +426,10 @@ it("records an explicit current live confirmation exactly once", async () => {
     eventId: firstBody.eventId,
     confirmationId: id,
   });
-  const rows = await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, id));
+  const rows = await db
+    .select()
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.clientEventId, id));
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({ source: "live", statementStatus: "boarded" });
   expect(
@@ -469,7 +484,10 @@ it("refuses to resolve an original observation against a different current perso
   );
   expect(response.status).toBe(409);
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, confirmationId)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId)),
   ).toHaveLength(0);
 });
 
@@ -515,7 +533,10 @@ it("never treats an empty review witness as an ordinary live mark", async () => 
     }),
   ).toMatchObject({ ok: false });
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, confirmationId)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId)),
   ).toHaveLength(0);
 });
 
@@ -559,7 +580,10 @@ it("does not create a live confirmation after the represented person was erased"
   );
   expect(response.status).toBe(409);
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, confirmationId)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId)),
   ).toHaveLength(0);
 });
 
@@ -626,7 +650,10 @@ it("returns an exact durable refusal for a stale confirmation and never later ap
     confirmationId,
   });
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, confirmationId)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId)),
   ).toHaveLength(0);
   expect(
     await (await send({ ...refreshedBody, confirmationId: crypto.randomUUID() })).json(),

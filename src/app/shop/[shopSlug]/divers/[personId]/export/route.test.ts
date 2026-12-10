@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { activityEvents, people, personRoles, shops } from "@/db/schema";
+import { activityEventsAllAudiences, people, personRoles, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,
@@ -64,10 +64,13 @@ async function seededDiverId(db: AppDb, shopId: string): Promise<string> {
 
 async function exportsOf(db: AppDb, personId: string) {
   return db
-    .select({ id: activityEvents.id })
-    .from(activityEvents)
+    .select({ id: activityEventsAllAudiences.id })
+    .from(activityEventsAllAudiences)
     .where(
-      and(eq(activityEvents.subjectPersonId, personId), eq(activityEvents.code, "record_exported")),
+      and(
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        eq(activityEventsAllAudiences.code, "record_exported"),
+      ),
     );
 }
 

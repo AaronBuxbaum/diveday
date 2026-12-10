@@ -1,7 +1,7 @@
 import { and, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { activityEvents, orders } from "@/db/schema";
+import { activityEventsAllAudiences, orders } from "@/db/schema";
 import { retentionCutoff } from "@/features/records/retention";
 import { isStaff } from "@/lib/accounts/authz";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
@@ -43,25 +43,24 @@ export async function recordedPurchaseDay(
     );
   const returns = await db
     .select({
-      amount: sql<string | null>`${activityEvents.params} ->> 'amountCents'`,
+      amount: sql<string | null>`${activityEventsAllAudiences.params} ->> 'amountCents'`,
       currency: orders.currency,
     })
-    .from(activityEvents)
+    .from(activityEventsAllAudiences)
     .innerJoin(
       orders,
       and(
-        eq(orders.id, activityEvents.orderId),
+        eq(orders.id, activityEventsAllAudiences.orderId),
         eq(orders.shopId, shop.id),
         isNotNull(orders.counterReceipt),
       ),
     )
-    // diveday:allow-staff-events: receipt-return aggregates use financial facts only, never notes or names.
     .where(
       and(
-        eq(activityEvents.shopId, shop.id),
-        eq(activityEvents.code, "order_refunded"),
-        gte(activityEvents.occurredAt, from),
-        lt(activityEvents.occurredAt, to),
+        eq(activityEventsAllAudiences.shopId, shop.id),
+        eq(activityEventsAllAudiences.code, "order_refunded"),
+        gte(activityEventsAllAudiences.occurredAt, from),
+        lt(activityEventsAllAudiences.occurredAt, to),
       ),
     );
   const groups = new Map<

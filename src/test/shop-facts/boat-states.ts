@@ -1,8 +1,8 @@
 import { and, eq, gte, isNull, notInArray } from "drizzle-orm";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
-import { bookings, people, rollCallEvents, trips, waiverRecords } from "@/db/schema/index";
+import { seatMarks } from "@/db/schema";
+import { bookings, people, trips, waiverRecords } from "@/db/schema/index";
 import { seedArrivals } from "@/db/seed/arrivals";
 import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -130,9 +130,9 @@ export async function leaveASeatUncounted(
     createdAt: new Date(trip.startsAt.getTime() - 24 * HOUR_MS),
   });
   const [counted] = await db
-    .select({ recorderId: rollCallEvents.recordedByPersonId })
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.shopId, shopId), seatMarks(), eq(rollCallEvents.tripId, trip.id)))
+    .select({ recorderId: seatMarks.recordedByPersonId })
+    .from(seatMarks)
+    .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, trip.id)))
     .limit(1);
   // Through the desk before the boat left: the arrival trail, never a seat
   // status. Only when someone on this boat's record can have

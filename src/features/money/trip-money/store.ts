@@ -9,13 +9,12 @@
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { queryAll } from "@/db/platform/query-helpers";
+import { fareCheckouts } from "@/db/schema";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPayments,
   bookings,
+  checkoutBookingsOfEitherPurpose,
   orderLineItems,
   orders,
 } from "@/db/schema/index";
@@ -50,24 +49,22 @@ export async function getTripMoney(
     () =>
       db
         .select({
-          bookingId: bookingCheckoutBookings.bookingId,
-          cents: bookingCheckoutBookings.gearCents,
-          totalCents: bookingCheckouts.totalCents,
-          refundedCents: bookingCheckouts.refundedCents,
+          bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+          cents: checkoutBookingsOfEitherPurpose.gearCents,
+          totalCents: fareCheckouts.totalCents,
+          refundedCents: fareCheckouts.refundedCents,
         })
-        .from(bookingCheckoutBookings)
+        .from(checkoutBookingsOfEitherPurpose)
         .innerJoin(
-          bookingCheckouts,
+          fareCheckouts,
           and(
-            eq(bookingCheckouts.id, bookingCheckoutBookings.checkoutId),
-            eq(bookingCheckouts.shopId, shopId),
-            eq(bookingCheckouts.tripId, tripId),
-            eq(bookingCheckouts.status, "completed"),
-            // A seat's own checkout, never a post-trip tip.
-            fareCheckout(),
+            eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
+            eq(fareCheckouts.shopId, shopId),
+            eq(fareCheckouts.tripId, tripId),
+            eq(fareCheckouts.status, "completed"),
           ),
         )
-        .where(eq(bookingCheckoutBookings.shopId, shopId)),
+        .where(eq(checkoutBookingsOfEitherPurpose.shopId, shopId)),
     () =>
       db
         .select({

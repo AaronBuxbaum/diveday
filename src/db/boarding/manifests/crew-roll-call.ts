@@ -18,12 +18,19 @@ import {
   prepareCausalRollCall,
   refreshCausalRollCall,
 } from "@/db/boarding/roll-call-causal-store";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
+import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { crewCredentialSnapshot } from "@/db/crew-and-boats/crew-credential-snapshot";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
-import { bookings, people, personRoles, rollCallEvents, tripAssignments, trips } from "@/db/schema";
+import {
+  bookings,
+  people,
+  personRoles,
+  rollCallEventsBothSubjects,
+  tripAssignments,
+  trips,
+} from "@/db/schema";
 import { invalidateTrainingPlansForCrewChange } from "@/db/training/training-plan-crew";
 import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
@@ -465,7 +472,7 @@ export async function recordCrewRollCall(
           { ...input, retractsEventId },
         );
         const [event] = await tx
-          .insert(rollCallEvents)
+          .insert(rollCallEventsBothSubjects)
           .values({
             shopId: input.shopId,
             tripId: input.tripId,
@@ -510,7 +517,7 @@ export async function recordCrewRollCall(
             credentialSnapshotCapturedAt: credentialSnapshotStartedAt,
             occurredAt,
           })
-          .returning({ id: rollCallEvents.id });
+          .returning({ id: rollCallEventsBothSubjects.id });
         if (!event) throw new Error("recordCrewRollCall: insert returned no row");
         await refreshCausalRollCall(tx, {
           shopId: input.shopId,
@@ -525,7 +532,7 @@ export async function recordCrewRollCall(
         if (credentialSnapshotStartedAt) {
           const finishedAt = nowDate();
           await tx
-            .update(rollCallEvents)
+            .update(rollCallEventsBothSubjects)
             .set(
               finishedAt < credentialSnapshotStartedAt
                 ? {
@@ -537,9 +544,9 @@ export async function recordCrewRollCall(
             )
             .where(
               and(
-                eq(rollCallEvents.id, event.id),
-                eq(rollCallEvents.shopId, input.shopId),
-                crewMarks(),
+                eq(rollCallEventsBothSubjects.id, event.id),
+                eq(rollCallEventsBothSubjects.shopId, input.shopId),
+                markKindIs("crew"),
               ),
             );
         }

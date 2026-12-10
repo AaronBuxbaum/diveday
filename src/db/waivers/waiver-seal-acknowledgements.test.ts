@@ -3,7 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { DbExecutor } from "@/db/client";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   people,
   personRoles,
   waiverRecords,
@@ -342,12 +342,12 @@ describe("acknowledging a broken waiver seal (#3891)", () => {
     });
     const lines = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.shopId, shop.id),
-          eq(activityEvents.code, "waiver_seal_acknowledged"),
-          eq(activityEvents.subjectPersonId, person.id),
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.code, "waiver_seal_acknowledged"),
+          eq(activityEventsAllAudiences.subjectPersonId, person.id),
         ),
       );
     expect(lines).toHaveLength(1);

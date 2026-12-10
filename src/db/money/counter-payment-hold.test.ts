@@ -7,7 +7,7 @@ import {
   executeHeldSend,
   undoHeldSend,
 } from "@/db/messages/held-sends";
-import { activityEvents, orders, people, shops } from "@/db/schema";
+import { activityEventsAllAudiences, orders, people, shops } from "@/db/schema";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
 import { seededShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";
@@ -69,9 +69,9 @@ async function reread(db: AppDb, id: string) {
 
 async function paidLines(db: AppDb, orderId: string) {
   return db
-    .select({ id: activityEvents.id })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.orderId, orderId)));
+    .select({ id: activityEventsAllAudiences.id })
+    .from(activityEventsAllAudiences)
+    .where(and(eq(activityEventsAllAudiences.orderId, orderId)));
 }
 
 const now = new Date("2026-10-25T15:00:00Z");

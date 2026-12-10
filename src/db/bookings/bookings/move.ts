@@ -1,7 +1,6 @@
 import { and, asc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { arrivalTrailHighWater, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
 import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
 import {
   dateRequestOfferBookingFor,
@@ -11,17 +10,16 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
-import { fareCheckout } from "@/db/money/checkout-purpose";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordSeatChange } from "@/db/platform/operations";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookings,
   buddyTeamMembers,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   inboundMessages,
   people,
-  rollCallEvents,
+  seatMarks,
   tripHelpRequests,
   trips,
 } from "@/db/schema";
@@ -322,11 +320,9 @@ async function moveBookingIn(
     .limit(1);
   if (teamed) return { ok: false, reason: "on_buddy_team" };
   const [rolled] = await tx
-    .select({ id: rollCallEvents.id })
-    .from(rollCallEvents)
-    .where(
-      and(eq(rollCallEvents.shopId, shopId), seatMarks(), eq(rollCallEvents.bookingId, booking.id)),
-    )
+    .select({ id: seatMarks.id })
+    .from(seatMarks)
+    .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.bookingId, booking.id)))
     .limit(1);
   if (rolled) return { ok: false, reason: "roll_call_started" };
 
@@ -443,24 +439,23 @@ async function moveBookingIn(
   // type change withdraws it; a completion that already landed is money
   // that moved, and stays where it is.
   const linked = tx
-    .select({ id: bookingCheckoutBookings.checkoutId })
-    .from(bookingCheckoutBookings)
-    // diveday:any-checkout-purpose: the update below names the fare.
+    .select({ id: checkoutBookingsOfEitherPurpose.checkoutId })
+    .from(checkoutBookingsOfEitherPurpose)
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        eq(bookingCheckoutBookings.bookingId, booking.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.bookingId, booking.id),
       ),
     );
   await tx
-    .update(bookingCheckouts)
+    .update(checkoutsOfEitherPurpose)
     .set({ status: "expired" })
     .where(
       and(
-        eq(bookingCheckouts.shopId, shopId),
-        eq(bookingCheckouts.status, "pending"),
-        fareCheckout(),
-        inArray(bookingCheckouts.id, linked),
+        eq(checkoutsOfEitherPurpose.shopId, shopId),
+        eq(checkoutsOfEitherPurpose.status, "pending"),
+        eq(checkoutsOfEitherPurpose.purpose, "fare"),
+        inArray(checkoutsOfEitherPurpose.id, linked),
       ),
     );
 

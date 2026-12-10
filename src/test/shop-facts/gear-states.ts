@@ -148,7 +148,6 @@ export async function lendAMaskToSomeoneWithNoWaiver(
     .limit(1);
   if (existing) return { personId: existing.id, label: mask.label };
   const [renter] = await db
-    // diveday:allow-person-insert: a test fixture's renter, with no origin or roles to write
     .insert(people)
     .values({ shopId, fullName: RENTER })
     .returning({ id: people.id });

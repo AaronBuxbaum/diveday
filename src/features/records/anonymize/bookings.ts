@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { rewriteBoardingSnapshotReviewer } from "@/db/boarding/boarding-certification-snapshot";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
+import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { AppTransaction } from "@/db/client";
 import {
   bookingCapabilities,
@@ -10,7 +10,7 @@ import {
   interests,
   notificationDeliveries,
   recapPhotos,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
 } from "@/db/schema/index";
 import type { ScrubSectionContext } from "@/features/records/anonymize/context";
 import { erasablePhoneDigits, logFuzzyMatch } from "@/features/records/anonymize/names";
@@ -149,14 +149,14 @@ export async function scrubBookingRows(
     // halves of the head count: this person's own bookings, and — since a crew
     // member is a person who can be erased too — the crew events about them.
     await tx
-      .update(rollCallEvents)
+      .update(rollCallEventsBothSubjects)
       .set({ note: null })
       .where(
         and(
-          eq(rollCallEvents.shopId, shopId),
-          seatMarks(),
-          inArray(rollCallEvents.bookingId, bookingIds),
-          isNotNull(rollCallEvents.note),
+          eq(rollCallEventsBothSubjects.shopId, shopId),
+          markKindIs("seat"),
+          inArray(rollCallEventsBothSubjects.bookingId, bookingIds),
+          isNotNull(rollCallEventsBothSubjects.note),
         ),
       );
 
@@ -166,14 +166,14 @@ export async function scrubBookingRows(
     // with the note; `readiness_status` stays, saying only that this count was
     // made while blocked. The shape check allows a `blocked` status with no list.
     await tx
-      .update(rollCallEvents)
+      .update(rollCallEventsBothSubjects)
       .set({ readinessBlockers: null })
       .where(
         and(
-          eq(rollCallEvents.shopId, shopId),
-          seatMarks(),
-          inArray(rollCallEvents.bookingId, bookingIds),
-          isNotNull(rollCallEvents.readinessBlockers),
+          eq(rollCallEventsBothSubjects.shopId, shopId),
+          markKindIs("seat"),
+          inArray(rollCallEventsBothSubjects.bookingId, bookingIds),
+          isNotNull(rollCallEventsBothSubjects.readinessBlockers),
         ),
       );
     await redactBoardingSnapshots(tx, shopId, bookingIds);
@@ -242,19 +242,19 @@ export async function redactBoardingSnapshots(
   bookingIds: readonly string[],
 ): Promise<void> {
   await tx
-    .update(rollCallEvents)
+    .update(rollCallEventsBothSubjects)
     .set({
       certificationSnapshot: sql`(
         select coalesce(jsonb_agg(card || '{"identifier": null, "reviewedByName": null}'::jsonb order by ordinal), '[]'::jsonb)
-        from jsonb_array_elements(${rollCallEvents.certificationSnapshot}) with ordinality as item(card, ordinal)
+        from jsonb_array_elements(${rollCallEventsBothSubjects.certificationSnapshot}) with ordinality as item(card, ordinal)
       )`,
     })
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        inArray(rollCallEvents.bookingId, [...bookingIds]),
-        isNotNull(rollCallEvents.certificationSnapshot),
+        eq(rollCallEventsBothSubjects.shopId, shopId),
+        markKindIs("seat"),
+        inArray(rollCallEventsBothSubjects.bookingId, [...bookingIds]),
+        isNotNull(rollCallEventsBothSubjects.certificationSnapshot),
       ),
     );
 }

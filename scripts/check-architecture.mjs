@@ -2,7 +2,6 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 import { collectSubstrateLeaves } from "./substrate-leaves.mjs";
 import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
 
@@ -109,21 +108,7 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *    A production file with no other production substrate importer belongs in a feature
  *    area, unless its exact path explains a retained primitive in substrate-primitives.json.
  *    Type-only, dynamic, nested and index imports count; tests and fixtures do not.
- *    The separate architecture-leaves ratchet cannot hide new boundary debt.
- *
- * ## The ratchet
- *
- * Widening the forbidden table found pre-existing debt (shared components in
- * `src/components/today/` importing server actions from `src/app/actions/`),
- * and unwinding it means moving files, not deleting an import — too structural
- * to mass-fix in the change that adds the rule. So, exactly like
- * `check-copy.mjs`, its section of `scripts/ratchets.json` records how many violations
- * each file still carries. A file not in the baseline may have none, a file's
- * count may never rise, and a count that falls must be banked in the same
- * change (`node scripts/check-architecture.mjs --write`, which refuses to
- * raise anything; `--absorb` records growth arriving from a merge). The
- * baseline can only ever go down. There is no inline-disable comment on
- * purpose: the escape hatch is a reviewable baseline entry, nothing else.
+ *    A leaf with no owner fails the check; there is no allowance.
  */
 
 const ROOT = process.cwd();
@@ -516,7 +501,7 @@ function isDoor(target, concept) {
 
 /**
  * Every violation in the tree, as a Map of repo-relative file (posix
- * separators, so the baseline is stable across platforms) → messages. The
+ * separators, so paths are stable across platforms) → messages. The
  * feature-contract rule keys on the module directory, the import rules on the
  * importing file.
  */
@@ -726,78 +711,6 @@ export async function collectViolations(root = ROOT) {
   return violations;
 }
 
-/**
- * The ratchet verdict: every violation in a file with no baseline entry, every
- * file whose count rose, and every file whose count fell without the baseline
- * being lowered in the same change. Identical semantics to `check-copy.mjs`.
- */
-/**
- * The banked violations split by rule, largest first, so a wave of fixes can be planned: each
- * entry is `{ rule, count, modules }`, `rule` the message's reason with its paths left out and
- * `modules` (door violations only) the module folders most often reached past, with counts.
- */
-export function ruleSplit(violations) {
-  const rules = new Map();
-  for (const message of [...violations.values()].flat()) {
-    const reason = message.split(" — ").slice(1).join(" — ");
-    const door = reason.match(/^(\S+) is a module, reach it through/);
-    const rule = door
-      ? "past a module's door instead of through its index.ts"
-      : reason.replace(/"?@\/[^\s",;]+"?/g, "<import>");
-    const entry = rules.get(rule) ?? { rule, count: 0, modules: new Map() };
-    entry.count += 1;
-    if (door) entry.modules.set(door[1], (entry.modules.get(door[1]) ?? 0) + 1);
-    rules.set(rule, entry);
-  }
-  return [...rules.values()]
-    .sort((a, b) => b.count - a.count)
-    .map(({ rule, count, modules }) => ({
-      rule,
-      count,
-      modules: [...modules].sort((a, b) => b[1] - a[1]),
-    }));
-}
-
-/** `ruleSplit` as lines for the guard's output; the five most-reached modules per door rule. */
-export function renderRuleSplit(split) {
-  return split.map(({ rule, count, modules }) => {
-    const top = modules
-      .slice(0, 5)
-      .map(([module, n]) => `${module} ${n}`)
-      .join(", ");
-    return `- ${count}: ${rule}${top ? ` (most reached: ${top})` : ""}`;
-  });
-}
-
-export function auditBaseline(violations, baselineCounts) {
-  const failures = [];
-  for (const [file, messages] of violations) {
-    const allowed = baselineCounts[file];
-    if (allowed === undefined) {
-      failures.push(...messages.map((message) => message));
-      continue;
-    }
-    if (messages.length > allowed) {
-      failures.push(
-        `${file}: ${messages.length} boundary violations, baseline allows ${allowed}. Fix the new import instead of raising the number.`,
-      );
-    }
-    if (messages.length < allowed) {
-      failures.push(
-        `${file}: down to ${messages.length} from ${allowed} — lower the baseline in this change (\`node scripts/check-architecture.mjs --write\`).`,
-      );
-    }
-  }
-  for (const file of Object.keys(baselineCounts)) {
-    if (!violations.has(file)) {
-      failures.push(
-        `${file}: clean or gone — remove its baseline entry (\`node scripts/check-architecture.mjs --write\`).`,
-      );
-    }
-  }
-  return failures;
-}
-
 async function main() {
   const primitives = JSON.parse(
     await readFile(path.join(ROOT, "scripts/substrate-primitives.json"), "utf8"),
@@ -809,39 +722,15 @@ async function main() {
       violations: await collectSubstrateLeaves(ROOT, { importsOf, resolveSpecifier }, primitives),
     },
   ];
-  const { write, absorb } = ratchetFlags();
   let failed = false;
   for (const { guard, violations } of groups) {
-    const { counts, exists } = await readCounts(ROOT, guard);
-    if (write || absorb !== null) {
-      const code = await bankCounts({
-        root: ROOT,
-        guard,
-        script: "check-architecture",
-        counts: violations,
-        allowed: counts,
-        exists,
-        note: `${guard}: per-file architecture debt; node scripts/check-architecture.mjs --write banks a fall. See ADR 20261121-feature-areas.`,
-        refusal: "The ratchet only turns one way — fix ownership and imports instead",
-        absorb,
-        summary: (files, total) => `${files} files, ${total} violations still to unwind`,
-      });
-      failed ||= code !== 0;
-      continue;
-    }
-    const failures = auditBaseline(violations, counts);
+    const failures = [...violations.values()].flat();
     if (failures.length > 0) {
       console.error(`${guard} violations:\n${failures.map((item) => `- ${item}`).join("\n")}`);
       failed = true;
       continue;
     }
-    const total = [...violations.values()].reduce((sum, messages) => sum + messages.length, 0);
-    console.log(
-      total > 0
-        ? `${guard}: no new violations — ${total} pre-existing across ${violations.size} files still to unwind`
-        : `${guard}: valid`,
-    );
-    if (total > 0) console.log(renderRuleSplit(ruleSplit(violations)).join("\n"));
+    console.log(`${guard}: valid`);
   }
   if (failed) process.exitCode = 1;
 }

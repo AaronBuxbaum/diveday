@@ -1,16 +1,24 @@
-import { and, asc, countDistinct, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import {
+  and,
+  asc,
+  countDistinct,
+  eq,
+  getViewSelectedFields,
+  inArray,
+  isNotNull,
+  ne,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { recountApplies, rollCallProjectionForDb } from "@/db/boarding/roll-call-causal-store";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   courses,
+  crewMarks,
   diveSites,
   personRoles,
-  rollCallEvents,
   tripAssignments,
   tripDives,
   trips,
@@ -191,16 +199,14 @@ export async function trustedCrewOfTrips(
     () =>
       db
         .select({
-          event: rollCallEvents,
-          day: rollCallDayIndex(),
-          currentDay: rollCallCurrentDayIndex(),
+          event: getViewSelectedFields(crewMarks),
+          day: rollCallDayIndex(crewMarks),
+          currentDay: rollCallCurrentDayIndex(crewMarks),
         })
-        .from(rollCallEvents)
-        .where(
-          and(eq(rollCallEvents.shopId, shopId), crewMarks(), inArray(rollCallEvents.tripId, ids)),
-        )
+        .from(crewMarks)
+        .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, ids)))
         // diveday:allow-time-id-order: the latest mark per person wins; nobody is shown this order.
-        .orderBy(...oldestMarkFirst()),
+        .orderBy(...oldestMarkFirst(crewMarks)),
   ]);
   // The latest crew-count mark per (trip, person): "not boarded" keeps them off.
   const latest = new Map<string, string>();

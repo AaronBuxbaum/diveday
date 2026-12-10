@@ -12,19 +12,19 @@ import {
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { auditMarkFirst } from "@/db/boarding/roll-call-order";
 import type { DbExecutor } from "@/db/client";
-import { tipAmountCents, tipCheckout } from "@/db/money/checkout-purpose";
+import { tipAmountCents } from "@/db/money/tip-amounts";
 import { assertDiverBookingRead, assertDiverExportColumn } from "@/db/people/person-columns";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   boatSnags,
   boats,
   bookingArrivalEvents,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   buddyTeamMembers,
   cards,
   certificationJuniorReviews,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   computerDiveProfiles,
   computerDives,
   computerImportBatches,
@@ -75,13 +75,14 @@ import {
   recoveryActivityParticipants,
   rentalFitProfiles,
   rollCallDeckCounts,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   safetyDrillParticipants,
   safetyDrills,
   shopTextTranslations,
   staffCredentialHistory,
   staffCredentials,
   staffReplies,
+  tipCheckouts,
   tripChangeEvents,
   tripConservation,
   tripCreditEntries,
@@ -366,10 +367,10 @@ export const EXPORT_TABLES = {
   // state moved; neither can show an attempt that was never finished, and
   // an abandoned checkout is a real fact about a diver who reached the
   // payment page. Oldest first, like the other append-shaped files.
-  bookingCheckouts: {
-    table: bookingCheckouts,
-    order: [asc(bookingCheckouts.createdAt), asc(bookingCheckouts.id)],
-    scope: { shopColumn: bookingCheckouts.shopId },
+  checkoutsOfEitherPurpose: {
+    table: checkoutsOfEitherPurpose,
+    order: [asc(checkoutsOfEitherPurpose.createdAt), asc(checkoutsOfEitherPurpose.id)],
+    scope: { shopColumn: checkoutsOfEitherPurpose.shopId },
   },
   executedDives: {
     table: executedDives,
@@ -395,12 +396,15 @@ export const EXPORT_TABLES = {
   },
   // Which seats each of those attempts was paying for. Ordered by checkout
   // then booking so a reader walking the file stays inside one attempt.
-  bookingCheckoutBookings: {
-    table: bookingCheckoutBookings,
-    order: [asc(bookingCheckoutBookings.checkoutId), asc(bookingCheckoutBookings.bookingId)],
+  checkoutBookingsOfEitherPurpose: {
+    table: checkoutBookingsOfEitherPurpose,
+    order: [
+      asc(checkoutBookingsOfEitherPurpose.checkoutId),
+      asc(checkoutBookingsOfEitherPurpose.bookingId),
+    ],
     scope: {
-      shopColumn: bookingCheckoutBookings.shopId,
-      bookingColumn: bookingCheckoutBookings.bookingId,
+      shopColumn: checkoutBookingsOfEitherPurpose.shopId,
+      bookingColumn: checkoutBookingsOfEitherPurpose.bookingId,
     },
   },
   internalNotes: {
@@ -411,11 +415,11 @@ export const EXPORT_TABLES = {
   // `seq` is the tiebreaker, not `id`: it is the column the in-product feed
   // already orders by within a single timestamp, so the exported file reads
   // in the order the shop saw the events happen.
-  activityEvents: {
-    table: activityEvents,
-    order: [asc(activityEvents.occurredAt), asc(activityEvents.seq)],
-    scope: { shopColumn: activityEvents.shopId },
-    records: notInArray(activityEvents.code, [...DESK_ONLY_CODES]),
+  activityEventsAllAudiences: {
+    table: activityEventsAllAudiences,
+    order: [asc(activityEventsAllAudiences.occurredAt), asc(activityEventsAllAudiences.seq)],
+    scope: { shopColumn: activityEventsAllAudiences.shopId },
+    records: notInArray(activityEventsAllAudiences.code, [...DESK_ONLY_CODES]),
   },
   // One row per (booking, kind) by unique index — a resend overwrites in
   // place — so this is the standing outcome per message, not a send log.
@@ -443,16 +447,19 @@ export const EXPORT_TABLES = {
       bookingColumn: bookingArrivalEvents.bookingId,
     },
   },
-  rollCallEvents: {
-    table: rollCallEvents,
+  rollCallEventsBothSubjects: {
+    table: rollCallEventsBothSubjects,
     // `seq`, not `id`: the id is a random uuid, so two events sharing an
     // `occurred_at` came out in a different order every export — of the one
     // file a shop is meant to be able to diff against last week's.
-    order: [...auditMarkFirst()],
+    order: [...auditMarkFirst(rollCallEventsBothSubjects)],
     // Both halves, seat and crew: the shop bundle splits them into
     // roll_call_events.csv and roll_call_crew_events.csv by `subject_kind`
     // (`splitRollCallRows`), and a diver's scope by booking reads seats only.
-    scope: { shopColumn: rollCallEvents.shopId, bookingColumn: rollCallEvents.bookingId },
+    scope: {
+      shopColumn: rollCallEventsBothSubjects.shopId,
+      bookingColumn: rollCallEventsBothSubjects.bookingId,
+    },
   },
   // Buddy teams standing at export time — not a history: dissolving a team
   // deletes the rows, and the trail that outlives them (`buddy_team_events`)
@@ -540,7 +547,7 @@ export const EXPORT_TABLES = {
   gearServiceEvents: {
     table: gearServiceEvents,
     // The id tiebreaker keeps the bundle diffable when a batch write
-    // lands several events on one timestamp (see rollCallEvents above).
+    // lands several events on one timestamp (see rollCallEventsBothSubjects above).
     order: [
       asc(gearServiceEvents.servicedOn),
       asc(gearServiceEvents.createdAt),
@@ -862,35 +869,34 @@ export async function readTipRows(db: DbExecutor, scope: ExportScope) {
   return (
     db
       .select({
-        id: bookingCheckouts.id,
-        bookingId: bookingCheckoutBookings.bookingId,
-        status: bookingCheckouts.status,
-        currency: bookingCheckouts.currency,
+        id: tipCheckouts.id,
+        bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+        status: tipCheckouts.status,
+        currency: tipCheckouts.currency,
         amountCents: tipAmountCents,
-        stripeSessionId: bookingCheckouts.stripeSessionId,
-        expiresAt: bookingCheckouts.expiresAt,
-        completedAt: bookingCheckouts.completedAt,
-        createdAt: bookingCheckouts.createdAt,
+        stripeSessionId: tipCheckouts.stripeSessionId,
+        expiresAt: tipCheckouts.expiresAt,
+        completedAt: tipCheckouts.completedAt,
+        createdAt: tipCheckouts.createdAt,
       })
-      .from(bookingCheckouts)
+      .from(tipCheckouts)
       .innerJoin(
-        bookingCheckoutBookings,
+        checkoutBookingsOfEitherPurpose,
         and(
-          eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
-          eq(bookingCheckoutBookings.shopId, scope.shopId),
+          eq(checkoutBookingsOfEitherPurpose.checkoutId, tipCheckouts.id),
+          eq(checkoutBookingsOfEitherPurpose.shopId, scope.shopId),
         ),
       )
       .where(
         and(
-          eq(bookingCheckouts.shopId, scope.shopId),
-          tipCheckout(),
+          eq(tipCheckouts.shopId, scope.shopId),
           scope.kind === "diver"
-            ? inArray(bookingCheckoutBookings.bookingId, [...scope.bookingIds])
+            ? inArray(checkoutBookingsOfEitherPurpose.bookingId, [...scope.bookingIds])
             : undefined,
         ),
       )
       // diveday:allow-time-id-order: a file's row order, the same rule as every EXPORT_TABLES entry.
-      .orderBy(asc(bookingCheckouts.createdAt), asc(bookingCheckouts.id))
+      .orderBy(asc(tipCheckouts.createdAt), asc(tipCheckouts.id))
   );
 }
 
@@ -902,15 +908,15 @@ export async function countShopTips(
 ): Promise<number> {
   const [row] = await db
     .select({ n: count() })
-    .from(bookingCheckouts)
+    .from(tipCheckouts)
     .innerJoin(
-      bookingCheckoutBookings,
+      checkoutBookingsOfEitherPurpose,
       and(
-        eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
-        eq(bookingCheckoutBookings.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, tipCheckouts.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
       ),
     )
-    .where(and(eq(bookingCheckouts.shopId, shopId), tipCheckout(), exclusion));
+    .where(and(eq(tipCheckouts.shopId, shopId), exclusion));
   return row?.n ?? 0;
 }
 

@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { offlineReviewRefusals, rollCallEvents, tripAssignments } from "@/db/schema";
+import { offlineReviewRefusals, rollCallEventsBothSubjects, tripAssignments } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { editTripSection, getTripRoster, listStaff } from "@/db/trips/trips";
@@ -145,8 +145,8 @@ describePostgres("offline review refusal receipt", () => {
       const [a, b] = await Promise.all([one, two]);
       const marks = await pg.db
         .select()
-        .from(rollCallEvents)
-        .where(eq(rollCallEvents.clientEventId, confirmationId));
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId));
       const refusals = await pg.db
         .select()
         .from(offlineReviewRefusals)

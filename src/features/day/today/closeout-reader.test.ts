@@ -8,7 +8,7 @@ import {
   bookingArrivalEvents,
   bookings as bookingsTable,
   people,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripAssignments,
   trips as tripsTable,
 } from "@/db/schema";
@@ -38,7 +38,10 @@ async function uncountDawnBoatCrew(db: AppDb, shopId: string): Promise<void> {
     .select({ id: tripsTable.id })
     .from(tripsTable)
     .where(and(eq(tripsTable.shopId, shopId), eq(tripsTable.title, DEMO_COMPLETED_TRIP_TITLE)));
-  if (dawn) await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, dawn.id));
+  if (dawn)
+    await db
+      .delete(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, dawn.id));
 }
 
 describe("day close-out (in-memory PGlite)", () => {
@@ -408,7 +411,9 @@ describe("day close-out (in-memory PGlite)", () => {
 
     it("reads a trip whose only marks are crew marks", async () => {
       const { db, shop, completed, crewMarker, late, crewMark } = await closingFixture();
-      await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, completed.tripId));
+      await db
+        .delete(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.tripId, completed.tripId));
       await crewMark(late(60));
       const closes = await listHeadCountCloses(db, shop.id, [
         { tripId: completed.tripId, crewClosed: true },

@@ -11,16 +11,16 @@ import { paymentEntries } from "@/db/money/payments";
 import { upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingCapabilities,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookingPayments,
   bookings,
   buddyTeamEvents,
   capabilities,
   cards,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   deals,
   interests,
@@ -34,7 +34,7 @@ import {
   priorVisits,
   recapPhotos,
   rentalFitProfiles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripReviews,
   trips,
@@ -1245,7 +1245,7 @@ describe("diver erasure", () => {
       body: "Elena mentioned a shoulder injury at the counter",
       createdByPersonId: ownerId,
     });
-    await db.insert(activityEvents).values([
+    await db.insert(activityEventsAllAudiences).values([
       {
         shopId: shop.id,
         tripId: trip.id,
@@ -1589,7 +1589,10 @@ describe("diver erasure", () => {
 
     // Both the booking-scoped event and the diver-scoped one with a null
     // booking_id — the latter is only reachable by matching the stored name.
-    const events = await db.select().from(activityEvents).where(eq(activityEvents.shopId, shop.id));
+    const events = await db
+      .select()
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.shopId, shop.id));
     expect(events.filter((row) => row.code === ACTIVITY_REDACTED.code)).toHaveLength(2);
     expect(
       events.filter((row) => Object.values(row.params).some((v) => v.includes("Erasure Elena"))),
@@ -1597,8 +1600,8 @@ describe("diver erasure", () => {
 
     const [rollCall] = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, bookingId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, bookingId));
     expect(rollCall?.status).toBe("boarded");
 
     const [payment] = await db
@@ -1959,7 +1962,7 @@ describe("diver erasure", () => {
       },
     ) {
       const [row] = await db
-        .insert(bookingCheckouts)
+        .insert(checkoutsOfEitherPurpose)
         .values({
           expiresAt: new Date("2099-01-01T00:00:00Z"),
           shopId: input.shopId,
@@ -1975,7 +1978,7 @@ describe("diver erasure", () => {
         .returning();
       if (!row) throw new Error("checkout insert failed");
       if (input.bookingIds.length > 0) {
-        await db.insert(bookingCheckoutBookings).values(
+        await db.insert(checkoutBookingsOfEitherPurpose).values(
           input.bookingIds.map((bookingId) => ({
             shopId: input.shopId,
             checkoutId: row.id,
@@ -2008,8 +2011,8 @@ describe("diver erasure", () => {
     async function emailOn(db: AppDb, checkoutId: string) {
       const [row] = await db
         .select()
-        .from(bookingCheckouts)
-        .where(eq(bookingCheckouts.id, checkoutId));
+        .from(checkoutsOfEitherPurpose)
+        .where(eq(checkoutsOfEitherPurpose.id, checkoutId));
       return row?.customerEmail ?? null;
     }
 
@@ -2209,7 +2212,7 @@ describe("diver erasure", () => {
       const captainId = await personIdByName(db, shop.id, "Sal Moretti");
       const diver = await createDiver(db, { shopId: shop.id, fullName });
       if (!diver) throw new Error("diver insert failed");
-      await db.insert(activityEvents).values(
+      await db.insert(activityEventsAllAudiences).values(
         lines.map((params) => ({
           shopId: shop.id,
           bookingId: null,
@@ -2227,9 +2230,12 @@ describe("diver erasure", () => {
 
     async function linesIn(db: AppDb, shopId: string) {
       const rows = await db
-        .select({ code: activityEvents.code, params: activityEvents.params })
-        .from(activityEvents)
-        .where(eq(activityEvents.shopId, shopId));
+        .select({
+          code: activityEventsAllAudiences.code,
+          params: activityEventsAllAudiences.params,
+        })
+        .from(activityEventsAllAudiences)
+        .where(eq(activityEventsAllAudiences.shopId, shopId));
       return rows;
     }
 

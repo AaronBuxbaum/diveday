@@ -7,11 +7,11 @@ import { listUnfinished } from "@/db/platform/unfinished";
 import {
   authProviderAccounts,
   authVerifications,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookings,
   capabilities,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   deals,
   formDrafts,
   gearItems,
@@ -27,7 +27,7 @@ import {
   priorGearAssignments,
   processorErasureObligations,
   recapPulses,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   trips,
   userAccounts,
@@ -111,9 +111,14 @@ describe("anonymizeDiver — the roll-call note (ADR 20260828-a-missing-diver-ge
     expect(erased.ok).toBe(true);
 
     const notes = await db
-      .select({ note: rollCallEvents.note })
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.bookingId, booking.id)));
+      .select({ note: rollCallEventsBothSubjects.note })
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.bookingId, booking.id),
+        ),
+      );
     expect(notes.length).toBeGreaterThan(0);
     // The boarding fact stays — that is the safety record. The sentence goes.
     expect(notes.every((row) => row.note === null)).toBe(true);
@@ -1180,7 +1185,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
       .returning({ id: bookings.id });
     if (!booking) throw new Error("fixture insert failed");
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -1195,10 +1200,10 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
         customerEmail: "sanne@example.com",
         checkoutUrl: "https://checkout.stripe.com/c/pay/cs_pre_column",
       })
-      .returning({ id: bookingCheckouts.id });
+      .returning({ id: checkoutsOfEitherPurpose.id });
     if (!checkout) throw new Error("fixture insert failed");
     await db
-      .insert(bookingCheckoutBookings)
+      .insert(checkoutBookingsOfEitherPurpose)
       .values({ shopId: shop.id, checkoutId: checkout.id, bookingId: booking.id });
     const provider = providerReturning({ status: "deleted" });
 
@@ -1239,7 +1244,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
       .returning({ id: bookings.id });
     if (!theirSeat) throw new Error("fixture insert failed");
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -1253,10 +1258,10 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
         customerEmail: "priya@example.com",
         checkoutUrl: "https://checkout.stripe.com/c/pay/cs_party",
       })
-      .returning({ id: bookingCheckouts.id });
+      .returning({ id: checkoutsOfEitherPurpose.id });
     if (!checkout) throw new Error("fixture insert failed");
     await db
-      .insert(bookingCheckoutBookings)
+      .insert(checkoutBookingsOfEitherPurpose)
       .values({ shopId: shop.id, checkoutId: checkout.id, bookingId: theirSeat.id });
     const provider = providerReturning({ status: "deleted" });
 
@@ -1300,7 +1305,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     // reusable: `startBookingCheckout` hands an unexpired `pending` row's
     // `checkout_url` to whoever starts checkout on Theo's seat next.
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -1314,10 +1319,10 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
         customerEmail: "pilar@example.com",
         checkoutUrl: "https://checkout.stripe.com/c/pay/cs_pilar_party",
       })
-      .returning({ id: bookingCheckouts.id });
+      .returning({ id: checkoutsOfEitherPurpose.id });
     if (!checkout) throw new Error("fixture insert failed");
     await db
-      .insert(bookingCheckoutBookings)
+      .insert(checkoutBookingsOfEitherPurpose)
       .values({ shopId: shop.id, checkoutId: checkout.id, bookingId: theirSeat.id });
 
     await anonymizeDiver(
@@ -1328,8 +1333,8 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
 
     const [erased] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     expect(erased?.customerEmail).toBeNull();
     expect(erased?.checkoutUrl).toBeNull();
     // The bystander keeps everything of his own: his record, his seat, and the
@@ -1380,7 +1385,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     });
     // A sole-occupant checkout on her own seat, on that same customer again.
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -1394,10 +1399,10 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
         customerEmail: "rina@example.com",
         checkoutUrl: "https://checkout.stripe.com/c/pay/cs_rina_seat",
       })
-      .returning({ id: bookingCheckouts.id });
+      .returning({ id: checkoutsOfEitherPurpose.id });
     if (!checkout) throw new Error("fixture insert failed");
     await db
-      .insert(bookingCheckoutBookings)
+      .insert(checkoutBookingsOfEitherPurpose)
       .values({ shopId: shop.id, checkoutId: checkout.id, bookingId: booking.id });
     const provider = providerReturning({ status: "deleted" });
 
@@ -1438,7 +1443,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     // exactly the row the sole-occupant sweep used to skip — leaving the
     // hosted page that renders her standing.
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -1452,10 +1457,10 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
         customerEmail: "sofia@example.com",
         checkoutUrl: "https://checkout.stripe.com/c/pay/cs_sofia",
       })
-      .returning({ id: bookingCheckouts.id });
+      .returning({ id: checkoutsOfEitherPurpose.id });
     if (!checkout) throw new Error("fixture insert failed");
     await db
-      .insert(bookingCheckoutBookings)
+      .insert(checkoutBookingsOfEitherPurpose)
       .values({ shopId: shop.id, checkoutId: checkout.id, bookingId: booking.id });
 
     await anonymizeDiver(
@@ -1466,8 +1471,8 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
 
     const [erased] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     expect(erased?.customerEmail).toBeNull();
     expect(erased?.checkoutUrl).toBeNull();
     expect(await obligationsFor(db, shop.id)).toEqual([
@@ -1497,7 +1502,7 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     // session, and a sweep that reads its handles out of `returning()` on an
     // address-filtered UPDATE hands back nothing.
     const [checkout] = await db
-      .insert(bookingCheckouts)
+      .insert(checkoutsOfEitherPurpose)
       .values({
         expiresAt: new Date("2099-01-01T00:00:00Z"),
         shopId: shop.id,
@@ -1511,10 +1516,10 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
         customerEmail: null,
         checkoutUrl: "https://checkout.stripe.com/c/pay/cs_noor",
       })
-      .returning({ id: bookingCheckouts.id });
+      .returning({ id: checkoutsOfEitherPurpose.id });
     if (!checkout) throw new Error("fixture insert failed");
     await db
-      .insert(bookingCheckoutBookings)
+      .insert(checkoutBookingsOfEitherPurpose)
       .values({ shopId: shop.id, checkoutId: checkout.id, bookingId: booking.id });
     const provider = providerReturning({ status: "deleted" });
 
@@ -1535,8 +1540,8 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     );
     const [erased] = await db
       .select()
-      .from(bookingCheckouts)
-      .where(eq(bookingCheckouts.id, checkout.id));
+      .from(checkoutsOfEitherPurpose)
+      .where(eq(checkoutsOfEitherPurpose.id, checkout.id));
     expect(erased?.checkoutUrl).toBeNull();
   });
 });

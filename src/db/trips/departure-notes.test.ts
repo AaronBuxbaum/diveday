@@ -5,7 +5,7 @@ import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { claimHeldSend, executeHeldSend, holdSend } from "@/db/messages/held-sends";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   departureNotes,
   people,
   shops,
@@ -112,10 +112,13 @@ describe("sendDepartureNote", () => {
       }),
     ]);
     const lines = await db
-      .select({ code: activityEvents.code })
-      .from(activityEvents)
+      .select({ code: activityEventsAllAudiences.code })
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.tripId, trip.id), eq(activityEvents.code, "departure_note_sent")),
+        and(
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "departure_note_sent"),
+        ),
       );
     expect(lines).toHaveLength(1);
   });

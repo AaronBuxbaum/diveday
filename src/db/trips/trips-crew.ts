@@ -2,7 +2,7 @@ import { and, asc, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm
 import { alias } from "drizzle-orm/pg-core";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
-import { crewMarks, markCrewPersonId } from "@/db/boarding/roll-call-subject";
+import { markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { flushUrgentCrewNotices, recordCrewNotices } from "@/db/crew-and-boats/crew-notices";
@@ -13,9 +13,9 @@ import {
   crewWithScheduledShifts,
 } from "@/db/crew-and-boats/crew-shift-scheduling";
 import {
+  crewMarks,
   people,
   personRoles,
-  rollCallEvents,
   tripAssignments,
   tripHelpRequests,
   tripScheduleDays,
@@ -534,14 +534,13 @@ async function crewWithRollCallHistory(
 ): Promise<Set<string>> {
   if (personIds.length === 0) return new Set();
   const rows = await tx
-    .selectDistinct({ personId: markCrewPersonId() })
-    .from(rollCallEvents)
+    .selectDistinct({ personId: markCrewPersonId(crewMarks) })
+    .from(crewMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        crewMarks(),
-        eq(rollCallEvents.tripId, tripId),
-        inArray(rollCallEvents.crewPersonId, [...personIds]),
+        eq(crewMarks.shopId, shopId),
+        eq(crewMarks.tripId, tripId),
+        inArray(crewMarks.crewPersonId, [...personIds]),
       ),
     );
   return new Set(rows.map((row) => row.personId));

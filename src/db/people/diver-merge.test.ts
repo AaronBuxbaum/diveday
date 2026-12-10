@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { listTripBuddyTeams } from "@/db/boarding/buddy-teams";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   buddyTeamMembers,
   cards,
@@ -157,7 +157,7 @@ describe("diver record merge", () => {
       body: "Bring the smaller BCD.",
       createdByPersonId: owner.id,
     });
-    await db.insert(activityEvents).values({
+    await db.insert(activityEventsAllAudiences).values({
       shopId: shop.id,
       tripId: trip.id,
       bookingId: booking.id,
@@ -214,8 +214,12 @@ describe("diver record merge", () => {
       (await db.select().from(internalNotes).where(eq(internalNotes.personId, survivor.id))).length,
     ).toBe(1);
     expect(
-      (await db.select().from(activityEvents).where(eq(activityEvents.bookingId, booking.id)))[0]
-        ?.subjectPersonId,
+      (
+        await db
+          .select()
+          .from(activityEventsAllAudiences)
+          .where(eq(activityEventsAllAudiences.bookingId, booking.id))
+      )[0]?.subjectPersonId,
     ).toBe(source.id);
     expect(
       (await db.select().from(recapPulses).where(eq(recapPulses.personId, survivor.id))).map(
@@ -708,7 +712,7 @@ describe("what the merge derives from the person-column registry", () => {
       .limit(1);
     if (!trip) throw new Error("expected a seeded trip");
     const [event] = await db
-      .insert(activityEvents)
+      .insert(activityEventsAllAudiences)
       .values({
         shopId: shop.id,
         tripId: trip.id,
@@ -731,11 +735,11 @@ describe("what the merge derives from the person-column registry", () => {
 
     const [after] = await db
       .select({
-        subjectPersonId: activityEvents.subjectPersonId,
-        actorPersonId: activityEvents.actorPersonId,
+        subjectPersonId: activityEventsAllAudiences.subjectPersonId,
+        actorPersonId: activityEventsAllAudiences.actorPersonId,
       })
-      .from(activityEvents)
-      .where(eq(activityEvents.id, event.id));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.id, event.id));
     expect(after?.subjectPersonId).toBe(source.id);
     expect(after?.actorPersonId).toBe(owner.id);
   });

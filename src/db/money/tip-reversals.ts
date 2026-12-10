@@ -1,8 +1,12 @@
 import { and, eq, gt, isNotNull, sum } from "drizzle-orm";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import type { BookingCheckout } from "@/db/schema";
-import { bookingCheckouts, paymentDisputes, stripeRefundFailures } from "@/db/schema";
-import { tipCheckout } from "./checkout-purpose";
+import {
+  checkoutsOfEitherPurpose,
+  paymentDisputes,
+  stripeRefundFailures,
+  tipCheckouts,
+} from "@/db/schema";
 
 /**
  * **A tip's money going back**. A tip is a `booking_checkouts`
@@ -44,8 +48,8 @@ export type TipRefundOutcome =
 async function lockedTip(tx: AppTransaction, tipId: string): Promise<BookingCheckout | undefined> {
   const [row] = await tx
     .select()
-    .from(bookingCheckouts)
-    .where(and(eq(bookingCheckouts.id, tipId), tipCheckout()))
+    .from(tipCheckouts)
+    .where(eq(tipCheckouts.id, tipId))
     .for("update");
   return row;
 }
@@ -97,9 +101,14 @@ export async function recordTipRefund(
     const reversedTotal = Math.min(refundSide + lost, capturedOf(current));
     if (reversedTotal <= current.refundedCents) return { status: "already_recorded" };
     await tx
-      .update(bookingCheckouts)
+      .update(checkoutsOfEitherPurpose)
       .set({ refundedCents: reversedTotal })
-      .where(and(eq(bookingCheckouts.id, current.id), tipCheckout()));
+      .where(
+        and(
+          eq(checkoutsOfEitherPurpose.id, current.id),
+          eq(checkoutsOfEitherPurpose.purpose, "tip"),
+        ),
+      );
     return { status: "tip_refunded" };
   });
 }
@@ -120,9 +129,11 @@ export async function recordTipLostDispute(
   const taken = Math.min(Math.max(0, disputeAmountCents), held);
   if (taken <= 0) return;
   await tx
-    .update(bookingCheckouts)
+    .update(checkoutsOfEitherPurpose)
     .set({ refundedCents: tip.refundedCents + taken })
-    .where(and(eq(bookingCheckouts.id, tip.id), tipCheckout()));
+    .where(
+      and(eq(checkoutsOfEitherPurpose.id, tip.id), eq(checkoutsOfEitherPurpose.purpose, "tip")),
+    );
 }
 
 /** The tip's row, locked, for a transaction that goes on to write a dispute. */
@@ -165,9 +176,14 @@ export async function reverseTipRefundFailure(
     const reversed = Math.min(input.refund.amountCents, refundSide);
     if (reversed > 0) {
       await tx
-        .update(bookingCheckouts)
+        .update(checkoutsOfEitherPurpose)
         .set({ refundedCents: current.refundedCents - reversed })
-        .where(and(eq(bookingCheckouts.id, current.id), tipCheckout()));
+        .where(
+          and(
+            eq(checkoutsOfEitherPurpose.id, current.id),
+            eq(checkoutsOfEitherPurpose.purpose, "tip"),
+          ),
+        );
     }
     // Written even when nothing was counted yet (the failure came first): the
     // refund's own event, delivered later, is then recognised as older.

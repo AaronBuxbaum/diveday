@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   bigserial,
   boolean,
@@ -895,14 +895,11 @@ export const checkoutStatus = pgEnum("checkout_status", ["pending", "completed",
  * whose completion settles the covered bookings through the payment gate. `tip`
  * is a post-trip tip on the diver's recap page: always exactly one booking,
  * never a deposit or a promotion, and its completion settles nothing but the
- * checkout itself (ADR 20260726-post-trip-tipping). Every
- * read of this table names the purposes it means (`fareCheckout()` /
- * `tipCheckout()` in `src/db/money/checkout-purpose.ts`): the checkout-purpose guard
- * (`scripts/check-checkout-purpose.mjs`).
+ * checkout itself (ADR 20260726-post-trip-tipping).
  */
 export const checkoutPurpose = pgEnum("checkout_purpose", ["fare", "tip"]);
 
-export const bookingCheckouts = pgTable(
+export const checkoutsOfEitherPurpose = pgTable(
   "booking_checkouts",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -1131,7 +1128,7 @@ export const bookingCheckouts = pgTable(
 );
 
 /** The bookings one checkout pays for — a party checkout covers several. */
-export const bookingCheckoutBookings = pgTable(
+export const checkoutBookingsOfEitherPurpose = pgTable(
   "booking_checkout_bookings",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -1140,7 +1137,7 @@ export const bookingCheckoutBookings = pgTable(
       .references(() => shops.id),
     checkoutId: uuid("checkout_id")
       .notNull()
-      .references(() => bookingCheckouts.id),
+      .references(() => checkoutsOfEitherPurpose.id),
     bookingId: uuid("booking_id")
       .notNull()
       .references(() => bookings.id),
@@ -1178,6 +1175,14 @@ export const bookingCheckoutBookings = pgTable(
   ],
 );
 
+export const fareCheckouts = pgView("fare_checkouts").as((qb) =>
+  qb.select().from(checkoutsOfEitherPurpose).where(eq(checkoutsOfEitherPurpose.purpose, "fare")),
+);
+
+export const tipCheckouts = pgView("tip_checkouts").as((qb) =>
+  qb.select().from(checkoutsOfEitherPurpose).where(eq(checkoutsOfEitherPurpose.purpose, "tip")),
+);
+
 /**
  * A card dispute (a chargeback, or an inquiry before one) a diver's bank opened
  * against a charge DiveDay took — one row per Stripe dispute, kept current by
@@ -1204,7 +1209,7 @@ export const paymentDisputes = pgTable(
     stripeDisputeId: text("stripe_dispute_id").notNull(),
     stripePaymentIntentId: text("stripe_payment_intent_id").notNull(),
     orderId: uuid("order_id").references(() => orders.id),
-    checkoutId: uuid("checkout_id").references(() => bookingCheckouts.id),
+    checkoutId: uuid("checkout_id").references(() => checkoutsOfEitherPurpose.id),
     amountCents: integer("amount_cents").notNull(),
     currency: text("currency").notNull(),
     /** Stripe's own reason code (`fraudulent`, `product_not_received`, …), verbatim. */
@@ -1325,7 +1330,7 @@ export const stripeRefundFailures = pgTable(
     stripeAccountId: text("stripe_account_id").notNull(),
     stripeRefundId: text("stripe_refund_id").notNull(),
     orderId: uuid("order_id").references(() => orders.id),
-    checkoutId: uuid("checkout_id").references(() => bookingCheckouts.id),
+    checkoutId: uuid("checkout_id").references(() => checkoutsOfEitherPurpose.id),
     /** The seat whose payment row went back to its state before the refund, when one did. */
     bookingId: uuid("booking_id").references(() => bookings.id),
     /** What the failed refund was for; what came back to the shop. */
@@ -1433,7 +1438,7 @@ export const paymentOperationIntents = pgTable(
      * made that no seat was matched to (`parkStripeReversal`), or the refund of
      * money captured after the checkout closed (`refundPaidAfterCloseCheckout`).
      */
-    checkoutId: uuid("checkout_id").references(() => bookingCheckouts.id),
+    checkoutId: uuid("checkout_id").references(() => checkoutsOfEitherPurpose.id),
     /**
      * The capped discount a checkout_session attempt is spending, written under
      * the promo's advisory lock before Stripe is called. A `started` intent
@@ -1616,7 +1621,7 @@ export type OrderLineItemKind = (typeof orderLineItemKind.enumValues)[number];
 
 export type StripeWebhookEvent = typeof stripeWebhookEvents.$inferSelect;
 
-export type BookingCheckout = typeof bookingCheckouts.$inferSelect;
+export type BookingCheckout = typeof checkoutsOfEitherPurpose.$inferSelect;
 
 export type PaymentDispute = typeof paymentDisputes.$inferSelect;
 export type StripePayout = typeof stripePayouts.$inferSelect;

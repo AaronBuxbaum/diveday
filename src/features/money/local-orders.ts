@@ -5,7 +5,7 @@ import { recordOrderCollection } from "@/db/money/collection-ledger";
 import type { NewOrderLineItem } from "@/db/money/orders";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
-import { activityEvents, orderLineItems, orders, people, shops } from "@/db/schema";
+import { activityEventsAllAudiences, orderLineItems, orders, people, shops } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { isStaff } from "@/lib/accounts/authz";
 import {
@@ -107,14 +107,13 @@ export async function createLocalOrder(
           .where(and(eq(orders.id, input.attemptId), eq(orders.shopId, input.shopId)));
         const [intent] = await tx
           .select()
-          .from(activityEvents)
-          // diveday:allow-staff-events: local creation replay requires its original staff-only intent.
+          .from(activityEventsAllAudiences)
           .where(
             and(
-              eq(activityEvents.id, input.attemptId),
-              eq(activityEvents.shopId, input.shopId),
-              eq(activityEvents.orderId, input.attemptId),
-              eq(activityEvents.code, "local_order_opened"),
+              eq(activityEventsAllAudiences.id, input.attemptId),
+              eq(activityEventsAllAudiences.shopId, input.shopId),
+              eq(activityEventsAllAudiences.orderId, input.attemptId),
+              eq(activityEventsAllAudiences.code, "local_order_opened"),
             ),
           );
         if (
@@ -157,7 +156,7 @@ export async function createLocalOrder(
           ),
         );
       const event = await tx
-        .insert(activityEvents)
+        .insert(activityEventsAllAudiences)
         .values({
           id: input.attemptId,
           shopId: input.shopId,
@@ -169,7 +168,7 @@ export async function createLocalOrder(
           params: { actor: actor?.name ?? "", localOrder: "true" },
         })
         .onConflictDoNothing()
-        .returning({ id: activityEvents.id });
+        .returning({ id: activityEventsAllAudiences.id });
       if (!event.length) throw new AttemptConflict();
       return { ok: true as const, order: created };
     })
@@ -234,10 +233,12 @@ export async function recordLocalOrderReceipt(
       if (!currentRoles || !isStaff(currentRoles)) return invalid;
       const [replay] = await tx
         .select()
-        .from(activityEvents)
-        // diveday:allow-staff-events: receipt replay identity, never diver content.
+        .from(activityEventsAllAudiences)
         .where(
-          and(eq(activityEvents.id, input.attemptId), eq(activityEvents.shopId, input.shopId)),
+          and(
+            eq(activityEventsAllAudiences.id, input.attemptId),
+            eq(activityEventsAllAudiences.shopId, input.shopId),
+          ),
         );
       const reference = input.receiptReference?.trim() || null;
       if (replay)
@@ -270,7 +271,7 @@ export async function recordLocalOrderReceipt(
           ),
         );
       const event = await tx
-        .insert(activityEvents)
+        .insert(activityEventsAllAudiences)
         .values({
           id: input.attemptId,
           shopId: input.shopId,
@@ -288,7 +289,7 @@ export async function recordLocalOrderReceipt(
           },
         })
         .onConflictDoNothing()
-        .returning({ id: activityEvents.id });
+        .returning({ id: activityEventsAllAudiences.id });
       if (!event.length) return invalid;
       const [paid] = await tx
         .update(orders)
@@ -364,7 +365,7 @@ export async function voidLocalOrder(
             isNull(people.deletedAt),
           ),
         );
-      await tx.insert(activityEvents).values({
+      await tx.insert(activityEventsAllAudiences).values({
         shopId: input.shopId,
         orderId: order.id,
         actorPersonId: input.actorPersonId,

@@ -1,6 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookingCheckouts, deals, paymentOperationIntents, shops, trips } from "@/db/schema";
+import {
+  checkoutsOfEitherPurpose,
+  deals,
+  paymentOperationIntents,
+  shops,
+  trips,
+} from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakePromotions } from "@/test/fakes";
@@ -61,7 +67,7 @@ describe("reserveDiscountUse", () => {
       .where(eq(trips.shopId, shop.id))
       .limit(1);
     if (!trip) throw new Error("seeded shop has no trip");
-    await db.insert(bookingCheckouts).values({
+    await db.insert(checkoutsOfEitherPurpose).values({
       shopId: shop.id,
       tripId: trip.id,
       stripeAccountId: "acct_caps",
@@ -88,7 +94,7 @@ describe("reserveDiscountUse", () => {
       .where(eq(trips.shopId, shop.id))
       .limit(1);
     if (!trip) throw new Error("seeded shop has no trip");
-    await db.insert(bookingCheckouts).values({
+    await db.insert(checkoutsOfEitherPurpose).values({
       shopId: shop.id,
       tripId: trip.id,
       stripeAccountId: "acct_caps",

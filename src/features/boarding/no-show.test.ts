@@ -4,21 +4,21 @@ import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { recordRollCall } from "@/db/boarding/manifests";
 import { createBooking } from "@/db/bookings/bookings";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingArrivalEvents,
-  bookingCheckoutBookings,
-  bookingCheckouts,
   bookingPaymentEvents,
   bookingPayments,
   bookings,
   cards,
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
   courses,
   interests,
   orderLineItems,
   orders,
   paymentOperationIntents,
   people,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripDives,
   tripRequirements,
@@ -58,8 +58,8 @@ const MONEY_TABLES = {
   orderLineItems,
   bookingPayments,
   bookingPaymentEvents,
-  bookingCheckouts,
-  bookingCheckoutBookings,
+  checkoutsOfEitherPurpose,
+  checkoutBookingsOfEitherPurpose,
   paymentOperationIntents,
 } as const;
 
@@ -269,10 +269,13 @@ describe("markBookingNoShow", () => {
     expect(outcome).toEqual({ ok: true, bookingId, tripId: trip.id, personName });
     expect(await statusOf(db, bookingId)).toBe("no_show");
     const trail = await db
-      .select({ code: activityEvents.code, params: activityEvents.params })
-      .from(activityEvents)
+      .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.bookingId, bookingId), eq(activityEvents.code, "booking_no_show")),
+        and(
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          eq(activityEventsAllAudiences.code, "booking_no_show"),
+        ),
       );
     expect(trail).toHaveLength(1);
     expect(trail[0]?.params).toMatchObject({ diver: personName });
@@ -326,8 +329,13 @@ describe("markBookingNoShow", () => {
     expect(
       await db
         .select({ rows: count() })
-        .from(rollCallEvents)
-        .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.tripId, trip.id))),
+        .from(rollCallEventsBothSubjects)
+        .where(
+          and(
+            eq(rollCallEventsBothSubjects.shopId, shop.id),
+            eq(rollCallEventsBothSubjects.tripId, trip.id),
+          ),
+        ),
     ).toEqual([{ rows: 0 }]);
   });
 
@@ -491,9 +499,12 @@ describe("markBookingNoShow", () => {
     expect(
       await db
         .select({ rows: count() })
-        .from(rollCallEvents)
+        .from(rollCallEventsBothSubjects)
         .where(
-          and(eq(rollCallEvents.bookingId, bookingId), eq(rollCallEvents.checkpoint, "departure")),
+          and(
+            eq(rollCallEventsBothSubjects.bookingId, bookingId),
+            eq(rollCallEventsBothSubjects.checkpoint, "departure"),
+          ),
         ),
     ).toEqual([{ rows: 1 }]);
 
@@ -594,12 +605,12 @@ describe("undoBookingNoShow", () => {
     ).toEqual({ ok: true, bookingId, tripId: trip.id, state: "applied" });
     expect(await statusOf(db, bookingId)).toBe("booked");
     const trail = await db
-      .select({ code: activityEvents.code })
-      .from(activityEvents)
+      .select({ code: activityEventsAllAudiences.code })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, bookingId),
-          inArray(activityEvents.code, ["booking_no_show", "booking_no_show_undone"]),
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          inArray(activityEventsAllAudiences.code, ["booking_no_show", "booking_no_show_undone"]),
         ),
       );
     expect(trail.map((row) => row.code).sort()).toEqual([
@@ -709,24 +720,24 @@ describe("undoBookingNoShow", () => {
     ).toMatchObject({ ok: true, state: "conflict", conflict: "trip_full" });
     expect(await statusOf(db, bookingId)).toBe("no_show");
     const undone = await db
-      .select({ code: activityEvents.code })
-      .from(activityEvents)
+      .select({ code: activityEventsAllAudiences.code })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, bookingId),
-          eq(activityEvents.code, "booking_no_show_undone"),
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          eq(activityEventsAllAudiences.code, "booking_no_show_undone"),
         ),
       );
     expect(undone).toHaveLength(0);
     // Which limit refused, because the two ask for different next acts: a sold
     // seat means find the diver another boat.
     const refused = await db
-      .select({ params: activityEvents.params })
-      .from(activityEvents)
+      .select({ params: activityEventsAllAudiences.params })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, bookingId),
-          eq(activityEvents.code, "booking_no_show_undo_refused"),
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          eq(activityEventsAllAudiences.code, "booking_no_show_undo_refused"),
         ),
       );
     expect(refused).toHaveLength(1);
@@ -773,12 +784,12 @@ describe("undoBookingNoShow", () => {
     // The ratio refusal reads as itself on the trail, not as the sold-seat one:
     // this session needs another instructor, not another boat.
     const refused = await db
-      .select({ params: activityEvents.params })
-      .from(activityEvents)
+      .select({ params: activityEventsAllAudiences.params })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, late),
-          eq(activityEvents.code, "booking_no_show_undo_refused"),
+          eq(activityEventsAllAudiences.bookingId, late),
+          eq(activityEventsAllAudiences.code, "booking_no_show_undo_refused"),
         ),
       );
     expect(refused).toHaveLength(1);
@@ -833,12 +844,18 @@ describe("undoBookingNoShow", () => {
     // the diver, and the trail keeps that the called-off boat could not take
     // them. Reinstating the departure is still the recovery.
     const written = await db
-      .select({ code: activityEvents.code, reason: sql`${activityEvents.params}->>'reason'` })
-      .from(activityEvents)
+      .select({
+        code: activityEventsAllAudiences.code,
+        reason: sql`${activityEventsAllAudiences.params}->>'reason'`,
+      })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, bookingId),
-          inArray(activityEvents.code, ["booking_no_show_undone", "booking_no_show_undo_refused"]),
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          inArray(activityEventsAllAudiences.code, [
+            "booking_no_show_undone",
+            "booking_no_show_undo_refused",
+          ]),
         ),
       );
     expect(written).toEqual([{ code: "booking_no_show_undo_refused", reason: "trip_cancelled" }]);
@@ -888,9 +905,9 @@ describe("undoBookingNoShow", () => {
     expect(await statusOf(db, theirSeat.id)).toBe("no_show");
     expect(
       await db
-        .select({ code: activityEvents.code })
-        .from(activityEvents)
-        .where(eq(activityEvents.bookingId, theirSeat.id)),
+        .select({ code: activityEventsAllAudiences.code })
+        .from(activityEventsAllAudiences)
+        .where(eq(activityEventsAllAudiences.bookingId, theirSeat.id)),
     ).toHaveLength(0);
   });
 });

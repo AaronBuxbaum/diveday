@@ -5,22 +5,22 @@ import {
   refreshCausalRollCall,
 } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
-import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
+import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
-import { rollCallEvents, trips } from "@/db/schema";
+import { rollCallEventsBothSubjects, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { seedRollCallEvidenceBatch } from "./roll-call-evidence-batch";
 
 /** A fixture names its subject kind or means a diver's seat; the row always stores it. */
 export type SeedRollCallEvidenceInput = Omit<
-  typeof rollCallEvents.$inferInsert,
+  typeof rollCallEventsBothSubjects.$inferInsert,
   | "statementStatus"
   | "causalFrontier"
   | "evidenceConflict"
   | "evidenceOrderingUnknown"
   | "subjectKind"
-> & { subjectKind?: (typeof rollCallEvents.$inferInsert)["subjectKind"] };
+> & { subjectKind?: (typeof rollCallEventsBothSubjects.$inferInsert)["subjectKind"] };
 
 /**
  * Author seeded/fixture evidence through the real causal projector. This is
@@ -33,7 +33,7 @@ export async function seedRollCallEvidence(
   db: DbExecutor,
   input: SeedRollCallEvidenceInput | readonly SeedRollCallEvidenceInput[],
   options: { observesPrevious: boolean } = { observesPrevious: false },
-): Promise<(typeof rollCallEvents.$inferSelect)[]> {
+): Promise<(typeof rollCallEventsBothSubjects.$inferSelect)[]> {
   if (Array.isArray(input))
     return seedRollCallEvidenceBatch(db, input, options, (tx, value) =>
       seedRollCallEvidence(tx, value, options),
@@ -42,7 +42,7 @@ export async function seedRollCallEvidence(
     const events: readonly SeedRollCallEvidenceInput[] = Array.isArray(input)
       ? input
       : [input as SeedRollCallEvidenceInput];
-    const written: (typeof rollCallEvents.$inferSelect)[] = [];
+    const written: (typeof rollCallEventsBothSubjects.$inferSelect)[] = [];
     for (const value of events) {
       const kind = value.subjectKind ?? "seat";
       const checkpoint = value.checkpoint ?? "departure";
@@ -63,7 +63,7 @@ export async function seedRollCallEvidence(
         // commit; supplying projection fields must not repair its bad subject.
         written.push(
           ...(await tx
-            .insert(rollCallEvents)
+            .insert(rollCallEventsBothSubjects)
             .values({
               ...value,
               subjectKind: kind,
@@ -90,24 +90,24 @@ export async function seedRollCallEvidence(
       if (observed === undefined && options.observesPrevious) {
         const [previous] = await tx
           .select({
-            frontier: rollCallEvents.causalFrontier,
-            id: rollCallEvents.id,
-            clientEventId: rollCallEvents.clientEventId,
+            frontier: rollCallEventsBothSubjects.causalFrontier,
+            id: rollCallEventsBothSubjects.id,
+            clientEventId: rollCallEventsBothSubjects.clientEventId,
           })
-          .from(rollCallEvents)
+          .from(rollCallEventsBothSubjects)
           .where(
             and(
-              eq(rollCallEvents.shopId, value.shopId),
-              eq(rollCallEvents.tripId, value.tripId),
-              eq(rollCallEvents.checkpoint, checkpoint),
-              eq(rollCallEvents.meetingDay, day),
-              kind === "crew" ? crewMarks() : seatMarks(),
+              eq(rollCallEventsBothSubjects.shopId, value.shopId),
+              eq(rollCallEventsBothSubjects.tripId, value.tripId),
+              eq(rollCallEventsBothSubjects.checkpoint, checkpoint),
+              eq(rollCallEventsBothSubjects.meetingDay, day),
+              markKindIs(kind),
               kind === "crew"
-                ? eq(rollCallEvents.crewPersonId, value.crewPersonId as string)
-                : eq(rollCallEvents.bookingId, value.bookingId as string),
+                ? eq(rollCallEventsBothSubjects.crewPersonId, value.crewPersonId as string)
+                : eq(rollCallEventsBothSubjects.bookingId, value.bookingId as string),
             ),
           )
-          .orderBy(...newestMarkFirst())
+          .orderBy(...newestMarkFirst(rollCallEventsBothSubjects))
           .limit(1);
         observed = previous?.frontier ?? [];
         if (
@@ -128,7 +128,7 @@ export async function seedRollCallEvidence(
         retractsEventId,
       });
       const [event] = await tx
-        .insert(rollCallEvents)
+        .insert(rollCallEventsBothSubjects)
         .values({
           ...value,
           subjectKind: kind,

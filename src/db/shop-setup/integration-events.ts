@@ -1,10 +1,21 @@
-import { and, asc, desc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
-import type { DbExecutor } from "@/db/client";
-import { fareCheckout, tipCheckout } from "@/db/money/checkout-purpose";
 import {
-  bookingCheckoutBookings,
-  bookingCheckouts,
+  and,
+  asc,
+  desc,
+  eq,
+  getViewSelectedFields,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
+import type { DbExecutor } from "@/db/client";
+import {
   bookings,
+  checkoutBookingsOfEitherPurpose,
+  fareCheckouts,
   type IntegrationEvent,
   integrationDeliveries,
   integrationEvents,
@@ -12,6 +23,7 @@ import {
   orders,
   people,
   shopIntegrations,
+  tipCheckouts,
   trips,
 } from "@/db/schema";
 import { allocateSettledTotal } from "@/lib/money/payments/settlement";
@@ -259,37 +271,38 @@ async function loadCheckoutIntegrationPayload(
   overrides: Partial<Pick<OrderIntegrationPayload, "status" | "refundCents">> = {},
 ): Promise<OrderIntegrationPayload | null> {
   const [row] = await db
-    .select({ checkout: bookingCheckouts, tripTitle: trips.title, isRehearsal: trips.isRehearsal })
-    .from(bookingCheckouts)
+    .select({
+      checkout: getViewSelectedFields(fareCheckouts),
+      tripTitle: trips.title,
+      isRehearsal: trips.isRehearsal,
+    })
+    .from(fareCheckouts)
     // diveday:allow-rehearsal: read only to refuse; a rehearsal's checkout never reaches an integration.
-    .innerJoin(trips, and(eq(trips.id, bookingCheckouts.tripId), eq(trips.shopId, shopId)))
-    .where(
-      and(eq(bookingCheckouts.shopId, shopId), eq(bookingCheckouts.id, checkoutId), fareCheckout()),
-    )
+    .innerJoin(trips, and(eq(trips.id, fareCheckouts.tripId), eq(trips.shopId, shopId)))
+    .where(and(eq(fareCheckouts.shopId, shopId), eq(fareCheckouts.id, checkoutId)))
     .limit(1);
   if (!row || row.isRehearsal || row.checkout.status !== "completed") return null;
   const { checkout } = row;
 
   const seats = await db
     .select({
-      bookingId: bookingCheckoutBookings.bookingId,
+      bookingId: checkoutBookingsOfEitherPurpose.bookingId,
       personId: bookings.personId,
       partyLeadBookingId: bookings.partyLeadBookingId,
       createdAt: bookings.createdAt,
-      tripCents: bookingCheckoutBookings.tripCents,
-      gearCents: bookingCheckoutBookings.gearCents,
-      passThroughCents: bookingCheckoutBookings.passThroughCents,
+      tripCents: checkoutBookingsOfEitherPurpose.tripCents,
+      gearCents: checkoutBookingsOfEitherPurpose.gearCents,
+      passThroughCents: checkoutBookingsOfEitherPurpose.passThroughCents,
     })
-    // diveday:any-checkout-purpose: the links of the checkout just read above as a fare.
-    .from(bookingCheckoutBookings)
+    .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
       bookings,
-      and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, shopId)),
+      and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
     )
     .where(
       and(
-        eq(bookingCheckoutBookings.shopId, shopId),
-        eq(bookingCheckoutBookings.checkoutId, checkoutId),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
       ),
     )
     // diveday:allow-time-id-order: the seats are summed into lines nobody sees per seat; order only picks a fallback lead.
@@ -393,32 +406,29 @@ export async function enqueueTipIntegrationEvent(
 ): Promise<IntegrationEvent | null> {
   const [row] = await db
     .select({
-      tip: bookingCheckouts,
+      tip: getViewSelectedFields(tipCheckouts),
       personId: bookings.personId,
       tripTitle: trips.title,
       isRehearsal: trips.isRehearsal,
     })
-    .from(bookingCheckouts)
+    .from(tipCheckouts)
     .innerJoin(
-      bookingCheckoutBookings,
+      checkoutBookingsOfEitherPurpose,
       and(
-        eq(bookingCheckoutBookings.checkoutId, bookingCheckouts.id),
-        eq(bookingCheckoutBookings.shopId, input.shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, tipCheckouts.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, input.shopId),
       ),
     )
     .innerJoin(
       bookings,
-      and(eq(bookings.id, bookingCheckoutBookings.bookingId), eq(bookings.shopId, input.shopId)),
+      and(
+        eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
+        eq(bookings.shopId, input.shopId),
+      ),
     )
     // diveday:allow-rehearsal: read only to refuse; a rehearsal's tip never reaches an integration.
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
-    .where(
-      and(
-        eq(bookingCheckouts.shopId, input.shopId),
-        eq(bookingCheckouts.id, input.tipId),
-        tipCheckout(),
-      ),
-    )
+    .where(and(eq(tipCheckouts.shopId, input.shopId), eq(tipCheckouts.id, input.tipId)))
     .limit(1);
   if (!row || row.isRehearsal || row.tip.status !== "completed") return null;
   const amountCents = row.tip.settledTotalCents ?? row.tip.totalCents;

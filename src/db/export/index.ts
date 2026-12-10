@@ -37,10 +37,10 @@ import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { shopRehearsalIds } from "@/db/demo/rehearsals";
 import { queryBatches } from "@/db/platform/query-helpers";
 import {
-  bookingCheckoutBookings,
   bookingReferrals,
   bookings,
   buddyTeamMembers,
+  checkoutBookingsOfEitherPurpose,
   courses,
   crewAssignmentRequests,
   crewAvailabilityBlocks,
@@ -54,7 +54,7 @@ import {
   recapPulses,
   reviewModerationEvents,
   reviewReplies,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   staffShifts,
   tripAssignments,
@@ -546,22 +546,24 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
     ),
   );
 
-  const checkoutRows = await readScoped(tx, "bookingCheckouts", scope);
+  const checkoutRows = await readScoped(tx, "checkoutsOfEitherPurpose", scope);
 
   const departureRecords = await readDepartureRecords(tx, scope);
 
-  const checkoutBookingRows = await readScoped(tx, "bookingCheckoutBookings", scope);
+  const checkoutBookingRows = await readScoped(tx, "checkoutBookingsOfEitherPurpose", scope);
 
   const noteRows = await readScoped(tx, "internalNotes", scope);
 
-  const activityRows = await readScoped(tx, "activityEvents", scope);
+  const activityRows = await readScoped(tx, "activityEventsAllAudiences", scope);
 
   const whatsAppUsageRows = await readScoped(tx, "whatsAppDeliveredUsage", scope);
   const notificationRows = await readScoped(tx, "notificationDeliveries", scope);
 
   const arrivalRows = await readScoped(tx, "bookingArrivalEvents", scope);
 
-  const rollCallMarks = splitRollCallRows(await readScoped(tx, "rollCallEvents", scope));
+  const rollCallMarks = splitRollCallRows(
+    await readScoped(tx, "rollCallEventsBothSubjects", scope),
+  );
 
   // **`buddy_teams.csv` is a file a person reads** (H-20260916-tiebreaker-user-visible-list): teams
   // in the panel's order — formation time, then the members' names, then
@@ -1013,12 +1015,14 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
     }
   }
 
-  const checkoutBookingRows = await readScoped(tx, "bookingCheckoutBookings", scope);
+  const checkoutBookingRows = await readScoped(tx, "checkoutBookingsOfEitherPurpose", scope);
 
   const arrivalRows = await readScoped(tx, "bookingArrivalEvents", scope);
 
   // Scoped by booking, so seats only; the split types them as such.
-  const { seats: rollCallRows } = splitRollCallRows(await readScoped(tx, "rollCallEvents", scope));
+  const { seats: rollCallRows } = splitRollCallRows(
+    await readScoped(tx, "rollCallEventsBothSubjects", scope),
+  );
 
   // Either this diver's own seat, or — if they are also a staff member —
   // a team they were recorded as crewing. Two rows can never collide: a
@@ -1416,9 +1420,10 @@ export async function loadShopExportCounts(
     "trip_credit_entries.csv": async () => scoped("trip_credit_entries.csv", "tripCreditEntries"),
     "booking_payment_events.csv": async () =>
       scoped("booking_payment_events.csv", "bookingPaymentEvents"),
-    "booking_checkouts.csv": async () => scoped("booking_checkouts.csv", "bookingCheckouts"),
+    "booking_checkouts.csv": async () =>
+      scoped("booking_checkouts.csv", "checkoutsOfEitherPurpose"),
     "booking_checkout_bookings.csv": async () =>
-      scoped("booking_checkout_bookings.csv", "bookingCheckoutBookings"),
+      scoped("booking_checkout_bookings.csv", "checkoutBookingsOfEitherPurpose"),
     "executed_dives.csv": async () => scoped("executed_dives.csv", "executedDives"),
     "trip_conservation.csv": async () => scoped("trip_conservation.csv", "tripConservation"),
     "trip_sightings.csv": async () => scoped("trip_sightings.csv", "tripSightings"),
@@ -1428,7 +1433,7 @@ export async function loadShopExportCounts(
       scoped("incident_report_people.csv", "incidentReportPeople"),
     "incident_report_addenda.csv": async () =>
       scoped("incident_report_addenda.csv", "incidentReportAddenda"),
-    "activity_events.csv": async () => scoped("activity_events.csv", "activityEvents"),
+    "activity_events.csv": async () => scoped("activity_events.csv", "activityEventsAllAudiences"),
     "whatsapp_delivered_usage.csv": async () =>
       scoped("whatsapp_delivered_usage.csv", "whatsAppDeliveredUsage"),
     "notification_deliveries.csv": async () =>
@@ -1441,13 +1446,18 @@ export async function loadShopExportCounts(
     "booking_arrival_events.csv": async () =>
       scoped("booking_arrival_events.csv", "bookingArrivalEvents"),
     "roll_call_events.csv": async () =>
-      countRollCallMarks(db, shopId, "seat", exclusion("roll_call_events.csv", rollCallEvents)),
+      countRollCallMarks(
+        db,
+        shopId,
+        "seat",
+        exclusion("roll_call_events.csv", rollCallEventsBothSubjects),
+      ),
     "roll_call_crew_events.csv": async () =>
       countRollCallMarks(
         db,
         shopId,
         "crew",
-        exclusion("roll_call_crew_events.csv", rollCallEvents),
+        exclusion("roll_call_crew_events.csv", rollCallEventsBothSubjects),
       ),
     "buddy_teams.csv": async () => scoped("buddy_teams.csv", "buddyTeamMembers"),
     "waiver_templates.csv": async () => scoped("waiver_templates.csv", "waiverTemplates"),
@@ -1510,7 +1520,7 @@ export async function loadShopExportCounts(
       countShopTips(
         db,
         shopId,
-        exclusion("tips.csv", { bookingId: bookingCheckoutBookings.bookingId }),
+        exclusion("tips.csv", { bookingId: checkoutBookingsOfEitherPurpose.bookingId }),
       ),
     "dive_sites.csv": async () => scoped("dive_sites.csv", "diveSites"),
     "dive_site_creatures.csv": async () => scoped("dive_site_creatures.csv", "diveSiteCreatures"),
