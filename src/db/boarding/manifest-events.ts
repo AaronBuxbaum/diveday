@@ -12,7 +12,7 @@ import { log } from "@/lib/platform/log";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 
-export type ManifestEvent = { shopId: string; tripId: string };
+type ManifestEvent = { shopId: string; tripId: string };
 type Listener = ManifestEvent & { onEvent: () => void };
 
 const NOTIFY_CHANNEL = "manifest_events";

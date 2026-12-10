@@ -51,7 +51,7 @@ import { nowDate } from "@/lib/time/clock";
  */
 
 /** One run sends at most this many events; the owner runs it again for the rest. */
-export const BACKFILL_MAX_PER_RUN = 500;
+const BACKFILL_MAX_PER_RUN = 500;
 const CHUNK = 100;
 /**
  * How far back a run may reach. A typed date is the owner's, but a year-zero
@@ -66,7 +66,7 @@ export function backfillFloor(since: Date): Date {
   return since < floor ? floor : since;
 }
 
-export type BackfillCounts = { checkouts: number; tips: number; refunds: number };
+type BackfillCounts = { checkouts: number; tips: number; refunds: number };
 
 type Candidate =
   | { kind: "checkout"; id: string; at: Date }

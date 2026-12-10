@@ -58,7 +58,7 @@ const SIZE_NEEDED: Partial<Record<RentableItemKind, keyof GroupDiverAnswers>> = 
 
 const filled = (value: string | null | undefined) => Boolean(value?.trim());
 
-export function hasCard(answers: GroupDiverAnswers): boolean {
+function hasCard(answers: GroupDiverAnswers): boolean {
   return filled(answers.cardAgency) && filled(answers.cardLevel) && filled(answers.cardNumber);
 }
 

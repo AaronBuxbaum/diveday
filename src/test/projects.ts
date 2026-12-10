@@ -58,7 +58,7 @@ export const PROJECT_NAMES: readonly ProjectName[] = [
 ];
 
 /** The root `include`: every test file in the repository. */
-export const TEST_GLOBS = [
+const TEST_GLOBS = [
   "src/**/*.test.{ts,tsx}",
   "scripts/**/*.test.mjs",
   "infra/**/*.test.ts",

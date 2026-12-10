@@ -1,7 +1,7 @@
 /** boats public contract. Internals are imported only within this module. */
-export type { AssignedTripInterval, TripTimeInterval } from "./rules";
+
 export { maxConcurrentTrips, overlappingBoatIds } from "./rules";
-export type { Boat, BoatPapersInput, BoatSaveOutcome } from "./store";
+export type { Boat, BoatPapersInput } from "./store";
 export {
   countBoatsWithoutRadioIdentity,
   countDeparturesByBoat,
@@ -14,5 +14,4 @@ export {
   listBoats,
   listBoatsForHistory,
   replaceBoatPhoto,
-  upcomingBoatDepartures,
 } from "./store";

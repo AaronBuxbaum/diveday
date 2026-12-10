@@ -13,26 +13,18 @@
  */
 
 export {
-  type BackupDueShop,
-  hasDeliveredScheduledBackup,
   listBackupDeliveries,
   listShopsDueForBackup,
 } from "./delivery-store";
 export {
-  type BackupEndpointRefusal,
-  type BackupKeyRefusal,
-  backupEndpointRefusal,
   disconnectShopBackupDestination,
   getShopBackupDestination,
   recordShopBackupDestination,
-  type SaveBackupDestinationInput,
   type SaveBackupDestinationRefusal,
-  type SaveBackupDestinationResult,
 } from "./destination-store";
 export {
   backupPeriodKey,
   backupRunDate,
-  type PlatformBackupCensus,
   parsePlatformBackupCensusKey,
   platformBackupCensusKey,
   platformBackupObjectKey,
@@ -41,22 +33,10 @@ export {
   claimPlatformBackupShop,
   finishPlatformBackupShop,
   listShopsForPlatformBackup,
-  PLATFORM_BACKUP_LEASE_MS,
-  type PlatformBackupConfig,
-  type PlatformBackupErrorCode,
-  type PlatformBackupResult,
-  type PlatformBackupShop,
   platformBackupConfigFromEnvironment,
-  type RunPlatformBackupInput,
   runPlatformBackup,
   storePlatformBackupCensus,
 } from "./platform-backup";
-export {
-  type BackupRunErrorCode,
-  type RunShopBackupInput,
-  type RunShopBackupResult,
-  runShopBackup,
-} from "./run-backup";
-export type { BackupUploadErrorCode } from "./s3-client";
+export { runShopBackup } from "./run-backup";
 
 export { BACKUP_SETTINGS_GATE, getBackupSettingsPage } from "./settings-page.store";

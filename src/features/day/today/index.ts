@@ -12,9 +12,7 @@ export {
   assembleEveningClose,
   CLOSEOUT_STATUS_TONES,
   type CloseoutDeparture,
-  type DayCloseoutState,
   type DayTakings,
-  dayTakings,
   type EveningClose,
   type StationClose,
   tomorrowNoon,
@@ -22,24 +20,15 @@ export {
 export {
   getDayCloseout,
   getPastDay,
-  listHeadCountCloses,
-  listNotBackAfterDive,
-  readDayLoadOut,
-  shopHasSailedBefore,
 } from "./closeout-reader";
 export type { CrewReading } from "./day-money";
 export { getDayPrintPage } from "./day-print-page";
 export { pastDayStationNotes } from "./past-day-notes";
-export {
-  type QuietDaySuggestion,
-  quietDaySuggestions,
-  readQuietDaySuggestions,
-} from "./quiet-day-suggestions";
+export { readQuietDaySuggestions } from "./quiet-day-suggestions";
 export {
   canAcceptPayments,
   daySummaryBlocked,
   getShopHome,
-  type HomeShop,
 } from "./shop-home";
 export {
   ACTION_KIND_META,

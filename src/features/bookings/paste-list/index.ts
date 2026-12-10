@@ -6,10 +6,8 @@
 export {
   PASTE_CHOICE_FIELD,
   PASTE_LIST_MAX_ROWS,
-  type PastedContactDrop,
   type PastedPerson,
   type PastedSkip,
-  type PasteListRead,
   type PasteListRefusal,
   readPastedList,
 } from "./read";
@@ -18,7 +16,5 @@ export {
   PASTE_NEW_PERSON,
   type PasteCandidate,
   type PastedSeatOutcome,
-  type PastedSeatRequest,
-  type PasteMatch,
   seatPastedList,
 } from "./store";

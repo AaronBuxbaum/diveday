@@ -15,6 +15,7 @@ import {
   sessionInvalidationGeneration,
   subscribeSessionInvalidation,
 } from "@/components/session-invalidation";
+import { useGraceWindow } from "@/components/use-grace-window";
 import { nowMs } from "@/lib/time/clock";
 import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
 
@@ -57,6 +58,7 @@ export function ManifestRosterFreshness({
   const router = useRouter();
   const [requestToken, setRequestToken] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const firstCheck = useGraceWindow(READ_DEADLINE_MS);
   const [confirmedHistory, setConfirmedHistory] = useState<{
     scope: string;
     generation: number;
@@ -119,8 +121,10 @@ export function ManifestRosterFreshness({
     sessionInvalidated.current = false;
     const unsubscribeReread = subscribeManifestReread(tripId, requestRead);
     if (!isManifestRereadRunning(tripId, requestRead)) requestRead();
+    if (!navigator.onLine) firstCheck.close();
     window.addEventListener("online", requestRead);
     const offline = () => {
+      firstCheck.close();
       confirmedRef.current = false;
       activeToken.current = null;
       requested.current = null;
@@ -144,7 +148,7 @@ export function ManifestRosterFreshness({
       unsubscribeStale();
       unsubscribeReread();
     };
-  }, [requestRead, tripId]);
+  }, [requestRead, tripId, firstCheck.close]);
 
   useLayoutEffect(() => {
     if (
@@ -295,6 +299,16 @@ export function ManifestRosterFreshness({
   const freshness = confirmed && historicalLabel ? "confirmed" : "unconfirmed";
   if (compact && freshness === "confirmed")
     return <span hidden data-roster-freshness={freshness} />;
+  if (freshness === "unconfirmed" && firstCheck.open && !historicalLabel)
+    return (
+      <p
+        role="status"
+        data-roster-freshness="checking"
+        className="invisible text-sm font-medium text-muted"
+      >
+        <span>{copy.unconfirmed}</span>
+      </p>
+    );
   return (
     <p role="status" data-roster-freshness={freshness} className="text-sm font-medium text-muted">
       <span>{freshness === "confirmed" ? copy.confirmed : copy.unconfirmed}</span>

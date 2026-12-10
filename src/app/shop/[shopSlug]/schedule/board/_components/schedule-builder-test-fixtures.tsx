@@ -19,12 +19,12 @@ import type { BuilderWeek } from "./WeekBoard";
 let currentPath = "/shop/blue-mantis/schedule/board";
 export const routerReplace = vi.fn();
 export const usePathname = vi.fn(() => currentPath);
-export function setMockPathname(next: string) {
+function setMockPathname(next: string) {
   currentPath = next;
 }
 // The top add panel's Cancel clears the `?add` that opened it via
 // router.replace; the tests only need the calls to exist, not a router.
-export const routerPush = vi.fn();
+const routerPush = vi.fn();
 export const useRouter = vi.fn(() => ({ replace: routerReplace, push: routerPush }));
 export const useSearchParams = vi.fn(() => new URLSearchParams());
 
@@ -324,7 +324,7 @@ export function weekFrom(days: FixtureDay[], overrides: Partial<BuilderWeek> = {
   };
 }
 
-export const noop = vi.fn();
+const noop = vi.fn();
 export const actions = {
   add: noop,
   move: noop,

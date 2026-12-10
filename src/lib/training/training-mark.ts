@@ -404,7 +404,7 @@ export function trainingDiveRequiredLevel(
  * (boarding) and trip admission (the sale) both fold the trip's requirement
  * with this, so a mark lowers a level in both gates or in neither.
  */
-export function trainingDiveSiteRequirement<
+function trainingDiveSiteRequirement<
   T extends { minimumCertificationLevel: CertificationLevel | null },
 >(site: T | null | undefined, course: TrainingDiveCourse | null | undefined): T | null {
   if (!site) return null;
@@ -451,7 +451,7 @@ export type TripLevelRequirement = Requirement & {
  * two sides is unchanged, so an unmarked seat is held to the default as before.
  * Readiness, the sale and the no-card wording all fold through this.
  */
-export function tripAndSiteSides<T extends TripLevelRequirement>(
+function tripAndSiteSides<T extends TripLevelRequirement>(
   trip: T | null | undefined,
   site: Requirement | null | undefined,
 ): { trip: T | null; site: Requirement | null } {

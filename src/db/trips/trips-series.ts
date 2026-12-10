@@ -860,7 +860,7 @@ export type SeriesSweepResult = {
  * — see `SERIES_SWEEP_ORDER` for why "off the end" would otherwise be
  * permanent rather than a one-night delay.
  */
-export const SERIES_SWEEP_LIMIT = 500;
+const SERIES_SWEEP_LIMIT = 500;
 
 /**
  * Roll every still-running series in every shop forward — the nightly pass

@@ -39,7 +39,7 @@ export type TypedReading<T extends string = string> = {
  * rather than by kind because the kinds are harmless (a phone, a time) and the
  * danger is entirely in which fact the value lands on.
  */
-export const NEVER_FORGIVING_FIELD_NAMES = [
+const NEVER_FORGIVING_FIELD_NAMES = [
   "cardNumber",
   "certificationNumber",
   "certificationLevel",

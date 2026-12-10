@@ -13,7 +13,7 @@ import { wallTimeToUtc } from "@/lib/time/zoned";
  * global door used to page through every upcoming departure, 48 of them over
  * three pages with no way to jump to a date.
  */
-export const DEPARTURE_PICKER_WINDOW_DAYS = 2;
+const DEPARTURE_PICKER_WINDOW_DAYS = 2;
 
 export type DeparturePickerWindow = {
   /** The shop's today. */

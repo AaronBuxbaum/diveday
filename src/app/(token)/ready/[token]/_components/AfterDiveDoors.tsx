@@ -83,7 +83,7 @@ export function HeldAfterDiveCard({ shop, t }: { shop: ShopContact; t: DiverTran
  * the shop released the seat, talk to the desk. Never the reason: a bearer
  * link is no place to print a medical or card category.
  */
-export function ReleasedSeatCard({
+function ReleasedSeatCard({
   shop,
   t,
   children,

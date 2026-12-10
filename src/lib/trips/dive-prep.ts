@@ -320,7 +320,7 @@ export type PrepLine = {
  * `state` says which kind of nothing it is, because the fix differs: nobody
  * asked, versus they bring their own.
  */
-export type PrepDiverLine = {
+type PrepDiverLine = {
   bookingId: string;
   personId: string;
   fullName: string;
@@ -334,14 +334,14 @@ export type PrepDiverLine = {
   lastDivedBand: DiveRecencyBand | null;
 };
 
-export type TankPlan = {
+type TankPlan = {
   /** total = (diverCount + crewCount) × diveCount. */
   total: number;
   air: number;
   nitrox: number;
 };
 
-export type NitroxBlocker = {
+type NitroxBlocker = {
   bookingId: string;
   personId: string;
   fullName: string;

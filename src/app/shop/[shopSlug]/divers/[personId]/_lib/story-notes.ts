@@ -10,7 +10,7 @@ import { cachedListFormat } from "@/lib/time/intl-cache";
  * (`boarded` outranks `missing_after_dive`, as `listAfterDiveRollCallByTrip`
  * reads it). Null where the crew said nothing.
  */
-export type StorySeatRollCall = {
+type StorySeatRollCall = {
   dock: "boarded" | "not_boarded" | null;
   afterDive: "boarded" | "missing_after_dive" | null;
 };

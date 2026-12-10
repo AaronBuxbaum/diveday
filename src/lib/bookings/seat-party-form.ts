@@ -34,7 +34,7 @@ export function partyMemberField(row: number, field: PartyMemberField): string {
 }
 
 /** Facts a row and the first person both carry. */
-export type PartyMemberFacts = {
+type PartyMemberFacts = {
   minor: boolean;
   /** Only beside a ticked "Under 18". */
   dateOfBirth?: string;
@@ -43,7 +43,7 @@ export type PartyMemberFacts = {
 };
 
 /** A party row as posted. `row` is its number on the form, which a refusal names. */
-export type PartyRow = PartyMemberFacts & {
+type PartyRow = PartyMemberFacts & {
   row: number;
   fullName: string;
   /** Their own address, when the staffer typed one; a name alone still seats them. */

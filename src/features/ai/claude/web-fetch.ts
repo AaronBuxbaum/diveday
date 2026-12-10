@@ -38,7 +38,7 @@ const PRIVATE_SUFFIXES = [
  * sites or profiles. Matched exactly: a shop's own subdomain
  * (`bluereef.squarespace.com`) is still fine.
  */
-export const SHARED_SERVICE_ROOTS: ReadonlySet<string> = new Set([
+const SHARED_SERVICE_ROOTS: ReadonlySet<string> = new Set([
   ..."wix.com squarespace.com weebly.com wordpress.com blogger.com godaddysites.com".split(" "),
   ..."amazonaws.com sites.google.com google.com docs.google.com storage.googleapis.com".split(" "),
   ..."googleusercontent.com raw.githubusercontent.com web.archive.org pastebin.com".split(" "),

@@ -4,7 +4,7 @@ import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { shopBackupDeliveries, shopBackupDeliveryClaims } from "@/db/schema/index";
 
 /** A shop cron pass is bounded to five minutes; ten minutes leaves room for a slow upload. */
-export const SHOP_BACKUP_DELIVERY_LEASE_MS = 10 * 60_000;
+const SHOP_BACKUP_DELIVERY_LEASE_MS = 10 * 60_000;
 
 export type ShopBackupDeliveryClaim =
   | { status: "claimed"; attemptNumber: number }

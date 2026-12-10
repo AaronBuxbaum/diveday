@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { cancelBooking, getShopBookingTripId } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { revalidateAndRedirect } from "@/features/platform/navigation";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { noticeUrl } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 
 /**
@@ -22,9 +22,6 @@ import { uuidParam } from "@/lib/platform/uuid";
  * `tripId`. Plain module rather than `"use server"`: exported from an action
  * file it would be an endpoint.
  */
-
-/** The departure page every roster door sends the staffer back to. */
-export const tripPath = (shopSlug: string, tripId: string) => shopPath(shopSlug, "trips", tripId);
 
 /** True only for a well-formed id of a booking of `shopId` on `tripId`. */
 export async function isRosterBooking(

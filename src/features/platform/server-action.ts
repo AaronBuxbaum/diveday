@@ -75,7 +75,7 @@ export type StaffSession = Awaited<ReturnType<typeof requireStaffSession>>;
  * with no notice at all: a switched-off feature's post lands on the page that
  * stands in for it, as its pages do, with nothing to explain.
  */
-export type ActionRefusal =
+type ActionRefusal =
   | Extract<ShopSurfaceOptions, { allow: ShopSurfaceGate }>["refusal"]
   | { notice?: undefined; landing: (string | number)[] };
 
@@ -168,9 +168,7 @@ declare const landsWith: unique symbol;
 type BoundSchema = z.ZodType | undefined;
 
 /** What `run` is handed as the bound value: the schema's output, or nothing. */
-export type BoundValue<Bound extends BoundSchema> = Bound extends z.ZodType
-  ? z.output<Bound>
-  : undefined;
+type BoundValue<Bound extends BoundSchema> = Bound extends z.ZodType ? z.output<Bound> : undefined;
 
 /**
  * The action a declaration builds: a form action that never returns, carrying

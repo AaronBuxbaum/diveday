@@ -5,7 +5,7 @@ export const LINE_EDIT_REFUSAL_FIELDS = {
   "invalid-quantity": "quantity",
   "empty-description": "description",
 } as const;
-export type LineEditNotice = keyof typeof LINE_EDIT_REFUSAL_FIELDS | "line-saved";
+type LineEditNotice = keyof typeof LINE_EDIT_REFUSAL_FIELDS | "line-saved";
 export type LineEditFeedback = { lineId: string; notice: LineEditNotice };
 
 /** A query marker may open only an existing line on the ticket the desk is reading. */

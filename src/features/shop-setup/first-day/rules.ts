@@ -30,7 +30,7 @@ const MINUTES_IN_DAY = 24 * 60;
  * four hours rather than inventing a second answer to the same question
  * (`ScheduleBuilder.tsx`'s `startBlank`).
  */
-export const FIRST_DEPARTURE_HOURS = 4;
+const FIRST_DEPARTURE_HOURS = 4;
 
 /**
  * How many seats the first boat gets, since the form asks for a name and not a

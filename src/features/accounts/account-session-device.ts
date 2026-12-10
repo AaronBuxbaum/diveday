@@ -1,6 +1,6 @@
 /** Stable translation keys for the conservative device labels on account security. */
-export type SessionBrowser = "chrome" | "edge" | "firefox" | "opera" | "safari" | "samsung";
-export type SessionOs = "android" | "chromeOs" | "ios" | "linux" | "macOs" | "windows";
+type SessionBrowser = "chrome" | "edge" | "firefox" | "opera" | "safari" | "samsung";
+type SessionOs = "android" | "chromeOs" | "ios" | "linux" | "macOs" | "windows";
 
 export type SessionDeviceLabel = {
   browser: SessionBrowser | null;

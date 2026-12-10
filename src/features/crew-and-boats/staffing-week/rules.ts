@@ -219,7 +219,7 @@ export type WeekShift = { id: string; startsAt: Date; endsAt: Date; note: string
 export type TripMeeting = { startsAt: Date; endsAt: Date };
 
 /** A departure this person is on the crew of, across every day it meets. */
-export type WeekCrewing = { tripId: string; title: string; meetings: readonly TripMeeting[] };
+type WeekCrewing = { tripId: string; title: string; meetings: readonly TripMeeting[] };
 
 /** A departure in this week that still needs somebody. */
 export type WeekGap = {
@@ -237,7 +237,7 @@ export type WeekGap = {
 };
 
 /** Another departure the same person crews at the same hours as this one. */
-export type CrewClash = { tripId: string; title: string };
+type CrewClash = { tripId: string; title: string };
 
 /**
  * Every other departure this person crews whose hours overlap `window`.
@@ -271,7 +271,7 @@ export type CrewClash = { tripId: string; title: string };
  * clash with a departure not placed on this day still draws, since nothing
  * else in the column says it. Takes the day's crewing already in start order.
  */
-export function sayEachClashOnce(crewing: readonly PlacedTrip[]): PlacedTrip[] {
+function sayEachClashOnce(crewing: readonly PlacedTrip[]): PlacedTrip[] {
   const said = new Set<string>();
   return crewing.map((trip) => {
     const clashes = trip.clashes.filter((clash) => !said.has(`${clash.tripId}|${trip.tripId}`));
@@ -280,7 +280,7 @@ export function sayEachClashOnce(crewing: readonly PlacedTrip[]): PlacedTrip[] {
   });
 }
 
-export function clashingDepartures(
+function clashingDepartures(
   window: TripMeeting,
   tripId: string,
   crewing: readonly WeekCrewing[],
@@ -378,7 +378,7 @@ export type PlacedGap = PlacedTrip & {
  * name and two buttons. `inWaterRole` rides on the request
  * (src/lib/crew-and-boats/crew-requests.ts) so the same sentence can sit beside Approve.
  */
-export type PlacedGapRequest = CrewAssignmentRequest & {
+type PlacedGapRequest = CrewAssignmentRequest & {
   /** Pending, on an intro-ratio gap, from somebody who is not an instructor. */
   askWontClose: boolean;
 };
@@ -403,7 +403,7 @@ export type StaffWeekDay = { date: CalendarDate; isToday: boolean; isPast: boole
  * make visible, and merging them would hide it behind a chip that
  * looks like every other chip.
  */
-export type StaffWeekPersonDay = {
+type StaffWeekPersonDay = {
   date: CalendarDate;
   shifts: WeekShift[];
   crewing: PlacedTrip[];
@@ -461,7 +461,7 @@ export function personWeekTotals(person: StaffWeekPerson): PersonWeekTotals {
 }
 
 /** The gap row's cell for one day. */
-export type StaffWeekGapDay = { date: CalendarDate; gaps: PlacedGap[] };
+type StaffWeekGapDay = { date: CalendarDate; gaps: PlacedGap[] };
 
 export type StaffWeek = {
   /** Seven days, Monday first, from `weekStart`. */

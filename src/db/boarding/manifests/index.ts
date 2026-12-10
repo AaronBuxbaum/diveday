@@ -31,15 +31,7 @@ export {
   listDepartureRollCallByTrip,
   listStandingDepartureMarksByTrip,
   readAfterDiveRollCallByTrip,
-  type StandingDepartureMark,
 } from "./checkpoint-reads";
-export {
-  type CrewRollCallInput,
-  type RecordCrewRollCallOutcome,
-  recordCrewRollCall,
-} from "./crew-roll-call";
+export { recordCrewRollCall } from "./crew-roll-call";
 export { recordRollCall, rollCallOpenOnTrip } from "./roll-call";
-export {
-  type RecordRollCallOutcome,
-  withheldOfflineRollCallNoteDisposition,
-} from "./roll-call-gates";
+export { withheldOfflineRollCallNoteDisposition } from "./roll-call-gates";

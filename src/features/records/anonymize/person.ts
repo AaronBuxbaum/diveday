@@ -51,7 +51,7 @@ import type { ProcessorErasureTargetInput } from "@/features/records/processor-e
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
 
 /** Every column `listDiverSummaries` already refuses to ship to the browser, plus the rest. */
-export const ERASED_PERSON_COLUMNS = {
+const ERASED_PERSON_COLUMNS = {
   fullName: ANONYMIZED_PERSON_NAME,
   staffPhotoPath: null,
   diverPhotoPath: null,
@@ -358,7 +358,7 @@ export async function scrubPersonOnlyRows(
 }
 
 /** Every table in the schema by its database name, for the registry's deletes. */
-export const SCHEMA_TABLES = new Map<string, PgTable>(
+const SCHEMA_TABLES = new Map<string, PgTable>(
   Object.values(schema).flatMap((value) =>
     is(value, PgTable) ? [[getTableName(value), value] as const] : [],
   ),
@@ -370,7 +370,7 @@ export const SCHEMA_TABLES = new Map<string, PgTable>(
  * in a column whose fate is a bare `delete`. A table or column the schema no longer has throws, which rolls
  * the erasure back rather than reporting one that skipped a table.
  */
-export async function deleteRegisteredPersonRows(
+async function deleteRegisteredPersonRows(
   tx: AppTransaction,
   ctx: ScrubSectionContext,
 ): Promise<void> {
