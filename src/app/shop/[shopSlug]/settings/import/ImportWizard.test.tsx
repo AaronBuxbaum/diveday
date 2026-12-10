@@ -11,24 +11,7 @@ import {
 import { type ImportActionErrorCode, previewContactImportAction } from "./actions";
 import { ImportWizard } from "./ImportWizard";
 
-// Import/export is security- and data-sensitive (AGENTS.md) — this is the
-// case the reset-on-revisit fix guards: a stale parsed CSV preview surviving
-// a navigate-away-and-back could get committed for a file the staffer no
-// longer has open. `usePathname()` is what ImportWizard keys that reset on
-// (see the component's own doc comment). `setMockPathname` simulates a
-// navigation event — including an Activity-preserved show/hide cycle,
-// should `cacheComponents: true` be re-enabled — without a real Next.js
-// router.
-const { usePathname, setMockPathname } = vi.hoisted(() => {
-  let current = "/shop/blue-mantis/settings/import";
-  return {
-    usePathname: vi.fn(() => current),
-    setMockPathname: (next: string) => {
-      current = next;
-    },
-  };
-});
-vi.mock("next/navigation", () => ({ usePathname }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ bfcacheId: "_b_0_" }) }));
 
 // The wizard's own server action — never invoked in this test, and its
 // module pulls in the DB layer, so it's stubbed rather than imported for real.
@@ -37,10 +20,7 @@ vi.mock("./actions", () => ({
   previewContactImportAction: vi.fn(),
 }));
 
-afterEach(() => {
-  cleanup();
-  setMockPathname("/shop/blue-mantis/settings/import");
-});
+afterEach(cleanup);
 
 const ISSUE_CODES: ImportIssueCode[] = [
   "email_invalid",
@@ -253,48 +233,6 @@ describe("a row's issues", () => {
         ),
       ).toBeInTheDocument();
     });
-  });
-});
-
-describe("ImportWizard reset on revisit", () => {
-  it("clears the parsed CSV preview on a pathname change, instead of a stale preview surviving to be committed", async () => {
-    const { rerender } = render(
-      <ImportWizard
-        diversHref="/shop/blue-mantis/divers"
-        intro="Upload contacts.csv"
-        copy={COPY}
-        locale="en-US"
-        timeZone="America/New_York"
-      />,
-    );
-
-    const input = screen.getByLabelText(/choose a file/i, { selector: "input" });
-    await chooseFile(input, CSV);
-
-    await waitFor(() => {
-      expect(screen.getByText("Divers in file")).toBeInTheDocument();
-    });
-    expect(screen.getByText("contacts.csv")).toBeInTheDocument();
-
-    // Simulate a navigate-away-and-back: the pathname changes and this
-    // instance's effects re-run (an Activity re-show, should cacheComponents
-    // be re-enabled, behaves like a fresh mount for effects, even though
-    // state survived) — the import route has no dynamic id to key a fresh
-    // instance by otherwise.
-    setMockPathname("/shop/blue-mantis/settings/import?foo=bar");
-    rerender(
-      <ImportWizard
-        diversHref="/shop/blue-mantis/divers"
-        intro="Upload contacts.csv"
-        copy={COPY}
-        locale="en-US"
-        timeZone="America/New_York"
-      />,
-    );
-
-    expect(screen.queryByText("Divers in file")).not.toBeInTheDocument();
-    expect(screen.queryByText("contacts.csv")).not.toBeInTheDocument();
-    expect(screen.getByText("Choose a file")).toBeInTheDocument();
   });
 });
 

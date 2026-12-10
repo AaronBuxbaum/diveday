@@ -13,6 +13,7 @@ import type { MovePreflight, MovePreflightSection } from "@/features/bookings/mo
 import { fill, pluralForm } from "@/i18n/fill";
 import { shiftCalendarDate } from "@/lib/time/calendar-date";
 import { AddPanel, type AddPanelBuilder } from "./AddPanel";
+import { ADD_PANEL_PARAMS } from "./board-search-params";
 import type {
   BuilderActions,
   BuilderCopy,
@@ -552,6 +553,10 @@ export type ScheduleBuilderContext = {
 };
 
 export function ScheduleBuilder({ context }: { context: ScheduleBuilderContext }) {
+  return <ScheduleBuilderVisit key={useRouter().bfcacheId} context={context} />;
+}
+
+function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) {
   const {
     shopSlug,
     locale,
@@ -576,17 +581,22 @@ export function ScheduleBuilder({ context }: { context: ScheduleBuilderContext }
     week,
   } = context;
   // One of `add:<dateIso>`, `move:<tripId>`, `copy:<tripId>`, or null.
-  const [open, setOpen] = useState<string | null>(openAdd === "closed" ? null : "add:top");
-
-  // The top add panel is opened by *links* — the header's "Add a departure",
-  // the empty board's call to action, and course scheduling links — all of
-  // which land as a `?add=` client navigation to this same route. The state
-  // initializer above only covers a fresh mount, so a prop change (same
-  // component instance, new search params) has to open the panel too, or the
-  // header link works exactly once.
-  useEffect(() => {
-    if (openAdd !== "closed") setOpen("add:top");
-  }, [openAdd]);
+  const askedByUrl = openAdd === "closed" ? null : "add:top";
+  const [choice, setChoice] = useState<{
+    open: string | null;
+    underOpenAdd: ScheduleBuilderContext["openAdd"];
+  } | null>(null);
+  if (choice !== null && choice.underOpenAdd !== openAdd) setChoice(null);
+  const open = choice !== null && choice.underOpenAdd === openAdd ? choice.open : askedByUrl;
+  const setOpen = useCallback(
+    (next: string | null | ((current: string | null) => string | null)) =>
+      setChoice((previous) => {
+        const current =
+          previous !== null && previous.underOpenAdd === openAdd ? previous.open : askedByUrl;
+        return { open: typeof next === "function" ? next(current) : next, underOpenAdd: openAdd };
+      }),
+    [openAdd, askedByUrl],
+  );
 
   // Cancelling that panel mirrors the link that opened it: clear the opening
   // params so the same link opens it again, and hand focus back to the header
@@ -598,8 +608,7 @@ export function ScheduleBuilder({ context }: { context: ScheduleBuilderContext }
   const cancelTopAdd = () => {
     setOpen(null);
     const params = new URLSearchParams(searchParams);
-    for (const key of ["add", "date", "course", "requests", "site", "carryFrom"])
-      params.delete(key);
+    for (const key of ADD_PANEL_PARAMS) params.delete(key);
     router.replace(`${pathname}${params.size > 0 ? `?${params}` : ""}`, { scroll: false });
     document.querySelector<HTMLElement>("[data-board-add]")?.focus();
   };
@@ -646,12 +655,15 @@ export function ScheduleBuilder({ context }: { context: ScheduleBuilderContext }
   // A row's "⋯" list: choosing an act swaps the list for that act's panel,
   // and the list closes itself (outside tap, Escape) through
   // `useMenuDismissal` in `WeekBoard`. Stable, because that hook lists it.
-  const chooseRowAction = useCallback((kind: "move" | "copy" | "remove", tripId: string) => {
-    setOpen(`${kind}:${tripId}`);
-  }, []);
+  const chooseRowAction = useCallback(
+    (kind: "move" | "copy" | "remove", tripId: string) => {
+      setOpen(`${kind}:${tripId}`);
+    },
+    [setOpen],
+  );
   const closeRowMenu = useCallback(() => {
     setOpen((current) => (current?.startsWith("menu:") ? null : current));
-  }, []);
+  }, [setOpen]);
 
   // The add panel's selects, fetched the first time any add panel opens and
   // kept for the rest of the visit — the catalogue does not change while a
@@ -678,43 +690,6 @@ export function ScheduleBuilder({ context }: { context: ScheduleBuilderContext }
     setOpen(null);
     toggleRefs.current[key]?.focus();
   };
-
-  // The schedule route has no dynamic id, so if `cacheComponents: true`'s
-  // Activity-based navigation is ever re-enabled, this instance could
-  // otherwise be preserved across a navigate-away-and-back with a panel left
-  // expanded and its defaults stale (docs ADR
-  // 20260801-cache-components-activity-state, currently reverted, commit
-  // 100fcf8). Reset on the leading edge of any (re)navigation, same pattern
-  // as InlineConfirm.
-  // Skipping the genuine first mount is load-bearing: effects run only after
-  // hydration *completes*, but selective hydration lets a person open a panel
-  // the moment its own button is interactive — so on a slow connection this
-  // effect's initial run landed after their click and snapped the panel shut
-  // (caught as a detached-mid-click flake in e2e/schedule-builder.spec.ts on
-  // CI). A ref, not state: refs survive an Activity-preserved hide/re-show
-  // while its effects re-run, so the re-show still resets — only the true
-  // first mount is exempt. The race itself can't be scripted deterministically
-  // (nothing schedules a click between commit and passive effects), which is
-  // why no regression test accompanies this.
-  //
-  // It resets to *what the URL asks for*, not to null. Closing unconditionally
-  // was not idempotent, and an effect that isn't gets run twice on every mount
-  // in development (React StrictMode): first pass armed the ref, second pass
-  // immediately shut the panel the first pass had just been told to open. That
-  // took out every cross-route door to this form at once — the catalogue's
-  // "schedule a session of this course" and a pasted `?add=full` — each of
-  // which lands as a fresh mount carrying `openAdd`.
-  // Re-deriving from `openAdd` makes a second run a no-op and still resets a
-  // stale panel on a genuine re-navigation, which is what the reset is for.
-  const pathnameEffectRan = useRef(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `pathname` is a trigger, not a value the effect body reads — any change re-derives the panel from the URL, which is the point.
-  useEffect(() => {
-    if (!pathnameEffectRan.current) {
-      pathnameEffectRan.current = true;
-      return;
-    }
-    setOpen(openAdd === "closed" ? null : "add:top");
-  }, [pathname]);
 
   // What the top panel and every week-row panel share; each adds its own day.
   const addPanelBuilder: AddPanelBuilder = {

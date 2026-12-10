@@ -62,7 +62,7 @@ export function CheckpointSwitch({
   const openedGap = gaps.get(checkpoint);
   return (
     <>
-      <CheckpointGapGuard prompts={prompts} current={checkpoint}>
+      <CheckpointGapGuard key={checkpoint} prompts={prompts} current={checkpoint}>
         {/* The boat's one segmented control (`boat-segments.ts`): the stage strip above wears the identical track,
           segment and selected fill, so the two selectors at the rail read as
           one idiom. Below `sm` each segment shows its short word, a handle

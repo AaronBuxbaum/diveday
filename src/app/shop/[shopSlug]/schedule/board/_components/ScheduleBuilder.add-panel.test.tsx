@@ -431,10 +431,6 @@ describe("ScheduleBuilder top add panel opened by link (?add=)", () => {
   } as const;
 
   it("opens when the openAdd prop changes after mount, so the header link works twice", async () => {
-    // The header's "Add a departure" is a Link to `?add=1` on this same
-    // route — a client navigation that re-renders this instance with a new
-    // prop rather than remounting it. Without the prop-change effect the
-    // link opened the panel exactly once per mount.
     const { rerender } = render(
       <ScheduleBuilder
         context={{
@@ -457,13 +453,6 @@ describe("ScheduleBuilder top add panel opened by link (?add=)", () => {
   });
 
   it("stays open through a StrictMode double-invoke, so a cross-route link lands on the form", () => {
-    // Every door into this form from *another* route — the catalogue's
-    // "schedule a session of this course" and a pasted `?add=full` — arrive as
-    // a fresh mount carrying `openAdd`, and React
-    // runs every effect twice on mount in development. The disarm-on-revisit
-    // effect used to close unconditionally on its second pass, so the panel
-    // opened and shut again before anyone saw it and the whole catalogue
-    // button read as dead. StrictMode here reproduces that second pass.
     render(
       <StrictMode>
         <ScheduleBuilder
@@ -478,9 +467,6 @@ describe("ScheduleBuilder top add panel opened by link (?add=)", () => {
   });
 
   it("clears the opening params on Cancel, keeping the rest of the URL", async () => {
-    // Not `...Once`: the mount renders more than once (the open-panel state
-    // settles in an effect), and Cancel's closure reads the *latest* render's
-    // params. afterEach restores the empty default.
     useSearchParams.mockReturnValue(new URLSearchParams("add=1&after=cursor-2"));
     render(
       <ScheduleBuilder

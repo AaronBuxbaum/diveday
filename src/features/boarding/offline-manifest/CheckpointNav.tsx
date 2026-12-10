@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { BOAT_SEGMENT_TRACK_CLASS, boatSegmentClass } from "@/components/boat-segments";
 import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import { buttonClass } from "@/components/ui/button";
@@ -25,7 +25,16 @@ import type { OfflineTripView } from "./trip-view";
  * Read off this device's own taps (`offlineCheckpointGapInputs`), so a count
  * taken with no signal moves the line the moment it is tapped.
  */
-export function OfflineCheckpointNav({
+export function OfflineCheckpointNav(props: ComponentProps<typeof CheckpointQuestion>) {
+  return <CheckpointQuestion key={props.view.checkpoint} {...props} />;
+}
+
+function focusOnDraw(line: HTMLParagraphElement | null) {
+  // mutation-ok: jsdom does not scroll, and the alert is in view under the switch it answers
+  line?.focus({ preventScroll: true });
+}
+
+function CheckpointQuestion({
   view,
   controls,
 }: {
@@ -35,16 +44,6 @@ export function OfflineCheckpointNav({
   const { t, setCheckpoint } = controls;
   const { manifest, checkpoint, previousGaps } = view;
   const [asking, setAsking] = useState<RollCallCheckpoint | null>(null);
-  const lineRef = useRef<HTMLParagraphElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `checkpoint` is a trigger — a checkpoint opened, so the question has been answered.
-  useEffect(() => {
-    setAsking(null);
-  }, [checkpoint]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `asking` is a trigger — the line just drew, so it takes the focus.
-  useEffect(() => {
-    // mutation-ok: jsdom does not scroll, and the alert is in view under the switch it answers
-    lineRef.current?.focus({ preventScroll: true });
-  }, [asking]);
 
   // mutation-ok: a Map has no entry under null, so the guard only satisfies the type
   const prompt = asking ? previousGaps.get(asking) : undefined;
@@ -82,7 +81,13 @@ export function OfflineCheckpointNav({
         // mutation-ok: `prompt` is only ever found for a set `asking`; the check narrows its type
         asking && prompt ? (
           <div className={`mt-3 ${TONE_PANEL_CLASS} border-danger/60 bg-surface`}>
-            <p ref={lineRef} tabIndex={-1} role="alert" className="text-base font-bold text-danger">
+            <p
+              key={asking}
+              ref={focusOnDraw}
+              tabIndex={-1}
+              role="alert"
+              className="text-base font-bold text-danger"
+            >
               {checkpointGapLine(t, prompt)}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">

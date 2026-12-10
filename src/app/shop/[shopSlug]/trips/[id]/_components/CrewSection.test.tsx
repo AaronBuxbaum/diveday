@@ -218,59 +218,6 @@ it("shows the assigned crew portrait beside the name and keeps a name-only fallb
   expect(images[0]?.getAttribute("src")).toContain("dana-reyes.webp");
 });
 
-describe("CrewSection assignError reset on revisit", () => {
-  it("clears a stale assign-failed banner once the server's own crew data resyncs (e.g. a trip switch)", async () => {
-    const failing = vi.fn(async () => ({ ok: false }));
-    const staff: StaffList = [
-      staffMember("staff-1", "Dana Reyes"),
-      staffMember("staff-2", "Ana Cruz"),
-    ];
-
-    const { rerender } = render(
-      <CrewSection
-        tripId="trip-a"
-        staff={staff}
-        crewRoles={{}}
-        crewIds={["staff-1"]}
-        onShiftIds={["staff-1"]}
-        crewGapCode="none"
-        shopSlug="blue-mantis"
-        updateCrewAction={failing}
-        copy={COPY}
-      />,
-    );
-
-    await userEvent.selectOptions(screen.getByLabelText("Assign crew"), "staff-2");
-
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t save that change.");
-    });
-
-    // Trip A -> Trip B: the server sends fresh crewIds/staff for the new
-    // trip. This route has no dynamic key of its own for the crew section,
-    // so if `cacheComponents: true`'s Activity-based navigation is ever
-    // re-enabled, the stale banner from Trip A could otherwise survive into
-    // Trip B's render (docs ADR 20260801-cache-components-activity-state,
-    // currently reverted, commit 100fcf8) — the same effect that resyncs
-    // `localCrew` from the server must also drop it.
-    rerender(
-      <CrewSection
-        tripId="trip-b"
-        staff={staff}
-        crewRoles={{}}
-        crewIds={["staff-1"]}
-        onShiftIds={["staff-1"]}
-        crewGapCode="none"
-        shopSlug="blue-mantis"
-        updateCrewAction={failing}
-        copy={COPY}
-      />,
-    );
-
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-});
-
 describe("CrewSection confirm-then-render", () => {
   it("doesn't show a newly assigned crew member until the server confirms the write", async () => {
     let resolveAction: (result: { ok: boolean }) => void = () => {};
@@ -285,19 +232,20 @@ describe("CrewSection confirm-then-render", () => {
       staffMember("staff-2", "Marcus Webb"),
     ];
 
-    render(
+    const section = (crewIds: string[]) => (
       <CrewSection
         tripId="trip-a"
         staff={staff}
         crewRoles={{}}
-        crewIds={["staff-1"]}
+        crewIds={crewIds}
         onShiftIds={["staff-1"]}
         crewGapCode="none"
         shopSlug="blue-mantis"
         updateCrewAction={pending}
         copy={COPY}
-      />,
+      />
     );
+    const { rerender } = render(section(["staff-1"]));
 
     await userEvent.selectOptions(screen.getByLabelText("Assign crew"), "staff-2");
 
@@ -313,11 +261,12 @@ describe("CrewSection confirm-then-render", () => {
     });
 
     resolveAction({ ok: true });
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Remove Marcus Webb from crew" }),
-      ).toBeInTheDocument();
-    });
+    await waitFor(() => expect(pending).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("button", { name: "Remove Marcus Webb from crew" })).toBeNull();
+    rerender(section(["staff-1", "staff-2"]));
+    expect(
+      screen.getByRole("button", { name: "Remove Marcus Webb from crew" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -341,19 +290,20 @@ describe("CrewSection per-trip role picker", () => {
     });
     const staff: StaffList = [staffMember("staff-1", "Keiko Tanaka", ["divemaster"])];
 
-    render(
+    const section = (role: "captain" | null) => (
       <CrewSection
         tripId="trip-a"
         staff={staff}
-        crewRoles={{ "staff-1": null }}
+        crewRoles={{ "staff-1": role }}
         crewIds={["staff-1"]}
         onShiftIds={["staff-1"]}
         crewGapCode="none"
         shopSlug="blue-mantis"
         updateCrewAction={action}
         copy={COPY}
-      />,
+      />
     );
+    const { rerender } = render(section(null));
 
     const picker = screen.getByLabelText("Job Keiko Tanaka is doing on this trip");
     expect((picker as HTMLSelectElement).value).toBe("");
@@ -361,12 +311,10 @@ describe("CrewSection per-trip role picker", () => {
     expect(calls).toEqual([{ personId: "staff-1", operation: "assign", tripRole: "captain" }]);
 
     resolveAction({ ok: true });
-    await waitFor(() =>
-      expect(
-        (screen.getByLabelText("Job Keiko Tanaka is doing on this trip") as HTMLSelectElement)
-          .value,
-      ).toBe("captain"),
-    );
+    rerender(section("captain"));
+    expect(
+      (screen.getByLabelText("Job Keiko Tanaka is doing on this trip") as HTMLSelectElement).value,
+    ).toBe("captain");
   });
 
   it("keeps the shown role at what the server holds when the write is refused", async () => {

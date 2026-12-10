@@ -1,5 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useHydrated } from "@/components/use-hydrated";
 import type { TripCrewChange } from "@/db/trips/trips";
 import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { StaffList } from "./types";
@@ -32,9 +33,7 @@ export function useCrewRoster({
     photoUrl: entry.person.staffPhotoPath,
     roles: entry.roles,
   }));
-  const crewFromProps = availableStaff.filter((entry) => crewIds.includes(entry.id));
-  const [localCrew, setLocalCrew] = useState(crewFromProps);
-  const [localRoles, setLocalRoles] = useState(crewRoles);
+  const crew = availableStaff.filter((entry) => crewIds.includes(entry.id));
   /**
    * The refusal on screen, with the person it was about — `null` when the last
    * write stood.
@@ -50,48 +49,15 @@ export function useCrewRoster({
     code: "crew_clash" | "refused";
     name: string;
   } | null>(null);
-  // Same affordance as BookingPartyFields: every control here is wired through
-  // React handlers, so a pick made before hydration silently does nothing (the
-  // DOM value changes, no action fires). Tests wait for this attribute before
-  // interacting; real users are slower than hydration in practice.
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
 
-  // Resyncs from the server's crewIds/staff, not from crewFromProps (a new
-  // array every render). `assignError` rides along on the same dependency
-  // array: this section is rendered once per trip id with no dynamic key of
-  // its own, so if `cacheComponents: true`'s Activity-based navigation is
-  // ever re-enabled, a stale error banner from Trip A's crew section could
-  // otherwise survive a navigate-away-and-back into Trip B's (docs ADR
-  // 20260801-cache-components-activity-state, currently reverted, commit
-  // 100fcf8) — clearing it whenever the server's own crew data changes keeps
-  // it scoped to the trip it was raised for.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: resyncs from the server's crewIds/staff, not from crewFromProps (a new array every render).
-  useEffect(() => {
-    setLocalCrew(availableStaff.filter((entry) => crewIds.includes(entry.id)));
-    setLocalRoles(crewRoles);
-    setAssignRefusal(null);
-  }, [crewIds, crewRoles, staff]);
-
-  // Confirm-then-render, not optimistic-then-rollback: a staffer (or a test)
-  // who sees "Unassign X" and immediately relies on the crew being staffed —
-  // switching to Guests to add a course diver, which re-checks the
-  // instructor requirement server-side — must never be able to outrun the
-  // actual write. An optimistic update here raced exactly that: the local
-  // state (and the "Unassign" button) updated before `updateCrewAction`'s
-  // server round trip had committed, a window narrow enough to be
-  // practically invisible under pre-cacheComponents dynamic rendering but
-  // wide enough to be hit reliably once Partial Prerendering made the
-  // following navigation faster (caught by e2e/gear-fit-and-age.spec.ts).
   const handleAssign = async (personId: string) => {
     const person = availableStaff.find((entry) => entry.id === personId);
-    if (!person || localCrew.some((entry) => entry.id === personId)) return;
+    if (!person || crewIds.includes(personId)) return;
     setAssignRefusal(null);
     try {
       const res = await updateCrewAction({ tripId, change: { personId, operation: "assign" } });
-      if (res.ok) {
-        setLocalCrew([...localCrew, person]);
-      } else {
+      if (!res.ok) {
         // **The refusal says which refusal it was**. A crew
         // clash is the one reason here whose fix is not "tap it again": this
         // person is on another boat at these very hours, which is the same
@@ -129,16 +95,14 @@ export function useCrewRoster({
    * accepted.
    */
   const handleRole = async (personId: string, tripRole: TripCrewRole | null) => {
-    const name = localCrew.find((entry) => entry.id === personId)?.fullName ?? "";
+    const name = crew.find((entry) => entry.id === personId)?.fullName ?? "";
     setAssignRefusal(null);
     try {
       const res = await updateCrewAction({
         tripId,
         change: { personId, operation: "assign", tripRole },
       });
-      if (res.ok) {
-        setLocalRoles({ ...localRoles, [personId]: tripRole });
-      } else {
+      if (!res.ok) {
         // A role change is an `assign` on the same mutation, so it meets the
         // same conflict check — which means somebody already standing in a
         // clash cannot have their job on this sailing set until it is
@@ -154,13 +118,11 @@ export function useCrewRoster({
   };
 
   const handleUnassign = async (personId: string) => {
-    const name = localCrew.find((entry) => entry.id === personId)?.fullName ?? "";
+    const name = crew.find((entry) => entry.id === personId)?.fullName ?? "";
     setAssignRefusal(null);
     try {
       const res = await updateCrewAction({ tripId, change: { personId, operation: "unassign" } });
-      if (res.ok) {
-        setLocalCrew(localCrew.filter((entry) => entry.id !== personId));
-      } else {
+      if (!res.ok) {
         // Taking somebody off a boat cannot clash with anything — the write
         // runs no conflict check on an unassign — so this one keeps the
         // general sentence whatever the outcome carries.
@@ -175,8 +137,8 @@ export function useCrewRoster({
 
   return {
     availableStaff,
-    localCrew,
-    localRoles,
+    crew,
+    roles: crewRoles,
     assignRefusal,
     hydrated,
     handleAssign,

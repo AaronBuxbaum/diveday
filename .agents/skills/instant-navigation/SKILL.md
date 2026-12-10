@@ -69,9 +69,14 @@ A page under `cacheComponents` can get a second, fresher render of its dynamic c
 `<Suspense>` boundary — up to ~1s after first paint looks interactive — silently discarding
 client state (a ticked checkbox) held in the page body. State that must survive a same-route
 mutate-then-redirect belongs in the segment's `layout.tsx` (which stays mounted across that
-re-render), with a `usePathname()`-keyed reset effect so it still clears on real navigation. See
-ADR `20260801-cache-components-activity-state` and the `debug` skill's remount section before
-inventing a wait.
+re-render). See ADR `20260801-cache-components-activity-state` and the `debug` skill's remount
+section before inventing a wait.
+
+Activity keeps a hidden route's state for its next visit. Reset it with a `key`, never an effect
+(`pnpm check:effects`): the record's id or the `?checkpoint=` the state belongs to, from the
+parent (`CheckpointSwitch`); `useRouter().bfcacheId` for a route with no record, which is fresh on
+a push and kept on Back (`ImportWizard`, `ScheduleBuilder`); and a panel the URL opens is derived
+from the URL (`ScheduleBuilder`'s `?add=`).
 
 ## Verifying
 

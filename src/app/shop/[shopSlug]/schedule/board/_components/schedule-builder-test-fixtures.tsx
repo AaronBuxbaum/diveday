@@ -10,22 +10,15 @@ import type { BuilderWeek } from "./WeekBoard";
  * create form, the week board and the move preview), which were one 2,626-line file.
  */
 
-// The board route has no dynamic id, so `usePathname()` is what
-// ScheduleBuilder keys its disarm-on-revisit effect on (see the component's
-// own doc comment). `setMockPathname` simulates a navigation event —
-// including an Activity-preserved show/hide cycle, should
-// `cacheComponents: true` be re-enabled — without a real Next.js router.
 // Each test file hands these to `vi.mock("next/navigation", …)`.
-let currentPath = "/shop/blue-mantis/schedule/board";
 export const routerReplace = vi.fn();
-export const usePathname = vi.fn(() => currentPath);
-export function setMockPathname(next: string) {
-  currentPath = next;
+export const usePathname = vi.fn(() => "/shop/blue-mantis/schedule/board");
+let bfcacheId = "_b_0_";
+export function setMockVisit(next: string) {
+  bfcacheId = next;
 }
-// The top add panel's Cancel clears the `?add` that opened it via
-// router.replace; the tests only need the calls to exist, not a router.
 export const routerPush = vi.fn();
-export const useRouter = vi.fn(() => ({ replace: routerReplace, push: routerPush }));
+export const useRouter = vi.fn(() => ({ replace: routerReplace, push: routerPush, bfcacheId }));
 export const useSearchParams = vi.fn(() => new URLSearchParams());
 
 export const COPY: BuilderCopy = {
@@ -366,5 +359,5 @@ export function resetScheduleBuilderFixtures() {
   loadMovePreflight.mockImplementation(async () => ({ blocked: null, sections: [] }));
   routerReplace.mockClear();
   useSearchParams.mockReturnValue(new URLSearchParams());
-  setMockPathname("/shop/blue-mantis/schedule/board");
+  setMockVisit("_b_0_");
 }

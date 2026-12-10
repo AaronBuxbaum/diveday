@@ -1,8 +1,8 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: Immutable CSV positions identify repeated headers and rows; this grid cannot reorder.
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { type ComponentProps, useRef, useState, useTransition } from "react";
 import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
@@ -42,7 +42,11 @@ export type ExistingImportCopy = {
 type Picked = { file: File; grid: string[][]; mapping: string[]; type: string };
 
 /** Files remain local until review. Each response belongs to one file/mapping generation. */
-export function ExistingImportReview({
+export function ExistingImportReview(props: ComponentProps<typeof ExistingImportVisit>) {
+  return <ExistingImportVisit key={useRouter().bfcacheId} {...props} />;
+}
+
+function ExistingImportVisit({
   kind,
   columns,
   aliases = {},
@@ -58,20 +62,12 @@ export function ExistingImportReview({
   const [pending, startTransition] = useTransition();
   const [reading, setReading] = useState(false);
   const generation = useRef(0);
-  const mounted = useRef(true);
-  const pathname = usePathname();
-  useEffect(() => {
-    if (pathname) {
-      setPicked([]);
-      setResult(null);
-      setReading(false);
-    }
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      generation.current++;
-    };
-  }, [pathname]);
+  const adoptedInput = useRef<HTMLInputElement | null>(null);
+  function readFileChosenBeforeHydration(input: HTMLInputElement | null) {
+    if (!input || adoptedInput.current === input) return;
+    adoptedInput.current = input;
+    if (input.files?.length) void selectFiles([...input.files]);
+  }
   function invalidate() {
     generation.current++;
     setResult(null);
@@ -110,12 +106,12 @@ export function ExistingImportReview({
           return { file, grid, mapping, type };
         }),
       );
-      if (mounted.current && current === generation.current) setPicked(next);
+      if (current === generation.current) setPicked(next);
     } catch (error) {
-      if (mounted.current && current === generation.current)
+      if (current === generation.current)
         setResult({ error: error instanceof Error ? error.message : "file_read_failed" });
     } finally {
-      if (mounted.current && current === generation.current) setReading(false);
+      if (current === generation.current) setReading(false);
     }
   }
   function change(index: number, update: Partial<Picked>) {
@@ -132,7 +128,7 @@ export function ExistingImportReview({
     startTransition(async () => {
       const call = await callAction(() => reviewExistingImportAction(form, commit));
       const response: FileImportReview = call.ok ? call.value : { error: "request_failed" };
-      if (mounted.current && current === generation.current) setResult(response);
+      if (current === generation.current) setResult(response);
     });
   }
   const valid =
@@ -161,6 +157,7 @@ export function ExistingImportReview({
       >
         {picked.length ? copy.chooseAnother : copy.choose}
         <input
+          ref={readFileChosenBeforeHydration}
           type="file"
           accept=".csv,text/csv"
           multiple={kind === "sites"}

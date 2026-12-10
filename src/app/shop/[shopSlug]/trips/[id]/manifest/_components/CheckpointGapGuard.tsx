@@ -38,16 +38,12 @@ export function CheckpointGapGuard({
   children,
 }: {
   prompts: readonly CheckpointGapPrompt[];
-  /** The open checkpoint; a change of it (a navigation) puts the prompt away. */
+  /** The open checkpoint; the caller keys this guard on it, so a navigation puts the prompt away. */
   current: string;
   children: ReactNode;
 }) {
   const [armed, setArmed] = useState<string | null>(null);
   const lineRef = useRef<HTMLParagraphElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `current` is a trigger — a navigation landed, so the question has been answered.
-  useEffect(() => {
-    setArmed(null);
-  }, [current]);
   useEffect(() => {
     if (armed) lineRef.current?.focus({ preventScroll: true });
   }, [armed]);
