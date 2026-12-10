@@ -111,6 +111,16 @@ A door that multiplies the states gets its own small world, not a seat in the fi
 diver-or-snorkeler change walks one departure (108 states, 432 steps) with no move. Both worlds
 together took 50 seconds as one and take 12 as two.
 
+`src/lib/bookings/trip-admission.model.test.ts` proves "admission never refuses someone readiness
+would clear" over a grid rather than a walk, because both gates are pure. One grid crosses every
+participant type, trip demand (level, Deep, nitrox, default or chosen), site demand, level card
+(sighted, awaiting the agency, a numberless claim), Deep and nitrox card, form declaration, course
+ahead and training mark: 518,400 cells, 354,112 cleared, 55,542 refused. The other crosses every
+age band, "Under 18" box, waiver, medical answer, payment, identity doubt and public or staff
+seller on a charter and on two course sessions (the course's card and age gates included): 145,152
+cells, 22,944 cleared, 14,112 refused. A cell readiness clears and the sale refuses fails the test
+and is printed. Both run in about four seconds.
+
 Add a move to the model when a new door can take or free a seat. Write a second model only for a
 rule with few moving parts and a high cost of being wrong; the world must stay small enough to
 finish in seconds. It proves nothing about two connections racing: that stays with
