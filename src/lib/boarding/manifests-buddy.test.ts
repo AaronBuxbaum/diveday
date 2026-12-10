@@ -5,6 +5,7 @@ import {
   boardedAt,
   crewMember,
   notBoardedAt,
+  SOLD_AS_DIVER,
   trip,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import {
@@ -106,6 +107,7 @@ describe("buddy teams — the split-team alert (ADR 20260804-buddy-teams)", () =
     fullName: string,
     extra: Partial<ManifestDiverInput> = {},
   ): ManifestDiverInput => ({
+    ...SOLD_AS_DIVER,
     bookingId,
     fullName,
     email: null,

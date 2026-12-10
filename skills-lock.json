@@ -202,6 +202,11 @@
       "sourceType": "local",
       "skillPath": ".agents/skills/new-feature/SKILL.md"
     },
+    "engineering-principles": {
+      "source": "AaronBuxbaum/diveday",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/engineering-principles/SKILL.md"
+    },
     "design-review": {
       "source": "AaronBuxbaum/diveday",
       "sourceType": "local",

@@ -25,9 +25,7 @@ import {
 } from "./participant-types";
 
 describe("participant types", () => {
-  it("reads an absent type as a diver, the stricter reading", () => {
-    expect(isDiver(undefined)).toBe(true);
-    expect(isDiver(null)).toBe(true);
+  it("dives only as a diver", () => {
     expect(isDiver("diver")).toBe(true);
     expect(isDiver("snorkeler")).toBe(false);
     expect(isDiver("rider")).toBe(false);
@@ -35,9 +33,7 @@ describe("participant types", () => {
     expect(isParticipantType("rider")).toBe(true);
   });
 
-  it("holds every seat but a rider's to the medical, an absent type included (H-20261009-rider-snorkeler-medical)", () => {
-    expect(isHeldToMedical(undefined)).toBe(true);
-    expect(isHeldToMedical(null)).toBe(true);
+  it("holds every seat but a rider's to the medical (H-20261009-rider-snorkeler-medical)", () => {
     expect(isHeldToMedical("diver")).toBe(true);
     expect(isHeldToMedical("snorkeler")).toBe(true);
     expect(isHeldToMedical("rider")).toBe(false);
@@ -112,7 +108,7 @@ describe("participant types", () => {
     const counts = countParticipants([
       { participantType: "diver" },
       { participantType: "rider" },
-      {},
+      { participantType: "diver" },
       { participantType: "snorkeler" },
     ]);
     expect(counts).toEqual({ diver: 2, snorkeler: 1, rider: 1 });
@@ -164,11 +160,10 @@ describe("participant types", () => {
       expect(leftDiving({ participantType: "rider", bookedAs: "diver" })).toBe("rider");
     });
 
-    it("says nothing of a seat still diving, sold as what it is, or with no record of the sale", () => {
+    it("says nothing of a seat still diving or sold as what it is", () => {
       expect(leftDiving({ participantType: "diver", bookedAs: "diver" })).toBeNull();
       expect(leftDiving({ participantType: "rider", bookedAs: "snorkeler" })).toBeNull();
       expect(leftDiving({ participantType: "snorkeler", bookedAs: "snorkeler" })).toBeNull();
-      expect(leftDiving({ participantType: "snorkeler" })).toBeNull();
     });
   });
 });
@@ -179,7 +174,6 @@ describe("joinedDiving", () => {
     expect(joinedDiving({ participantType: "diver", bookedAs: "rider" })).toBe("rider");
     expect(joinedDiving({ participantType: "diver", bookedAs: "diver" })).toBeNull();
     expect(joinedDiving({ participantType: "snorkeler", bookedAs: "rider" })).toBeNull();
-    expect(joinedDiving({ participantType: "diver" })).toBeNull();
   });
 });
 

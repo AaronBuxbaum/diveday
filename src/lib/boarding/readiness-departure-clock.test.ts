@@ -49,6 +49,7 @@ describe("a release that lapses between today and the departure", () => {
       currentTemplateVersion: 1,
     };
     return calculateReadiness({
+      participantType: "diver",
       requirement: waiverOnly,
       waiver: effectiveWaiverForBooking({
         ...resolution,

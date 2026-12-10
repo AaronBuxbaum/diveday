@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildTripManifest } from "@/lib/boarding/manifests";
+import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import {
   buildIncidentExport,
   type IncidentExportInput,
@@ -13,6 +14,7 @@ function input(overrides: Partial<IncidentExportInput> = {}): IncidentExportInpu
     manifests: [
       buildTripManifest({
         trip: {
+          ...MANIFEST_TRIP_FACTS,
           id: "trip-1",
           title: "Two-Tank Reef",
           startsAt: new Date("2026-08-04T13:00:00.000Z"),

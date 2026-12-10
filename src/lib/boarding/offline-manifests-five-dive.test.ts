@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { rollCallCheckpoints } from "./manifests";
 import {
   canRecordOfflineStatus,
@@ -29,6 +33,7 @@ function snapshot(): OfflineManifestSnapshot {
     },
     manifests: checkpoints.map((checkpoint) => ({
       trip: {
+        ...MANIFEST_TRIP_FACTS,
         id: "trip-1",
         title: "Two-Tank Reef",
         startsAt: "2026-07-20T12:00:00.000Z",
@@ -47,10 +52,12 @@ function snapshot(): OfflineManifestSnapshot {
         awaiting: 2,
         unaccountedFor: 2,
         overCapacity: 0,
+        overBoatCapacity: 0,
         notHere: 0,
       },
       divers: [
         {
+          ...SOLD_AS_DIVER,
           bookingId: "ready",
           fullName: "Ready Diver",
           email: null,
@@ -61,6 +68,7 @@ function snapshot(): OfflineManifestSnapshot {
           nitroxRequested: false,
         },
         {
+          ...SOLD_AS_DIVER,
           bookingId: "blocked",
           fullName: "Blocked Diver",
           email: null,

@@ -133,6 +133,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
     sms.on = true;
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -180,6 +181,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
     sms.on = true;
 
     await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -200,6 +202,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
     sms.on = true;
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -238,6 +241,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
     sms.on = true;
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -260,6 +264,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
     deliverableEmailEnv();
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -286,6 +291,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
     sms.fail = "refuse";
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -307,6 +313,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
     sms.fail = "throw";
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -333,6 +340,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
       .values({ phone: "+13055550142", optedOut: true, keywordAt: nowDate() });
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -355,6 +363,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
       .where(eq(tripsTable.id, open.id));
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -379,9 +388,9 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
       entry: "roster",
       refusals: "specific",
       members: [
-        { fullName: "Lead Lena", email: DELIVERABLE_EMAIL, minor: false },
-        { fullName: "Texted Tom", phone: PHONE, minor: false },
-        { fullName: "Name Only Nora", minor: false },
+        { participantType: "diver", fullName: "Lead Lena", email: DELIVERABLE_EMAIL, minor: false },
+        { participantType: "diver", fullName: "Texted Tom", phone: PHONE, minor: false },
+        { participantType: "diver", fullName: "Name Only Nora", minor: false },
       ],
     });
 
@@ -401,6 +410,7 @@ describe("seatDiver texts the ready link (Try it Saturday, item 3)", () => {
     sms.on = true;
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,

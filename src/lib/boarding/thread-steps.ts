@@ -135,12 +135,12 @@ export type ThreadStepsInput = {
    */
   carriedFactsConfirmed: boolean;
   /**
-   * What the seat is (ADR 20261007-participant-types); absent means diver. A
+   * What the seat is (ADR 20261007-participant-types). A
    * rider rents nothing, so has no gear step; a seat that is not diving is
    * asked nothing that day-of settles on, so its day-of step is already done
    * and holds only the optional pickup, note and help questions.
    */
-  participantType?: ParticipantType;
+  participantType: ParticipantType;
   /**
    * The enrollment still owes a course form (ADR 20261008-course-forms). With
    * `COURSE_FORMS_BLOCK_BOARDING` at warn-only no blocker says so, and a sign
@@ -215,7 +215,7 @@ export function buildThreadSteps(input: ThreadStepsInput): ThreadSpine {
   } else if (rentsGear(input.participantType)) {
     steps.push({ id: "gear", state: input.rentalFitComplete ? "done" : "your_turn" });
   }
-  const dayOfSettled = input.dayOfComplete || !isDiver(input.participantType ?? "diver");
+  const dayOfSettled = input.dayOfComplete || !isDiver(input.participantType);
   steps.push({ id: "dayof", state: dayOfSettled ? "done" : "your_turn" });
 
   return {

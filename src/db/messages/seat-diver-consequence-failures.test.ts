@@ -152,6 +152,7 @@ describe("seatDiver consequence failures (the seat stands, the door says so)", (
     const { db, shop, open, actorPersonId } = await context();
     const diver = await bookableDiver(db, shop.id, open.id);
     return await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,
@@ -171,6 +172,7 @@ describe("seatDiver consequence failures (the seat stands, the door says so)", (
     mailFaults.confirmation.push(fault);
 
     const result = await seatDiver(db, {
+      participantType: "diver",
       shopId: shop.id,
       tripId: open.id,
       actorPersonId,

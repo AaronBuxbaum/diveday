@@ -46,6 +46,7 @@ function diver(
     wantsNitrox: false,
     hasVerifiedNitroxCard: false,
     lastDivedBand: null,
+    participantType: "diver",
     ...overrides,
   };
 }
@@ -414,7 +415,6 @@ describe("a diver in their own drysuit", () => {
       divers: ["Own-suit Olu"],
     });
     expect(checklist.lines.some((line) => line.size === "12 lb with 3 mm suit")).toBe(false);
-    // No suit of ours goes out, so there is no drysuit line to pull.
     expect(checklist.lines.some((line) => line.kind === "drysuit")).toBe(false);
   });
 
@@ -429,7 +429,6 @@ describe("a diver in their own drysuit", () => {
   });
 
   it("checks the weighting whatever the shop's catalog says about drysuits", () => {
-    // The suit is the diver's, so a shop that rents none has not changed it.
     const checklist = buildDivePrepChecklist({
       divers: [diver({ bookingId: "b1", fullName: "Own-suit Olu", fit: ownDrysuit })],
       plannedDives: 1,

@@ -32,7 +32,7 @@ import { ROLL_CALL_PROTOCOL_HEADERS } from "./roll-call-protocol";
  *
  * Why, at length: `docs/engineering/code-notes/lib-boarding-offline-manifests.md`, "OFFLINE_MANIFEST_RECORD_VERSION".
  */
-export const OFFLINE_MANIFEST_RECORD_VERSION = 4 as const;
+export const OFFLINE_MANIFEST_RECORD_VERSION = 5 as const;
 
 /**
  * The offline shell's own cache generation — distinct from
@@ -278,12 +278,11 @@ export type OfflineManifestPayload = {
            * rides because the rail needs it: a snorkeler is called back from
            * the surface and a rider never left the deck, and the crew reading
            * a saved copy with no signal has no other way to know which.
-           * Absent reads as a diver, and nobody is dropped either way.
            */
           | "participantType"
           /**
            * What the seat was sold as, so a saved copy says "booked as diver"
-           * beside a seat that left the water (`leftDiving`); absent says nothing.
+           * beside a seat that left the water (`leftDiving`).
            */
           | "bookedAs"
           /**

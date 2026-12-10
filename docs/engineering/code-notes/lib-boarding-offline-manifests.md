@@ -18,6 +18,11 @@ payload (see the note on `divers` below), and only a version change purges
 the copies already written to crew devices — they fail to decrypt and are
 discarded rather than lingering to their natural 14-day expiry.
 
+v5 makes the trip's capacity, boat capacity, certificate limits, rehearsal and
+cancelled flags, and each diver's `participantType` and `bookedAs` required
+(H-20260815-no-legacy): a copy saved without them is never read back, so a
+missing capacity can no longer read as "not over capacity".
+
 Deliberately **not** bumped for per-person crew results (ADR
 20260803-per-person-crew-roll-call). A bump is a purge, and a purge is not
 free: a v4 record that fails to decrypt is overwritten with `events: []` by

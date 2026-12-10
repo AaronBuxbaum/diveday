@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { notificationSendQueue, trips } from "@/db/schema";
@@ -62,7 +62,6 @@ describe("queued reschedule revisions", () => {
         .set({
           startsAt: new Date(notification.startsAt.getTime() + offsetDays * 24 * 60 * 60 * 1000),
           endsAt: new Date(notification.endsAt.getTime() + offsetDays * 24 * 60 * 60 * 1000),
-          revision: sql`${trips.revision} + 1`,
         })
         .where(eq(trips.id, trip.id));
     }

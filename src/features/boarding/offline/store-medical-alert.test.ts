@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 // Browser-side store: the medical alerts' words on a device copy (H-20261023-medical-alert-for-the amendment).
+
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { forgetThisDevice } from "@/components/forget-device";
@@ -28,6 +33,7 @@ const DIVEMASTER = {
 
 function diver(bookingId: string, fullName: string, alerted: boolean) {
   return {
+    ...SOLD_AS_DIVER,
     bookingId,
     fullName,
     email: null,
@@ -52,6 +58,7 @@ function payloadFor(tripId: string): OfflineManifestPayload {
     manifests: [
       {
         trip: {
+          ...MANIFEST_TRIP_FACTS,
           id: tripId,
           title: "Morning Two-Tank — Molasses Reef",
           startsAt: "2026-08-01T13:00:00.000Z",
@@ -71,6 +78,7 @@ function payloadFor(tripId: string): OfflineManifestPayload {
           awaiting: 2,
           unaccountedFor: 2,
           overCapacity: 0,
+          overBoatCapacity: 0,
           notHere: 0,
         },
       },
@@ -187,6 +195,7 @@ describe("the medical alerts' words on a device copy", () => {
     await saveOfflineMedicalAlerts(OTHER_TRIP, { [ALERTED]: ALERT }, DIVEMASTER);
     // A roll call taken at sea and not yet synced must survive the wipe.
     await appendOfflineRollCall(TRIP, {
+      ...SOLD_AS_DIVER,
       bookingId: ALERTED,
       checkpoint: "departure",
       status: "boarded",

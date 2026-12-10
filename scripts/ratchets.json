@@ -23,16 +23,13 @@
     "src/i18n/locales/en-US/staff/settings.json": 2,
     "src/i18n/locales/en-US/staff/shared.json": 1
   },
-  "comment-history": {
-    "//": "Issue numbers, ISO dates and review-item citations inside src comments, per file. Written by `node scripts/check-comment-history.mjs --write`. Each number may only go down — see .claude/rules/comments.md."
-  },
   "context-budget": {
     "note": "Words of agent context every session loads before reading any code. A ratchet: a count may never rise, and a fall is banked with `node scripts/check-context-budget.mjs --write`. See the module comment in scripts/check-context-budget.mjs.",
     "budgets": {
       "CLAUDE.md": 62,
-      "AGENTS.md": 1054,
+      "AGENTS.md": 1068,
       ".claude/rules/*.md (without paths: frontmatter)": 0,
-      ".claude/skills/*/SKILL.md (description lines)": 765,
+      ".claude/skills/*/SKILL.md (description lines)": 793,
       ".claude/agents/*.md (description lines)": 156
     },
     "raises": [
@@ -181,13 +178,16 @@
         "files": {
           ".claude/agents/*.md (description lines)": "130 -> 156"
         }
+      },
+      {
+        "why": "engineering-principles skill and its hard rule (structure before guards)",
+        "files": {
+          "AGENTS.md": "1054 -> 1068",
+          ".claude/skills/*/SKILL.md (description lines)": "765 -> 793"
+        }
       }
     ],
-    "docLines": {
-      "docs/agents/issue-tracker.md": 384,
-      "docs/agents/session-hooks.md": 308,
-      "docs/agents/verifying.md": 466
-    }
+    "docLines": {}
   },
   "copy": {
     "//": "Hard-coded user-facing strings still awaiting extraction, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs."
@@ -344,12 +344,6 @@
         }
       },
       {
-        "why": "course-forms.test.ts: one erasure test split in two, each on its own seat",
-        "files": {
-          "src/db/training/course-forms.test.ts": "1234 -> 1236"
-        }
-      },
-      {
         "why": "Longer @/lib/<area>/ import paths from the src/lib regroup (issue #5145) wrap import lines; no content grew",
         "files": {
           "scripts/visual-affected.test.mjs": "1003 -> 1008",
@@ -373,6 +367,13 @@
         "why": "Workflows joined the file-length ratchet; ci.yml is banked at its size after the visual pipeline moved to visual.yml, and may only shrink",
         "files": {
           ".github/workflows/ci.yml": "0 -> 1394"
+        }
+      },
+      {
+        "why": "tests for the Stripe webhook's one-transaction claim and the checkout-recovery age-out",
+        "files": {
+          "src/app/api/webhooks/stripe/route.test.ts": "1693 -> 1697",
+          "src/features/money/checkout-recovery/store.test.ts": "901 -> 916"
         }
       }
     ],
@@ -404,7 +405,7 @@
     "scripts/visual-affected.test.mjs": 1008,
     "scripts/visual-report-lib.test.mjs": 915,
     "src/app/api/webhooks/stripe/route.replay.test.ts": 1252,
-    "src/app/api/webhooks/stripe/route.test.ts": 1693,
+    "src/app/api/webhooks/stripe/route.test.ts": 1697,
     "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.test.tsx": 923,
     "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1026,
     "src/app/shop/[shopSlug]/orders/page.test.tsx": 926,
@@ -443,11 +444,11 @@
     "src/db/safety/fly-safe-correction.ts": 1151,
     "src/db/safety/incident-reports.test.ts": 966,
     "src/db/safety/incident-reports.ts": 1619,
-    "src/db/schema/bookings.ts": 960,
+    "src/db/schema/bookings.ts": 956,
     "src/db/schema/core.ts": 986,
     "src/db/schema/dive-day.ts": 989,
     "src/db/schema/payments.ts": 1629,
-    "src/db/schema/trips.ts": 1023,
+    "src/db/schema/trips.ts": 1022,
     "src/db/seed/booth.ts": 1025,
     "src/db/seed/history.ts": 1239,
     "src/db/seed/index.ts": 1594,
@@ -455,15 +456,15 @@
     "src/db/shop-setup/shops.ts": 939,
     "src/db/sites/dive-sites.test.ts": 1154,
     "src/db/sites/dive-sites.ts": 1851,
-    "src/db/training/course-forms.test.ts": 1236,
+    "src/db/training/course-forms.test.ts": 1235,
     "src/db/training/course-forms.ts": 1985,
     "src/db/trips/trips-crew.test.ts": 1429,
     "src/db/trips/trips-crew.ts": 1518,
     "src/db/trips/trips-queries.test.ts": 1176,
     "src/db/trips/trips-queries.ts": 1600,
-    "src/db/trips/trips-record.ts": 1546,
-    "src/db/trips/trips-series.test.ts": 1336,
-    "src/db/trips/trips-series.ts": 1804,
+    "src/db/trips/trips-record.ts": 1529,
+    "src/db/trips/trips-series.test.ts": 1265,
+    "src/db/trips/trips-series.ts": 1801,
     "src/db/waivers/waiver-issue.test.ts": 1083,
     "src/db/waivers/waiver-issue.ts": 1416,
     "src/db/waivers/waivers-completion.ts": 1509,
@@ -490,7 +491,7 @@
     "src/features/gear/work-orders.test.ts": 1396,
     "src/features/gear/work-orders.ts": 1470,
     "src/features/messages/reminders.ts": 984,
-    "src/features/money/checkout-recovery/store.test.ts": 901,
+    "src/features/money/checkout-recovery/store.test.ts": 916,
     "src/features/people/divers/store.test.ts": 2759,
     "src/features/people/divers/store.ts": 1304,
     "src/features/records/anonymize.test.ts": 1547,
@@ -502,17 +503,17 @@
     "src/features/training/courses/store.test.ts": 1676,
     "src/i18n/label-maps.test.ts": 1217,
     "src/i18n/today-labels.ts": 1353,
-    "src/lib/boarding/manifests.test.ts": 1019,
-    "src/lib/boarding/manifests.ts": 1267,
-    "src/lib/boarding/offline-manifests.test.ts": 2049,
-    "src/lib/boarding/offline-manifests.ts": 1833,
-    "src/lib/boarding/readiness.test.ts": 1557,
+    "src/lib/boarding/manifests.test.ts": 1013,
+    "src/lib/boarding/manifests.ts": 1241,
+    "src/lib/boarding/offline-manifests.test.ts": 2045,
+    "src/lib/boarding/offline-manifests.ts": 1832,
+    "src/lib/boarding/readiness.test.ts": 1554,
     "src/lib/certifications/agency-check.test.ts": 925,
     "src/lib/messages/notifications/email.test.ts": 1095,
     "src/lib/records/import.test.ts": 1385,
     "src/lib/safety/incident-export.test.ts": 1066,
     "src/lib/safety/incident-export.ts": 1363,
-    "src/lib/trips/dive-prep.test.ts": 1934,
+    "src/lib/trips/dive-prep.test.ts": 1933,
     "src/lib/trips/dive-prep.ts": 1170,
     "src/lib/waivers/waivers.test.ts": 1392,
     "src/lib/waivers/waivers.ts": 1310,
@@ -620,16 +621,10 @@
         "files": {
           "src/app/(token)": "21913 -> 22038"
         }
-      },
-      {
-        "why": "The public pages and the group link declare their actions through a door (defineTokenAction/defineTokenAnswer), which adds the spec's few lines per action",
-        "files": {
-          "src/app/s": "21645 -> 21685"
-        }
       }
     ],
     "src/app/(token)": 22043,
-    "src/app/s": 21685
+    "src/app/s": 21682
   },
   "tokens": {
     "//": "Non-token color values still in components, per file. Written by `node scripts/check-tokens.mjs --write`. This number may only go down — see scripts/check-tokens.mjs. The embed-snippet generator is here by design: its hex is pasted into third-party sites where our tokens do not exist."

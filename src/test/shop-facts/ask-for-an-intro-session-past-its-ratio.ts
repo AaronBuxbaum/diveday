@@ -82,6 +82,7 @@ export async function askForAnIntroSessionPastItsRatio(
     .where(and(eq(bookings.tripId, session.id), seatNotCancelled));
   for (let seat = booked; seat < pastTheCap; seat += 1) {
     const seated = await seatDiver(db, {
+      participantType: "diver",
       shopId,
       tripId: session.id,
       actorPersonId,

@@ -75,7 +75,6 @@ describe("a held offer rechecks its departure when it fires", () => {
       })
       .returning();
     if (!own) throw new Error("setup: wait-list row missing");
-    // diveday:allow-flat-revision: a test fixture moving a departure into the past.
     await db.update(trips).set(change).where(eq(trips.id, trip.id));
 
     const outcome = await offerSeats(db, {
@@ -114,7 +113,6 @@ describe("a seat released as the boat loads", () => {
       .returning();
     if (!own) throw new Error("setup: wait-list row missing");
     const startsAt = new Date(nowDate().getTime() - 10 * 60_000);
-    // diveday:allow-flat-revision: a test fixture moving a departure just past its time.
     await db
       .update(trips)
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 3 * HOUR_MS) })

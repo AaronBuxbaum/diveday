@@ -141,7 +141,6 @@ export type ReadinessInput = {
   timezone: string;
   /**
    * What this person is doing on the boat (ADR 20261007-participant-types).
-   * Absent is a diver.
    *
    * A snorkeler or a rider is held to the trip's **waiver** (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit) and a
    * snorkeler to its medical too; a rider is never held on a medical referral
@@ -152,7 +151,7 @@ export type ReadinessInput = {
    * a card to qualify, and the trip's or a site's gate composes to nothing for
    * them, exactly as `decideTripAdmission` composes it at the sale.
    */
-  participantType?: ParticipantType;
+  participantType: ParticipantType;
   /**
    * The departure states this seat's kind as free (a rider at no charge,
    * `trips.rider_price_cents = 0`). Only ever set for a seat that is not a

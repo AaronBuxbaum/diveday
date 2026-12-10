@@ -331,7 +331,7 @@ function readinessBlocksOnCerts(
   trip: Requirement,
   site: Requirement | null,
   held: TripAdmissionEvidence,
-  participantType?: ParticipantType,
+  participantType: ParticipantType = "diver",
 ): boolean {
   const result = calculateReadiness({
     timezone: "UTC",
@@ -375,6 +375,7 @@ describe("every gate still refuses and clears as it did, with a site in the sum"
         const asks = !oldEmpty(oldCombine(trip, site));
         expect(
           decideTripAdmission({
+            participantType: "diver",
             requirement: { ...trip, minimumCertificationIsDefault: false },
             siteRequirement: site,
             evidence: NOTHING,
@@ -394,6 +395,7 @@ describe("every gate still refuses and clears as it did, with a site in the sum"
         const lacks = openWaterDiverLacks(trip, site);
         expect(
           decideTripAdmission({
+            participantType: "diver",
             requirement: { ...trip, minimumCertificationIsDefault: false },
             siteRequirement: site,
             evidence: OPEN_WATER_ONLY,
@@ -412,6 +414,7 @@ describe("every gate still refuses and clears as it did, with a site in the sum"
     for (const trip of ALL_REQUIREMENTS) {
       for (const site of sites) {
         const admission = decideTripAdmission({
+          participantType: "diver",
           requirement: { ...trip, minimumCertificationIsDefault: false },
           siteRequirement: site,
           evidence: EVERYTHING,
@@ -448,6 +451,7 @@ describe("every gate still refuses and clears as it did, with a site in the sum"
     ] as const) {
       expect(
         decideTripAdmission({
+          participantType: "diver",
           requirement: { ...from, minimumCertificationIsDefault: false },
           siteRequirement: to,
           evidence: OPEN_WATER_ONLY,
@@ -458,6 +462,7 @@ describe("every gate still refuses and clears as it did, with a site in the sum"
     // And a site's nitrox demand refuses a trip that never mentioned it.
     expect(
       decideTripAdmission({
+        participantType: "diver",
         requirement: { ...NO_REQUIREMENT, minimumCertificationIsDefault: false },
         siteRequirement: { ...NO_REQUIREMENT, requiresNitrox: true },
         evidence: OPEN_WATER_ONLY,
@@ -472,6 +477,7 @@ describe("every gate still refuses and clears as it did, with a site in the sum"
       for (const site of sites) {
         for (const evidence of held) {
           const admission = decideTripAdmission({
+            participantType: "diver",
             requirement: { ...trip, minimumCertificationIsDefault: false },
             siteRequirement: site,
             evidence,
@@ -519,6 +525,7 @@ describe("every gate still refuses and clears as it did, with a site in the sum"
     for (const site of sites) {
       expect(
         decideTripAdmission({
+          participantType: "diver",
           requirement: null,
           siteRequirement: site,
           evidence: OPEN_WATER_ONLY,
@@ -537,6 +544,7 @@ describe("the readers that speak before the gate keep their answers", () => {
       const items = buildDiverChecklist(
         { ...r, requiresWaiver: false, requiresPayment: false } as TripRequirement,
         { status: "ready", blockers: [] },
+        { participantType: "diver" },
       );
       expect(
         items.some((item) => item.category === "certification"),

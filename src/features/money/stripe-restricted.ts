@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { AppDb } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
 import {
@@ -23,7 +23,7 @@ import { shopPath } from "@/lib/platform/staff-notices";
  * state is already stored.
  */
 export async function tellOwnersPaymentsRestricted(
-  db: AppDb,
+  db: DbExecutor,
   input: {
     shopId: string;
     restrictedAt: Date;

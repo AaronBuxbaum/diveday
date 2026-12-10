@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ManifestRosterFreshness } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/ManifestRosterFreshness";
@@ -21,6 +22,7 @@ import {
   type OfflineManifestEnvelope,
   type OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
+import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import {
   __resetForTests as forgetSavedOfflineReads,
   type OfflineManifestSyncCopy,
@@ -78,6 +80,7 @@ const payload: OfflineManifestPayload = {
   manifests: [
     {
       trip: {
+        ...MANIFEST_TRIP_FACTS,
         id: TRIP_ID,
         title: "Two-Tank Reef",
         startsAt: "2026-08-01T13:00:00.000Z",
@@ -97,6 +100,7 @@ const payload: OfflineManifestPayload = {
         awaiting: 0,
         unaccountedFor: 0,
         overCapacity: 0,
+        overBoatCapacity: 0,
         notHere: 0,
       },
     },
@@ -107,7 +111,7 @@ function envelope(): OfflineManifestEnvelope {
   return {
     snapshot: {
       ...payload,
-      version: 4,
+      version: 5,
       snapshotId: "snapshot-1",
       savedAt: "2026-08-01T09:00:00.000Z",
       expiresAt: "2026-08-15T09:00:00.000Z",
@@ -685,7 +689,6 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
     await act(async () => hung.reject(new OfflineManifestError("sync_unreachable")));
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalledTimes(3));
 
-    // And the queue is free again for the next trigger.
     vi.mocked(syncOfflineManifest).mockResolvedValueOnce(envelope());
     act(() => result.current.refresh({ manual: false }));
     await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalledTimes(4));
@@ -817,7 +820,6 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
     const claims = () => fetchMock.mock.calls.filter(([url]) => url === SNAPSHOT_URL).length;
     expect(claims()).toBe(1);
 
-    // Back or forward: the router serves the same read again.
     renderPage(pagePayload);
     await waitFor(() => expect(loadOfflineManifest).toHaveBeenCalled());
     expect(claims()).toBe(1);
@@ -834,7 +836,6 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
     await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalledTimes(1));
     first.unmount();
 
-    // Purged, expired or signed out since: nothing on the device to keep.
     vi.mocked(loadOfflineManifest).mockResolvedValue(null);
     fetchMock.mockImplementation(async () => stale());
     renderPage(pagePayload);
@@ -876,8 +877,6 @@ describe("useOfflineManifestSync saving the manifest page's rows (issue #4391)",
 
     act(() => result.current.refresh({ manual: true }));
     expect(result.current.message).toBe("saving");
-    // The manual refresh's render lands; its claim is stale; the re-read it
-    // asks for never arrives.
     rerender({ page: reread });
     await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(2));
 

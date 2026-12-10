@@ -25,3 +25,8 @@ export function eventPayload(event: Record<string, unknown>) {
   // every call site individually.
   return JSON.stringify({ livemode: true, ...event });
 }
+
+export const FAKE_DB = {
+  fake: "db",
+  transaction: <T>(run: (tx: unknown) => Promise<T>): Promise<T> => run(FAKE_DB),
+};

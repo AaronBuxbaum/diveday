@@ -30,6 +30,7 @@ export function diver(
     email: null,
     emergencyContactName: "Asha Iyer",
     emergencyContactPhone: "+1-305-555-0231",
+    participantType: "diver",
     readiness: { status: "ready", blockers: [] },
     rentalFit: { state: "own_kit" },
     nitroxRequested: false,

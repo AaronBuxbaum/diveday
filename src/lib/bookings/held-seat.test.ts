@@ -6,6 +6,7 @@ import {
   type ReadinessBlockerCode,
 } from "@/lib/boarding/readiness";
 import { heldSeatBlockers } from "@/lib/people/identity-match";
+import { SOLD_AS_DIVER } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import {
   isHeldSeat,
   SEAT_OWN_BLOCKER_CODES,
@@ -16,6 +17,7 @@ import {
 type ManifestDiver = TripManifest["divers"][number];
 
 const matchedPerson: ManifestDiver = {
+  ...SOLD_AS_DIVER,
   bookingId: "00000000-0000-4000-8000-000000000001",
   fullName: "Maria Santos",
   personId: "matched-person",
@@ -130,6 +132,7 @@ describe("withholding a held seat's particulars (issue #1690)", () => {
   it("keeps the seat: its name as booked, state, mark, desk flags, team and pickup", () => {
     const shown = withholdHeldSeatParticulars(held([{ code: "identity_unconfirmed" }]));
     expect(shown).toMatchObject({
+      ...SOLD_AS_DIVER,
       bookingId: matchedPerson.bookingId,
       // Who walks up the gangway, not the matched person.
       fullName: "Maria",

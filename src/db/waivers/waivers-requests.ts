@@ -331,12 +331,9 @@ async function openRelease(
     // (`waiverClockInstant`): a release that runs out before the
     // trip is blocked there, so this door must take a fresh signature for it,
     // not answer "already completed".
-    const heldToMedical = isHeldToMedical(booking?.participantType);
     const clockAt = booking
       ? waiverClockInstant({ now, startsAt: booking.tripStartsAt, endsAt: booking.tripEndsAt })
       : now;
-    const lapsed = (record: (typeof current)[number]) =>
-      bookingRecordLapsed(record, template.materialGeneration, clockAt, heldToMedical);
     const signatureTime = (
       record: Pick<(typeof current)[number], "signedAt" | "completedAt" | "createdAt">,
     ) => (record.signedAt ?? record.completedAt ?? record.createdAt).getTime();
@@ -363,7 +360,12 @@ async function openRelease(
       ? current.some(
           (record) =>
             record.status !== "pending" &&
-            !lapsed(record) &&
+            !bookingRecordLapsed(
+              record,
+              template.materialGeneration,
+              clockAt,
+              isHeldToMedical(booking.participantType),
+            ) &&
             !guardianSignatureMissing(record, signer) &&
             record.integrityValid !== false,
         )

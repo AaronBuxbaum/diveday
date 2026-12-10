@@ -31,7 +31,7 @@ import {
 import { DEFAULT_SEND_WINDOW } from "@/lib/messages/send-window";
 import { type CheckoutProvider, sessionIsSettled } from "@/lib/money/payments/checkout";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
-import { dueCheckoutRecovery, RECOVERY_DELAY_HOURS } from "./rules";
+import { dueCheckoutRecovery, oldestOpenableCreatedAt, RECOVERY_DELAY_HOURS } from "./rules";
 
 /** One cron tick's worth of work — keeps a growing backlog from starving the other jobs on the same daily run. */
 const BATCH_LIMIT = 200;
@@ -111,25 +111,7 @@ export type SendDueCheckoutRecoveriesOptions = {
  *
  * There is no timer in the app: a cron caller drives `now`, the same
  * mechanism the pre-trip reminder cadence uses
- * (docs ADR 20260721-scheduled-reminder-cadence). Known gap on that daily
- * cadence: a checkout created inside the last `RECOVERY_DELAY_HOURS` before a
- * tick can age past a short Stripe session expiry before the *next* tick ever
- * sees it as due, missing recovery entirely rather than merely running late
- * — accepted for now (same cron-granularity trade the reminder cadence
- * already makes), revisit if a shop's default session expiry turns out to be
- * this tight in practice.
- *
- * Known gap (Codex finding, accepted for now): candidates are scanned
- * oldest-due-first specifically so a persistently-retryable row (Stripe
- * unreachable, no email provider configured) doesn't jump the queue ahead of
- * genuinely new candidates — but a row that fails on *every* run still never
- * ages out on its own, so it keeps one `BATCH_LIMIT` slot occupied
- * indefinitely rather than the batch draining it after some number of
- * attempts. Bounded impact (one slot of 200 per shop-wide daily run) unless
- * many candidates are simultaneously poisoned, which reflects a real
- * standing problem (e.g. a shop with no email provider configured at all)
- * that's more useful to surface and fix at the source than to paper over
- * with a retry cap here.
+ * (docs ADR 20260721-scheduled-reminder-cadence).
  */
 export async function sendDueCheckoutRecoveries(
   db: AppDb,
@@ -140,6 +122,7 @@ export async function sendDueCheckoutRecoveries(
   const emailProvider = notificationProviderForDb(options.emailProvider);
   const checkoutProvider = options.checkoutProvider ?? checkoutProviderFromEnvironment();
   const staleBefore = new Date(now.getTime() - RECOVERY_DELAY_HOURS * HOUR_MS);
+  const oldestOpenable = oldestOpenableCreatedAt(now);
 
   // Coarse SQL filter, index-backed (booking_checkouts_recovery_scan_idx) and
   // batch-limited — the exact rule is still `dueCheckoutRecovery`, applied
@@ -165,7 +148,10 @@ export async function sendDueCheckoutRecoveries(
         fareCheckout(),
         isNull(bookingCheckouts.abandonedRecoverySentAt),
         lte(bookingCheckouts.createdAt, staleBefore),
-        or(isNull(bookingCheckouts.expiresAt), gt(bookingCheckouts.expiresAt, now)),
+        or(
+          gt(bookingCheckouts.expiresAt, now),
+          and(isNull(bookingCheckouts.expiresAt), gt(bookingCheckouts.createdAt, oldestOpenable)),
+        ),
         // Only shops inside their send window right now. A shop that is asleep
         // would otherwise fill the batch oldest-first with rows the loop below
         // can only defer, and starve a shop whose window is open.

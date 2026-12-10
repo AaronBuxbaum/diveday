@@ -946,7 +946,6 @@ async function retime(
   const day = 24 * 60 * 60 * 1000;
   await ctx.db
     .update(trips)
-    // diveday:allow-flat-revision: a test re-times its own session in a per-test database no calendar has seen.
     .set({
       startsAt: new Date(ctx.now.getTime() + startDays * day),
       endsAt: new Date(ctx.now.getTime() + endDays * day),

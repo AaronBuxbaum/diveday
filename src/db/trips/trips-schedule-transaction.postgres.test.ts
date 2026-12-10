@@ -1,4 +1,4 @@
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { trips } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
@@ -50,7 +50,6 @@ describePostgres("moveTrip transaction composition", () => {
         .set({
           startsAt: changedHostStartsAt,
           endsAt: changedHostEndsAt,
-          revision: sql`${trips.revision} + 1`,
         })
         .where(and(eq(trips.id, host.id), eq(trips.shopId, shop.id)));
       hostChanged.resolve();

@@ -50,7 +50,8 @@ Each step in full, with its commands and incidents: [loop.md](loop.md).
 8. **Verify**: `pnpm check:repo`, `pnpm lint`, `pnpm typecheck`, the specs `pnpm verify --plan`
    names, then push (CI is the gate); look at every surface you changed; read each visual
    diff against its image (`pnpm visual:report --commit <sha>`).
-9. **Finish the PR** (body, position line, diff explanation, `Closes #n` under "## Follow-ups
+9. **Finish the PR** (body, position line, diff explanation, one `## How` line per decision you
+   made alone: what, why, and the commit or capture that proves it, `Closes #n` under "## Follow-ups
    filed"), `gh pr ready` it, and **go back to step 1** without summarising or asking.
 
 ## Reference

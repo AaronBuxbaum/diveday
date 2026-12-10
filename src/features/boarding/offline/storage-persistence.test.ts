@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
+import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { type OfflineBlobStore, setOfflineBlobStore } from "./blob-store";
 import { saveOfflineManifest } from "./storage";
 import { offlineStoragePersistence } from "./storage-persistence";
@@ -24,6 +25,7 @@ function payload(id = tripId): OfflineManifestPayload {
     manifests: [
       {
         trip: {
+          ...MANIFEST_TRIP_FACTS,
           id,
           title: "Two-Tank Reef",
           startsAt: "2026-08-01T13:00:00.000Z",
@@ -43,6 +45,7 @@ function payload(id = tripId): OfflineManifestPayload {
           awaiting: 0,
           unaccountedFor: 0,
           overCapacity: 0,
+          overBoatCapacity: 0,
           notHere: 0,
         },
       },

@@ -4,6 +4,10 @@ import type {
 } from "@/lib/boarding/offline-manifests";
 import { TEST_FROZEN_CLOCK } from "@/test/frozen-clock";
 import { withSavedEvidence } from "@/test/saved-roll-call-evidence";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 
 /**
  * **Saved copies for the offline manifest's tests** — the payloads and
@@ -42,6 +46,7 @@ export function payload(tripId: string, title: string, totalDivers = 2): Offline
     manifests: [
       {
         trip: {
+          ...MANIFEST_TRIP_FACTS,
           id: tripId,
           title,
           startsAt: "2026-08-01T13:00:00.000Z",
@@ -61,6 +66,7 @@ export function payload(tripId: string, title: string, totalDivers = 2): Offline
           awaiting: totalDivers,
           unaccountedFor: totalDivers,
           overCapacity: 0,
+          overBoatCapacity: 0,
           notHere: 0,
         },
       },
@@ -91,7 +97,7 @@ export function envelope(
               name: opts.shopName ?? base.shop.name,
             }
           : base.shop,
-      version: 4,
+      version: 5,
       snapshotId: `snap-${tripId}`,
       savedAt: opts.savedAt ?? new Date(FROZEN_MS).toISOString(),
       expiresAt: opts.expiresAt ?? new Date(FROZEN_MS + 1_000_000).toISOString(),
@@ -185,6 +191,7 @@ export function richPayload(
         },
       ];
   const trip = {
+    ...MANIFEST_TRIP_FACTS,
     id: tripId,
     title: "Two-Tank Reef",
     startsAt: "2026-08-01T13:00:00.000Z",
@@ -192,6 +199,7 @@ export function richPayload(
     plannedDives: 1,
   };
   const priya: DiverFixture = {
+    ...SOLD_AS_DIVER,
     bookingId: "diver-priya",
     fullName: "Priya Shah",
     email: null,
@@ -206,6 +214,7 @@ export function richPayload(
     rollCall: undefined,
   };
   const carried: DiverFixture = {
+    ...SOLD_AS_DIVER,
     bookingId: "diver-marcus",
     fullName: "Marcus Reed",
     email: null,
@@ -250,6 +259,7 @@ export function richPayload(
           awaiting: divers.length,
           unaccountedFor: divers.length,
           overCapacity: 0,
+          overBoatCapacity: 0,
           notHere: 0,
         },
       },
@@ -272,6 +282,7 @@ export function richPayload(
             ? diversAfterDive.length - 1
             : diversAfterDive.length,
           overCapacity: 0,
+          overBoatCapacity: 0,
           notHere: 0,
         },
       },
@@ -292,7 +303,7 @@ export function richEnvelope(
   return {
     snapshot: {
       ...base,
-      version: 4,
+      version: 5,
       snapshotId: `snap-${tripId}`,
       savedAt: new Date(FROZEN_MS).toISOString(),
       expiresAt: envOpts.expiresAt ?? new Date(FROZEN_MS + 1_000_000).toISOString(),

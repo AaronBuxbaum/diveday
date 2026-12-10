@@ -37,6 +37,7 @@ function data(overrides: Record<string, unknown> = {}): ReadyPageData {
     },
     shop: { currency: "usd", rentalItems: ["nitrox"] },
     trip: { seatPriceCents: 18_000, course: null },
+    participantType: "diver",
     rentalFit: null,
     lastDivedBand: null,
     nitroxCardVerified: false,

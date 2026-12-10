@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { __resetForTests as forgetWebhookRefusalReports } from "@/features/platform/webhook-refusal";
 import { nowMs } from "@/lib/time/clock";
-import { eventPayload, secret, signedHeader, webhookRequest } from "./webhook-request.test-support";
+import {
+  eventPayload,
+  FAKE_DB,
+  secret,
+  signedHeader,
+  webhookRequest,
+} from "./webhook-request.test-support";
 
 vi.mock("@/db/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/client")>();
@@ -77,8 +83,6 @@ const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEven
   await import("@/features/platform/webhook-events");
 const Sentry = await import("@sentry/nextjs");
 const { POST } = await import("./route");
-
-const FAKE_DB = { fake: "db" };
 
 const FAKE_CHECKOUT = { id: "checkout_1" };
 

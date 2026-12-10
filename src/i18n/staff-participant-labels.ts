@@ -61,7 +61,7 @@ export function staffJoinedDivingLabel(t: StaffTranslator, type: NonDiverPartici
  */
 export function staffSeatTypeNote(
   t: StaffTranslator,
-  seat: { participantType?: ParticipantType | null; bookedAs?: ParticipantType | null },
+  seat: { participantType: ParticipantType; bookedAs: ParticipantType },
 ): string | null {
   const left = leftDiving(seat);
   if (left) return staffLeftDivingLabel(t, left);

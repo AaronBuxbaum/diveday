@@ -525,6 +525,25 @@ describe("moveSeat (the consequence path)", () => {
     expect(untouched?.corrected).toBeNull();
   });
 
+  it("refuses a move onto the departure the seat is already on, and sends nothing", async () => {
+    const { db, shop, from, seat } = await setup();
+    const owner = (await listStaff(db, shop.id)).find((entry) => entry.roles.includes("owner"));
+    if (!owner) throw new Error("owner missing");
+    const email = fakeEmail();
+    const input = {
+      shopId: shop.id,
+      fromTripId: from.id,
+      toTripId: from.id,
+      bookingId: seat.bookingId,
+      actorPersonId: owner.person.id,
+    };
+    expect(await moveSeat(db, input, { emailProvider: email.provider, appOrigin: null })).toEqual({
+      ok: false,
+      reason: "target_unavailable",
+    });
+    expect(email.sent).toEqual([]);
+  });
+
   it("corrects an 18-hour reminder when a seat moves to a two-dive departure", async () => {
     const { db, shop, from, to, seat } = await setup();
     const owner = (await listStaff(db, shop.id)).find((entry) => entry.roles.includes("owner"));

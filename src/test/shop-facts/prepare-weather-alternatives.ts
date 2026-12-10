@@ -52,6 +52,7 @@ export async function prepareWeatherAlternatives(db: AppDb, shopId: string, now:
   });
   if (!reviewed.ok) throw new Error("weather alternative fixture card review refused");
   const booking = await seatDiver(db, {
+    participantType: "diver",
     shopId,
     tripId: source.id,
     actorPersonId: owner.person.id,

@@ -1,4 +1,8 @@
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { eq } from "drizzle-orm";
@@ -111,6 +115,7 @@ describe("offline sync when the authenticated tenant changes in flight", () => {
       manifests: [
         {
           trip: {
+            ...MANIFEST_TRIP_FACTS,
             id: trip.id,
             title: trip.title,
             startsAt: trip.startsAt.toISOString(),
@@ -121,6 +126,7 @@ describe("offline sync when the authenticated tenant changes in flight", () => {
           crew: [],
           divers: [
             {
+              ...SOLD_AS_DIVER,
               bookingId: diver.booking.id,
               fullName: diver.person.fullName,
               email: null,
@@ -142,6 +148,7 @@ describe("offline sync when the authenticated tenant changes in flight", () => {
             awaiting: 1,
             unaccountedFor: 1,
             overCapacity: 0,
+            overBoatCapacity: 0,
             notHere: 0,
           },
         },

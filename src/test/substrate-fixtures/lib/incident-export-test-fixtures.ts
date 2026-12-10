@@ -6,6 +6,10 @@ import {
   type TripManifest,
 } from "@/lib/boarding/manifests";
 import type { IncidentExportInput } from "@/lib/safety/incident-export";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 
 /** A manifest crew member with no emergency contact on file — the ordinary state. */
 export const manifestCrew = (
@@ -24,6 +28,7 @@ export const manifestCrew = (
 });
 
 export const TRIP = {
+  ...MANIFEST_TRIP_FACTS,
   id: "trip-1",
   title: "Two-Tank Reef",
   startsAt: new Date("2026-08-04T13:00:00.000Z"),
@@ -39,6 +44,7 @@ export function diver(
   rollCall?: TripManifest["divers"][number]["rollCall"],
 ) {
   return {
+    ...SOLD_AS_DIVER,
     bookingId,
     fullName,
     email: null,

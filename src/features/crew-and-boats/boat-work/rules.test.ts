@@ -68,8 +68,6 @@ describe("seatUngatedNitrox", () => {
 
   it("counts a diver who wants nitrox with no card that authorizes a fill", () => {
     expect(seatUngatedNitrox({ participantType: "diver", ...asked })).toBe(true);
-    expect(seatUngatedNitrox({ participantType: null, ...asked })).toBe(true);
-    expect(seatUngatedNitrox({ participantType: undefined, ...asked })).toBe(true);
   });
 
   it("never counts a snorkeler or a rider, whatever their flag says", () => {

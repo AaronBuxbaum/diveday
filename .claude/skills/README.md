@@ -33,6 +33,7 @@ The **hooks** in `.claude/settings.json` are the mechanical half of the rules an
 | `i18n-copy` | Writing or editing any on-screen wording; a red `pnpm check:copy`; extracting a file off the copy baseline |
 | `copy-restraint` | Writing, editing, or reading past any user-facing sentence — the filter that decides whether it deserves to exist at all, and the sweep that removes explanatory, redundant, or apologetic copy |
 | `adr` | Recording or superseding a significant, hard-to-reverse decision |
+| `engineering-principles` | Shaping a non-trivial change; a second fix for the same failure; encoding a mistake that has happened twice (structure, then types, then a guard, prose last) |
 | `triage` | Triaging the issue queue — giving untriaged GitHub issues one category and one state label, with a verified comment saying why (the model-invocable counterpart of the human-only `/mattpocock-skills:triage`) |
 | `backlog-routine` | Working the `ready-for-agent` queue unattended — one ticket at a time, each built as the next layer of one running stack |
 | `stacked-prs` | Cutting a branch or opening a PR while another of yours is still open — the default shape, related work or not — plus dependent chains (schema → db reader → surface), cascading rebase, bottom-up merge |
@@ -73,7 +74,8 @@ collateral — recommended after drafting or editing a marketing page, switching
 floors, ratchets and checks — required when `## Rules changed` is not "none"). `design-critic` and `conversion-reviewer` run on `model: sonnet`, a
 judgement over screenshots or copy that does not need the session's model; the two required
 reviewers name the strongest model at high effort. Every reviewer's finding cites the line it
-violates and a failing input or test, labelled confirmed or possible; the safety-critical
+violates, labelled confirmed or possible; the two required reviewers confirm a finding only with
+a `*.review.test.ts` they ran and saw fail, which the implementer turns into the regression test; the safety-critical
 surfaces get two differently framed runs
 ([working-rules.md](../../docs/agents/working-rules.md#hard-rules)). `Explore` is not a reviewer:
 it replaces the built-in scout with a read-only one on `model: sonnet` at low effort.

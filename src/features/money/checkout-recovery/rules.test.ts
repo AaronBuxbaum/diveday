@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { dueCheckoutRecovery, RECOVERY_DELAY_HOURS } from "./rules";
+import {
+  dueCheckoutRecovery,
+  oldestOpenableCreatedAt,
+  RECOVERY_DELAY_HOURS,
+  sessionClosesAt,
+} from "./rules";
 
 const HOUR_MS = 60 * 60 * 1000;
 const NOW = new Date("2026-07-26T12:00:00Z");
@@ -49,6 +54,21 @@ describe("dueCheckoutRecovery", () => {
 
   it("fires with no expiry set at all (a session Stripe never bounded)", () => {
     expect(dueCheckoutRecovery(checkout({ expiresAt: null }), NOW)).toBe(true);
+  });
+
+  it("never fires at the instant the session closes", () => {
+    expect(dueCheckoutRecovery(checkout({ expiresAt: NOW }), NOW)).toBe(false);
+  });
+
+  it("closes a session Stripe never bounded a day after it opened", () => {
+    const createdAt = new Date(NOW.getTime() - 3 * HOUR_MS);
+    expect(sessionClosesAt({ createdAt, expiresAt: null })).toEqual(
+      new Date(createdAt.getTime() + 24 * HOUR_MS),
+    );
+    expect(sessionClosesAt({ createdAt, expiresAt: NOW })).toEqual(NOW);
+    expect(sessionClosesAt({ createdAt: oldestOpenableCreatedAt(NOW), expiresAt: null })).toEqual(
+      NOW,
+    );
   });
 
   it("never fires with no recipient on file", () => {

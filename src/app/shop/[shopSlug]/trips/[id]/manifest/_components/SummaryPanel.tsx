@@ -388,9 +388,9 @@ export function SummaryPanel({
             {t("manifest.overCapacityLine", { count: summary.overCapacity })}
           </p>
         ) : null}
-        {(summary.overBoatCapacity ?? 0) > 0 ? (
+        {summary.overBoatCapacity > 0 ? (
           <p className="mt-2 text-base font-bold text-danger" role="status">
-            {t("manifest.overBoatCapacityLine", { count: summary.overBoatCapacity ?? 0 })}
+            {t("manifest.overBoatCapacityLine", { count: summary.overBoatCapacity })}
           </p>
         ) : null}
         {/* Buddy teams that came back split — someone aboard, someone not

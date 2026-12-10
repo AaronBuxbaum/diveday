@@ -23,8 +23,11 @@ describe("offlineDiverRowFacts, who the body is", () => {
   it.each([
     [{}, null],
     [{ participantType: "diver" }, null],
-    [{ participantType: "rider" }, t("manifest.participantType.rider")],
-    [{ participantType: "snorkeler" }, t("manifest.participantType.snorkeler")],
+    [{ participantType: "rider", bookedAs: "rider" }, t("manifest.participantType.rider")],
+    [
+      { participantType: "snorkeler", bookedAs: "snorkeler" },
+      t("manifest.participantType.snorkeler"),
+    ],
     [
       { participantType: "rider", bookedAs: "diver" },
       t("manifest.participantType.bookedAsDiver.rider"),

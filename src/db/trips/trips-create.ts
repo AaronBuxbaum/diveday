@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import type { Course, Trip, TripRequirement } from "@/db/schema";
 import {
@@ -14,6 +14,7 @@ import {
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { TripDefaultField } from "@/lib/trips/trip-defaults";
 import { maxPlannedDives } from "@/lib/trips/trip-dive-limits";
+import { tripSiteList, tripSiteListChanged } from "@/lib/trips/trip-revision";
 import { firstYardDayOn } from "./trips-queries";
 
 /**
@@ -126,8 +127,18 @@ export async function replaceTripDives(
   tripId: string,
   drafts: ReturnType<typeof normalizedDiveDrafts>,
 ) {
+  const existing = await db
+    .select({ diveNumber: tripDives.diveNumber, diveSiteId: tripDives.diveSiteId })
+    .from(tripDives)
+    .where(eq(tripDives.tripId, tripId));
   await db.delete(tripDives).where(eq(tripDives.tripId, tripId));
   await db.insert(tripDives).values(drafts.map((draft) => ({ tripId, ...draft })));
+  if (tripSiteListChanged(tripSiteList(existing), tripSiteList(drafts))) {
+    await db
+      .update(trips)
+      .set({ revision: sql`${trips.revision} + 1` })
+      .where(eq(trips.id, tripId));
+  }
 }
 
 /** Resolve and validate an optional course reference inside a transaction. */
@@ -330,40 +341,6 @@ export async function insertTripInstances(tx: AppTransaction, list: TripInstance
           plannedDives: params.plannedDives,
           isPrivate: rehearsal ? true : (params.isPrivate ?? false),
           isRehearsal: rehearsal,
-          // **A course session is never self-guided**.
-          //
-          // The mark silences the shop's own advisory divemaster target for one
-          // departure and reaches nothing else. A departure that runs a course has
-          // an instructor of record whether or not they are in the water, so that
-          // target is exactly the signal that should keep applying to it — the
-          // glossary's **Target diver:divemaster ratio** says it applies to every
-          // dive, fun dive or course session alike.
-          //
-          // **The direction of error is the safety argument.** Coercing to false
-          // can only ever *add* an advisory, never suppress one:
-          // `divemasterRatioGap` returns `none` outright when the mark is set. So
-          // even for the courses DiveDay actually ships with no in-water
-          // requirement — Emergency Oxygen Provider and Equipment Specialist are
-          // dry classroom courses, PADI's Nitrox specialty has no training dives,
-          // and a Divemaster candidate's mapping project is unguided by design —
-          // the worst case is one extra advisory row on a departure that
-          // legitimately has no guide. Never a missed gap. (An earlier version of
-          // this comment claimed no certification dive is ever unsupervised, which
-          // this repository's own course catalog contradicts.)
-          //
-          // Coerced here rather than in `createTrip` because this is the one
-          // function all three creation doors pass through: `createTrip`,
-          // `duplicateTrip` (which copies `source.selfGuided` straight in) and the
-          // series horizon roll (which copies `template.trip.selfGuided`, nightly,
-          // forever — so one bad template would re-mint the state indefinitely).
-          // Coerced rather than refused because two of those three have no human
-          // to receive a refusal, and a nightly roll that drops a date leaves a
-          // shop's Saturday missing from the board over a normalized flag.
-          //
-          // This refuses the *input*. It deliberately does not change the output
-          // for a row that already holds it: `courseCrewGap` takes no `selfGuided`
-          // parameter and must never grow one (ADR
-          // 20260827-self-guided-departures).
           selfGuided: params.courseId ? false : (params.selfGuided ?? false),
           exceedsNoDecoLimits: params.exceedsNoDecoLimits ?? false,
           diveMode: params.diveMode ?? "boat",

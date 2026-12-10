@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
-import { trip } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
+import { SOLD_AS_DIVER, trip } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { buildTripManifest } from "./manifests";
 import { serializeManifests } from "./offline-manifests";
 
@@ -11,6 +11,7 @@ it("carries confirmed physical identity but never a held person's identifier", (
     crew: [],
     divers: [
       {
+        ...SOLD_AS_DIVER,
         bookingId: "seat",
         personId: "private-person",
         fullName: "Private Name",
@@ -59,6 +60,7 @@ it("saves unresolved count markers for both passengers and crew", () => {
     ],
     divers: [
       {
+        ...SOLD_AS_DIVER,
         bookingId: "seat",
         fullName: "Guest",
         email: null,

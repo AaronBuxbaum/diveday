@@ -1,39 +1,17 @@
-import type { AppDb } from "@/db/client";
 import { getDb } from "@/db/client";
-import {
-  markCheckoutExpiredBySessionId,
-  markCheckoutPaymentFailedBySessionId,
-} from "@/db/money/checkouts";
-import { recordStripeChargeRefund } from "@/db/money/refunds";
-import { disconnectShopStripeAccount, stripeAccountHolder } from "@/db/money/stripe-accounts";
+import { stripeAccountHolder } from "@/db/money/stripe-accounts";
 import { paymentSourceLookupFromEnvironment } from "@/db/money/stripe-providers";
 import {
   accountObjectSchema,
-  applyAccountUpdate,
-  applyDisputeEvent,
-  applyPayoutEvent,
-  chargeObjectSchema,
-  checkoutSessionObjectSchema,
-  handleInvoicePaid,
-  handleInvoiceVoided,
-  handleRefundUpdated,
-  idOf,
-  paidOutcome,
-  recordSessionCustomer,
-  recordSessionPaymentIntent,
-  settleCheckoutPaid,
+  stripeWebhookHandlerFor,
   verifyStripeWebhook,
 } from "@/features/money/payments";
 import { sentry } from "@/features/platform/sentry-server";
 import {
   claimStripeWebhookEvent,
-  hasNewerAccountUpdate,
   releaseStripeWebhookEventClaim,
 } from "@/features/platform/webhook-events";
 import { logWebhookRefusal } from "@/features/platform/webhook-refusal";
-import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
-import { stripeSessionIsSettled } from "@/lib/money/payments/checkout";
-import { fromStripeAmountOrNull } from "@/lib/money/payments/stripe-amounts";
 import { demoStripeAccount, platformKeyIsLive } from "@/lib/money/payments/stripe-keys";
 import { errorCauseTokens, errorClassToken } from "@/lib/platform/error-token";
 import { type LogContext, log } from "@/lib/platform/log";
@@ -128,13 +106,6 @@ export async function POST(request: Request) {
     logOutcome("livemode_mismatch", { verifiedWith, livemode: event.livemode ?? null });
     return new Response(null, { status: 200 });
   }
-  // Which charge a reversal is about, asked of Stripe with the event account's
-  // own key, of the event's mode (ADR 20261009-stripe-reversals-reach-diveday).
-  const sourceLookup = paymentSourceLookupFromEnvironment(process.env, fetch, {
-    livemode: expectedLivemode,
-    db: async () => db,
-  });
-
   // On a deployment that takes real money, the only test-mode traffic with
   // any business here is the canonical demo's: its checkout runs on the
   // test-mode key (ADR 20261009-demo-test-mode-payments). A test event about
@@ -156,317 +127,86 @@ export async function POST(request: Request) {
     }
   }
 
-  // Claim this event id before doing anything else: a redelivered event
-  // (Stripe's webhooks are at-least-once) is a no-op past this point,
-  // independent of whichever handler's own state machine it would have hit
-  // (docs ADR 20260719-stripe-connect-orders; security review finding).
-  // Belt-and-suspenders — every handler below keeps its own idempotent
-  // guards too.
-  //
-  // Claim *before* handling, never around it: `hasNewerAccountUpdate` is
-  // written to read a ledger that already contains the current event (it
-  // excludes the event's own id), so reordering the two would break
-  // `account.updated`'s only defense against out-of-order delivery. The
-  // dispatch below is instead wrapped in a try/catch that gives the claim back
-  // when a handler throws (PAY-M1) — release-on-failure rather than one outer
-  // transaction around claim+dispatch, because every handler opens its own
-  // `db.transaction` and an outer one would nest two-to-three levels of
-  // savepoints whose behaviour under PGlite is untested.
-  const claimed = await claimStripeWebhookEvent(db, {
-    id: event.id,
-    type: event.type,
-    account: claimAccountId,
-    occurredAt,
-  });
-  if (!claimed) {
-    logOutcome("duplicate_event");
+  const handler = stripeWebhookHandlerFor(event.type);
+  if (!handler) {
+    logOutcome("unhandled_event_type");
     return new Response(null, { status: 200 });
   }
 
-  // Set by a handler that cannot apply this event *yet* — DiveDay's own refund
-  // of the same money is mid-flight, or the payment it reverses has not
-  // settled here. Answered like a failure (claim given back, non-2xx) so Stripe
-  // delivers it again, but without paging anyone: nothing is wrong.
-  let deferred = false;
-  try {
-    switch (event.type) {
-      case "invoice.paid": {
-        const { outcome, extra } = await handleInvoicePaid(db, event);
-        if (outcome === "deferred") deferred = true;
-        else logOutcome(outcome, extra);
-        break;
+  let handlerError: { error: unknown } | null = null;
+  const delivery = await db
+    .transaction(async (tx): Promise<Delivery> => {
+      const claimed = await claimStripeWebhookEvent(tx, {
+        id: event.id,
+        type: event.type,
+        account: claimAccountId,
+        occurredAt,
+      });
+      if (!claimed) return { kind: "duplicate" };
+      try {
+        const handled = await tx.transaction((handlerTx) =>
+          handler({
+            db: handlerTx,
+            event,
+            occurredAt,
+            expectedLivemode,
+            sourceLookup: paymentSourceLookupFromEnvironment(process.env, fetch, {
+              livemode: expectedLivemode,
+              db: async () => handlerTx,
+            }),
+            logOutcome,
+          }),
+        );
+        if (handled === "handled") return { kind: "handled" };
+        await releaseStripeWebhookEventClaim(tx, event.id);
+        return { kind: "deferred" };
+      } catch (error) {
+        handlerError = { error };
+        await releaseStripeWebhookEventClaim(tx, event.id);
+        return { kind: "failed", error };
       }
-      case "invoice.voided": {
-        logOutcome(await handleInvoiceVoided(db, event));
-        break;
-      }
-      case "checkout.session.completed": {
-        const session = checkoutSessionObjectSchema.safeParse(event.data.object);
-        if (session.success) {
-          await recordSessionCustomer(db, session.data, event.account, logOutcome);
-          await recordSessionPaymentIntent(db, session.data, event.account, logOutcome);
-        }
-        // "completed" alone is not "paid": async payment methods complete the
-        // session before the money settles. Only Stripe saying paid clears the
-        // booking payment gate (docs ADR 20260721-checkout-at-booking).
-        if (session.success && stripeSessionIsSettled(session.data)) {
-          // A tip is a checkout too; `markCheckoutPaidBySessionId`
-          // settles it without reaching the seat (ADR 20260726-post-trip-tipping).
-          logOutcome(paidOutcome(await settleCheckoutPaid(db, session.data, event.account)));
-        } else if (session.success) {
-          logOutcome("payment_not_settled");
-        } else {
-          logOutcome("malformed_payload");
-        }
-        break;
-      }
-      case "checkout.session.async_payment_succeeded": {
-        const session = checkoutSessionObjectSchema.safeParse(event.data.object);
-        if (session.success) {
-          await recordSessionCustomer(db, session.data, event.account, logOutcome);
-          await recordSessionPaymentIntent(db, session.data, event.account, logOutcome);
-          logOutcome(paidOutcome(await settleCheckoutPaid(db, session.data, event.account)));
-        } else {
-          logOutcome("malformed_payload");
-        }
-        break;
-      }
-      case "checkout.session.async_payment_failed": {
-        const session = checkoutSessionObjectSchema.safeParse(event.data.object);
-        if (session.success) {
-          await recordSessionCustomer(db, session.data, event.account, logOutcome);
-          // The counterpart to `async_payment_succeeded` above, and previously
-          // the gap that left a delayed-notification payment stuck `pending`
-          // forever (PAY-L1): the session had already emitted `completed` with
-          // `payment_status: "unpaid"`, which settles nothing on purpose, and
-          // nothing else ever arrived to close it out.
-          //
-          // Releases the local pending state without ever regressing settled
-          // money: `markCheckoutPaymentFailedBySessionId` only matches a
-          // `pending` row and touches no `booking_payments` row at all, so a
-          // redelivery, or a failure event racing a completion, is a no-op.
-          // A tip's failed payment closes it the same way.
-          const checkout = await markCheckoutPaymentFailedBySessionId(
-            db,
-            session.data.id,
-            event.account,
-          );
-          logOutcome(
-            !checkout
-              ? "session_not_found"
-              : checkout.purpose === "tip"
-                ? "tip_expired"
-                : "checkout_payment_failed",
-          );
-        } else {
-          logOutcome("malformed_payload");
-        }
-        break;
-      }
-      case "checkout.session.expired": {
-        const session = checkoutSessionObjectSchema.safeParse(event.data.object);
-        if (session.success) {
-          await recordSessionCustomer(db, session.data, event.account, logOutcome);
-          const checkout = await markCheckoutExpiredBySessionId(db, session.data.id, event.account);
-          logOutcome(
-            !checkout
-              ? "session_not_found"
-              : checkout.purpose === "tip"
-                ? "tip_expired"
-                : "checkout_expired",
-          );
-        } else {
-          logOutcome("malformed_payload");
-        }
-        break;
-      }
-      case "account.updated": {
-        const account = accountObjectSchema.safeParse(event.data.object);
-        if (account.success) {
-          // Refuse a chronologically stale delivery rather than last-write-wins
-          // regressing charges_enabled (and the other flags) back to an older
-          // value — the flag that gates order creation (security review
-          // finding).
-          const stale = await hasNewerAccountUpdate(db, account.data.id, event.id, occurredAt);
-          if (stale) {
-            logOutcome("stale_account_update", { account: account.data.id });
-            break;
-          }
-          const restricted = await applyAccountUpdate(db, account.data);
-          logOutcome("account_updated", { account: account.data.id, restricted });
-        } else {
-          logOutcome("malformed_payload");
-        }
-        break;
-      }
-      case "account.application.deauthorized": {
-        if (event.account) {
-          // Ordered against the shop's own `connected_at`, not applied blind:
-          // Stripe retries this event for ~3 days and the claim is given back
-          // on a failed handle, so a redelivery that lands *after* the owner
-          // has reconnected must not re-disconnect a live account.
-          const account = await disconnectShopStripeAccount(db, event.account, {
-            deauthorizedAt: occurredAt,
-          });
-          // A row that is still connected means the shop reconnected after this
-          // deauthorization happened, so the update deliberately matched nothing.
-          logOutcome(
-            account && account.disconnectedAt === null
-              ? "stale_account_deauthorization"
-              : "account_disconnected",
-          );
-        } else {
-          logOutcome("missing_account");
-        }
-        break;
-      }
-      case "charge.refunded": {
-        // A refund made anywhere — DiveDay's own, or one somebody made in the
-        // shop's Stripe dashboard (ADR 20261009-stripe-reversals-reach-diveday).
-        // Reconciled to Stripe's cumulative figure, so DiveDay's own refunds,
-        // replays and out-of-order deliveries all add nothing.
-        const charge = chargeObjectSchema.safeParse(event.data.object);
-        const paymentIntentId = charge.success ? idOf(charge.data.payment_intent) : null;
-        if (!charge.success) {
-          logOutcome("malformed_payload");
-        } else if (!event.account) {
-          logOutcome("missing_account");
-        } else if (!paymentIntentId) {
-          // A charge with no PaymentIntent was never made by DiveDay.
-          logOutcome("refund_target_not_found");
-        } else {
-          const outcome = await recordStripeChargeRefund(
-            db,
-            {
-              stripeAccountId: event.account,
-              paymentIntentId,
-              amountRefundedCents:
-                fromStripeAmountOrNull(charge.data.amount_refunded, charge.data.currency) ?? 0,
-              chargeId: charge.data.id,
-              occurredAt,
-            },
-            sourceLookup,
-          );
-          if (outcome.status === "deferred") {
-            deferred = true;
-          } else {
-            logOutcome(
-              outcome.status === "not_found"
-                ? "refund_target_not_found"
-                : `refund_${outcome.status}`,
-            );
-            // An order refund enqueued `order.refunded` for every connected
-            // integration; drain it after the 200, as `invoice.paid` does.
-            if (outcome.status === "order_refunded") dispatchIntegrationsAfterResponse();
-          }
-        }
-        break;
-      }
-      case "charge.refund.updated": {
-        logOutcome(await handleRefundUpdated(db, event, occurredAt, sourceLookup));
-        break;
-      }
-      case "charge.dispute.created":
-      case "charge.dispute.updated":
-      case "charge.dispute.closed":
-        logOutcome(await applyDisputeEvent(db, event, occurredAt, sourceLookup));
-        break;
-      case "payout.paid":
-      case "payout.failed":
-      case "payout.canceled": {
-        // Money Stripe moved to the shop's bank, or tried to (ADR
-        // 20261012-payouts-reach-diveday).
-        logOutcome(await applyPayoutEvent(db, event, occurredAt, expectedLivemode));
-        break;
-      }
-      default:
-        // invoice.payment_failed and anything else: no local state change
-        // today. (`checkout.session.async_payment_failed` left this branch in
-        // PAY-L1 — it has a handler above.)
-        logOutcome("unhandled_event_type");
-        break;
-    }
-  } catch (error) {
-    // The claim must not outlive a failed handle. Give it back so Stripe's own
-    // retry actually re-reaches the handler, and answer non-2xx so Stripe
-    // *does* retry rather than marking this delivery done (PAY-M1).
-    //
-    // Every handler this dispatch can reach is safely re-runnable:
-    // `applyInvoicePaid`/`markOrderVoidedByInvoiceId` are transactional
-    // and transition-gated, `markCheckoutPaidBySessionId` never overwrites a
-    // recorded settled total and dedupes its promo redemption,
-    // a tip's settlement early-returns once completed,
-    // `markCheckoutExpiredBySessionId` and `markCheckoutPaymentFailedBySessionId` only
-    // touch a `pending` row,
-    // `recordStripeRefundFailure` writes one row per refund, reversing with it,
-    // `applyStripeAccountStatus` is gated by `hasNewerAccountUpdate`, and
-    // `disconnectShopStripeAccount` neither moves `disconnectedAt` on a row
-    // that is already disconnected nor touches one reconnected since this
-    // event's own `created` time, `recordStripeChargeRefund` only ever raises a
-    // refunded total to Stripe's cumulative figure, and `recordStripeDispute`
-    // and `recordStripePayout` each upsert one row per Stripe object ordered by
-    // the event's `created` time.
-    //
-    // The two ordering checks above are what a release must not undermine, and
-    // the reason it nulls `claimed_at` instead of deleting the row: the ledger
-    // entry is *this* event's evidence for every **other** event's staleness
-    // check, not only for its own. A deleted row let a failed newer
-    // `account.updated` be overtaken by an older redelivery — fail-open on
-    // `charges_enabled` (see `releaseStripeWebhookEventClaim`).
-    //
-    // Narrow race, accepted: a concurrent redelivery landing between the claim
-    // and this release sees the claim, logs `duplicate_event` and returns 200
-    // without handling. That delivery is then a no-op — but *this* one answers
-    // 5xx, so Stripe retries it, and the retry finds the claim released and
-    // runs the handler. The event is delayed, never dropped.
-    const released = await releaseClaimAfterFailure(db, event, accountId);
-    await reportToSentry(error, event, "handler");
+    })
+    .catch(async (error: unknown): Promise<Delivery> => {
+      if (!handlerError) return { kind: "failed", error };
+      await reportClaimReleaseFailure(error, event, accountId);
+      return { kind: "failed", error: handlerError.error };
+    });
+
+  if (delivery.kind === "duplicate") {
+    logOutcome("duplicate_event");
+    return new Response(null, { status: 200 });
+  }
+  if (delivery.kind === "deferred") {
+    logOutcome("deferred", { claimReleased: true });
+    return new Response(null, { status: 503 });
+  }
+  if (delivery.kind === "failed") {
+    await reportToSentry(delivery.error, event, "handler");
     logOutcome("handler_failed", {
-      claimReleased: released,
-      errorCode: errorClassToken(error),
-      ...errorCauseTokens(error),
+      claimReleased: true,
+      errorCode: errorClassToken(delivery.error),
+      ...errorCauseTokens(delivery.error),
     });
     return new Response(null, { status: 500 });
   }
-
-  if (deferred) {
-    // Released the same way a failed handle releases, for the same reason:
-    // the retry must reach the handler. A release that fails is the one case a
-    // retry cannot heal, so it is reported like the failure path reports it.
-    const released = await releaseStripeWebhookEventClaim(db, event.id).catch((releaseError) =>
-      reportToSentry(releaseError, event, "claim_release").then(() => false),
-    );
-    logOutcome("deferred", { claimReleased: released });
-    return new Response(null, { status: 503 });
-  }
-
   return new Response(null, { status: 200 });
 }
 
-/**
- * Give the claim back after a failed handle. Never lets the release mask the
- * original failure: a claim that could not be given back is the one case a
- * redelivery cannot self-heal, so it is reported in its own right, by class
- * and code, never message.
- */
-async function releaseClaimAfterFailure(
-  db: AppDb,
+type Delivery = { kind: "duplicate" | "handled" | "deferred" } | { kind: "failed"; error: unknown };
+
+async function reportClaimReleaseFailure(
+  releaseError: unknown,
   event: { id: string; type: string },
   accountId: string | null,
-): Promise<boolean> {
-  try {
-    return await releaseStripeWebhookEventClaim(db, event.id);
-  } catch (releaseError) {
-    await reportToSentry(releaseError, event, "claim_release");
-    log("stripe_webhook.claim_release_failed", "error", {
-      eventId: event.id,
-      eventType: event.type,
-      account: accountId,
-      errorCode: errorClassToken(releaseError),
-      ...errorCauseTokens(releaseError),
-    });
-    return false;
-  }
+): Promise<void> {
+  await reportToSentry(releaseError, event, "claim_release");
+  log("stripe_webhook.claim_release_failed", "error", {
+    eventId: event.id,
+    eventType: event.type,
+    account: accountId,
+    errorCode: errorClassToken(releaseError),
+    ...errorCauseTokens(releaseError),
+  });
 }
 
 /** A webhook failure, reported to Sentry with its real message and stack. */

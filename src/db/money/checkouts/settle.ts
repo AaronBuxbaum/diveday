@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
-import type { AppDb, AppTransaction } from "@/db/client";
+import type { AppTransaction, DbExecutor } from "@/db/client";
 import { fareCheckout, tipCheckout } from "@/db/money/checkout-purpose";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { setBookingPaymentIfNotFinal } from "@/db/money/payments";
@@ -88,7 +88,7 @@ function logPaidDisqualified(
  * back to paid by a duplicate or out-of-order webhook (CR-004).
  */
 export async function markCheckoutPaidBySessionId(
-  db: AppDb,
+  db: DbExecutor,
   stripeSessionId: string,
   expectedAccountId?: string,
   /**
@@ -375,20 +375,12 @@ export async function markCheckoutPaidBySessionId(
     // zero for want of a settled figure.
     const attributableCents =
       updated.settledTotalCents ?? attributableTotalCents(updated) + (updated.taxCents ?? 0);
-    const allocation = allocateSettledTotal(
-      linked.map((row) => ({
-        key: row.bookingId,
-        askedCents: askedCentsFor(row.tripCents, row.gearCents, row.passThroughCents),
-      })),
-      attributableCents,
-    );
-    const taxAllocation = allocateSettledTotal(
-      linked.map((row) => ({
-        key: row.bookingId,
-        askedCents: askedCentsFor(row.tripCents, row.gearCents, row.passThroughCents),
-      })),
-      updated.taxCents ?? 0,
-    );
+    const shares = linked.map((row) => ({
+      key: row.bookingId,
+      askedCents: askedCentsFor(row.tripCents, row.gearCents, row.passThroughCents),
+    }));
+    const allocation = allocateSettledTotal(shares, attributableCents);
+    const taxAllocation = allocateSettledTotal(shares, updated.taxCents ?? 0);
     // A diver's own self-service cancel/reschedule (docs ADR
     // 20260727-diver-self-service-cancel) can leave this exact session still
     // open and payable in another tab; if they complete it after cancelling,
@@ -400,7 +392,7 @@ export async function markCheckoutPaidBySessionId(
     // acquired, would leave the same race the lock exists to close (Codex
     // finding). (The checkout itself is still marked completed above, so a
     // retried webhook delivery doesn't reprocess it.)
-    for (const { bookingId, gearCents } of linked) {
+    for (const [bookingId, amountCents] of allocation) {
       await tx
         .update(bookingCheckoutBookings)
         // diveday:any-checkout-purpose: the links of a checkout already read as a fare
@@ -422,22 +414,7 @@ export async function markCheckoutPaidBySessionId(
         // to the sum of the asks returns each ask unchanged); with a discount
         // it is their share of what the session can actually have captured,
         // which is what a later refund may reverse.
-        //
-        // Every discount flavor is now covered on the no-`amount_total` branch:
-        // a shop-wide code and a trip-scoped last-minute deal both snapshot the
-        // percent they applied onto the checkout row at session-creation time
-        // (`applied_discount_percent`), so neither can be mistaken for an
-        // undiscounted session. The one remaining class is a row written before
-        // that column existed and completed only now — no snapshot exists to
-        // read, so it keeps the conservative pre-column answer rather than a
-        // guessed one; see `attributableTotalCents`.
-        amountCents:
-          allocation.get(bookingId) ??
-          askedCentsFor(
-            linked.find((row) => row.bookingId === bookingId)?.tripCents ?? null,
-            gearCents,
-            linked.find((row) => row.bookingId === bookingId)?.passThroughCents ?? 0,
-          ),
+        amountCents,
         currency: checkout.currency,
         provider: "stripe",
         providerRef: checkout.stripeSessionId,
@@ -533,7 +510,7 @@ async function settleTipCheckout(
  * demote a settled checkout.
  */
 export async function markCheckoutPaymentFailedBySessionId(
-  db: AppDb,
+  db: DbExecutor,
   stripeSessionId: string,
   expectedAccountId?: string,
 ): Promise<BookingCheckout | null> {
@@ -559,7 +536,7 @@ export async function markCheckoutPaymentFailedBySessionId(
 
 /** A Stripe-expired session can no longer be paid; pending → expired, payments untouched. */
 export async function markCheckoutExpiredBySessionId(
-  db: AppDb,
+  db: DbExecutor,
   stripeSessionId: string,
   expectedAccountId?: string,
 ): Promise<BookingCheckout | null> {
@@ -590,7 +567,7 @@ export async function markCheckoutExpiredBySessionId(
  * return URL proves nothing (anyone can type it).
  */
 export async function refreshCheckoutFromStripe(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   checkoutId: string,
   checkout: CheckoutProvider = checkoutProviderFromEnvironment(),
@@ -642,7 +619,7 @@ export async function refreshCheckoutFromStripe(
  * shop's billing (evaluation 2026-12, money-ai-03). Returns how many stay held.
  */
 export async function recheckCollectionReview(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   currency: string,
   checkout: Pick<CheckoutProvider, "retrieveCheckoutSession">,

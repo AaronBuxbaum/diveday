@@ -1,5 +1,5 @@
 import { and, eq, gt, isNull, sum } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "@/db/money/dive-packages";
 import {
@@ -47,6 +47,71 @@ const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, ReadonlySet<OrderStatus>> =
   refunded: new Set<OrderStatus>(["refunded"]),
 };
 
+type OrderPatchFields = {
+  amountPaidCents?: number;
+  /** Absolute Stripe-reported tax total when a provider read supplies it. */
+  taxCents?: number;
+  /** Absolute new running total, not a delta — see `orders.refunded_cents`. */
+  refundedCents?: number;
+  /** The trail code for the booking cascade of a refund; `order_refunded` when unsaid. */
+  refundOperation?: PaymentEventOperation;
+  hostedInvoiceUrl?: string | null;
+  invoicePdfUrl?: string | null;
+  /**
+   * Write nothing unless the locked row is still a Stripe invoice: a counter
+   * claim (`recordPaymentOnOpenOrder`) taken since the caller read it wins.
+   */
+  onlyStripeInvoice?: boolean;
+};
+
+type OrderPatch = OrderPatchFields &
+  (
+    | { status: OrderStatus; reverseCents?: never; refundedTotalCents?: never }
+    | {
+        status?: never;
+        /**
+         * Minor units coming back on **this** refund, applied as a delta against
+         * the row this transaction locks — never a figure computed from a snapshot
+         * the caller read earlier.
+         *
+         * `refundOrder` has to commit its claim before calling Stripe, so by the
+         * time it knows what Stripe reversed, the snapshot it captured under the
+         * claim's lock is arbitrarily old. Writing `snapshot.refundedCents + n` as
+         * an absolute would make the lock here decorative: two refunds either side
+         * of the five-minute stale horizon would each write from their own
+         * snapshot, and the later write would erase the earlier refund from the
+         * ledger — leaving `refunded_cents` understating what actually left and
+         * the local over-refund check permitting more against phantom balance.
+         * Given this, the status is derived here too:
+         * only the locked row knows whether anything is left.
+         */
+        reverseCents: number;
+        refundedTotalCents?: never;
+      }
+    | {
+        status?: never;
+        reverseCents?: never;
+        /**
+         * **Stripe's cumulative figure for everything reversed off this order's
+         * charge**, from a `charge.refunded` event — the refund somebody made in
+         * the Stripe dashboard (ADR 20261009-stripe-reversals-reach-diveday).
+         *
+         * Resolved against the locked row into a delta, `target − refunded_cents`,
+         * and only ever upward: a refund DiveDay already recorded is already in
+         * `refunded_cents`, so its own webhook adds nothing, and an older event
+         * delivered after a newer one (a smaller cumulative) is a no-op rather
+         * than a reversal of a reversal.
+         */
+        refundedTotalCents: number;
+        /**
+         * The instant Stripe's `refundedTotalCents` was taken. Each refund failure
+         * this order recorded after it comes off the total, read under the
+         * order's lock so a failure written concurrently is never undone.
+         */
+        refundedTotalAsOf?: Date;
+      }
+  );
+
 /**
  * Applies a status/amount change to an order and cascades a completed
  * payment to its booking, both in one transaction so a crash between the
@@ -66,60 +131,9 @@ const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, ReadonlySet<OrderStatus>> =
  * duplicate or out-of-order webhook.
  */
 export async function applyOrderUpdate(
-  db: AppDb,
+  db: DbExecutor,
   order: Order,
-  patch: {
-    status: OrderStatus;
-    amountPaidCents?: number;
-    /** Absolute Stripe-reported tax total when a provider read supplies it. */
-    taxCents?: number;
-    /**
-     * Minor units coming back on **this** refund, applied as a delta against
-     * the row this transaction locks — never a figure computed from a snapshot
-     * the caller read earlier.
-     *
-     * `refundOrder` has to commit its claim before calling Stripe, so by the
-     * time it knows what Stripe reversed, the snapshot it captured under the
-     * claim's lock is arbitrarily old. Writing `snapshot.refundedCents + n` as
-     * an absolute would make the lock here decorative: two refunds either side
-     * of the five-minute stale horizon would each write from their own
-     * snapshot, and the later write would erase the earlier refund from the
-     * ledger — leaving `refunded_cents` understating what actually left and
-     * the local over-refund check permitting more against phantom balance.
-     * Given this, the status is derived here too:
-     * only the locked row knows whether anything is left.
-     */
-    reverseCents?: number;
-    /** Absolute new running total, not a delta — see `orders.refunded_cents`. */
-    refundedCents?: number;
-    /**
-     * **Stripe's cumulative figure for everything reversed off this order's
-     * charge**, from a `charge.refunded` event — the refund somebody made in
-     * the Stripe dashboard (ADR 20261009-stripe-reversals-reach-diveday).
-     *
-     * Resolved against the locked row into a delta, `target − refunded_cents`,
-     * and only ever upward: a refund DiveDay already recorded is already in
-     * `refunded_cents`, so its own webhook adds nothing, and an older event
-     * delivered after a newer one (a smaller cumulative) is a no-op rather
-     * than a reversal of a reversal. Exclusive with `reverseCents`.
-     */
-    refundedTotalCents?: number;
-    /**
-     * The instant Stripe's `refundedTotalCents` was taken. Each refund failure
-     * this order recorded after it comes off the total, read under the
-     * order's lock so a failure written concurrently is never undone.
-     */
-    refundedTotalAsOf?: Date;
-    /** The trail code for the booking cascade of a refund; `order_refunded` when unsaid. */
-    refundOperation?: PaymentEventOperation;
-    hostedInvoiceUrl?: string | null;
-    invoicePdfUrl?: string | null;
-    /**
-     * Write nothing unless the locked row is still a Stripe invoice: a counter
-     * claim (`recordPaymentOnOpenOrder`) taken since the caller read it wins.
-     */
-    onlyStripeInvoice?: boolean;
-  },
+  patch: OrderPatch,
   /** Set `noop` when this call wrote nothing: no new refund to record, or a refused transition. */
   noop?: { noop: boolean },
 ): Promise<Order | null> {
@@ -160,7 +174,7 @@ export async function applyOrderUpdate(
     const remainingCents =
       reversedCents === null ? current.amountPaidCents : current.amountPaidCents - reversedCents;
     const status: OrderStatus =
-      reversedCents === null ? patch.status : remainingCents > 0 ? "partly_refunded" : "refunded";
+      patch.status ?? (remainingCents > 0 ? "partly_refunded" : "refunded");
 
     const taxCents =
       reversedCents === null
@@ -362,7 +376,7 @@ export type InvoicePaidOutcome =
 
 /** Called from the Stripe webhook: marks the order that owns this invoice paid and cascades to its booking. */
 export async function applyInvoicePaid(
-  db: AppDb,
+  db: DbExecutor,
   input: {
     stripeInvoiceId: string;
     amountPaidCents: number;
@@ -488,7 +502,7 @@ async function refundFailuresSince(tx: DbExecutor, orderId: string, asOf: Date):
 }
 
 export async function applyStripeRefundedTotalToOrder(
-  db: AppDb,
+  db: DbExecutor,
   order: Order,
   refundedTotalCents: number,
   /** When Stripe's figure was taken: failures recorded since come off it. */
@@ -501,8 +515,6 @@ export async function applyStripeRefundedTotalToOrder(
     db,
     order,
     {
-      // Overridden inside the lock once the delta is resolved.
-      status: "refunded",
       refundedTotalCents,
       refundedTotalAsOf: asOf,
       refundOperation: "stripe_dashboard_refund",
@@ -514,7 +526,7 @@ export async function applyStripeRefundedTotalToOrder(
 }
 
 export async function markOrderVoidedByInvoiceId(
-  db: AppDb,
+  db: DbExecutor,
   stripeInvoiceId: string,
   expectedAccountId?: string,
 ): Promise<Order | null> {
@@ -537,7 +549,7 @@ export async function markOrderVoidedByInvoiceId(
 }
 
 export async function voidOrder(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   orderId: string,
   invoicing: InvoicingProvider = invoicingProviderFromEnvironment(),
@@ -570,7 +582,7 @@ export type ResendInvoiceOutcome =
  * itself so a stale page can't resend a closed invoice.
  */
 export async function resendOrderInvoice(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   orderId: string,
   invoicing: InvoicingProvider = invoicingProviderFromEnvironment(),
@@ -592,7 +604,7 @@ export async function resendOrderInvoice(
 
 /** Manual fallback for shops without the webhook configured yet: pull current status straight from Stripe. */
 export async function refreshOrderStatus(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   orderId: string,
   invoicing: InvoicingProvider = invoicingProviderFromEnvironment(),

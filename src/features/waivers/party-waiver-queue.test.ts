@@ -84,9 +84,9 @@ async function family() {
     entry: "roster",
     refusals: "specific",
     members: [
-      { fullName: `Ana ${stamp}`, minor: false },
-      { fullName: `Mia ${stamp}`, minor: true },
-      { fullName: `Leo ${stamp}`, minor: false },
+      { participantType: "diver", fullName: `Ana ${stamp}`, minor: false },
+      { participantType: "diver", fullName: `Mia ${stamp}`, minor: true },
+      { participantType: "diver", fullName: `Leo ${stamp}`, minor: false },
     ],
   });
   if (!result.ok || result.seats.length !== 3) throw new Error("family not seated");

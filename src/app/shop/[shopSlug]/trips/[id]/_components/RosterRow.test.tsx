@@ -38,6 +38,7 @@ const seat = {
   checkedIn: false,
   booking: {
     id: "b-1",
+    participantType: "diver",
     status: "booked",
     diveIntent: null,
     reEntryAsk: null,

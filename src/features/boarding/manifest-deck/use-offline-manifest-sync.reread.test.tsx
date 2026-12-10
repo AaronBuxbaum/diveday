@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ManifestRosterFreshness } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/ManifestRosterFreshness";
@@ -21,6 +22,7 @@ import {
   type OfflineManifestEnvelope,
   type OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
+import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import {
   __resetForTests as forgetSavedOfflineReads,
   type OfflineManifestSyncCopy,
@@ -84,6 +86,7 @@ const payload: OfflineManifestPayload = {
   manifests: [
     {
       trip: {
+        ...MANIFEST_TRIP_FACTS,
         id: TRIP_ID,
         title: "Two-Tank Reef",
         startsAt: "2026-08-01T13:00:00.000Z",
@@ -103,6 +106,7 @@ const payload: OfflineManifestPayload = {
         awaiting: 0,
         unaccountedFor: 0,
         overCapacity: 0,
+        overBoatCapacity: 0,
         notHere: 0,
       },
     },
@@ -113,7 +117,7 @@ function envelope(): OfflineManifestEnvelope {
   return {
     snapshot: {
       ...payload,
-      version: 4,
+      version: 5,
       snapshotId: "snapshot-1",
       savedAt: "2026-08-01T09:00:00.000Z",
       expiresAt: "2026-08-15T09:00:00.000Z",

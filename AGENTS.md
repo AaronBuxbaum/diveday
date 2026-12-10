@@ -92,6 +92,8 @@ Other sessions share this checkout ([rules](docs/agents/working-rules.md#paralle
   review thread is fixed, declined with a reason, or filed**.
 - **New runtime dependency → ADR; new domain concept → glossary; invalidated doc → fixed in the
   same PR.**
+- **A mistake made twice: structure, then types, then a guard, prose last**
+  (**engineering-principles**).
 - **Safety-critical surfaces** (manifests, roll call, readiness, cert gating, medical, waivers,
   nitrox, erasure): boring code, failure-path tests, one `dive-domain-expert` run; **security-sensitive changes**: a `security-reviewer` run. Experience beats speculative hardening (`.claude/rules/ux-over-hardening.md`).
 - **`app → features → lib/db`, one way; routes stay thin.**

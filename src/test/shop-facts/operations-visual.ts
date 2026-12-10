@@ -126,6 +126,7 @@ export async function prepareOperationsVisual(
   });
   if (!confirmed.ok) throw new Error(`visual place refused: ${confirmed.reason}`);
   const eligible = await seatDiver(db, {
+    participantType: "diver",
     shopId: shop.id,
     tripId: source.alternativeTripId,
     actorPersonId: actorId,
@@ -155,6 +156,7 @@ export async function prepareOperationsVisual(
   });
   if (!next) throw new Error("visual next fare refused");
   const nextSeat = await seatDiver(db, {
+    participantType: "diver",
     shopId: shop.id,
     tripId: next.id,
     actorPersonId: actorId,

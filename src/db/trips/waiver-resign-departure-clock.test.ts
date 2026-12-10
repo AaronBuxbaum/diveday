@@ -169,10 +169,7 @@ describe("a multi-day trip already under way", () => {
     const s = await seat();
     const startedAt = new Date(nowMs() - DAY_MS);
     const endsAt = new Date(nowMs() + 5 * DAY_MS);
-    await s.db
-      .update(trips)
-      .set({ startsAt: startedAt, endsAt, revision: 99 }) // diveday:allow-flat-revision: test fixture
-      .where(eq(trips.id, s.reef.id));
+    await s.db.update(trips).set({ startsAt: startedAt, endsAt }).where(eq(trips.id, s.reef.id));
     // Valid today, runs out on day four of the six the boat is out.
     await lapseAt(s, new Date(nowMs() + 2 * DAY_MS));
 

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cardSummaryClass, PANEL_INNER_RADIUS } from "@/components/ui/card";
@@ -14,6 +15,10 @@ import type {
   OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
 import { nowMs } from "@/lib/time/clock";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { OfflineManifestManager, type OfflineManifestManagerCopy } from "./OfflineManifestManager";
 
 const copy: OfflineManifestManagerCopy = {
@@ -94,6 +99,7 @@ const payload: OfflineManifestPayload = {
   manifests: [
     {
       trip: {
+        ...MANIFEST_TRIP_FACTS,
         id: TRIP_ID,
         title: "Two-Tank Reef — Molasses & French",
         startsAt: "2026-08-01T13:00:00.000Z",
@@ -110,6 +116,7 @@ const payload: OfflineManifestPayload = {
       ],
       divers: [
         {
+          ...SOLD_AS_DIVER,
           bookingId: "22222222-2222-2222-2222-222222222222",
           fullName: "Nora Quinn",
           email: null,
@@ -131,6 +138,7 @@ const payload: OfflineManifestPayload = {
         awaiting: 1,
         unaccountedFor: 1,
         overCapacity: 0,
+        overBoatCapacity: 0,
         notHere: 0,
       },
     },
@@ -144,7 +152,7 @@ function envelope(
   return {
     snapshot: {
       ...payload,
-      version: 4,
+      version: 5,
       snapshotId: "snapshot-1",
       savedAt: new Date(nowMs()).toISOString(),
       expiresAt: new Date(nowMs() + 1_000_000).toISOString(),

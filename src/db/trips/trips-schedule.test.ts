@@ -490,15 +490,7 @@ describe("a departure past no-decompression limits keeps its mark when copied", 
  *
  * Self-guided means the divers go in unguided in buddy pairs; a certification
  * dive requires the instructor present and supervising, under every agency the
- * glossary lists. The two cannot both be true of one departure, and until this
- * nothing refused the combination — the schedule builder offered the checkbox
- * beside the course picker and `insertTripInstance` wrote whatever it was sent.
- *
- * Refused at `insertTripInstance` rather than at `createTrip` because that is
- * the one function all three creation doors pass through. `duplicateTrip` gets
- * its own case below: it copies `source.selfGuided` straight in, and the series
- * horizon roll does the same thing nightly, forever, so a template holding the
- * state would re-mint it indefinitely.
+ * glossary lists. The two cannot both be true of one departure.
  *
  * The *detector* is deliberately untouched. A course session short of its
  * instructor still raises the instructor gap, because `courseCrewGap` takes no
@@ -534,17 +526,11 @@ describe("a course session is never self-guided", () => {
     expect(row?.selfGuided).toBe(false);
   });
 
-  /**
-   * The path most likely to regress: it does not go through `createTrip` at
-   * all, and it copies the flag rather than being told it. A trip that somehow
-   * already holds the state must not propagate it.
-   */
-  it("does not let a copy carry it onto a course session", async () => {
+  it("refuses the mark in the database, whatever the writer", async () => {
     const { db, shop } = ctx;
-    const courseId = await aCourse(db, shop.id);
     const source = await createTrip(db, {
       shopId: shop.id,
-      courseId,
+      courseId: await aCourse(db, shop.id),
       title: "Open Water — session 2",
       startsAt: wallTimeToUtc({ year: 2026, month: 9, day: 6, hour: 8, minute: 0 }, shop.timezone),
       endsAt: wallTimeToUtc({ year: 2026, month: 9, day: 6, hour: 12, minute: 0 }, shop.timezone),
@@ -552,19 +538,10 @@ describe("a course session is never self-guided", () => {
       plannedDives: 2,
     });
     if (!source) throw new Error("failed to create the source departure");
-    // Written behind the writer's back, which is the only way to reach the
-    // state now — exactly the shape a row predating this rule would have.
-    await db.update(trips).set({ selfGuided: true }).where(eq(trips.id, source.id));
 
-    const copied = await duplicateTrip(
-      db,
-      shop.id,
-      source.id,
-      wallTimeToUtc({ year: 2026, month: 9, day: 13, hour: 8, minute: 0 }, shop.timezone),
-    );
-    if (!copied) throw new Error("duplicateTrip returned nothing");
-    const [row] = await db.select().from(trips).where(eq(trips.id, copied.id));
-    expect(row?.selfGuided).toBe(false);
+    await expect(
+      db.update(trips).set({ selfGuided: true }).where(eq(trips.id, source.id)),
+    ).rejects.toMatchObject({ cause: expect.objectContaining({ code: "23514" }) });
   });
 
   it("refuses the mark on an edit, read against the row's own course", async () => {

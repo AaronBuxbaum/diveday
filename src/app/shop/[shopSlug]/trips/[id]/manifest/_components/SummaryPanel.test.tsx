@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeckFlow } from "@/features/boarding/manifest-deck/DeckFlow";
 import { deckCopy } from "@/features/boarding/manifest-deck/deck-copy";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifests";
+import { SOLD_AS_DIVER } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { DiverRollCall } from "./DiverRollCall";
 import { rollCallScrollMargin } from "./RollCallControls";
 import { SummaryPanel } from "./SummaryPanel";
@@ -320,6 +322,7 @@ describe("a seat the counter released is not a head to count", () => {
 describe("the card and the rows it pins over", () => {
   function diver(bookingId: string, fullName: string): TripManifest["divers"][number] {
     return {
+      ...SOLD_AS_DIVER,
       bookingId,
       fullName,
       email: null,

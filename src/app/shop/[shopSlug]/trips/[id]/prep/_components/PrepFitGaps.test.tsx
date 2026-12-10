@@ -68,6 +68,7 @@ describe("a held seat on the Gear tab (issue #2144)", () => {
     prep.checklist = buildDivePrepChecklist({
       divers: [
         {
+          participantType: "diver",
           bookingId: "held",
           personId: "p9",
           fullName: "Tom Marsh",

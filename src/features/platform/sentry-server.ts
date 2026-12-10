@@ -17,9 +17,6 @@ import { SENTRY_DSN } from "@/features/platform/sentry-dsn";
  * the SDK, so a route that opens a monitor check-in waits the one import for
  * it. A load that fails reports nothing and throws nothing — a broken reporter
  * must never turn a pass that worked into a 500.
- *
- * `scripts/check-sentry-imports.mjs` refuses `import * as Sentry` under
- * `src/app`; a route reaches the SDK through this module.
  */
 type Sdk = typeof SentrySdk;
 

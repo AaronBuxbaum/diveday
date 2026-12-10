@@ -193,8 +193,6 @@ export type BookingRequest = {
   declaredAge?: number;
   /**
    * What this person is doing on the boat (ADR 20261007-participant-types).
-   * Omitted is a diver, which is every caller that predates the type and the
-   * stricter reading: a diver is asked for more, never less.
    *
    * A snorkeler or a rider holds a seat against the boat's capacity like
    * anyone else, skips the certification gate (there is nothing to dive), is

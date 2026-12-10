@@ -35,7 +35,7 @@ export function gearPlan({
     course?: (CourseIncludedGear & { nitroxCompatible: boolean }) | null;
   } | null;
   partySize: number;
-  partyTypes: readonly (ParticipantType | undefined)[];
+  partyTypes: readonly ParticipantType[];
   fields: Readonly<Record<string, unknown>>;
   payAtBooking: boolean;
   now: Date;
@@ -49,20 +49,17 @@ export function gearPlan({
   const nitroxOfferedAtCheckout = nitroxAvailableOn(shop.rentalItems, trip?.course);
   const gearSelections: GearSelection[] = [];
   if (offersGearAtCheckout && (offeredGearItems.length > 0 || nitroxOfferedAtCheckout)) {
-    for (let index = 0; index < partySize; index++) {
+    for (const [index, type] of partyTypes.entries()) {
       gearSelections.push({
         // One suit, as `recordRentalFit` holds it, so a post that ticks both is charged for
         // the suit that gets packed (H-20260916-rental-fit-describe-shop).
         rentedKinds: withOneSuit(
           offeredGearItems
-            .filter((item) => rentsKind(partyTypes[index], item.kind))
+            .filter((item) => rentsKind(type, item.kind))
             .filter((item) => fields[`gear-${index}-${item.name}`] === "on")
             .map((item) => item.kind),
         ),
-        wantsNitrox:
-          isDiver(partyTypes[index]) &&
-          nitroxOfferedAtCheckout &&
-          fields[`nitrox-${index}`] === "on",
+        wantsNitrox: isDiver(type) && nitroxOfferedAtCheckout && fields[`nitrox-${index}`] === "on",
       });
     }
   }

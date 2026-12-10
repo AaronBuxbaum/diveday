@@ -185,6 +185,7 @@ export async function seatPastedList(
       diver,
       entry: "roster",
       refusals: "specific",
+      participantType: "diver",
     }).catch(busyOnLockWait);
     if (result === "busy") {
       outcomes.push({ ok: false, row: row.row, fullName: row.fullName, reason: "busy" });

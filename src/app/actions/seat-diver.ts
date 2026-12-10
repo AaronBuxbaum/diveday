@@ -40,6 +40,8 @@ import {
   type SeatSurfaceId,
 } from "./seat-diver-surfaces";
 
+const comingAs = blankAsAbsent(z.enum(PARTICIPANT_TYPES)).transform((type) => type ?? "diver");
+
 /**
  * The two staff seat-a-diver submissions — pick a returning diver, or type a
  * new one — as one implementation each, shared by both doors (from a
@@ -76,7 +78,7 @@ const existingDiverSchema = z.object({
    */
   nameMatchQuery: single(z.string().optional()),
   /** What the seat is for (ADR 20261007-participant-types); absent is a diver's. */
-  participantType: blankAsAbsent(z.enum(PARTICIPANT_TYPES)),
+  participantType: comingAs,
 });
 
 /**
@@ -97,7 +99,7 @@ const newDiverSchema = z.object({
   fullName: single(diverNameSchema),
   email: blankAsAbsent(blankableDiverEmailSchema),
   phone: blankAsAbsent(diverPhoneSchema),
-  participantType: blankAsAbsent(z.enum(PARTICIPANT_TYPES)),
+  participantType: comingAs,
 });
 
 /** {@link landingFields}, which cannot refuse: every field is optional. */
@@ -201,7 +203,7 @@ async function seat(
   landing: SeatLanding,
   diver: SeatDiverPerson,
   actor: { shopId: string; personId: string },
-  participantType?: ParticipantType,
+  participantType: ParticipantType,
   requestId?: string | null,
 ): Promise<never> {
   // A seat transaction waits five seconds for a held departure and then gives

@@ -76,8 +76,6 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   (`people.anonymized_at`) and machinery nobody pointed at.
 - **Every read of `trips` carries `liveTrip()`** or says `diveday:allow-deleted-trips: <why>`:
   live-trip-read guard (`scripts/check-live-trips.mjs`).
-- **A write of `trips.starts_at` bumps `revision`** or says `diveday:allow-flat-revision: <why>`:
-  trip-revision guard (`scripts/check-trip-revision.mjs`, issue #1165).
 - **A db test runs on a real database**: mock the framework edge (`next/*`, the session, provider
   HTTP via `src/test/fakes.ts`), never `@/db/*`; a lock or race guard gets a `*.postgres.test.ts`
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).

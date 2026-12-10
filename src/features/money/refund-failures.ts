@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
-import type { AppDb, AppTransaction } from "@/db/client";
+import type { AppTransaction, DbExecutor } from "@/db/client";
 import { lockSeatsInOrder } from "@/db/money/checkouts";
 import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
 import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
@@ -78,7 +78,7 @@ export type RefundFailureOutcome = {
 const REVERSING_STATUSES = new Set(["failed", "canceled"]);
 
 export async function recordStripeRefundFailure(
-  db: AppDb,
+  db: DbExecutor,
   input: RefundFailureInput,
   lookup?: PaymentSourceLookup,
 ): Promise<RefundFailureOutcome> {
@@ -154,7 +154,7 @@ function scaled(value: number, numerator: number, denominator: number): number {
 }
 
 async function reverseOnOrder(
-  db: AppDb,
+  db: DbExecutor,
   order: Order,
   input: RefundFailureInput,
 ): Promise<RefundFailureOutcome> {
@@ -292,7 +292,7 @@ async function restoreRefundedSeat(
 }
 
 async function reverseOnCheckout(
-  db: AppDb,
+  db: DbExecutor,
   checkout: BookingCheckout,
   input: RefundFailureInput,
 ): Promise<RefundFailureOutcome> {

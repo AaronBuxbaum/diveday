@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { boardedAt, crewMember, trip } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
+import {
+  boardedAt,
+  crewMember,
+  SOLD_AS_DIVER,
+  trip,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { physicalPeople } from "./manifest-person-counts";
 import { buildTripManifest } from "./manifests";
 
@@ -48,6 +53,7 @@ it("compares the hull capacity with physical people while preserving role counts
     checkpoint: "departure",
     divers: [
       {
+        ...SOLD_AS_DIVER,
         bookingId: "seat",
         personId: "priya",
         fullName: "Priya",

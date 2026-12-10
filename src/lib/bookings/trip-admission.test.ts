@@ -25,6 +25,10 @@ import {
   type TripAdmissionEvidence,
 } from "./trip-admission";
 
+const diverAdmission = (
+  input: Omit<Parameters<typeof decideTripAdmission>[0], "participantType">,
+) => decideTripAdmission({ ...input, participantType: "diver" });
+
 function specialtyCard(overrides: Partial<SpecialtyCertification> = {}): SpecialtyCertification {
   return {
     specialty: "deep",
@@ -45,7 +49,7 @@ const advancedTrip = requirement({ minimumCertificationLevel: "advanced_open_wat
 describe("decideTripAdmission — nothing is demanded", () => {
   it("admits when neither the trip nor any site asks for a card", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement(),
         siteRequirement: null,
         evidence: evidence(),
@@ -55,14 +59,18 @@ describe("decideTripAdmission — nothing is demanded", () => {
 
   it("admits when the trip has no requirement row and no site demands anything", () => {
     expect(
-      decideTripAdmission({ requirement: null, siteRequirement: null, evidence: evidence() }),
+      diverAdmission({
+        requirement: null,
+        siteRequirement: null,
+        evidence: evidence(),
+      }),
     ).toEqual({ admitted: true });
   });
 
   it("still applies a site's own gate on a trip with no requirement row of its own", () => {
     // A missing requirements row is not "no gate" — the sites the itinerary
     // visits still demand what they demand.
-    const decision = decideTripAdmission({
+    const decision = diverAdmission({
       requirement: null,
       siteRequirement: site({ minimumCertificationLevel: "rescue" }),
       evidence: evidence({ certifications: [certification({ level: "open_water" })] }),
@@ -79,7 +87,7 @@ describe("decideTripAdmission — what the booker just typed", () => {
     // The point of asking at all: a diver the shop has never carded says
     // Advanced, and buys the Advanced charter. Readiness still wants the card.
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence(),
@@ -90,7 +98,7 @@ describe("decideTripAdmission — what the booker just typed", () => {
 
   it("refuses on a claim that falls short, and names the rung they gave", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence(),
@@ -104,7 +112,7 @@ describe("decideTripAdmission — what the booker just typed", () => {
 
   it("takes the higher of the record and the claim, so a stale card cannot refuse someone who has since qualified", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence({
@@ -117,7 +125,7 @@ describe("decideTripAdmission — what the booker just typed", () => {
 
   it("clears a nitrox gate on the tick alone", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: {
           minimumCertificationIsDefault: false,
           minimumCertificationLevel: null,
@@ -136,7 +144,7 @@ describe("decideTripAdmission — what the booker just typed", () => {
     // resolved to is not provably about that person — the same reason their
     // cards are not read.
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence(),
@@ -152,7 +160,7 @@ describe("decideTripAdmission — absence of evidence is never a refusal (H-2026
     // The whole new-customer case: nothing on file, so nothing says they
     // cannot dive it. Readiness and the dock still hold that line.
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence(),
@@ -166,7 +174,7 @@ describe("decideTripAdmission — absence of evidence is never a refusal (H-2026
     // Water and the boat wants Advanced. Absence of evidence is the fail-open
     // rule; a card in the verify queue is not absence.
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence({
@@ -183,7 +191,7 @@ describe("decideTripAdmission — absence of evidence is never a refusal (H-2026
     // The other half of the same reversal: believing the card cuts both ways,
     // and a diver whose staff-typed Advanced is queued for lookup buys the seat.
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence({
@@ -198,7 +206,7 @@ describe("decideTripAdmission — absence of evidence is never a refusal (H-2026
     // name. Those cards are evidence about somebody, but not provably about
     // the person booking — so they are not read at all.
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence({ certifications: [certification({ level: "open_water" })] }),
@@ -211,7 +219,7 @@ describe("decideTripAdmission — absence of evidence is never a refusal (H-2026
 describe("decideTripAdmission — a course that gets them there first", () => {
   it("sells an Advanced seat to an Open Water diver booked on an Advanced course that ends first", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence({
@@ -224,7 +232,7 @@ describe("decideTripAdmission — a course that gets them there first", () => {
 
   it("still refuses when the course stops short, and names the card on file rather than the course", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement({ minimumCertificationLevel: "rescue" }),
         siteRequirement: null,
         evidence: evidence({
@@ -242,7 +250,7 @@ describe("decideTripAdmission — a course that gets them there first", () => {
 describe("decideTripAdmission — the ladder", () => {
   it("admits a carded diver who reaches the required level", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence({ certifications: [certification({ level: "advanced_open_water" })] }),
@@ -252,7 +260,7 @@ describe("decideTripAdmission — the ladder", () => {
 
   it("admits a carded diver who is above the required level", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence({ certifications: [certification({ level: "instructor" })] }),
@@ -264,7 +272,7 @@ describe("decideTripAdmission — the ladder", () => {
     // DOM-M6's exact harm: an Open Water diver paying in full for an
     // Advanced-only charter and finding out at the dock.
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence({ certifications: [certification({ level: "open_water" })] }),
@@ -279,7 +287,7 @@ describe("decideTripAdmission — the ladder", () => {
     // The diver is carded (so the record is readable) but their Advanced
     // capture is in review — refusing would be refusing over a staff queue.
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: advancedTrip,
         siteRequirement: null,
         evidence: evidence({
@@ -294,7 +302,7 @@ describe("decideTripAdmission — the ladder", () => {
 
   it("still refuses when every card sits below the bar", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement({ minimumCertificationLevel: "divemaster" }),
         siteRequirement: null,
         evidence: evidence({
@@ -314,7 +322,7 @@ describe("decideTripAdmission — the ladder", () => {
 describe("decideTripAdmission — specialties and nitrox", () => {
   it("refuses a carded diver with no card of the demanded specialty", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement({ requiredSpecialties: ["deep"] }),
         siteRequirement: null,
         evidence: evidence({ certifications: [certification({ level: "instructor" })] }),
@@ -332,7 +340,7 @@ describe("decideTripAdmission — specialties and nitrox", () => {
     ];
     for (const state of states) {
       expect(
-        decideTripAdmission({
+        diverAdmission({
           requirement: requirement({ requiredSpecialties: ["deep"] }),
           siteRequirement: null,
           evidence: evidence({
@@ -346,7 +354,7 @@ describe("decideTripAdmission — specialties and nitrox", () => {
 
   it("refuses only the specialties actually missing, and lists each one", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement({ requiredSpecialties: ["deep", "wreck", "night"] }),
         siteRequirement: null,
         evidence: evidence({
@@ -362,7 +370,7 @@ describe("decideTripAdmission — specialties and nitrox", () => {
 
   it("refuses a nitrox-gated trip when no enriched-air card is on file at all", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement({ requiresNitrox: true }),
         siteRequirement: null,
         evidence: evidence({ certifications: [certification({ level: "instructor" })] }),
@@ -375,7 +383,7 @@ describe("decideTripAdmission — specialties and nitrox", () => {
 
   it("admits on a nitrox card still awaiting verification", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement({ requiresNitrox: true }),
         siteRequirement: null,
         evidence: evidence({
@@ -388,7 +396,7 @@ describe("decideTripAdmission — specialties and nitrox", () => {
 
   it("reports every unmet requirement at once, not just the first", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement({
           minimumCertificationLevel: "advanced_open_water",
           requiredSpecialties: ["deep"],
@@ -417,7 +425,7 @@ describe("decideTripAdmission — a trip that visits several sites", () => {
     // A gate that only read the first site would go quiet on exactly the
     // second-tank day that needs the card.
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement(),
         siteRequirement: twoSites,
         evidence: evidence({
@@ -438,7 +446,7 @@ describe("decideTripAdmission — a trip that visits several sites", () => {
     // Advanced with Deep: fine for the wreck, but the second dive is the night
     // dive and they hold no Night card.
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement(),
         siteRequirement: twoSites,
         evidence: evidence({
@@ -454,7 +462,7 @@ describe("decideTripAdmission — a trip that visits several sites", () => {
 
   it("takes the stricter of the trip's own level and its sites', and the union of both specialty lists", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement({
           minimumCertificationLevel: "rescue",
           requiredSpecialties: ["wreck"],
@@ -477,7 +485,7 @@ describe("decideTripAdmission — a trip that visits several sites", () => {
 
   it("admits the diver who clears the whole itinerary", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement({ requiresNitrox: true }),
         siteRequirement: twoSites,
         evidence: evidence({
@@ -512,7 +520,7 @@ describe("decideTripAdmission — a course session is admitted on the course's o
     // session) and unfixably (a course session's requirements cannot be
     // edited), with detaching the dive site the only escape.
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement({ minimumCertificationLevel: "open_water" }),
         siteRequirement: trainingSite,
         evidence: evidence({ certifications: [certification({ level: "open_water" })] }),
@@ -525,7 +533,7 @@ describe("decideTripAdmission — a course session is admitted on the course's o
     // The carve-out is about *which rule applies*, not a hole: the same sites
     // sold as an ordinary charter still gate at the sale.
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement({ minimumCertificationLevel: "open_water" }),
         siteRequirement: trainingSite,
         evidence: evidence({ certifications: [certification({ level: "open_water" })] }),
@@ -538,7 +546,7 @@ describe("decideTripAdmission — a course session is admitted on the course's o
 
   it("admits an uncertified Discover Scuba student at a gated site", () => {
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: requirement(),
         siteRequirement: trainingSite,
         evidence: evidence({ certifications: [certification({ level: "open_water" })] }),
@@ -682,7 +690,7 @@ describe("admission is monotone with respect to readiness", () => {
                 requiredSpecialties: specialties,
                 requiresNitrox,
               };
-              const admission = decideTripAdmission({
+              const admission = diverAdmission({
                 requirement: source,
                 siteRequirement: null,
                 evidence: held,
@@ -695,6 +703,7 @@ describe("admission is monotone with respect to readiness", () => {
               // alone are enough to block, not that some unrelated blocker
               // happens to be raised too.
               const readiness = calculateReadiness({
+                participantType: "diver",
                 timezone: "UTC",
                 requirement: {
                   ...source,
@@ -747,7 +756,7 @@ describe("admission is monotone with respect to readiness", () => {
       requiresNitrox: false,
     };
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: source,
         siteRequirement: null,
         evidence: evidence({ certifications: [certification({ level: "open_water" })] }),
@@ -756,6 +765,7 @@ describe("admission is monotone with respect to readiness", () => {
     ).toEqual({ admitted: true });
 
     const readiness = calculateReadiness({
+      participantType: "diver",
       timezone: "UTC",
       requirement: {
         ...source,
@@ -822,7 +832,7 @@ describe("decideTripAdmission — a release that lapses before the departure", (
     const source = requirement({ minimumCertificationLevel: "advanced_open_water" });
 
     expect(
-      decideTripAdmission({
+      diverAdmission({
         requirement: source,
         siteRequirement: null,
         evidence: evidence({ certifications: [card] }),
@@ -842,6 +852,7 @@ describe("decideTripAdmission — a release that lapses before the departure", (
         currentTemplateVersion: null,
       };
       return calculateReadiness({
+        participantType: "diver",
         timezone: "UTC",
         requirement: { ...source, requiresWaiver: true, requiresPayment: false } as TripRequirement,
         siteRequirement: null,

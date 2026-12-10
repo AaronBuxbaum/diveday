@@ -1,0 +1,43 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "45a51b46-42b0-40fb-b76a-b408be9ebff9",
+  "prevIds": [
+    "7a824bae-1979-4275-8bae-377d78f2e108"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "trips"
+      ],
+      "writes": [
+        "s|ck|public.trips.trips_course_session_not_self_guided",
+        "n|ck|public.trips.trips_course_session_not_self_guided",
+        "e|ck|public.trips.trips_course_session_not_self_guided",
+        "n|con|public.trips.trips_course_session_not_self_guided"
+      ],
+      "reads": [
+        "n|tbl|public.trips",
+        "n|sch|public",
+        "n|col|public.trips.course_id",
+        "n|col|public.trips.self_guided"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trips",
+        "name": "trips_course_session_not_self_guided",
+        "value": "\"course_id\" is null or not \"self_guided\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

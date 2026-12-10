@@ -84,7 +84,7 @@ export function boatWorkItems(
  * `authorizesNitroxFill`.
  */
 export function seatUngatedNitrox(seat: {
-  participantType: ParticipantType | null | undefined;
+  participantType: ParticipantType;
   wantsNitrox: boolean;
   hasFillCard: boolean;
 }): boolean {

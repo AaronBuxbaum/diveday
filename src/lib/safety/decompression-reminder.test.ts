@@ -20,20 +20,20 @@ describe("needsDecompressionCardReminder", () => {
     ).toBe(true);
   });
 
-  it("reads an absent type as a diver, the stricter reading", () => {
-    expect(needsDecompressionCardReminder({ ...marked, seats: [{}] })).toBe(true);
-    expect(needsDecompressionCardReminder({ ...marked, seats: [{ participantType: null }] })).toBe(
-      true,
-    );
-  });
-
   it("stays silent on a departure nobody marked as decompression diving", () => {
     expect(
-      needsDecompressionCardReminder({ exceedsNoDecoLimits: false, seats: [{}], divingCrew: true }),
+      needsDecompressionCardReminder({
+        exceedsNoDecoLimits: false,
+        seats: [{ participantType: "diver" }],
+        divingCrew: true,
+      }),
     ).toBe(false);
-    expect(needsDecompressionCardReminder({ exceedsNoDecoLimits: undefined, seats: [{}] })).toBe(
-      false,
-    );
+    expect(
+      needsDecompressionCardReminder({
+        exceedsNoDecoLimits: undefined,
+        seats: [{ participantType: "diver" }],
+      }),
+    ).toBe(false);
   });
 
   it("stays silent when only snorkelers and riders are booked and no guide dives", () => {

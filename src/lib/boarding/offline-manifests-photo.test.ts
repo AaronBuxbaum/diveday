@@ -1,11 +1,16 @@
 import { expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
+import {
+  MANIFEST_TRIP_FACTS,
+  SOLD_AS_DIVER,
+} from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import type { TripManifest } from "./manifests";
 import { serializeManifests } from "./offline-manifests";
 
 it("omits photos from both confirmed and held seats in the offline copy", () => {
   const photo = "/api/person-photos/private-asset";
   const diver = {
+    ...SOLD_AS_DIVER,
     bookingId: "confirmed",
     fullName: "Diver",
     photoPath: photo,
@@ -21,6 +26,7 @@ it("omits photos from both confirmed and held seats in the offline copy", () => 
   } as TripManifest["divers"][number];
   const manifest = {
     trip: {
+      ...MANIFEST_TRIP_FACTS,
       id: "trip",
       title: "Departure",
       startsAt: new Date("2026-07-20T12:00:00Z"),
@@ -56,6 +62,7 @@ it("omits photos from both confirmed and held seats in the offline copy", () => 
       awaiting: 2,
       unaccountedFor: 2,
       overCapacity: 0,
+      overBoatCapacity: 0,
       notHere: 0,
     },
   } as TripManifest;
