@@ -38,8 +38,10 @@ export function dueCheckoutRecovery(checkout: RecoveryCheckout, now: Date): bool
 }
 
 export function sessionClosesAt(checkout: Pick<RecoveryCheckout, "createdAt" | "expiresAt">): Date {
-  return (
-    checkout.expiresAt ??
-    new Date(checkout.createdAt.getTime() + STRIPE_SESSION_MAX_LIFETIME_HOURS * HOUR_MS)
-  );
+  if (checkout.expiresAt) return checkout.expiresAt;
+  return new Date(checkout.createdAt.getTime() + STRIPE_SESSION_MAX_LIFETIME_HOURS * HOUR_MS);
+}
+
+export function oldestOpenableCreatedAt(now: Date): Date {
+  return new Date(now.getTime() - STRIPE_SESSION_MAX_LIFETIME_HOURS * HOUR_MS);
 }

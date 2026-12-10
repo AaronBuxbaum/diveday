@@ -9,7 +9,7 @@ import { hasNewerAccountUpdate } from "@/features/platform/webhook-events";
 import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { stripeSessionIsSettled } from "@/lib/money/payments/checkout";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
-import { fromStripeAmountOrNull } from "@/lib/money/payments/stripe-amounts";
+import { fromStripeAmount } from "@/lib/money/payments/stripe-amounts";
 import type { LogContext } from "@/lib/platform/log";
 import { applyPayoutEvent } from "./payout-event";
 import {
@@ -184,8 +184,9 @@ async function chargeRefunded({
     {
       stripeAccountId: event.account,
       paymentIntentId,
-      amountRefundedCents:
-        fromStripeAmountOrNull(charge.data.amount_refunded, charge.data.currency) ?? 0,
+      amountRefundedCents: charge.data.currency
+        ? fromStripeAmount(charge.data.amount_refunded, charge.data.currency)
+        : charge.data.amount_refunded,
       chargeId: charge.data.id,
       occurredAt,
     },

@@ -31,11 +31,7 @@ import {
 import { DEFAULT_SEND_WINDOW } from "@/lib/messages/send-window";
 import { type CheckoutProvider, sessionIsSettled } from "@/lib/money/payments/checkout";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
-import {
-  dueCheckoutRecovery,
-  RECOVERY_DELAY_HOURS,
-  STRIPE_SESSION_MAX_LIFETIME_HOURS,
-} from "./rules";
+import { dueCheckoutRecovery, oldestOpenableCreatedAt, RECOVERY_DELAY_HOURS } from "./rules";
 
 /** One cron tick's worth of work — keeps a growing backlog from starving the other jobs on the same daily run. */
 const BATCH_LIMIT = 200;
@@ -126,7 +122,7 @@ export async function sendDueCheckoutRecoveries(
   const emailProvider = notificationProviderForDb(options.emailProvider);
   const checkoutProvider = options.checkoutProvider ?? checkoutProviderFromEnvironment();
   const staleBefore = new Date(now.getTime() - RECOVERY_DELAY_HOURS * HOUR_MS);
-  const oldestOpenable = new Date(now.getTime() - STRIPE_SESSION_MAX_LIFETIME_HOURS * HOUR_MS);
+  const oldestOpenable = oldestOpenableCreatedAt(now);
 
   // Coarse SQL filter, index-backed (booking_checkouts_recovery_scan_idx) and
   // batch-limited — the exact rule is still `dueCheckoutRecovery`, applied
