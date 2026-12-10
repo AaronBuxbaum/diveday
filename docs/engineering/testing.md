@@ -146,6 +146,11 @@ The seat doors the first model lacks each have a small world named after the fil
 `src/features/boarding/no-show.model.test.ts`: a two-place boat ten minutes past its start, three
 divers, and the desk's three moves (book a walk-up, mark a no-show, undo it): all 26 reachable
 states, 78 steps, 6 refused; an undo takes the seat back exactly when the boat has room.
+`src/db/trips/trips-queries.model.test.ts`: a hull for three people with a two-passenger
+certificate, three divers and two crew who can be rostered on and off: 104 states, 520 steps, 48
+refused; a seat is granted exactly when one more passenger fits the certificate and, with the crew
+aboard, the hull. Rostering crew is never refused, so states over the hull are reached and no seat
+is granted from them.
 
 Add a move to the model when a new door can take or free a seat. Write a second model only for a
 rule with few moving parts and a high cost of being wrong; the world must stay small enough to
