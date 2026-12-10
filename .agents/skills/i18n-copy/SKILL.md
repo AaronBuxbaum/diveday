@@ -18,14 +18,12 @@ Decisions: [20260729-diver-copy-localization](../../../docs/architecture/decisio
 
 `pnpm check:copy` enforces this for `src/app`/`src/components` (`.tsx` and colocated `.ts`).
 `pnpm check:domain-strings` enforces the same rule for `src/lib`/`src/db` — see
-[Copy that is not in a component](beyond-components.md#copy-that-is-not-in-a-component). Both are ratchets over
-the `copy` and `domain-strings` sections of `scripts/ratchets.json`: each currently sits at zero
-(the full-app and full-domain-layer extractions are both done — ADRs
+[Copy that is not in a component](beyond-components.md#copy-that-is-not-in-a-component). `check:copy` is a plain refusal;
+`check:domain-strings` is a ratchet (its `scripts/ratchets.json` section sits at zero). Both extractions are done — ADRs
 [20260730-frontend-strings-i18n-extraction](../../../docs/architecture/decisions/20260730-frontend-strings-i18n-extraction.md)
 and
-[20260731-domain-layer-copy-leaks](../../../docs/architecture/decisions/20260731-domain-layer-copy-leaks.md)),
-so in practice both checks are plain gates today: a file with hard-coded copy fails outright, with
-no allowance to add some and extract later.
+[20260731-domain-layer-copy-leaks](../../../docs/architecture/decisions/20260731-domain-layer-copy-leaks.md),
+so a file with hard-coded copy fails outright, with no allowance to add some and extract later.
 
 ## Extracting an existing file
 
@@ -36,8 +34,7 @@ node scripts/check-copy.mjs --report src/app/shop/[shopSlug]/reports   # what it
 1. Add the keys to **both** `en-US` and `es-ES` bundles. `check:locale` fails on a missing
    translation or a mismatched ICU placeholder, so do them together.
 2. Replace the literals. Group keys by surface (`staffing.coverage.heading`), not by component.
-3. `node scripts/check-copy.mjs --write` to lower the baseline. It refuses to raise a number.
-4. `pnpm check:locale && pnpm check:copy && pnpm typecheck`.
+3. `pnpm check:locale && pnpm check:copy && pnpm typecheck`.
 
 Use ICU for plurals — `"{count, plural, one {# gap} other {# gaps}}"` — never string concatenation,
 which does not survive translation.
@@ -49,8 +46,8 @@ which does not survive translation.
 
 ## When `pnpm check:copy` or `pnpm check:domain-strings` fails
 
-Both scripts share the same messages and flags; substitute `check-domain-strings.mjs` and
-`domain-strings` section for `src/lib`/`src/db` work.
+`check:copy` is a plain refusal: it lists each hard-coded string; extract it. `check:domain-strings`
+(for `src/lib`/`src/db` work) still has a baseline section, and the rows below are its messages.
 
 | Message | What to do |
 | --- | --- |
@@ -66,7 +63,7 @@ edited a file that is still in the baseline. `--write` refuses that growth (it
 cannot tell whose copy it is), so use:
 
 ```bash
-node scripts/check-copy.mjs --absorb            # or check-domain-strings.mjs --absorb
+node scripts/check-domain-strings.mjs --absorb
 ```
 
 It writes the baseline and **prints every increase it accepted**, so the growth
