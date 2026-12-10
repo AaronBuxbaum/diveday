@@ -14,7 +14,7 @@ import {
   personRoles,
   priorVisits,
   rentalFitProfiles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   trips,
   userAccounts,
@@ -820,16 +820,24 @@ describe("commitContactImport — prior visits and imported payment history", ()
     const before = {
       trips: (await db.select().from(trips).where(eq(trips.shopId, shop.id))).length,
       bookings: (await db.select().from(bookings).where(eq(bookings.shopId, shop.id))).length,
-      rollCall: (await db.select().from(rollCallEvents).where(eq(rollCallEvents.shopId, shop.id)))
-        .length,
+      rollCall: (
+        await db
+          .select()
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.shopId, shop.id))
+      ).length,
       orders: (await db.select().from(orders).where(eq(orders.shopId, shop.id))).length,
     };
     await commitContactImport(db, shop.id, prepareContactImport(bookingsExport), importer);
     expect({
       trips: (await db.select().from(trips).where(eq(trips.shopId, shop.id))).length,
       bookings: (await db.select().from(bookings).where(eq(bookings.shopId, shop.id))).length,
-      rollCall: (await db.select().from(rollCallEvents).where(eq(rollCallEvents.shopId, shop.id)))
-        .length,
+      rollCall: (
+        await db
+          .select()
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.shopId, shop.id))
+      ).length,
       orders: (await db.select().from(orders).where(eq(orders.shopId, shop.id))).length,
     }).toEqual(before);
   });

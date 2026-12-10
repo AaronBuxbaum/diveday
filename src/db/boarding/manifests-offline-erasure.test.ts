@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, rollCallEvents, shops } from "@/db/schema";
+import { people, rollCallEventsBothSubjects, shops } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -61,23 +61,23 @@ async function fixture() {
   const diverNote = async (clientEventId: string) => {
     const [event] = await db
       .select({
-        note: rollCallEvents.note,
-        status: rollCallEvents.status,
-        occurredAt: rollCallEvents.occurredAt,
+        note: rollCallEventsBothSubjects.note,
+        status: rollCallEventsBothSubjects.status,
+        occurredAt: rollCallEventsBothSubjects.occurredAt,
       })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.clientEventId, clientEventId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, clientEventId));
     return event;
   };
   const crewNote = async (clientEventId: string) => {
     const [event] = await db
       .select({
-        note: rollCallEvents.note,
-        status: rollCallEvents.status,
-        occurredAt: rollCallEvents.occurredAt,
+        note: rollCallEventsBothSubjects.note,
+        status: rollCallEventsBothSubjects.status,
+        occurredAt: rollCallEventsBothSubjects.occurredAt,
       })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.clientEventId, clientEventId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, clientEventId));
     return event;
   };
   return {

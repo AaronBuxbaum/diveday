@@ -21,7 +21,7 @@ import {
   preDepartureCheckEvents,
   recapPulses,
   rentalFitProfiles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripAssignments,
   tripDives,
   tripSightings,
@@ -64,8 +64,13 @@ describe("a shop with an operating history", () => {
     const staff = await db.select().from(people).where(eq(people.shopId, shop.id));
     const counts = await db
       .select()
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.subjectKind, "crew")));
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.subjectKind, "crew"),
+        ),
+      );
     for (const trip of history) {
       const dives = logged.filter((dive) => dive.tripId === trip.id);
       expect(dives.length, trip.title).toBe(trip.plannedDives);
@@ -380,12 +385,12 @@ describe("a shop with an operating history", () => {
       .select({ bookedAt: bookings.createdAt })
       .from(bookings)
       .innerJoin(
-        rollCallEvents,
+        rollCallEventsBothSubjects,
         and(
-          eq(rollCallEvents.bookingId, bookings.id),
-          eq(rollCallEvents.subjectKind, "seat"),
-          eq(rollCallEvents.checkpoint, "departure"),
-          eq(rollCallEvents.status, "boarded"),
+          eq(rollCallEventsBothSubjects.bookingId, bookings.id),
+          eq(rollCallEventsBothSubjects.subjectKind, "seat"),
+          eq(rollCallEventsBothSubjects.checkpoint, "departure"),
+          eq(rollCallEventsBothSubjects.status, "boarded"),
         ),
       )
       .where(and(eq(bookings.shopId, shop.id), eq(bookings.tripId, dawn.id)));

@@ -1,20 +1,15 @@
 import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import {
-  crewMarks,
-  markBookingId,
-  markCrewPersonId,
-  seatMarks,
-} from "@/db/boarding/roll-call-subject";
+import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { listShopIncidentReports } from "@/db/safety/incident-reports";
+import { crewMarks, seatMarks } from "@/db/schema";
 import {
   activityEventsAllAudiences,
   bookings,
   people,
   personRoles,
-  rollCallEvents,
   tripAssignments,
   trips,
 } from "@/db/schema/index";
@@ -124,43 +119,31 @@ export async function getSafetyMonth(
     () =>
       db
         .select({
-          tripId: rollCallEvents.tripId,
-          subjectId: markBookingId(),
-          checkpoint: rollCallEvents.checkpoint,
-          status: rollCallEvents.status,
+          tripId: seatMarks.tripId,
+          subjectId: markBookingId(seatMarks),
+          checkpoint: seatMarks.checkpoint,
+          status: seatMarks.status,
         })
-        .from(rollCallEvents)
+        .from(seatMarks)
         // A seat cancelled after the boat left keeps its events; they must not
         // answer for a roster it is no longer on (as `listRollCallGaps` reads).
-        .innerJoin(bookings, and(eq(bookings.id, rollCallEvents.bookingId), seatNotCancelled))
-        .where(
-          and(
-            eq(rollCallEvents.shopId, shopId),
-            seatMarks(),
-            inArray(rollCallEvents.tripId, tripIds),
-          ),
-        )
-        .orderBy(...oldestMarkFirst()),
+        .innerJoin(bookings, and(eq(bookings.id, seatMarks.bookingId), seatNotCancelled))
+        .where(and(eq(seatMarks.shopId, shopId), inArray(seatMarks.tripId, tripIds)))
+        .orderBy(...oldestMarkFirst(seatMarks)),
     () =>
       db
         .select({
-          tripId: rollCallEvents.tripId,
-          subjectId: markCrewPersonId(),
-          checkpoint: rollCallEvents.checkpoint,
-          status: rollCallEvents.status,
-          credentialSnapshot: rollCallEvents.credentialSnapshot,
-          credentialSnapshotStartedAt: rollCallEvents.credentialSnapshotStartedAt,
-          credentialSnapshotCapturedAt: rollCallEvents.credentialSnapshotCapturedAt,
+          tripId: crewMarks.tripId,
+          subjectId: markCrewPersonId(crewMarks),
+          checkpoint: crewMarks.checkpoint,
+          status: crewMarks.status,
+          credentialSnapshot: crewMarks.credentialSnapshot,
+          credentialSnapshotStartedAt: crewMarks.credentialSnapshotStartedAt,
+          credentialSnapshotCapturedAt: crewMarks.credentialSnapshotCapturedAt,
         })
-        .from(rollCallEvents)
-        .where(
-          and(
-            eq(rollCallEvents.shopId, shopId),
-            crewMarks(),
-            inArray(rollCallEvents.tripId, tripIds),
-          ),
-        )
-        .orderBy(...oldestMarkFirst()),
+        .from(crewMarks)
+        .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, tripIds)))
+        .orderBy(...oldestMarkFirst(crewMarks)),
   ]);
 
   const crewIds = [...new Set(crew.map((row) => row.personId))];

@@ -5,7 +5,7 @@ import {
   bookings,
   people,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
   trips,
@@ -1329,7 +1329,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     expect(first).toMatchObject({ ok: true });
     expect(duplicate).toMatchObject({ ok: true, duplicate: true });
     expect(
-      (await db.select().from(rollCallEvents)).filter(
+      (await db.select().from(rollCallEventsBothSubjects)).filter(
         (event) => event.clientEventId === offlineInput.clientEventId,
       ),
     ).toHaveLength(1);
@@ -1460,7 +1460,7 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       expect.anything(),
     );
     if (!other.ok) throw new Error("fixture other-device mark refused");
-    const retained = await db.select().from(rollCallEvents);
+    const retained = await db.select().from(rollCallEventsBothSubjects);
     const target = retained.find((row) => row.clientEventId === mine);
     expect(target?.statementStatus).toBe("not_boarded");
     expect(retained.find((row) => row.retractsEventId === target?.id)?.statementStatus).toBe(
@@ -1663,16 +1663,16 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     });
     const written = await db
       .select({
-        status: rollCallEvents.status,
-        createdAt: rollCallEvents.createdAt,
-        seq: rollCallEvents.seq,
+        status: rollCallEventsBothSubjects.status,
+        createdAt: rollCallEventsBothSubjects.createdAt,
+        seq: rollCallEventsBothSubjects.seq,
       })
-      .from(rollCallEvents)
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.tripId, reef.id),
-          eq(rollCallEvents.bookingId, booking.booking.id),
-          eq(rollCallEvents.checkpoint, "departure"),
+          eq(rollCallEventsBothSubjects.tripId, reef.id),
+          eq(rollCallEventsBothSubjects.bookingId, booking.booking.id),
+          eq(rollCallEventsBothSubjects.checkpoint, "departure"),
         ),
       );
     expect(written).toHaveLength(2);
@@ -1717,9 +1717,14 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       ]);
     });
     const written = await db
-      .select({ at: rollCallEvents.createdAt, seq: rollCallEvents.seq })
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.tripId, reef.id), eq(rollCallEvents.crewPersonId, staff.id)));
+      .select({ at: rollCallEventsBothSubjects.createdAt, seq: rollCallEventsBothSubjects.seq })
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.tripId, reef.id),
+          eq(rollCallEventsBothSubjects.crewPersonId, staff.id),
+        ),
+      );
     expect(new Set(written.map((row) => row.at.getTime())).size).toBe(1);
     expect(new Set(written.map((row) => row.seq)).size).toBe(2);
     const manifest = await getTripManifest(db, shop.id, reef.id, "departure");
@@ -1754,8 +1759,13 @@ describe("the roll-call recorder must be live staff (defense in depth)", () => {
   ) {
     return db
       .select()
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.tripId, tripId), eq(rollCallEvents.bookingId, bookingId)));
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.tripId, tripId),
+          eq(rollCallEventsBothSubjects.bookingId, bookingId),
+        ),
+      );
   }
 
   it("refuses a deleted person, and writes no roll-call row for them", async () => {
@@ -2327,9 +2337,12 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
       expect(
         await db
           .select()
-          .from(rollCallEvents)
+          .from(rollCallEventsBothSubjects)
           .where(
-            and(eq(rollCallEvents.tripId, reef.id), eq(rollCallEvents.crewPersonId, missing.id)),
+            and(
+              eq(rollCallEventsBothSubjects.tripId, reef.id),
+              eq(rollCallEventsBothSubjects.crewPersonId, missing.id),
+            ),
           ),
       ).toHaveLength(2);
     });
@@ -2360,13 +2373,13 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
       // record alive — but nothing was written the second time.
       expect(replay).toMatchObject({ ok: true, duplicate: true });
       expect(
-        (await db.select().from(rollCallEvents)).filter(
+        (await db.select().from(rollCallEventsBothSubjects)).filter(
           (event) => event.clientEventId === offlineInput.clientEventId,
         ),
       ).toHaveLength(1);
       // The row records where it came from, which is what makes an offline
       // result auditable afterwards rather than indistinguishable from a tap.
-      const [written] = (await db.select().from(rollCallEvents)).filter(
+      const [written] = (await db.select().from(rollCallEventsBothSubjects)).filter(
         (event) => event.clientEventId === offlineInput.clientEventId,
       );
       expect(written?.source).toBe("offline");
@@ -2447,7 +2460,7 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
         expect.anything(),
       );
       if (!other.ok) throw new Error("fixture other-device mark refused");
-      const retained = await db.select().from(rollCallEvents);
+      const retained = await db.select().from(rollCallEventsBothSubjects);
       const target = retained.find((row) => row.clientEventId === mine);
       expect(target?.statementStatus).toBe("not_boarded");
       expect(retained.find((row) => row.retractsEventId === target?.id)?.statementStatus).toBe(
@@ -2535,7 +2548,10 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
       // Nothing was written by either, so the checkpoint stays open — the
       // fail-closed direction.
       expect(
-        await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id)),
+        await db
+          .select()
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.tripId, reef.id)),
       ).toHaveLength(0);
     });
 
@@ -2651,7 +2667,10 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
 
       // Nothing was written by any of the refusals above.
       expect(
-        await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id)),
+        await db
+          .select()
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.tripId, reef.id)),
       ).toEqual([]);
     });
 
@@ -2684,7 +2703,10 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
         }),
       ).resolves.toEqual({ ok: false, reason: "crew_not_assigned" });
       expect(
-        await db.select().from(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id)),
+        await db
+          .select()
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.tripId, reef.id)),
       ).toEqual([]);
     });
 
@@ -3445,8 +3467,12 @@ describe("roll call on a cancelled trip that is already counting heads", () => {
       .insert(tripAssignments)
       .values({ tripId: reef.id, personId: staff.id })
       .onConflictDoNothing();
-    await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id));
-    await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id));
+    await db
+      .delete(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, reef.id));
+    await db
+      .delete(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, reef.id));
     await cancel(db, reef.id);
     expect(
       await recordRollCall(db, {
@@ -3478,8 +3504,12 @@ describe("roll call on a cancelled trip that is already counting heads", () => {
       capacity: 6,
     });
     if (!other) throw new Error("other trip not created");
-    await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id));
-    await db.delete(rollCallEvents).where(eq(rollCallEvents.tripId, reef.id));
+    await db
+      .delete(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, reef.id));
+    await db
+      .delete(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, reef.id));
     await seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: other.id,

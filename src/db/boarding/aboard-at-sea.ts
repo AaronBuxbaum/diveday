@@ -1,6 +1,14 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookings, rollCallEvents, tripAssignments, tripStageEvents, trips } from "@/db/schema";
+import {
+  bookings,
+  crewMarks,
+  rollCallEventsBothSubjects,
+  seatMarks,
+  tripAssignments,
+  tripStageEvents,
+  trips,
+} from "@/db/schema";
 import { tripHasFinalHome } from "@/db/trips/trip-editability";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
@@ -13,7 +21,6 @@ import { hasSailed } from "@/lib/trips/trips";
 import { onTheWaterByRollCall } from "./manifests";
 import { effectiveCausalRowsForDb } from "./roll-call-causal-store";
 import { newestMarkFirst } from "./roll-call-order";
-import { crewMarks, seatMarks } from "./roll-call-subject";
 
 /**
  * Why a seat is held (H-20261015-aboard-diver-removal-at). `on_the_water`: the crew's roll call puts the
@@ -142,8 +149,7 @@ async function tripsTheCrewTookOut(
     .select({
       id: trips.id,
       afterDive:
-        // diveday:roll-call-both-subjects: an after-dive mark on either half means the boat went out.
-        sql<boolean>`exists (select 1 from ${rollCallEvents} where ${rollCallEvents.shopId} = ${shopId} and ${rollCallEvents.tripId} = ${trips.id} and ${rollCallEvents.checkpoint} <> 'departure')`.mapWith(
+        sql<boolean>`exists (select 1 from ${rollCallEventsBothSubjects} where ${rollCallEventsBothSubjects.shopId} = ${shopId} and ${rollCallEventsBothSubjects.tripId} = ${trips.id} and ${rollCallEventsBothSubjects.checkpoint} <> 'departure')`.mapWith(
           Boolean,
         ),
       stage: sql<
@@ -225,20 +231,19 @@ async function crewDockWords(
   if (words.size === 0) return words;
   const rows = await db
     .select({
-      event: rollCallEvents,
-      day: rollCallDayIndex(),
-      currentDay: rollCallCurrentDayIndex(),
+      event: getViewSelectedFields(crewMarks),
+      day: rollCallDayIndex(crewMarks),
+      currentDay: rollCallCurrentDayIndex(crewMarks),
     })
-    .from(rollCallEvents)
+    .from(crewMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        crewMarks(),
-        eq(rollCallEvents.tripId, tripId),
-        eq(rollCallEvents.checkpoint, "departure"),
+        eq(crewMarks.shopId, shopId),
+        eq(crewMarks.tripId, tripId),
+        eq(crewMarks.checkpoint, "departure"),
       ),
     )
-    .orderBy(...newestMarkFirst());
+    .orderBy(...newestMarkFirst(crewMarks));
   const seen = new Set<string>();
   for (const row of await effectiveCausalRowsForDb(db, rows)) {
     if (row.day !== row.currentDay || !row.event.crewPersonId) continue;
@@ -294,21 +299,20 @@ async function dockWordBySeat(
 ): Promise<Map<string, "boarded" | "not_boarded" | "cleared">> {
   const rows = await db
     .select({
-      event: rollCallEvents,
-      day: rollCallDayIndex(),
-      currentDay: rollCallCurrentDayIndex(),
+      event: getViewSelectedFields(seatMarks),
+      day: rollCallDayIndex(seatMarks),
+      currentDay: rollCallCurrentDayIndex(seatMarks),
     })
-    .from(rollCallEvents)
+    .from(seatMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        eq(rollCallEvents.tripId, tripId),
-        eq(rollCallEvents.checkpoint, "departure"),
-        bookingIds ? inArray(rollCallEvents.bookingId, [...bookingIds]) : undefined,
+        eq(seatMarks.shopId, shopId),
+        eq(seatMarks.tripId, tripId),
+        eq(seatMarks.checkpoint, "departure"),
+        bookingIds ? inArray(seatMarks.bookingId, [...bookingIds]) : undefined,
       ),
     )
-    .orderBy(...newestMarkFirst());
+    .orderBy(...newestMarkFirst(seatMarks));
   const dock = new Map<string, "boarded" | "not_boarded" | "cleared">();
   for (const row of await effectiveCausalRowsForDb(db, rows)) {
     const bookingId = row.event.bookingId;
@@ -331,28 +335,27 @@ async function crewMarkedAshore(
 ): Promise<boolean> {
   const rows = await db
     .select({
-      event: rollCallEvents,
-      day: rollCallDayIndex(),
-      currentDay: rollCallCurrentDayIndex(),
+      event: getViewSelectedFields(crewMarks),
+      day: rollCallDayIndex(crewMarks),
+      currentDay: rollCallCurrentDayIndex(crewMarks),
     })
-    .from(rollCallEvents)
+    .from(crewMarks)
     .innerJoin(
       tripAssignments,
       and(
-        eq(tripAssignments.tripId, rollCallEvents.tripId),
-        eq(tripAssignments.personId, rollCallEvents.crewPersonId),
+        eq(tripAssignments.tripId, crewMarks.tripId),
+        eq(tripAssignments.personId, crewMarks.crewPersonId),
       ),
     )
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        crewMarks(),
-        eq(rollCallEvents.tripId, tripId),
-        eq(rollCallEvents.crewPersonId, personId),
-        eq(rollCallEvents.checkpoint, "departure"),
+        eq(crewMarks.shopId, shopId),
+        eq(crewMarks.tripId, tripId),
+        eq(crewMarks.crewPersonId, personId),
+        eq(crewMarks.checkpoint, "departure"),
       ),
     )
-    .orderBy(...newestMarkFirst());
+    .orderBy(...newestMarkFirst(crewMarks));
   const newest = (await effectiveCausalRowsForDb(db, rows)).find(
     (row) => row.day === row.currentDay,
   );

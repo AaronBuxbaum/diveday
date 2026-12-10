@@ -6,7 +6,7 @@ import {
   cards,
   diveSites,
   people,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripAssignments,
   tripDives,
   tripRequirements,
@@ -97,9 +97,9 @@ describe("seeded history manifests", () => {
 
     const boardedOpenWater = await db
       .select({ title: tripsTable.title, maxDepth: diveSites.maxDepthMeters })
-      .from(rollCallEvents)
-      .innerJoin(bookings, eq(bookings.id, rollCallEvents.bookingId))
-      .innerJoin(tripsTable, eq(tripsTable.id, rollCallEvents.tripId))
+      .from(rollCallEventsBothSubjects)
+      .innerJoin(bookings, eq(bookings.id, rollCallEventsBothSubjects.bookingId))
+      .innerJoin(tripsTable, eq(tripsTable.id, rollCallEventsBothSubjects.tripId))
       // Every dive's site, not just the first: a deep second tank still refuses.
       .innerJoin(tripDives, eq(tripDives.tripId, tripsTable.id))
       .innerJoin(diveSites, eq(diveSites.id, tripDives.diveSiteId))
@@ -108,7 +108,7 @@ describe("seeded history manifests", () => {
         and(
           eq(tripsTable.shopId, shop.id),
           eq(tripsTable.description, HISTORY_DESCRIPTION),
-          eq(rollCallEvents.status, "boarded"),
+          eq(rollCallEventsBothSubjects.status, "boarded"),
           eq(cards.level, "open_water"),
         ),
       );
@@ -255,18 +255,18 @@ describe("seeded history crew", () => {
 
     const events = await db
       .select({
-        personId: rollCallEvents.crewPersonId,
+        personId: rollCallEventsBothSubjects.crewPersonId,
         startsAt: tripsTable.startsAt,
-        snapshot: rollCallEvents.credentialSnapshot,
+        snapshot: rollCallEventsBothSubjects.credentialSnapshot,
       })
-      .from(rollCallEvents)
-      .innerJoin(tripsTable, eq(tripsTable.id, rollCallEvents.tripId))
+      .from(rollCallEventsBothSubjects)
+      .innerJoin(tripsTable, eq(tripsTable.id, rollCallEventsBothSubjects.tripId))
       .where(
         and(
-          eq(rollCallEvents.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
           eq(tripsTable.description, HISTORY_DESCRIPTION),
-          eq(rollCallEvents.subjectKind, "crew"),
-          eq(rollCallEvents.checkpoint, "departure"),
+          eq(rollCallEventsBothSubjects.subjectKind, "crew"),
+          eq(rollCallEventsBothSubjects.checkpoint, "departure"),
         ),
       )
       .orderBy(asc(tripsTable.startsAt));

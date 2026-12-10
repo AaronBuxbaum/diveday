@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
-import { rollCallEvents } from "@/db/schema";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
@@ -59,8 +59,8 @@ for (const role of ["diver", "crew"] as const) {
       if (!first?.ok || !first.eventId) throw new Error("expected receipt");
       const [stored] = await db
         .select()
-        .from(rollCallEvents)
-        .where(eq(rollCallEvents.id, first.eventId));
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.id, first.eventId));
       expect(stored.occurredAt).toEqual(expectedAt);
       advanceClock(60_000);
       const repeated = await action(context, null, data);
@@ -69,8 +69,8 @@ for (const role of ["diver", "crew"] as const) {
       expect(
         await db
           .select()
-          .from(rollCallEvents)
-          .where(eq(rollCallEvents.clientEventId, data.get("clientEventId") as string)),
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.clientEventId, data.get("clientEventId") as string)),
       ).toHaveLength(1);
     });
   }

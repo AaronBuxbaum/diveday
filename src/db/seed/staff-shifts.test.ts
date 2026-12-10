@@ -165,12 +165,8 @@ it("leaves early-morning room to add a separate fixture shift on each target wee
 
 it("seeds known fictional credential evidence on live crew boardings, not offline ones", async () => {
   const { db, shop } = await seededShopContext();
-  const { rollCallEvents } = await import("@/db/schema");
-  const { crewMarks } = await import("@/db/boarding/roll-call-subject");
-  const rows = await db
-    .select()
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.shopId, shop.id), crewMarks()));
+  const { crewMarks } = await import("@/db/schema");
+  const rows = await db.select().from(crewMarks).where(eq(crewMarks.shopId, shop.id));
   const boarded = rows.filter(
     (row) =>
       (row.statementStatus ?? row.status) === "boarded" &&
@@ -188,13 +184,8 @@ it("seeds known fictional credential evidence on live crew boardings, not offlin
 
 it("adds fictional credentials only to explicitly authored live departure fixtures", async () => {
   const { db, shop } = await seededShopContext();
-  const { rollCallEvents } = await import("@/db/schema");
-  const { crewMarks } = await import("@/db/boarding/roll-call-subject");
-  const [prior] = await db
-    .select()
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.shopId, shop.id), crewMarks()))
-    .limit(1);
+  const { crewMarks } = await import("@/db/schema");
+  const [prior] = await db.select().from(crewMarks).where(eq(crewMarks.shopId, shop.id)).limit(1);
   if (!prior?.crewPersonId) throw new Error("seeded crew missing");
   const base = {
     shopId: shop.id,
@@ -224,13 +215,8 @@ it("adds fictional credentials only to explicitly authored live departure fixtur
 
 it("does not rewrite pre-existing live boarding evidence when seeding the staff rota", async () => {
   const { db, shop } = await seededShopContext();
-  const { rollCallEvents } = await import("@/db/schema");
-  const { crewMarks } = await import("@/db/boarding/roll-call-subject");
-  const [prior] = await db
-    .select()
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.shopId, shop.id), crewMarks()))
-    .limit(1);
+  const { crewMarks, rollCallEventsBothSubjects } = await import("@/db/schema");
+  const [prior] = await db.select().from(crewMarks).where(eq(crewMarks.shopId, shop.id)).limit(1);
   if (!prior?.crewPersonId) throw new Error("seeded crew evidence missing");
   const [authored] = await seedRollCallEvidence(
     db,
@@ -249,7 +235,10 @@ it("does not rewrite pre-existing live boarding evidence when seeding the staff 
   );
   expect(authored.credentialSnapshot).toBeNull();
   await seedStaffRoster(db, shop.id);
-  const [after] = await db.select().from(rollCallEvents).where(eq(rollCallEvents.id, authored.id));
+  const [after] = await db
+    .select()
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.id, authored.id));
   expect(after.credentialSnapshot).toBeNull();
   expect(after.credentialSnapshotStartedAt).toBeNull();
   expect(after.credentialSnapshotCapturedAt).toBeNull();

@@ -1,6 +1,10 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookingArrivalEvents, preDepartureCheckEvents, rollCallEvents } from "@/db/schema";
+import {
+  bookingArrivalEvents,
+  preDepartureCheckEvents,
+  rollCallEventsBothSubjects,
+} from "@/db/schema";
 
 /** Read only committed evidence, including the original instant on an idempotent retry. */
 export async function offlineSyncInstants(db: AppDb, shopId: string, clientEventIds: string[]) {
@@ -8,15 +12,14 @@ export async function offlineSyncInstants(db: AppDb, shopId: string, clientEvent
   const groups = await Promise.all([
     db
       .select({
-        clientEventId: rollCallEvents.clientEventId,
-        occurredAt: rollCallEvents.occurredAt,
+        clientEventId: rollCallEventsBothSubjects.clientEventId,
+        occurredAt: rollCallEventsBothSubjects.occurredAt,
       })
-      // diveday:roll-call-both-subjects: sync answers for both diver and crew event ids.
-      .from(rollCallEvents)
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.shopId, shopId),
-          inArray(rollCallEvents.clientEventId, clientEventIds),
+          eq(rollCallEventsBothSubjects.shopId, shopId),
+          inArray(rollCallEventsBothSubjects.clientEventId, clientEventIds),
         ),
       ),
     db

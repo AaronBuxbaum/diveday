@@ -5,7 +5,7 @@ import {
   interestReplies,
   interests,
   recapPulses,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   trips,
 } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
@@ -27,12 +27,12 @@ export async function seedDeskFollowThrough(
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .innerJoin(
-      rollCallEvents,
+      rollCallEventsBothSubjects,
       and(
-        eq(rollCallEvents.bookingId, bookings.id),
-        eq(rollCallEvents.subjectKind, "seat"),
-        eq(rollCallEvents.checkpoint, "departure"),
-        eq(rollCallEvents.status, "boarded"),
+        eq(rollCallEventsBothSubjects.bookingId, bookings.id),
+        eq(rollCallEventsBothSubjects.subjectKind, "seat"),
+        eq(rollCallEventsBothSubjects.checkpoint, "departure"),
+        eq(rollCallEventsBothSubjects.status, "boarded"),
       ),
     )
     .where(

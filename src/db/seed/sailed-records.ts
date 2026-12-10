@@ -1,12 +1,11 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import {
+  crewMarks,
   diveSites,
   executedDives,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
-  rollCallEvents,
   tripAssignments,
   tripDives,
   trips,
@@ -46,14 +45,12 @@ export async function seedSailedRecords(db: DbExecutor, shopId: string): Promise
     .where(inArray(tripAssignments.tripId, tripIds));
   const existingCounts = await db
     .select({
-      tripId: rollCallEvents.tripId,
-      personId: rollCallEvents.crewPersonId,
-      checkpoint: rollCallEvents.checkpoint,
+      tripId: crewMarks.tripId,
+      personId: crewMarks.crewPersonId,
+      checkpoint: crewMarks.checkpoint,
     })
-    .from(rollCallEvents)
-    .where(
-      and(eq(rollCallEvents.shopId, shopId), crewMarks(), inArray(rollCallEvents.tripId, tripIds)),
-    );
+    .from(crewMarks)
+    .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, tripIds)));
   const recorded = new Set(
     existingCounts.map(({ tripId, personId, checkpoint }) =>
       JSON.stringify([tripId, personId, checkpoint]),

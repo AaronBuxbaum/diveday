@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, asc, eq, getViewSelectedFields, inArray, isNotNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { canPersonExportIncidentRecord } from "@/db/accounts/authz";
 import { listExecutedDives } from "@/db/after-the-dive/executed-dives";
@@ -10,7 +10,7 @@ import {
 } from "@/db/boarding/pre-departure-check";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import { auditMarkFirst } from "@/db/boarding/roll-call-order";
-import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
+import { asCrewMark, asSeatMark } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
 import { survivingPersonNames } from "@/db/people/people";
 import {
@@ -19,7 +19,13 @@ import {
   departureChecklistAnswer,
 } from "@/db/safety/boat-safety";
 import { listDepartureLogIncidentReports } from "@/db/safety/incident-reports";
-import { activityEventsAllAudiences, bookings, people, rollCallEvents } from "@/db/schema/index";
+import { crewMarks, seatMarks } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  people,
+  type rollCallEventsBothSubjects,
+} from "@/db/schema/index";
 import { getShopById } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips/trips";
 import { snagsOpenWhenSailed } from "@/features/crew-and-boats/boat-snags";
@@ -40,12 +46,14 @@ import { nowDate } from "@/lib/time/clock";
 
 /** The newest departure mark owns its capture; a correction never reuses an earlier one. */
 function standingCertificationCaptures(
-  rows: readonly { event: typeof rollCallEvents.$inferSelect & { bookingId: string } }[],
+  rows: readonly {
+    event: typeof rollCallEventsBothSubjects.$inferSelect & { bookingId: string };
+  }[],
 ) {
   const boardingCards = new Map<
     string,
     {
-      cards: NonNullable<typeof rollCallEvents.$inferSelect.certificationSnapshot>;
+      cards: NonNullable<typeof rollCallEventsBothSubjects.$inferSelect.certificationSnapshot>;
       startedAt: Date;
       capturedAt: Date;
     } | null
@@ -117,29 +125,29 @@ async function assembleIncidentExport(
     // the live manifest shows. An incident document is the audit trail.
     db
       .select({
-        event: rollCallEvents,
+        event: getViewSelectedFields(seatMarks),
         subject: people,
         recorder: recorders,
         heldAt: bookings.identityUnconfirmedAt,
         bookedAs: bookings.identityBookedAs,
       })
-      .from(rollCallEvents)
-      .innerJoin(bookings, eq(bookings.id, rollCallEvents.bookingId))
+      .from(seatMarks)
+      .innerJoin(bookings, eq(bookings.id, seatMarks.bookingId))
       .innerJoin(people, eq(people.id, bookings.personId))
-      .innerJoin(recorders, eq(recorders.id, rollCallEvents.recordedByPersonId))
-      .where(and(eq(rollCallEvents.shopId, shopId), seatMarks(), eq(rollCallEvents.tripId, tripId)))
+      .innerJoin(recorders, eq(recorders.id, seatMarks.recordedByPersonId))
+      .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, tripId)))
       // `seq` last, for a reason sharper here than anywhere else: this
       // document is hashed, so two orderings of the same events produce two
       // different SHA-256 integrity codes for one departure. A tie on
       // transaction time would make the hash a coin toss.
-      .orderBy(...auditMarkFirst()),
+      .orderBy(...auditMarkFirst(seatMarks)),
     db
-      .select({ event: rollCallEvents, subject: people, recorder: recorders })
-      .from(rollCallEvents)
-      .innerJoin(people, eq(people.id, rollCallEvents.crewPersonId))
-      .innerJoin(recorders, eq(recorders.id, rollCallEvents.recordedByPersonId))
-      .where(and(eq(rollCallEvents.shopId, shopId), crewMarks(), eq(rollCallEvents.tripId, tripId)))
-      .orderBy(...auditMarkFirst()),
+      .select({ event: getViewSelectedFields(crewMarks), subject: people, recorder: recorders })
+      .from(crewMarks)
+      .innerJoin(people, eq(people.id, crewMarks.crewPersonId))
+      .innerJoin(recorders, eq(recorders.id, crewMarks.recordedByPersonId))
+      .where(and(eq(crewMarks.shopId, shopId), eq(crewMarks.tripId, tripId)))
+      .orderBy(...auditMarkFirst(crewMarks)),
     listExecutedDives(db, shopId, tripId),
   ]);
   const diverEventRows = diverEventReads.map((row) => ({ ...row, event: asSeatMark(row.event) }));

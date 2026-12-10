@@ -1,9 +1,8 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray } from "drizzle-orm";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { getBookingPayment } from "@/db/money/payments";
@@ -16,7 +15,7 @@ import {
   checkoutsOfEitherPurpose,
   gearItemKind,
   people,
-  rollCallEvents,
+  seatMarks,
   trips,
 } from "@/db/schema";
 import { dropTrainingMarkWithin } from "@/db/training/training-marks";
@@ -182,18 +181,17 @@ async function boardedAtDeparture(
   bookingId: string,
 ): Promise<boolean> {
   const rows = await tx
-    .select({ event: rollCallEvents, day: rollCallDayIndex() })
-    .from(rollCallEvents)
+    .select({ event: getViewSelectedFields(seatMarks), day: rollCallDayIndex(seatMarks) })
+    .from(seatMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        eq(rollCallEvents.tripId, tripId),
-        eq(rollCallEvents.bookingId, bookingId),
-        eq(rollCallEvents.checkpoint, "departure"),
+        eq(seatMarks.shopId, shopId),
+        eq(seatMarks.tripId, tripId),
+        eq(seatMarks.bookingId, bookingId),
+        eq(seatMarks.checkpoint, "departure"),
       ),
     )
-    .orderBy(...newestMarkFirst());
+    .orderBy(...newestMarkFirst(seatMarks));
   const [newest] = await effectiveCausalRowsForDb(tx, rows);
   return newest?.event.status === "boarded";
 }

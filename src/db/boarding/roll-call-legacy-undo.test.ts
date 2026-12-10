@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, rollCallEvents, tripAssignments, trips } from "@/db/schema";
+import { bookings, rollCallEventsBothSubjects, tripAssignments, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import {
   issueOfflineManifestSnapshot,
@@ -132,9 +132,9 @@ for (const role of ["diver", "crew"] as const) {
     const retryId = retry.clientEventId;
     if (!targetId || !retryId) throw new Error("retained client identities missing");
     const selected = and(
-      eq(rollCallEvents.shopId, f.shop.id),
-      eq(rollCallEvents.tripId, f.reef.id),
-      inArray(rollCallEvents.clientEventId, [
+      eq(rollCallEventsBothSubjects.shopId, f.shop.id),
+      eq(rollCallEventsBothSubjects.tripId, f.reef.id),
+      inArray(rollCallEventsBothSubjects.clientEventId, [
         targetInput.clientEventId as string,
         retry.clientEventId as string,
       ]),
@@ -142,11 +142,15 @@ for (const role of ["diver", "crew"] as const) {
     // Retained pre-causal rows have no captured context or observed basis.
     // The exact validated FK survives initialization; clocks prove nothing.
     await f.db
-      .update(rollCallEvents)
+      .update(rollCallEventsBothSubjects)
       .set({ captureContext: null, observedEvidenceIds: null })
       .where(selected);
     const read = () =>
-      f.db.select().from(rollCallEvents).where(selected).orderBy(rollCallEvents.seq);
+      f.db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(selected)
+        .orderBy(rollCallEventsBothSubjects.seq);
     const before = await read();
     expect(before).toHaveLength(2);
     expect(await f.write(retry)).toMatchObject({ ok: true, duplicate: true });
@@ -216,8 +220,8 @@ for (const role of ["diver", "crew"] as const) {
     expect(maxRecordedDiveNumber(await f.history())).toBe(1);
     const raw = await f.db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.tripId, f.reef.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, f.reef.id));
     expect(
       raw.some(
         (row) =>

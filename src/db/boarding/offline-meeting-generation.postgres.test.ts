@@ -5,7 +5,7 @@ import type { AppDb } from "@/db/client";
 import {
   bookings,
   people,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripAssignments,
   tripScheduleDays,
   trips,
@@ -295,8 +295,8 @@ describePostgres("witnessed offline projection", () => {
     expect(
       await pg.db
         .select()
-        .from(rollCallEvents)
-        .where(eq(rollCallEvents.clientEventId, confirmationId)),
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId)),
     ).toHaveLength(1);
     expect(
       (await getTripManifest(pg.db, shop.id, trip.id, "after_dive_1"))?.divers.find(
@@ -349,8 +349,8 @@ describePostgres("witnessed offline projection", () => {
     expect(
       await pg.db
         .select()
-        .from(rollCallEvents)
-        .where(eq(rollCallEvents.clientEventId, confirmationId)),
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.clientEventId, confirmationId)),
     ).toHaveLength(0);
   });
   it("does not let an invalidated offline dock exemption release an uncounted seat", async () => {
@@ -633,7 +633,10 @@ describePostgres("witnessed offline projection", () => {
     expect(await writer).toMatchObject({ ok: true });
     expect(await intake).toMatchObject({ ok: false, reason: "review_required" });
     expect(
-      await pg.db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, id)),
+      await pg.db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.clientEventId, id)),
     ).toHaveLength(0);
   });
   it("holds a recount when a material edit invalidates accepted offline presence", async () => {
@@ -736,13 +739,13 @@ describePostgres("witnessed offline projection", () => {
     expect(
       await pg.db
         .select()
-        .from(rollCallEvents)
+        .from(rollCallEventsBothSubjects)
         .where(
           and(
-            eq(rollCallEvents.tripId, trip.id),
-            eq(rollCallEvents.bookingId, subject.booking.id),
-            eq(rollCallEvents.source, "live"),
-            eq(rollCallEvents.checkpoint, "after_dive_1"),
+            eq(rollCallEventsBothSubjects.tripId, trip.id),
+            eq(rollCallEventsBothSubjects.bookingId, subject.booking.id),
+            eq(rollCallEventsBothSubjects.source, "live"),
+            eq(rollCallEventsBothSubjects.checkpoint, "after_dive_1"),
           ),
         ),
     ).toEqual(

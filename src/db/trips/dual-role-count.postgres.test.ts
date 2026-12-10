@@ -4,7 +4,13 @@ import { headCountView } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_compon
 import { readManifestPage } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-reads";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { cancelBooking } from "@/db/bookings/bookings";
-import { boats, people, personRoles, rollCallEvents, tripAssignments } from "@/db/schema";
+import {
+  boats,
+  people,
+  personRoles,
+  rollCallEventsBothSubjects,
+  tripAssignments,
+} from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
@@ -207,8 +213,13 @@ describePostgres("#4308 supported dual-role writes on real Postgres", () => {
     expect(laterCancellation).toMatchObject({ ok: false, reason: "aboard_at_sea" });
     const evidence = await db
       .select()
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.tripId, reef.id)));
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.tripId, reef.id),
+        ),
+      );
     expect(evidence.filter((row) => row.bookingId === booking.booking.id)).toHaveLength(3);
     expect(evidence.filter((row) => row.crewPersonId === booking.person.id)).toHaveLength(2);
     expect(view.overTotalPersons).toBeNull();

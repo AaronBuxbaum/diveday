@@ -93,7 +93,7 @@ import {
   reviewModerationEvents,
   reviewReplies,
   rollCallDeckCounts,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   safetyDrillParticipants,
   safetyDrills,
   shopBackupDeliveries,
@@ -247,8 +247,7 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
   // Each report takes its people rows with it (cascade): a raised report
   // points at its subject's row, so that row cannot go first.
   await db.delete(incidentReports).where(eq(incidentReports.shopId, shopId));
-  // diveday:roll-call-both-subjects: the demo shop's whole ledger goes, seat and crew.
-  await db.delete(rollCallEvents).where(eq(rollCallEvents.shopId, shopId));
+  await db.delete(rollCallEventsBothSubjects).where(eq(rollCallEventsBothSubjects.shopId, shopId));
   // Events before the shop's own item list they reference.
   // A snag names its boat, its departures and its checklist line, none cascading.
   await db.delete(boatSnags).where(eq(boatSnags.shopId, shopId));

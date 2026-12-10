@@ -1,12 +1,11 @@
 import { and, asc, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import { crewWithScheduledShifts } from "@/db/crew-and-boats/crew-shift-scheduling";
 import {
   crewAvailabilityBlocks,
+  crewMarks,
   people,
   personRoles,
-  rollCallEvents,
   tripAssignments,
   trips,
 } from "@/db/schema";
@@ -116,13 +115,12 @@ export async function seedHistoryCrew(
     }
   }
   const existing = await db
-    .select({ tripId: rollCallEvents.tripId, personId: rollCallEvents.crewPersonId })
-    .from(rollCallEvents)
+    .select({ tripId: crewMarks.tripId, personId: crewMarks.crewPersonId })
+    .from(crewMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        crewMarks(),
-        inArray(rollCallEvents.tripId, [...new Set(history.map(({ tripId }) => tripId))]),
+        eq(crewMarks.shopId, shopId),
+        inArray(crewMarks.tripId, [...new Set(history.map(({ tripId }) => tripId))]),
       ),
     );
   const marked = new Set(existing.map(({ tripId, personId }) => `${tripId}:${personId}`));

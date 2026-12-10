@@ -2,7 +2,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { recordRollCall } from "@/db/boarding/manifests";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { bookings as bookingsTable, rollCallEvents, trips as tripsTable } from "@/db/schema";
+import {
+  bookings as bookingsTable,
+  rollCallEventsBothSubjects,
+  trips as tripsTable,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
@@ -383,9 +387,9 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         });
         if (!result.ok) throw new Error("return mark missing");
         await db
-          .update(rollCallEvents)
+          .update(rollCallEventsBothSubjects)
           .set({ source: "offline", offlineMeetingGeneration: 0, offlineAssignmentGeneration: 0 })
-          .where(eq(rollCallEvents.id, result.eventId));
+          .where(eq(rollCallEventsBothSubjects.id, result.eventId));
         vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1");
         try {
           let work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);

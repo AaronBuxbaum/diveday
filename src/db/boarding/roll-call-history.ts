@@ -1,13 +1,13 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { rollCallEvents } from "@/db/schema";
+import { crewMarks, seatMarks } from "@/db/schema";
 import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import {
   canonicalRollCallEvidenceId,
   foldRollCallEvidence,
 } from "@/lib/boarding/roll-call-causality";
 import { scopedCausalEvidence } from "./roll-call-causal-store";
-import { crewMarks, markBookingId, markCrewPersonId, seatMarks } from "./roll-call-subject";
+import { markBookingId, markCrewPersonId } from "./roll-call-subject";
 
 /**
  * **Unwithdrawn original roll-call statements on these departures, both roles,**
@@ -42,54 +42,42 @@ export async function recordedRollCallRows(
   // Shop first in both: each append-only table's only index leads with it.
   const divers = await db
     .select({
-      tripId: rollCallEvents.tripId,
-      bookingId: markBookingId(),
-      checkpoint: rollCallEvents.checkpoint,
-      status: rollCallEvents.status,
-      id: rollCallEvents.id,
-      clientEventId: rollCallEvents.clientEventId,
-      statementStatus: rollCallEvents.statementStatus,
-      observedEvidenceIds: rollCallEvents.observedEvidenceIds,
-      reconcilesEvidence: rollCallEvents.reconcilesEvidence,
-      retractsEventId: rollCallEvents.retractsEventId,
-      occurredAt: rollCallEvents.occurredAt,
-      createdAt: rollCallEvents.createdAt,
-      seq: rollCallEvents.seq,
-      day: rollCallDayIndex(),
+      tripId: seatMarks.tripId,
+      bookingId: markBookingId(seatMarks),
+      checkpoint: seatMarks.checkpoint,
+      status: seatMarks.status,
+      id: seatMarks.id,
+      clientEventId: seatMarks.clientEventId,
+      statementStatus: seatMarks.statementStatus,
+      observedEvidenceIds: seatMarks.observedEvidenceIds,
+      reconcilesEvidence: seatMarks.reconcilesEvidence,
+      retractsEventId: seatMarks.retractsEventId,
+      occurredAt: seatMarks.occurredAt,
+      createdAt: seatMarks.createdAt,
+      seq: seatMarks.seq,
+      day: rollCallDayIndex(seatMarks),
     })
-    .from(rollCallEvents)
-    .where(
-      and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        inArray(rollCallEvents.tripId, [...tripIds]),
-      ),
-    );
+    .from(seatMarks)
+    .where(and(eq(seatMarks.shopId, shopId), inArray(seatMarks.tripId, [...tripIds])));
   const crew = await db
     .select({
-      tripId: rollCallEvents.tripId,
-      personId: markCrewPersonId(),
-      checkpoint: rollCallEvents.checkpoint,
-      status: rollCallEvents.status,
-      id: rollCallEvents.id,
-      clientEventId: rollCallEvents.clientEventId,
-      statementStatus: rollCallEvents.statementStatus,
-      observedEvidenceIds: rollCallEvents.observedEvidenceIds,
-      reconcilesEvidence: rollCallEvents.reconcilesEvidence,
-      retractsEventId: rollCallEvents.retractsEventId,
-      occurredAt: rollCallEvents.occurredAt,
-      createdAt: rollCallEvents.createdAt,
-      seq: rollCallEvents.seq,
-      day: rollCallDayIndex(),
+      tripId: crewMarks.tripId,
+      personId: markCrewPersonId(crewMarks),
+      checkpoint: crewMarks.checkpoint,
+      status: crewMarks.status,
+      id: crewMarks.id,
+      clientEventId: crewMarks.clientEventId,
+      statementStatus: crewMarks.statementStatus,
+      observedEvidenceIds: crewMarks.observedEvidenceIds,
+      reconcilesEvidence: crewMarks.reconcilesEvidence,
+      retractsEventId: crewMarks.retractsEventId,
+      occurredAt: crewMarks.occurredAt,
+      createdAt: crewMarks.createdAt,
+      seq: crewMarks.seq,
+      day: rollCallDayIndex(crewMarks),
     })
-    .from(rollCallEvents)
-    .where(
-      and(
-        eq(rollCallEvents.shopId, shopId),
-        crewMarks(),
-        inArray(rollCallEvents.tripId, [...tripIds]),
-      ),
-    );
+    .from(crewMarks)
+    .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, [...tripIds])));
   const rows = [
     ...divers,
     ...crew.map(({ personId, ...row }) => ({ ...row, bookingId: `crew:${personId}` })),

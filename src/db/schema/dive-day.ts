@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigserial,
@@ -11,6 +11,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  pgView,
   text,
   timestamp,
   uniqueIndex,
@@ -51,9 +52,9 @@ export const rollCallSubjectKind = pgEnum("roll_call_subject_kind", ROLL_CALL_SU
  * newest row per (trip, checkpoint, subject) answers their current state
  * without rewriting what staff recorded earlier.
  *
- * Why, at length: `docs/engineering/code-notes/db-schema-dive-day.md`, "rollCallEvents".
+ * Why, at length: `docs/engineering/code-notes/db-schema-dive-day.md`, "rollCallEventsBothSubjects".
  */
-export const rollCallEvents = pgTable(
+export const rollCallEventsBothSubjects = pgTable(
   "roll_call_events",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -127,7 +128,9 @@ export const rollCallEvents = pgTable(
      * carried "did not come back" reach that day (`standingByDay`). Null on
      * every other status and on a bare dock undo.
      */
-    retractsEventId: uuid("retracts_event_id").references((): AnyPgColumn => rollCallEvents.id),
+    retractsEventId: uuid("retracts_event_id").references(
+      (): AnyPgColumn => rollCallEventsBothSubjects.id,
+    ),
     /**
      * Which encrypted snapshot supplied the offline readiness evidence. Seat
      * rows only: crew have no readiness to evidence (nothing gates a crew
@@ -238,6 +241,20 @@ export const rollCallEvents = pgTable(
       sql`(${table.credentialSnapshot} is null and ${table.credentialSnapshotStartedAt} is null and ${table.credentialSnapshotCapturedAt} is null) or (${table.credentialSnapshot} is not null and ${table.credentialSnapshotStartedAt} is not null and ${table.credentialSnapshotCapturedAt} is not null and ${table.credentialSnapshotStartedAt} <= ${table.credentialSnapshotCapturedAt} and ${table.subjectKind} = 'crew' and coalesce(${table.statementStatus}, ${table.status}) = 'boarded' and ${table.checkpoint} = 'departure' and ${table.source} = 'live' and jsonb_typeof(${table.credentialSnapshot}) = 'array')`,
     ),
   ],
+);
+
+export const seatMarks = pgView("seat_marks").as((qb) =>
+  qb
+    .select()
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.subjectKind, "seat")),
+);
+
+export const crewMarks = pgView("crew_marks").as((qb) =>
+  qb
+    .select()
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.subjectKind, "crew")),
 );
 
 /** The four drills (`DRILL_KINDS`, src/lib/safety/safety-drills.ts). */
@@ -362,7 +379,7 @@ export const preDepartureCheckStatus = pgEnum("pre_departure_check_status", ["ch
  * recorded as an open call, H-20261025-shop-authored-pre-departure, not decided by this table's shape).
  *
  * The newest event per `checklistItemId` is the current answer, exactly like
- * `rollCallEvents`; absence means not yet checked, and the manifest and the
+ * `rollCallEventsBothSubjects`; absence means not yet checked, and the manifest and the
  * departure log both say so explicitly rather than rendering nothing.
  */
 export const preDepartureCheckEvents = pgTable(
@@ -382,14 +399,14 @@ export const preDepartureCheckEvents = pgTable(
       .notNull()
       .references(() => people.id),
     status: preDepartureCheckStatus("status").notNull(),
-    /** Same offline contract as `rollCallEvents.source` — rides the same queue. */
+    /** Same offline contract as `rollCallEventsBothSubjects.source` — rides the same queue. */
     source: rollCallSource("source").notNull().default("live"),
     /** Tap-generated idempotency key for live and offline statements. */
     clientEventId: uuid("client_event_id"),
     note: text("note"),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
-    /** The same final tiebreak `rollCallEvents.seq` carries, and for the same
+    /** The same final tiebreak `rollCallEventsBothSubjects.seq` carries, and for the same
      * reason: this document is hashed for the incident export, and `occurred_at`
      * ties constantly under a frozen e2e clock or a batched offline sync. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
@@ -594,7 +611,7 @@ export const arrivalStatus = pgEnum("arrival_status", ["arrived", "cleared"]);
 /**
  * **One tap at the counter** — a diver turned up, or that was taken back.
  * Append-only, one row per tap, and the newest row per booking is the current
- * answer, exactly like `rollCallEvents` and `preDepartureCheckEvents`.
+ * answer, exactly like `rollCallEventsBothSubjects` and `preDepartureCheckEvents`.
  *
  * Why, at length: `docs/engineering/code-notes/db-schema-dive-day.md`, "bookingArrivalEvents".
  */
@@ -618,7 +635,7 @@ export const bookingArrivalEvents = pgTable(
       .notNull()
       .references(() => people.id),
     status: arrivalStatus("status").notNull(),
-    /** Same offline contract as `rollCallEvents.source` — rides the same queue. */
+    /** Same offline contract as `rollCallEventsBothSubjects.source` — rides the same queue. */
     source: rollCallSource("source").notNull().default("live"),
     /** Device-generated idempotency key. Live taps leave this null. */
     clientEventId: uuid("client_event_id"),
@@ -627,12 +644,12 @@ export const bookingArrivalEvents = pgTable(
      * staleness bound is checked against it before the event is applied, and
      * it stays on the row so a later reader can see how old the copy behind a
      * queued arrival was — the same field and the same reason as
-     * `rollCallEvents.offlineSnapshotSavedAt`.
+     * `rollCallEventsBothSubjects.offlineSnapshotSavedAt`.
      */
     offlineSnapshotSavedAt: timestamp("offline_snapshot_saved_at", { withTimezone: true }),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
-    /** The same final tiebreak `rollCallEvents.seq` carries, and for the same
+    /** The same final tiebreak `rollCallEventsBothSubjects.seq` carries, and for the same
      * reason: `occurred_at` ties constantly under a frozen e2e clock or a
      * batched offline sync, and this trail is replayed in order. */
     seq: bigserial("seq", { mode: "number" }).notNull(),

@@ -34,7 +34,7 @@ import {
   priorVisits,
   recapPhotos,
   rentalFitProfiles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripReviews,
   trips,
@@ -1600,8 +1600,8 @@ describe("diver erasure", () => {
 
     const [rollCall] = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, bookingId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, bookingId));
     expect(rollCall?.status).toBe("boarded");
 
     const [payment] = await db

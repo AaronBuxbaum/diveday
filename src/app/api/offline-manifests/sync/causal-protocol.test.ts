@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
-import { rollCallEvents } from "@/db/schema";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
@@ -122,8 +122,8 @@ it("holds descendants of an unavailable subject while applying an independent ob
   });
   const rows = await db
     .select()
-    .from(rollCallEvents)
-    .where(eq(rollCallEvents.clientEventId, dependentId));
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.clientEventId, dependentId));
   expect(rows).toHaveLength(0);
 });
 
@@ -165,10 +165,16 @@ it("leaves cyclic predecessor claims pending and still applies an independent ob
     reason: "causal_dependency_unresolved",
   });
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, a)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, a)),
   ).toHaveLength(0);
   expect(
-    await db.select().from(rollCallEvents).where(eq(rollCallEvents.clientEventId, b)),
+    await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, b)),
   ).toHaveLength(0);
 });
 
@@ -202,8 +208,13 @@ it("accepts older opaque queued diver and crew evidence through the updated prot
   for (const id of ids) {
     const [event] = await db
       .select()
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.clientEventId, id)));
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.clientEventId, id),
+        ),
+      );
     expect(event).toMatchObject({
       statementStatus: "not_boarded",
       observedEvidenceIds: null,

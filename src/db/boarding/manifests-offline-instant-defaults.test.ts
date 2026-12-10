@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { rollCallEvents } from "@/db/schema";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
@@ -36,8 +36,8 @@ describe("roll-call recorder timestamp defaults", () => {
         if (!outcome.ok) throw new Error("roll-call write refused");
         const [stored] = await db
           .select()
-          .from(rollCallEvents)
-          .where(eq(rollCallEvents.id, outcome.eventId));
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.id, outcome.eventId));
         expect(stored).toMatchObject({ status: "not_boarded", source, occurredAt: expected });
         const manifest = await getTripManifest(db, shop.id, reef.id, "after_dive_1");
         const standing =

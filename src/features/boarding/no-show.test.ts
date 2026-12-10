@@ -18,7 +18,7 @@ import {
   orders,
   paymentOperationIntents,
   people,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripDives,
   tripRequirements,
@@ -329,8 +329,13 @@ describe("markBookingNoShow", () => {
     expect(
       await db
         .select({ rows: count() })
-        .from(rollCallEvents)
-        .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.tripId, trip.id))),
+        .from(rollCallEventsBothSubjects)
+        .where(
+          and(
+            eq(rollCallEventsBothSubjects.shopId, shop.id),
+            eq(rollCallEventsBothSubjects.tripId, trip.id),
+          ),
+        ),
     ).toEqual([{ rows: 0 }]);
   });
 
@@ -494,9 +499,12 @@ describe("markBookingNoShow", () => {
     expect(
       await db
         .select({ rows: count() })
-        .from(rollCallEvents)
+        .from(rollCallEventsBothSubjects)
         .where(
-          and(eq(rollCallEvents.bookingId, bookingId), eq(rollCallEvents.checkpoint, "departure")),
+          and(
+            eq(rollCallEventsBothSubjects.bookingId, bookingId),
+            eq(rollCallEventsBothSubjects.checkpoint, "departure"),
+          ),
         ),
     ).toEqual([{ rows: 1 }]);
 

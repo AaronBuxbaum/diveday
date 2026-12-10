@@ -1,8 +1,8 @@
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
-import { cards, people, rollCallEvents } from "@/db/schema";
-import { seatMarks } from "./roll-call-subject";
+import { cards, people, rollCallEventsBothSubjects } from "@/db/schema";
+import { markKindIs } from "./roll-call-subject";
 
 /**
  * A per-shop transaction lock serializes person merge/erasure with shared
@@ -83,7 +83,7 @@ export async function rewriteBoardingSnapshotReviewer(
       ? { reviewedByPersonId: null, reviewedByName: null }
       : { reviewedByPersonId: toPersonId };
   await db
-    .update(rollCallEvents)
+    .update(rollCallEventsBothSubjects)
     .set({
       certificationSnapshot: sql`(
       select jsonb_agg(case when card ->> 'reviewedByPersonId' in (${sql.join(
@@ -91,14 +91,14 @@ export async function rewriteBoardingSnapshotReviewer(
         sql`, `,
       )})
         then card || ${JSON.stringify(patch)}::jsonb else card end order by ordinal)
-      from jsonb_array_elements(${rollCallEvents.certificationSnapshot}) with ordinality as item(card, ordinal)
+      from jsonb_array_elements(${rollCallEventsBothSubjects.certificationSnapshot}) with ordinality as item(card, ordinal)
     )`,
     })
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        sql`exists (select 1 from jsonb_array_elements(${rollCallEvents.certificationSnapshot}) as held(card) where held.card ->> 'reviewedByPersonId' in (${sql.join(
+        eq(rollCallEventsBothSubjects.shopId, shopId),
+        markKindIs("seat"),
+        sql`exists (select 1 from jsonb_array_elements(${rollCallEventsBothSubjects.certificationSnapshot}) as held(card) where held.card ->> 'reviewedByPersonId' in (${sql.join(
           fromPersonIds.map((id) => sql`${id}`),
           sql`, `,
         )}))`,

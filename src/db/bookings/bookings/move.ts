@@ -1,7 +1,6 @@
 import { and, asc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { arrivalTrailHighWater, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
 import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
 import {
   dateRequestOfferBookingFor,
@@ -20,7 +19,7 @@ import {
   checkoutsOfEitherPurpose,
   inboundMessages,
   people,
-  rollCallEvents,
+  seatMarks,
   tripHelpRequests,
   trips,
 } from "@/db/schema";
@@ -321,11 +320,9 @@ async function moveBookingIn(
     .limit(1);
   if (teamed) return { ok: false, reason: "on_buddy_team" };
   const [rolled] = await tx
-    .select({ id: rollCallEvents.id })
-    .from(rollCallEvents)
-    .where(
-      and(eq(rollCallEvents.shopId, shopId), seatMarks(), eq(rollCallEvents.bookingId, booking.id)),
-    )
+    .select({ id: seatMarks.id })
+    .from(seatMarks)
+    .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.bookingId, booking.id)))
     .limit(1);
   if (rolled) return { ok: false, reason: "roll_call_started" };
 

@@ -1,15 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
-import {
-  bookings,
-  buddyTeamEvents,
-  buddyTeamMembers,
-  people,
-  rollCallEvents,
-  trips,
-} from "@/db/schema";
+import { bookings, buddyTeamEvents, buddyTeamMembers, people, seatMarks, trips } from "@/db/schema";
 import { DEMO_REEF_DIVER_INDEXES } from "./bookings";
 import { at, DEMO_DAWN_BOAT } from "./clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
@@ -163,19 +155,13 @@ export async function seedDawnBuddyTeams(
       bookingId: bookings.id,
       fullName: people.fullName,
       bookedAt: bookings.createdAt,
-      status: rollCallEvents.status,
+      status: seatMarks.status,
     })
-    .from(rollCallEvents)
-    .innerJoin(bookings, eq(bookings.id, rollCallEvents.bookingId))
+    .from(seatMarks)
+    .innerJoin(bookings, eq(bookings.id, seatMarks.bookingId))
     .innerJoin(people, eq(people.id, bookings.personId))
-    .where(
-      and(
-        eq(rollCallEvents.tripId, dawn.id),
-        seatMarks(),
-        eq(rollCallEvents.checkpoint, "departure"),
-      ),
-    )
-    .orderBy(...oldestMarkFirst());
+    .where(and(eq(seatMarks.tripId, dawn.id), eq(seatMarks.checkpoint, "departure")))
+    .orderBy(...oldestMarkFirst(seatMarks));
   // The newest word per booking stands; a `cleared` undo leaves none.
   const standing = new Map<string, (typeof dockEvents)[number]>();
   for (const event of dockEvents) {

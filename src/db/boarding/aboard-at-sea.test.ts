@@ -13,7 +13,7 @@ import {
   activityEventsAllAudiences,
   bookingCapabilities,
   bookings,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
   tripStageEvents,
@@ -140,10 +140,13 @@ describe("cancelBooking refuses a diver marked aboard at sea (H-20261015-aboard-
 
   async function rollCallOf(db: AppDb, bookingId: string) {
     return db
-      .select({ status: rollCallEvents.status, checkpoint: rollCallEvents.checkpoint })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, bookingId))
-      .orderBy(asc(rollCallEvents.seq));
+      .select({
+        status: rollCallEventsBothSubjects.status,
+        checkpoint: rollCallEventsBothSubjects.checkpoint,
+      })
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, bookingId))
+      .orderBy(asc(rollCallEventsBothSubjects.seq));
   }
 
   it("refuses to remove a diver boarded at the dock once the boat has sailed", async () => {

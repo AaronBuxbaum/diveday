@@ -11,7 +11,7 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
-import { people, personRoles, rollCallEvents, shops, userAccounts } from "@/db/schema";
+import { people, personRoles, rollCallEventsBothSubjects, shops, userAccounts } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
@@ -204,9 +204,9 @@ describe("offline sync when the authenticated tenant changes in flight", () => {
     });
     expect(
       await db
-        .select({ id: rollCallEvents.id })
-        .from(rollCallEvents)
-        .where(eq(rollCallEvents.clientEventId, eventId)),
+        .select({ id: rollCallEventsBothSubjects.id })
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.clientEventId, eventId)),
     ).toHaveLength(0);
 
     // Older cached clients may omit the comparison field, so ownership of all

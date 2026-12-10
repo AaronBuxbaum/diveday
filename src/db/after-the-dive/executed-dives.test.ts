@@ -13,7 +13,7 @@ import {
   executedDives,
   people,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
   tripDives,
@@ -1066,9 +1066,9 @@ describe("peopleWhoDivedBefore", () => {
       await cancelSeat(ctx);
       const [other] = await otherShop(ctx.db);
       await ctx.db
-        .update(rollCallEvents)
+        .update(rollCallEventsBothSubjects)
         .set({ shopId: other.id })
-        .where(eq(rollCallEvents.bookingId, ctx.earlierBooking.bookingId));
+        .where(eq(rollCallEventsBothSubjects.bookingId, ctx.earlierBooking.bookingId));
       expect((await ctx.ask()).size).toBe(0);
     });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { eventTablesIn, findUnscopedEventReads } from "./check-event-scope.mjs";
 
-const TABLES = ["rollCallEvents", "executedDives"];
+const TABLES = ["rollCallEventsBothSubjects", "executedDives"];
 const lines = (source) =>
   findUnscopedEventReads(source, TABLES).findings.map((finding) => finding.line);
 
@@ -10,8 +10,8 @@ describe("a read of an event table", () => {
     expect(
       lines(`
         db.select()
-          .from(rollCallEvents)
-          .where(and(eq(rollCallEvents.shopId, shopId), eq(rollCallEvents.tripId, tripId)));
+          .from(rollCallEventsBothSubjects)
+          .where(and(eq(rollCallEventsBothSubjects.shopId, shopId), eq(rollCallEventsBothSubjects.tripId, tripId)));
       `),
     ).toEqual([]);
   });
@@ -19,9 +19,9 @@ describe("a read of an event table", () => {
   it("is refused by trip alone, the rehearsals.ts shape", () => {
     expect(
       lines(`
-        db.selectDistinct({ tripId: rollCallEvents.tripId })
-          .from(rollCallEvents)
-          .where(inArray(rollCallEvents.tripId, tripIds));
+        db.selectDistinct({ tripId: rollCallEventsBothSubjects.tripId })
+          .from(rollCallEventsBothSubjects)
+          .where(inArray(rollCallEventsBothSubjects.tripId, tripIds));
       `),
     ).toEqual([3]);
   });
@@ -30,7 +30,7 @@ describe("a read of an event table", () => {
     expect(
       lines(`
         const a = db.select().from(executedDives).where(eq(executedDives.tripId, tripId));
-        const b = db.select().from(rollCallEvents).where(eq(rollCallEvents.shopId, shopId));
+        const b = db.select().from(rollCallEventsBothSubjects).where(eq(rollCallEventsBothSubjects.shopId, shopId));
         const c = db.select().from(executedDives).where(eq(executedDives.shopId, shopId));
       `),
     ).toEqual([2]);
@@ -41,11 +41,11 @@ describe("a read of an event table", () => {
     // groupBy, and every shop's rows read at once.
     expect(
       lines(`
-        db.select({ shopId: rollCallEvents.shopId, reachedAt: min(rollCallEvents.occurredAt) })
-          .from(rollCallEvents)
-          .innerJoin(shops, eq(shops.id, rollCallEvents.shopId))
-          .where(eq(rollCallEvents.status, "boarded"))
-          .groupBy(rollCallEvents.shopId);
+        db.select({ shopId: rollCallEventsBothSubjects.shopId, reachedAt: min(rollCallEventsBothSubjects.occurredAt) })
+          .from(rollCallEventsBothSubjects)
+          .innerJoin(shops, eq(shops.id, rollCallEventsBothSubjects.shopId))
+          .where(eq(rollCallEventsBothSubjects.status, "boarded"))
+          .groupBy(rollCallEventsBothSubjects.shopId);
       `),
     ).toEqual([3]);
   });
@@ -53,7 +53,7 @@ describe("a read of an event table", () => {
   it("passes a filter over a set of shops", () => {
     expect(
       lines(`
-        db.select().from(rollCallEvents).where(inArray(rollCallEvents.shopId, shopIds));
+        db.select().from(rollCallEventsBothSubjects).where(inArray(rollCallEventsBothSubjects.shopId, shopIds));
       `),
     ).toEqual([]);
   });
@@ -62,7 +62,7 @@ describe("a read of an event table", () => {
     expect(
       lines(`
         // diveday:allow-unscoped-event: the nightly sweep reads every shop.
-        db.select().from(rollCallEvents).where(lt(rollCallEvents.occurredAt, cutoff));
+        db.select().from(rollCallEventsBothSubjects).where(lt(rollCallEventsBothSubjects.occurredAt, cutoff));
       `),
     ).toEqual([]);
   });
@@ -76,7 +76,7 @@ describe("the event tables", () => {
   it("are the *Events tables that carry a shop", () => {
     expect(
       eventTablesIn(`
-export const rollCallEvents = pgTable("roll_call_events", {
+export const rollCallEventsBothSubjects = pgTable("roll_call_events", {
   shopId: uuid("shop_id").notNull(),
 });
 export const stripeWebhookEvents = pgTable("stripe_webhook_events", {
@@ -86,6 +86,6 @@ export const people = pgTable("people", {
   shopId: uuid("shop_id").notNull(),
 });
 `),
-    ).toEqual(["rollCallEvents"]);
+    ).toEqual(["rollCallEventsBothSubjects"]);
   });
 });

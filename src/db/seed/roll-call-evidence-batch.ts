@@ -5,9 +5,9 @@ import {
   scopedCausalEvidence,
 } from "@/db/boarding/roll-call-causal-store";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
+import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
-import { rollCallEvents, tripScheduleDays, trips } from "@/db/schema";
+import { rollCallEventsBothSubjects, tripScheduleDays, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import {
   canonicalRollCallEvidenceId,
@@ -18,7 +18,7 @@ import type { SeedRollCallEvidenceInput } from "./roll-call-evidence";
 type EvidenceRow = Parameters<typeof scopedCausalEvidence>[0][number] & { seq: number };
 type Scope = { subject: RollCallCausalSubject; rows: EvidenceRow[]; fallbackDay: number };
 type ProjectionColumns = Pick<
-  typeof rollCallEvents.$inferSelect,
+  typeof rollCallEventsBothSubjects.$inferSelect,
   "meetingDay" | "status" | "causalFrontier" | "evidenceConflict" | "evidenceOrderingUnknown"
 >;
 
@@ -49,13 +49,13 @@ function scopeKey(subject: RollCallCausalSubject) {
 
 function scopeWhere(subject: RollCallCausalSubject) {
   return and(
-    eq(rollCallEvents.shopId, subject.shopId),
-    eq(rollCallEvents.tripId, subject.tripId),
-    eq(rollCallEvents.checkpoint, subject.checkpoint),
-    "bookingId" in subject ? seatMarks() : crewMarks(),
+    eq(rollCallEventsBothSubjects.shopId, subject.shopId),
+    eq(rollCallEventsBothSubjects.tripId, subject.tripId),
+    eq(rollCallEventsBothSubjects.checkpoint, subject.checkpoint),
+    markKindIs("bookingId" in subject ? "seat" : "crew"),
     "bookingId" in subject
-      ? eq(rollCallEvents.bookingId, subject.bookingId)
-      : eq(rollCallEvents.crewPersonId, subject.personId),
+      ? eq(rollCallEventsBothSubjects.bookingId, subject.bookingId)
+      : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
   );
 }
 
@@ -119,8 +119,8 @@ export async function seedRollCallEvidenceBatch(
   authorScalar: (
     tx: DbExecutor,
     value: SeedRollCallEvidenceInput,
-  ) => Promise<(typeof rollCallEvents.$inferSelect)[]>,
-): Promise<(typeof rollCallEvents.$inferSelect)[]> {
+  ) => Promise<(typeof rollCallEventsBothSubjects.$inferSelect)[]>,
+): Promise<(typeof rollCallEventsBothSubjects.$inferSelect)[]> {
   if (events.length === 0) return [];
   return db.transaction(async (tx) => {
     // A stable trip lock order also covers arrays spanning several departures.
@@ -171,10 +171,9 @@ export async function seedRollCallEvidenceBatch(
         ? []
         : await tx
             .select()
-            // diveday:roll-call-both-subjects: Every OR branch in scopeWhere names the kind and subject.
-            .from(rollCallEvents)
+            .from(rollCallEventsBothSubjects)
             .where(or(...[...scopes.values()].map(({ subject }) => scopeWhere(subject))))
-            .orderBy(...oldestMarkFirst());
+            .orderBy(...oldestMarkFirst(rollCallEventsBothSubjects));
     const preExistingScopes = new Set<string>();
     let hasUnmappedExistingEvidence = false;
     for (const row of existing) {
@@ -233,13 +232,13 @@ export async function seedRollCallEvidenceBatch(
     if (ties) {
       // seq is not unique. Let the scalar SQL path retain its own tie choice
       // instead of inventing a tie-breaker in a batch optimization.
-      const written: (typeof rollCallEvents.$inferSelect)[] = [];
+      const written: (typeof rollCallEventsBothSubjects.$inferSelect)[] = [];
       for (const value of authored) written.push(...(await authorScalar(tx, value)));
       return written;
     }
 
-    const values: (typeof rollCallEvents.$inferInsert)[] = [];
-    const pending = new Map<string, typeof rollCallEvents.$inferInsert>();
+    const values: (typeof rollCallEventsBothSubjects.$inferInsert)[] = [];
+    const pending = new Map<string, typeof rollCallEventsBothSubjects.$inferInsert>();
     const returnedProjection = new Map<string, ProjectionColumns>();
     const existingRevisions = new Map<
       string,
@@ -335,15 +334,14 @@ export async function seedRollCallEvidenceBatch(
         latest.meetingDay = groupDay;
       }
     }
-    const written = await tx.insert(rollCallEvents).values(values).returning();
+    const written = await tx.insert(rollCallEventsBothSubjects).values(values).returning();
     // Only derived columns of pre-existing rows that scalar prefix refreshes
     // touched. Original intent, actor, note and raw capture time stay immutable.
     for (const [id, revision] of existingRevisions) {
       await tx
-        // diveday:roll-call-both-subjects: Iterates both kinds; scopeWhere confines each revision to its named kind and subject.
-        .update(rollCallEvents)
+        .update(rollCallEventsBothSubjects)
         .set(revision.projection)
-        .where(and(scopeWhere(revision.subject), eq(rollCallEvents.id, id)));
+        .where(and(scopeWhere(revision.subject), eq(rollCallEventsBothSubjects.id, id)));
     }
     for (const [key, { subject }] of scopes) {
       // An initially empty, locked scope contains only these fully projected

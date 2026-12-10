@@ -2,7 +2,7 @@ import { and, eq, notExists } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { rollCallEvents, tripAssignments } from "@/db/schema";
+import { crewMarks, rollCallEventsBothSubjects, tripAssignments } from "@/db/schema";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -15,7 +15,6 @@ import { isNewerMark, newestMarkFirst, oldestMarkFirst } from "./roll-call-order
 import {
   asCrewMark,
   asSeatMark,
-  crewMarks,
   crewSubject,
   markSubjectId,
   splitRollCallRows,
@@ -119,12 +118,12 @@ describe("a roll-call mark names exactly one subject", () => {
     await expect(
       db.transaction(async (tx) => {
         // @ts-expect-error `subjectKind` is required: the table has no default.
-        await tx.insert(rollCallEvents).values(row);
+        await tx.insert(rollCallEventsBothSubjects).values(row);
       }),
     ).rejects.toMatchObject({
       cause: { code: "23502", column: "subject_kind" },
     });
-    await db.insert(rollCallEvents).values({ ...row, subjectKind: "seat" });
+    await db.insert(rollCallEventsBothSubjects).values({ ...row, subjectKind: "seat" });
   });
 
   it("keeps each half's evidence on its own half", async () => {
@@ -249,9 +248,14 @@ describe("the two halves of one head count stay apart", () => {
     // about the crew member was written.
     expect(crewReplay).toEqual({ ok: false, reason: CLIENT_EVENT_CONFLICT });
     const crewRows = await db
-      .select({ id: rollCallEvents.id })
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.tripId, tripId), eq(rollCallEvents.crewPersonId, staffId)));
+      .select({ id: rollCallEventsBothSubjects.id })
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.tripId, tripId),
+          eq(rollCallEventsBothSubjects.crewPersonId, staffId),
+        ),
+      );
     expect(crewRows).toEqual([]);
   });
 
@@ -281,9 +285,14 @@ describe("the two halves of one head count stay apart", () => {
       }),
     ).resolves.toEqual({ ok: false, reason: CLIENT_EVENT_CONFLICT });
     const seatRows = await db
-      .select({ id: rollCallEvents.id })
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.tripId, tripId), eq(rollCallEvents.bookingId, bookingId)));
+      .select({ id: rollCallEventsBothSubjects.id })
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.tripId, tripId),
+          eq(rollCallEventsBothSubjects.bookingId, bookingId),
+        ),
+      );
     expect(seatRows).toEqual([]);
   });
 
@@ -395,11 +404,7 @@ describe("the order of roll-call marks (one helper, src/db/boarding/roll-call-or
     // The second insert is the later tap: "not back aboard" after "boarded".
     await seedRollCallEvidence(db, { ...base, status: "boarded" });
     await seedRollCallEvidence(db, { ...base, status: "not_boarded" });
-    const scope = and(
-      eq(rollCallEvents.shopId, shop.id),
-      crewMarks(),
-      eq(rollCallEvents.tripId, tripId),
-    );
+    const scope = and(eq(crewMarks.shopId, shop.id), eq(crewMarks.tripId, tripId));
     return { db, scope };
   }
 
@@ -407,14 +412,14 @@ describe("the order of roll-call marks (one helper, src/db/boarding/roll-call-or
     const { db, scope } = await twoTapsInOneInstant();
     const newest = await db
       .select()
-      .from(rollCallEvents)
+      .from(crewMarks)
       .where(scope)
-      .orderBy(...newestMarkFirst());
+      .orderBy(...newestMarkFirst(crewMarks));
     const oldest = await db
       .select()
-      .from(rollCallEvents)
+      .from(crewMarks)
       .where(scope)
-      .orderBy(...oldestMarkFirst());
+      .orderBy(...oldestMarkFirst(crewMarks));
     expect(newest.map((row) => row.status)).toEqual(["not_boarded", "boarded"]);
     expect(oldest.map((row) => row.status)).toEqual(["boarded", "not_boarded"]);
     expect([...newest].sort(compareMarkOrder).map((row) => row.status)).toEqual([
@@ -425,21 +430,20 @@ describe("the order of roll-call marks (one helper, src/db/boarding/roll-call-or
 
   it("finds no newer mark only for the standing one", async () => {
     const { db, scope } = await twoTapsInOneInstant();
-    const newer = alias(rollCallEvents, "newer");
+    const newer = alias(crewMarks, "newer");
     const newerMark = db
       .select({ id: newer.id })
       .from(newer)
       .where(
         and(
-          crewMarks(newer),
-          eq(newer.tripId, rollCallEvents.tripId),
-          eq(newer.crewPersonId, rollCallEvents.crewPersonId),
-          isNewerMark(newer, rollCallEvents),
+          eq(newer.tripId, crewMarks.tripId),
+          eq(newer.crewPersonId, crewMarks.crewPersonId),
+          isNewerMark(newer, crewMarks),
         ),
       );
     const standing = await db
-      .select({ status: rollCallEvents.status })
-      .from(rollCallEvents)
+      .select({ status: crewMarks.status })
+      .from(crewMarks)
       .where(and(scope, notExists(newerMark)));
     expect(standing).toEqual([{ status: "not_boarded" }]);
   });

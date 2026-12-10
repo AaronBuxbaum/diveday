@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, inArray, lte, notExists } from "drizzle-orm";
+import { and, asc, eq, getViewSelectedFields, gt, gte, inArray, lte, notExists } from "drizzle-orm";
 import {
   listBoardedAtAnyCheckpointByTrip,
   listDepartureCrewRollCallByTrip,
@@ -7,7 +7,6 @@ import {
 import { listTripsReadiness } from "@/db/boarding/readiness";
 import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
 import {
   boats,
@@ -15,7 +14,7 @@ import {
   interests,
   people,
   personRoles,
-  rollCallEvents,
+  seatMarks,
   tripAssignments,
   trips,
 } from "@/db/schema";
@@ -396,22 +395,21 @@ async function boardedAfterLastDive(
   );
   const rows = await db
     .select({
-      event: rollCallEvents,
-      day: rollCallDayIndex(),
-      currentDay: rollCallCurrentDayIndex(),
+      event: getViewSelectedFields(seatMarks),
+      day: rollCallDayIndex(seatMarks),
+      currentDay: rollCallCurrentDayIndex(seatMarks),
     })
-    .from(rollCallEvents)
+    .from(seatMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
+        eq(seatMarks.shopId, shopId),
         inArray(
-          rollCallEvents.tripId,
+          seatMarks.tripId,
           departures.map((trip) => trip.id),
         ),
       ),
     )
-    .orderBy(...newestMarkFirst());
+    .orderBy(...newestMarkFirst(seatMarks));
   const seen = new Set<string>();
   for (const { event, day, currentDay } of await effectiveCausalRowsForDb(db, rows, {
     allSubjectEvents: true,

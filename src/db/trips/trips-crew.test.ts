@@ -299,7 +299,7 @@ describe("trip crew (CR-007: cross-tenant write path)", () => {
 
     /**
      * `deleteTrip` counted only
-     * `rollCallEvents`, so a **bookingless** trip that carried crew — a charter
+     * `rollCallEventsBothSubjects`, so a **bookingless** trip that carried crew — a charter
      * with a divemaster and no paying divers, or one whose only head count was
      * of its crew — walked straight past the "already sailed" guard and deleted
      * into a foreign-key violation instead of refusing cleanly.

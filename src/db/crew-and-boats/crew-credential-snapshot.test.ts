@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { changeStaffCredential, createStaffCredential } from "@/db/accounts/staff-credentials";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
-import { people, personRoles, rollCallEvents, tripAssignments } from "@/db/schema";
+import { people, personRoles, rollCallEventsBothSubjects, tripAssignments } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -45,12 +45,12 @@ describe("crew credential evidence on live boarding marks", () => {
     ).toMatchObject({ ok: true });
     const [event] = await db
       .select()
-      .from(rollCallEvents)
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.shopId, shop.id),
-          eq(rollCallEvents.tripId, trip.id),
-          eq(rollCallEvents.crewPersonId, staff.person.id),
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.tripId, trip.id),
+          eq(rollCallEventsBothSubjects.crewPersonId, staff.person.id),
         ),
       );
     const observed = event as unknown as {
@@ -113,15 +113,15 @@ describe("crew credential evidence on live boarding marks", () => {
     expect(renewed?.renewsAt).toBe("2027-07-20");
     const [event] = await db
       .select()
-      .from(rollCallEvents)
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.shopId, shop.id),
-          eq(rollCallEvents.tripId, trip.id),
-          eq(rollCallEvents.crewPersonId, staff.person.id),
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.tripId, trip.id),
+          eq(rollCallEventsBothSubjects.crewPersonId, staff.person.id),
         ),
       )
-      .orderBy(desc(rollCallEvents.seq))
+      .orderBy(desc(rollCallEventsBothSubjects.seq))
       .limit(1);
     expect(event?.credentialSnapshot).toEqual(
       expect.arrayContaining([
@@ -156,12 +156,12 @@ describe("crew credential evidence on live boarding marks", () => {
     ).toMatchObject({ ok: true });
     const [event] = await db
       .select()
-      .from(rollCallEvents)
+      .from(rollCallEventsBothSubjects)
       .where(
         and(
-          eq(rollCallEvents.shopId, shop.id),
-          eq(rollCallEvents.tripId, trip.id),
-          eq(rollCallEvents.crewPersonId, staff.person.id),
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.tripId, trip.id),
+          eq(rollCallEventsBothSubjects.crewPersonId, staff.person.id),
         ),
       );
     expect(event?.credentialSnapshot).toBeNull();
@@ -214,8 +214,13 @@ describe("crew credential evidence on live boarding marks", () => {
     ).toMatchObject({ ok: true });
     const [event] = await db
       .select()
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.crewPersonId, person.id)));
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.crewPersonId, person.id),
+        ),
+      );
     expect(event?.credentialSnapshot).toBeNull();
     expect(event?.credentialSnapshotStartedAt).toBeNull();
     expect(event?.credentialSnapshotCapturedAt).toBeNull();
@@ -232,8 +237,13 @@ describe("crew credential evidence on live boarding marks", () => {
     ).toMatchObject({ ok: true });
     const events = await db
       .select()
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.crewPersonId, person.id)));
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.crewPersonId, person.id),
+        ),
+      );
     expect(events).toHaveLength(2);
     expect(
       events.every(

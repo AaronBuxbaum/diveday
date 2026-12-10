@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { rollCallEvents, tripScheduleDays } from "@/db/schema";
+import { rollCallEventsBothSubjects, tripScheduleDays } from "@/db/schema";
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
@@ -263,8 +263,8 @@ it("does not collapse a new client identity into a retained server event identit
   });
   const [recorded] = await db
     .select()
-    .from(rollCallEvents)
-    .where(eq(rollCallEvents.clientEventId, legacy.eventId));
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.clientEventId, legacy.eventId));
   expect(recorded).toMatchObject({ status: "not_boarded", evidenceConflict: true });
   expect(recorded.causalFrontier).toHaveLength(2);
   const manifest = await getTripManifest(db, shop.id, reef.id, "after_dive_1");
@@ -348,8 +348,8 @@ for (const role of ["diver", "crew"] as const) {
       ).toMatchObject({ ok: true, duplicate: true });
       const [stored] = await db
         .select()
-        .from(rollCallEvents)
-        .where(eq(rollCallEvents.clientEventId, undo.clientEventId));
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.clientEventId, undo.clientEventId));
       expect(stored.observedEvidenceIds).toBeNull();
       expect(stored.retractsEventId).toBe(first.ok ? first.eventId : null);
     });

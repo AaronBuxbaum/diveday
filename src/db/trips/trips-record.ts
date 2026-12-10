@@ -46,7 +46,7 @@ import {
   executedDives,
   people,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
   tripDives,
@@ -1453,8 +1453,7 @@ export async function editTripConditions(
 
 /** Whether anybody, diver or crew, has a roll-call or boarding event on this trip. */
 export function rollCallStartedOn(tripId: SQLWrapper | string): SQL<boolean> {
-  // diveday:roll-call-both-subjects: a mark on either half means roll call has started.
-  return sql<boolean>`exists (select 1 from ${rollCallEvents} where ${rollCallEvents.tripId} = ${tripId})`.mapWith(
+  return sql<boolean>`exists (select 1 from ${rollCallEventsBothSubjects} where ${rollCallEventsBothSubjects.tripId} = ${tripId})`.mapWith(
     Boolean,
   );
 }

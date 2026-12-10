@@ -1,7 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { loadShopExportBundleInput } from "@/db/export";
-import { rollCallEvents } from "@/db/schema";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -52,12 +52,12 @@ async function seat(titlePrefix: string, wanting?: "ready") {
   const newest = async () => {
     const [row] = await db
       .select({
-        status: rollCallEvents.readinessStatus,
-        blockers: rollCallEvents.readinessBlockers,
+        status: rollCallEventsBothSubjects.readinessStatus,
+        blockers: rollCallEventsBothSubjects.readinessBlockers,
       })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, booking.booking.id))
-      .orderBy(desc(rollCallEvents.seq))
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, booking.booking.id))
+      .orderBy(desc(rollCallEventsBothSubjects.seq))
       .limit(1);
     return row;
   };
@@ -216,11 +216,11 @@ describe("erasing a diver counted aboard while blocked", () => {
 
     const rows = await db
       .select({
-        status: rollCallEvents.status,
-        blockers: rollCallEvents.readinessBlockers,
+        status: rollCallEventsBothSubjects.status,
+        blockers: rollCallEventsBothSubjects.readinessBlockers,
       })
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, base.bookingId));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, base.bookingId));
     // The boarding fact stays; the list of why the person was blocked goes.
     expect(rows.some((row) => row.status === "boarded")).toBe(true);
     expect(rows.every((row) => row.blockers === null)).toBe(true);

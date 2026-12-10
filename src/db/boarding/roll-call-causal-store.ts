@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   people,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripAssignments,
   tripScheduleDays,
   trips,
@@ -26,7 +26,7 @@ import {
 import { carriedMissing, manifestRollCallView, standingByDay } from "@/lib/boarding/roll-call-days";
 import { nowDate } from "@/lib/time/clock";
 import { rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
-import { crewMarks, seatMarks } from "./roll-call-subject";
+import { markKindIs } from "./roll-call-subject";
 
 export type RollCallCausalSubject = {
   shopId: string;
@@ -34,7 +34,7 @@ export type RollCallCausalSubject = {
   checkpoint: string;
 } & ({ bookingId: string } | { personId: string });
 
-type CausalEvent = typeof rollCallEvents.$inferSelect;
+type CausalEvent = typeof rollCallEventsBothSubjects.$inferSelect;
 
 /** Recompute each subject/checkpoint/day once from its original statements. */
 export function projectCausalEvents(
@@ -225,17 +225,19 @@ async function offlineSourcesForRows<T extends { event: CausalEvent; day: number
   ];
   if (!seats.length && !crew.length) return [];
   const events = await db
-    .select({ event: rollCallEvents, day: rollCallDayIndex() })
-    .from(rollCallEvents)
-    // diveday:roll-call-both-subjects: the paired subject predicates bound this lookup.
+    .select({
+      event: rollCallEventsBothSubjects,
+      day: rollCallDayIndex(rollCallEventsBothSubjects),
+    })
+    .from(rollCallEventsBothSubjects)
     .where(
       and(
-        inArray(rollCallEvents.tripId, trips),
-        inArray(rollCallEvents.shopId, shops),
-        eq(rollCallEvents.source, "offline"),
+        inArray(rollCallEventsBothSubjects.tripId, trips),
+        inArray(rollCallEventsBothSubjects.shopId, shops),
+        eq(rollCallEventsBothSubjects.source, "offline"),
         or(
-          seats.length ? inArray(rollCallEvents.bookingId, seats) : undefined,
-          crew.length ? inArray(rollCallEvents.crewPersonId, crew) : undefined,
+          seats.length ? inArray(rollCallEventsBothSubjects.bookingId, seats) : undefined,
+          crew.length ? inArray(rollCallEventsBothSubjects.crewPersonId, crew) : undefined,
         ),
       ),
     );
@@ -339,16 +341,17 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
     !options.allSubjectEvents && tripIds.length && (seatIds.length || crewIds.length)
       ? await db
           .select()
-          .from(rollCallEvents)
-          // diveday:roll-call-both-subjects: scoped subjects are named in the paired predicates.
+          .from(rollCallEventsBothSubjects)
           .where(
             and(
-              inArray(rollCallEvents.tripId, tripIds),
-              inArray(rollCallEvents.shopId, shopIds),
-              eq(rollCallEvents.source, "live"),
+              inArray(rollCallEventsBothSubjects.tripId, tripIds),
+              inArray(rollCallEventsBothSubjects.shopId, shopIds),
+              eq(rollCallEventsBothSubjects.source, "live"),
               or(
-                seatIds.length ? inArray(rollCallEvents.bookingId, seatIds) : undefined,
-                crewIds.length ? inArray(rollCallEvents.crewPersonId, crewIds) : undefined,
+                seatIds.length ? inArray(rollCallEventsBothSubjects.bookingId, seatIds) : undefined,
+                crewIds.length
+                  ? inArray(rollCallEventsBothSubjects.crewPersonId, crewIds)
+                  : undefined,
               ),
             ),
           )
@@ -508,16 +511,16 @@ export async function causalMeetingDay(db: DbExecutor, tripId: string, captured?
 export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCausalSubject) {
   const loaded = await db
     .select()
-    .from(rollCallEvents)
+    .from(rollCallEventsBothSubjects)
     .where(
       and(
-        eq(rollCallEvents.shopId, subject.shopId),
-        eq(rollCallEvents.tripId, subject.tripId),
-        eq(rollCallEvents.checkpoint, subject.checkpoint),
-        "bookingId" in subject ? seatMarks() : crewMarks(),
+        eq(rollCallEventsBothSubjects.shopId, subject.shopId),
+        eq(rollCallEventsBothSubjects.tripId, subject.tripId),
+        eq(rollCallEventsBothSubjects.checkpoint, subject.checkpoint),
+        markKindIs("bookingId" in subject ? "seat" : "crew"),
         "bookingId" in subject
-          ? eq(rollCallEvents.bookingId, subject.bookingId)
-          : eq(rollCallEvents.crewPersonId, subject.personId),
+          ? eq(rollCallEventsBothSubjects.bookingId, subject.bookingId)
+          : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
       ),
     );
   const fallbackDay = await causalMeetingDay(db, subject.tripId);
@@ -554,20 +557,20 @@ export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCau
     if (!projection) throw new Error("roll-call projection missing");
     // Retain original intent before changing a previously uninitialized row.
     await db
-      .update(rollCallEvents)
+      .update(rollCallEventsBothSubjects)
       .set({
-        statementStatus: sql`coalesce(${rollCallEvents.statementStatus}, ${rollCallEvents.status})`,
+        statementStatus: sql`coalesce(${rollCallEventsBothSubjects.statementStatus}, ${rollCallEventsBothSubjects.status})`,
         meetingDay: day,
       })
       .where(
         and(
-          eq(rollCallEvents.shopId, subject.shopId),
-          eq(rollCallEvents.id, latest.id),
-          "bookingId" in subject ? seatMarks() : crewMarks(),
+          eq(rollCallEventsBothSubjects.shopId, subject.shopId),
+          eq(rollCallEventsBothSubjects.id, latest.id),
+          markKindIs("bookingId" in subject ? "seat" : "crew"),
         ),
       );
     await db
-      .update(rollCallEvents)
+      .update(rollCallEventsBothSubjects)
       .set({
         status: projection.status ?? "cleared",
         causalFrontier: projection.frontier,
@@ -576,9 +579,9 @@ export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCau
       })
       .where(
         and(
-          eq(rollCallEvents.shopId, subject.shopId),
-          eq(rollCallEvents.id, latest.id),
-          "bookingId" in subject ? seatMarks() : crewMarks(),
+          eq(rollCallEventsBothSubjects.shopId, subject.shopId),
+          eq(rollCallEventsBothSubjects.id, latest.id),
+          markKindIs("bookingId" in subject ? "seat" : "crew"),
         ),
       );
   }
@@ -595,11 +598,15 @@ export async function manifestCausalContexts(db: DbExecutor, shopId: string, tri
  */
 export async function manifestRollCallReads(db: DbExecutor, shopId: string, tripId: string) {
   const loaded = await db
-    .select({ event: rollCallEvents, recorder: people.fullName })
-    // diveday:roll-call-both-subjects: keys include kind; context is for the complete manifest.
-    .from(rollCallEvents)
-    .innerJoin(people, eq(people.id, rollCallEvents.recordedByPersonId))
-    .where(and(eq(rollCallEvents.shopId, shopId), eq(rollCallEvents.tripId, tripId)));
+    .select({ event: rollCallEventsBothSubjects, recorder: people.fullName })
+    .from(rollCallEventsBothSubjects)
+    .innerJoin(people, eq(people.id, rollCallEventsBothSubjects.recordedByPersonId))
+    .where(
+      and(
+        eq(rollCallEventsBothSubjects.shopId, shopId),
+        eq(rollCallEventsBothSubjects.tripId, tripId),
+      ),
+    );
   const windows = await db
     .select({ startsAt: tripScheduleDays.startsAt, endsAt: tripScheduleDays.endsAt })
     .from(tripScheduleDays)
@@ -768,16 +775,16 @@ export async function causalRetractionTarget(
 ): Promise<string | undefined> {
   const loaded = await db
     .select()
-    .from(rollCallEvents)
+    .from(rollCallEventsBothSubjects)
     .where(
       and(
-        eq(rollCallEvents.shopId, subject.shopId),
-        eq(rollCallEvents.tripId, subject.tripId),
-        eq(rollCallEvents.checkpoint, subject.checkpoint),
-        "bookingId" in subject ? seatMarks() : crewMarks(),
+        eq(rollCallEventsBothSubjects.shopId, subject.shopId),
+        eq(rollCallEventsBothSubjects.tripId, subject.tripId),
+        eq(rollCallEventsBothSubjects.checkpoint, subject.checkpoint),
+        markKindIs("bookingId" in subject ? "seat" : "crew"),
         "bookingId" in subject
-          ? eq(rollCallEvents.bookingId, subject.bookingId)
-          : eq(rollCallEvents.crewPersonId, subject.personId),
+          ? eq(rollCallEventsBothSubjects.bookingId, subject.bookingId)
+          : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
       ),
     );
   const fallbackDay = await causalMeetingDay(db, subject.tripId);
@@ -830,7 +837,7 @@ export async function causalRetractionTarget(
  */
 export function scopedCausalEvidence(
   rows: readonly Pick<
-    typeof rollCallEvents.$inferSelect,
+    typeof rollCallEventsBothSubjects.$inferSelect,
     | "id"
     | "clientEventId"
     | "status"
@@ -871,7 +878,7 @@ export async function prepareCausalRollCall(
   db: DbExecutor,
   subject: RollCallCausalSubject,
   input: {
-    status: (typeof rollCallEvents.$inferSelect)["status"];
+    status: (typeof rollCallEventsBothSubjects.$inferSelect)["status"];
     clientEventId?: string;
     eventId?: string;
     observedEvidenceIds?: string[];
@@ -886,16 +893,16 @@ export async function prepareCausalRollCall(
   const fallbackDay = await causalMeetingDay(db, subject.tripId);
   const loaded = await db
     .select()
-    .from(rollCallEvents)
+    .from(rollCallEventsBothSubjects)
     .where(
       and(
-        eq(rollCallEvents.shopId, subject.shopId),
-        eq(rollCallEvents.tripId, subject.tripId),
-        eq(rollCallEvents.checkpoint, subject.checkpoint),
-        "bookingId" in subject ? seatMarks() : crewMarks(),
+        eq(rollCallEventsBothSubjects.shopId, subject.shopId),
+        eq(rollCallEventsBothSubjects.tripId, subject.tripId),
+        eq(rollCallEventsBothSubjects.checkpoint, subject.checkpoint),
+        markKindIs("bookingId" in subject ? "seat" : "crew"),
         "bookingId" in subject
-          ? eq(rollCallEvents.bookingId, subject.bookingId)
-          : eq(rollCallEvents.crewPersonId, subject.personId),
+          ? eq(rollCallEventsBothSubjects.bookingId, subject.bookingId)
+          : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
       ),
     );
   const rows = (

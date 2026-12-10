@@ -1,9 +1,8 @@
 import { and, eq, exists, ne, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { isNewerMark } from "@/db/boarding/roll-call-order";
-import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
-import { rollCallEvents, trips } from "@/db/schema/index";
+import { crewMarks, seatMarks, trips } from "@/db/schema/index";
 
 /**
  * Whether the trip in the outer query has any **standing** roll-call result
@@ -16,17 +15,16 @@ import { rollCallEvents, trips } from "@/db/schema/index";
  * either at a desk later cannot undo a result recorded on the boat.
  */
 export function tripHasStandingSailedRollCall(db: DbExecutor) {
-  const diver = alias(rollCallEvents, "sailed_diver_event");
-  const newerDiver = alias(rollCallEvents, "newer_sailed_diver_event");
-  const crew = alias(rollCallEvents, "sailed_crew_event");
-  const newerCrew = alias(rollCallEvents, "newer_sailed_crew_event");
+  const diver = alias(seatMarks, "sailed_diver_event");
+  const newerDiver = alias(seatMarks, "newer_sailed_diver_event");
+  const crew = alias(crewMarks, "sailed_crew_event");
+  const newerCrew = alias(crewMarks, "newer_sailed_crew_event");
 
   const diverHasNewerAtCheckpoint = db
     .select({ one: sql`1` })
     .from(newerDiver)
     .where(
       and(
-        seatMarks(newerDiver),
         eq(newerDiver.shopId, diver.shopId),
         eq(newerDiver.tripId, diver.tripId),
         eq(newerDiver.bookingId, diver.bookingId),
@@ -40,7 +38,6 @@ export function tripHasStandingSailedRollCall(db: DbExecutor) {
     .from(diver)
     .where(
       and(
-        seatMarks(diver),
         eq(diver.shopId, trips.shopId),
         eq(diver.tripId, trips.id),
         or(
@@ -56,7 +53,6 @@ export function tripHasStandingSailedRollCall(db: DbExecutor) {
     .from(newerCrew)
     .where(
       and(
-        crewMarks(newerCrew),
         eq(newerCrew.shopId, crew.shopId),
         eq(newerCrew.tripId, crew.tripId),
         eq(newerCrew.crewPersonId, crew.crewPersonId),
@@ -70,7 +66,6 @@ export function tripHasStandingSailedRollCall(db: DbExecutor) {
     .from(crew)
     .where(
       and(
-        crewMarks(crew),
         eq(crew.shopId, trips.shopId),
         eq(crew.tripId, trips.id),
         or(

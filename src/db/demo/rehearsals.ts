@@ -1,15 +1,15 @@
 import { and, eq, inArray, isNull, lte, ne, or } from "drizzle-orm";
-import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import { releasePackageCoverageForBooking } from "@/db/bookings/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear/gear-reservations";
 import {
   bookings,
   checkoutsOfEitherPurpose,
+  crewMarks,
   executedDives,
   incidentReports,
   interests,
-  rollCallEvents,
+  seatMarks,
   shops,
   trips,
   waiverRecords,
@@ -269,25 +269,23 @@ export async function rehearsalsWithEvidence(
 ): Promise<Set<string>> {
   if (tripIds.length === 0) return new Set();
   const counted = await db
-    .selectDistinct({ tripId: rollCallEvents.tripId })
-    .from(rollCallEvents)
+    .selectDistinct({ tripId: seatMarks.tripId })
+    .from(seatMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        seatMarks(),
-        inArray(rollCallEvents.tripId, [...tripIds]),
-        or(eq(rollCallEvents.status, "boarded"), ne(rollCallEvents.checkpoint, "departure")),
+        eq(seatMarks.shopId, shopId),
+        inArray(seatMarks.tripId, [...tripIds]),
+        or(eq(seatMarks.status, "boarded"), ne(seatMarks.checkpoint, "departure")),
       ),
     );
   const crew = await db
-    .selectDistinct({ tripId: rollCallEvents.tripId })
-    .from(rollCallEvents)
+    .selectDistinct({ tripId: crewMarks.tripId })
+    .from(crewMarks)
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        crewMarks(),
-        inArray(rollCallEvents.tripId, [...tripIds]),
-        or(eq(rollCallEvents.status, "boarded"), ne(rollCallEvents.checkpoint, "departure")),
+        eq(crewMarks.shopId, shopId),
+        inArray(crewMarks.tripId, [...tripIds]),
+        or(eq(crewMarks.status, "boarded"), ne(crewMarks.checkpoint, "departure")),
       ),
     );
   const reported = await db

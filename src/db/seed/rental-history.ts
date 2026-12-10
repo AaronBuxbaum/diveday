@@ -1,6 +1,12 @@
 import { and, asc, desc, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, gearItems, gearReservations, rollCallEvents, trips } from "@/db/schema";
+import {
+  bookings,
+  gearItems,
+  gearReservations,
+  rollCallEventsBothSubjects,
+  trips,
+} from "@/db/schema";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
 
@@ -34,12 +40,12 @@ export async function seedRentalHistory(
     .select({ id: bookings.id, tripId: bookings.tripId, createdAt: bookings.createdAt })
     .from(bookings)
     .innerJoin(
-      rollCallEvents,
+      rollCallEventsBothSubjects,
       and(
-        eq(rollCallEvents.bookingId, bookings.id),
-        eq(rollCallEvents.subjectKind, "seat"),
-        eq(rollCallEvents.checkpoint, "departure"),
-        eq(rollCallEvents.status, "boarded"),
+        eq(rollCallEventsBothSubjects.bookingId, bookings.id),
+        eq(rollCallEventsBothSubjects.subjectKind, "seat"),
+        eq(rollCallEventsBothSubjects.checkpoint, "departure"),
+        eq(rollCallEventsBothSubjects.status, "boarded"),
       ),
     )
     .where(

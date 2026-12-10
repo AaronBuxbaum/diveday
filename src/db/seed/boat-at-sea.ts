@@ -1,12 +1,7 @@
 import { and, asc, eq, gte, inArray, isNull, lte, notInArray } from "drizzle-orm";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import {
-  crewMarks,
-  markBookingId,
-  markCrewPersonId,
-  seatMarks,
-} from "@/db/boarding/roll-call-subject";
+import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-guard";
 import { paymentEntries } from "@/db/money/payments";
@@ -16,6 +11,7 @@ import {
   buddyTeamEvents,
   buddyTeamMembers,
   cards,
+  crewMarks,
   type DiveSpecialty,
   diveSites,
   executedDives,
@@ -23,7 +19,7 @@ import {
   personRoles,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
-  rollCallEvents,
+  seatMarks,
   shops,
   type TripAssignmentRole,
   tripAssignments,
@@ -742,26 +738,26 @@ async function bringBoatHome(
 
   const divers = await db
     .select({
-      bookingId: markBookingId(),
-      checkpoint: rollCallEvents.checkpoint,
-      status: rollCallEvents.status,
-      occurredAt: rollCallEvents.occurredAt,
+      bookingId: markBookingId(seatMarks),
+      checkpoint: seatMarks.checkpoint,
+      status: seatMarks.status,
+      occurredAt: seatMarks.occurredAt,
     })
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.tripId, trip.id), seatMarks()))
+    .from(seatMarks)
+    .where(eq(seatMarks.tripId, trip.id))
     // Oldest first, the roll call's own order, so the last row per person is
     // the mark standing now.
-    .orderBy(...oldestMarkFirst());
+    .orderBy(...oldestMarkFirst(seatMarks));
   const crew = await db
     .select({
-      personId: markCrewPersonId(),
-      checkpoint: rollCallEvents.checkpoint,
-      status: rollCallEvents.status,
-      occurredAt: rollCallEvents.occurredAt,
+      personId: markCrewPersonId(crewMarks),
+      checkpoint: crewMarks.checkpoint,
+      status: crewMarks.status,
+      occurredAt: crewMarks.occurredAt,
     })
-    .from(rollCallEvents)
-    .where(and(eq(rollCallEvents.tripId, trip.id), crewMarks()))
-    .orderBy(...oldestMarkFirst());
+    .from(crewMarks)
+    .where(eq(crewMarks.tripId, trip.id))
+    .orderBy(...oldestMarkFirst(crewMarks));
 
   const lastCount = [...divers, ...crew]
     .filter((row) => row.checkpoint === "after_dive_2")

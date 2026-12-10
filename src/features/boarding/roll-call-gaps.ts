@@ -9,19 +9,20 @@
  * It sits below Today (`src/features/day/today`) because those substrate callers
  * need it, and nothing in `src/db` may import a feature.
  */
-import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, getViewSelectedFields, gte, inArray, lte, sql } from "drizzle-orm";
 import {
   recountApplies,
   recountKey,
   rollCallProjectionForDb,
 } from "@/db/boarding/roll-call-causal-store";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
-import { asCrewMark, asSeatMark, crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
+import { asCrewMark, asSeatMark } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
+import { crewMarks, seatMarks } from "@/db/schema";
 import {
   bookings,
   courses,
-  rollCallEvents,
+  type rollCallEventsBothSubjects,
   tripAssignments,
   tripScheduleDays,
   trips,
@@ -284,7 +285,7 @@ export type OpenRollCall = {
  * a person recorded not back aboard is missing exactly as before, and
  * another dive's open count is raised exactly as before.
  */
-type GapRawEvent = { event: typeof rollCallEvents.$inferSelect; day: number };
+type GapRawEvent = { event: typeof rollCallEventsBothSubjects.$inferSelect; day: number };
 
 function hasRecountRisk(
   rows: readonly GapRawEvent[],
@@ -398,32 +399,26 @@ export async function listRollCallGaps(
       .where(and(eq(bookings.shopId, shopId), inArray(bookings.tripId, tripIds), seatNotCancelled)),
     db
       .select({
-        event: rollCallEvents,
-        day: rollCallDayIndex(),
+        event: getViewSelectedFields(seatMarks),
+        day: rollCallDayIndex(seatMarks),
       })
-      .from(rollCallEvents)
+      .from(seatMarks)
       // Same guard `boardedCountsByTrip` applies: a booking cancelled after the
       // boat left keeps its event rows, and they must not answer for a roster
       // it is no longer on.
-      .innerJoin(bookings, and(eq(bookings.id, rollCallEvents.bookingId), seatNotCancelled))
-      .where(
-        and(
-          eq(rollCallEvents.shopId, shopId),
-          seatMarks(),
-          inArray(rollCallEvents.tripId, tripIds),
-        ),
-      )
+      .innerJoin(bookings, and(eq(bookings.id, seatMarks.bookingId), seatNotCancelled))
+      .where(and(eq(seatMarks.shopId, shopId), inArray(seatMarks.tripId, tripIds)))
       // `seq` is the final key for the same reason `src/db/boarding/manifests/` gives:
       // `created_at` is transaction time, so a batched write inside one
       // transaction leaves the order arbitrary — and Today's missing-diver row
       // and the manifest must never disagree about who is still in the water.
-      .orderBy(...oldestMarkFirst()),
+      .orderBy(...oldestMarkFirst(seatMarks)),
     db
       .select({
-        event: rollCallEvents,
-        day: rollCallDayIndex(),
+        event: getViewSelectedFields(crewMarks),
+        day: rollCallDayIndex(crewMarks),
       })
-      .from(rollCallEvents)
+      .from(crewMarks)
       // The crew counterpart of the cancelled-booking guard above: a person
       // taken off the roster keeps their event rows, and they must not answer
       // for a crew list they are no longer on. (`changeTripCrew` refuses to
@@ -432,18 +427,12 @@ export async function listRollCallGaps(
       .innerJoin(
         tripAssignments,
         and(
-          eq(tripAssignments.tripId, rollCallEvents.tripId),
-          eq(tripAssignments.personId, rollCallEvents.crewPersonId),
+          eq(tripAssignments.tripId, crewMarks.tripId),
+          eq(tripAssignments.personId, crewMarks.crewPersonId),
         ),
       )
-      .where(
-        and(
-          eq(rollCallEvents.shopId, shopId),
-          crewMarks(),
-          inArray(rollCallEvents.tripId, tripIds),
-        ),
-      )
-      .orderBy(...oldestMarkFirst()),
+      .where(and(eq(crewMarks.shopId, shopId), inArray(crewMarks.tripId, tripIds)))
+      .orderBy(...oldestMarkFirst(crewMarks)),
   ]);
   const notMade = notMadeStanding(sailed, [...rawEvents, ...rawCrewEvents]);
   const projection = await rollCallProjectionForDb(db, rawEvents, { allSubjectEvents: true });

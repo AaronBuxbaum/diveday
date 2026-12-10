@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import { retireRecapLinks } from "@/db/after-the-dive/recap-links";
-import { crewMarks } from "@/db/boarding/roll-call-subject";
+import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { AppTransaction } from "@/db/client";
 import { erasedPersonRowDeletes } from "@/db/people/person-columns";
 import * as schema from "@/db/schema/index";
@@ -34,7 +34,7 @@ import {
   personRoles,
   privatePersonPhotoUploads,
   pushSubscriptions,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   staffCredentialHistory,
   staffCredentials,
   staffShifts,
@@ -244,7 +244,7 @@ export async function scrubPersonRecord(
   );
 
   await tx
-    .update(rollCallEvents)
+    .update(rollCallEventsBothSubjects)
     .set({
       note: null,
       credentialSnapshot: null,
@@ -253,10 +253,13 @@ export async function scrubPersonRecord(
     })
     .where(
       and(
-        eq(rollCallEvents.shopId, shopId),
-        crewMarks(),
-        eq(rollCallEvents.crewPersonId, personId),
-        or(isNotNull(rollCallEvents.note), isNotNull(rollCallEvents.credentialSnapshot)),
+        eq(rollCallEventsBothSubjects.shopId, shopId),
+        markKindIs("crew"),
+        eq(rollCallEventsBothSubjects.crewPersonId, personId),
+        or(
+          isNotNull(rollCallEventsBothSubjects.note),
+          isNotNull(rollCallEventsBothSubjects.credentialSnapshot),
+        ),
       ),
     );
 

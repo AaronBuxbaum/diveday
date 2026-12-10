@@ -7,7 +7,7 @@ import {
   diveNotMadeEvents,
   executedDives,
   people,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   tripAssignments,
   tripScheduleDays,
   trips,
@@ -189,15 +189,14 @@ async function countBegun(
   input: { shopId: string; tripId: string; diveNumber: number; day: number },
 ): Promise<boolean> {
   const rows = await db
-    .select({ day: rollCallDayIndex() })
-    .from(rollCallEvents)
+    .select({ day: rollCallDayIndex(rollCallEventsBothSubjects) })
+    .from(rollCallEventsBothSubjects)
     .where(
       and(
-        eq(rollCallEvents.shopId, input.shopId),
-        eq(rollCallEvents.tripId, input.tripId),
-        // diveday:roll-call-both-subjects: a result for a diver or a crew member begins the count.
-        eq(rollCallEvents.checkpoint, `after_dive_${input.diveNumber}`),
-        inArray(rollCallEvents.status, ["boarded", "not_boarded"]),
+        eq(rollCallEventsBothSubjects.shopId, input.shopId),
+        eq(rollCallEventsBothSubjects.tripId, input.tripId),
+        eq(rollCallEventsBothSubjects.checkpoint, `after_dive_${input.diveNumber}`),
+        inArray(rollCallEventsBothSubjects.status, ["boarded", "not_boarded"]),
       ),
     );
   // A result whose day is unknown (-1) may be today's, so it refuses too.

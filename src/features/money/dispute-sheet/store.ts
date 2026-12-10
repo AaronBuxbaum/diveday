@@ -1,9 +1,9 @@
 import { and, desc, eq, inArray, isNotNull, lte, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { queryAll } from "@/db/platform/query-helpers";
+import { seatMarks } from "@/db/schema";
 import {
   activityEventsAllAudiences,
   bookingArrivalEvents,
@@ -11,7 +11,6 @@ import {
   orderLineItems,
   orders,
   people,
-  rollCallEvents,
   trips,
   waiverRecords,
 } from "@/db/schema/index";
@@ -164,29 +163,23 @@ export async function getDisputeSheet(
     () =>
       db
         .select({
-          checkpoint: rollCallEvents.checkpoint,
-          status: rollCallEvents.status,
-          statementStatus: rollCallEvents.statementStatus,
-          evidenceConflict: rollCallEvents.evidenceConflict,
-          occurredAt: rollCallEvents.occurredAt,
-          createdAt: rollCallEvents.createdAt,
-          seq: rollCallEvents.seq,
-          source: rollCallEvents.source,
+          checkpoint: seatMarks.checkpoint,
+          status: seatMarks.status,
+          statementStatus: seatMarks.statementStatus,
+          evidenceConflict: seatMarks.evidenceConflict,
+          occurredAt: seatMarks.occurredAt,
+          createdAt: seatMarks.createdAt,
+          seq: seatMarks.seq,
+          source: seatMarks.source,
           recordedByName: recorders.fullName,
         })
-        .from(rollCallEvents)
+        .from(seatMarks)
         // diveday:allow-deleted-people: who recorded it, removed since or not.
         .innerJoin(
           recorders,
-          and(eq(recorders.id, rollCallEvents.recordedByPersonId), eq(recorders.shopId, shopId)),
+          and(eq(recorders.id, seatMarks.recordedByPersonId), eq(recorders.shopId, shopId)),
         )
-        .where(
-          and(
-            eq(rollCallEvents.shopId, shopId),
-            seatMarks(),
-            eq(rollCallEvents.bookingId, bookingId),
-          ),
-        ),
+        .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.bookingId, bookingId))),
     () =>
       db
         .select({

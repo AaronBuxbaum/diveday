@@ -83,7 +83,7 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [live-trip-read](repo-checks/live-trips.md)
 - [live-people-read](repo-checks/live-people.md)
 - [event-scope](repo-checks/event-scope.md)
-- [roll-call-subject](repo-checks/roll-call-subject.md)
+- [roll-call-order](repo-checks/roll-call-order.md)
 - [slug-action](repo-checks/slug-actions.md)
 - [action-pins](repo-checks/action-pins.md)
 - [time-id-order](repo-checks/time-id-order.md)

@@ -7,7 +7,7 @@ import {
   bookingReferrals,
   bookings,
   people,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripCreditEntries,
   trips,
@@ -375,7 +375,7 @@ describe("buddy credit", () => {
 
   it("earns nothing when the departure roll call says the friend stayed ashore", async () => {
     const { db, shop, actor, past, seat } = await referral();
-    await db.insert(rollCallEvents).values({
+    await db.insert(rollCallEventsBothSubjects).values({
       shopId: shop.id,
       tripId: past.id,
       subjectKind: "seat",

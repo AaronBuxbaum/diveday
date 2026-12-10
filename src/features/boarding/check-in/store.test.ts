@@ -10,7 +10,7 @@ import {
   people,
   personRoles,
   priorVisits,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   trips,
   userAccounts,
 } from "@/db/schema/index";
@@ -781,8 +781,8 @@ describe("a counter arrival queued with no signal", () => {
     expect(boarded.has(booking.id)).toBe(false);
     const rollCall = await db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.bookingId, booking.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.bookingId, booking.id));
     expect(rollCall).toHaveLength(0);
     const [queue] = await listCheckInQueue(db, shop.id, { query: booking.id });
     expect(queue).toMatchObject({ bookingStatus: "booked", checkedIn: true, boarded: false });
@@ -1165,7 +1165,10 @@ describe("a counter arrival queued with no signal", () => {
     expect(arrivals.map((row) => row.status)).toEqual(["arrived"]);
     // The refusal read roll call and wrote nothing there.
     expect(
-      await db.select().from(rollCallEvents).where(eq(rollCallEvents.bookingId, booking.id)),
+      await db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.bookingId, booking.id)),
     ).toHaveLength(1);
   });
 

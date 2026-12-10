@@ -1,7 +1,14 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
-import { people, personRoles, rollCallEvents, shops, tripAssignments, trips } from "@/db/schema";
+import {
+  people,
+  personRoles,
+  rollCallEventsBothSubjects,
+  shops,
+  tripAssignments,
+  trips,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
@@ -184,10 +191,15 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
     });
     expect(result.ok).toBe(true);
     const sameShopEvents = await db
-      .select({ note: rollCallEvents.note })
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.tripId, shopTrip.id)))
-      .orderBy(rollCallEvents.id);
+      .select({ note: rollCallEventsBothSubjects.note })
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.tripId, shopTrip.id),
+        ),
+      )
+      .orderBy(rollCallEventsBothSubjects.id);
     // Erasure removes the person's own data, not other people's sentences that
     // mention them.
     expect(sameShopEvents.map((event) => event.note).sort()).toEqual(
@@ -200,9 +212,14 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
       ].sort(),
     );
     const [foreignEvent] = await db
-      .select({ note: rollCallEvents.note })
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, otherShop.id), eq(rollCallEvents.tripId, otherTrip.id)));
+      .select({ note: rollCallEventsBothSubjects.note })
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, otherShop.id),
+          eq(rollCallEventsBothSubjects.tripId, otherTrip.id),
+        ),
+      );
     expect(foreignEvent?.note).toBe("Last saw Bob with Rose Chen at the stern.");
     const [unrelatedNamesake] = await db
       .select({ fullName: people.fullName })

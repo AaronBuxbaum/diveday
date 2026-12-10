@@ -54,7 +54,7 @@ import {
   recapPulses,
   reviewModerationEvents,
   reviewReplies,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   staffShifts,
   tripAssignments,
@@ -561,7 +561,9 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
 
   const arrivalRows = await readScoped(tx, "bookingArrivalEvents", scope);
 
-  const rollCallMarks = splitRollCallRows(await readScoped(tx, "rollCallEvents", scope));
+  const rollCallMarks = splitRollCallRows(
+    await readScoped(tx, "rollCallEventsBothSubjects", scope),
+  );
 
   // **`buddy_teams.csv` is a file a person reads** (H-20260916-tiebreaker-user-visible-list): teams
   // in the panel's order — formation time, then the members' names, then
@@ -1018,7 +1020,9 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
   const arrivalRows = await readScoped(tx, "bookingArrivalEvents", scope);
 
   // Scoped by booking, so seats only; the split types them as such.
-  const { seats: rollCallRows } = splitRollCallRows(await readScoped(tx, "rollCallEvents", scope));
+  const { seats: rollCallRows } = splitRollCallRows(
+    await readScoped(tx, "rollCallEventsBothSubjects", scope),
+  );
 
   // Either this diver's own seat, or — if they are also a staff member —
   // a team they were recorded as crewing. Two rows can never collide: a
@@ -1442,13 +1446,18 @@ export async function loadShopExportCounts(
     "booking_arrival_events.csv": async () =>
       scoped("booking_arrival_events.csv", "bookingArrivalEvents"),
     "roll_call_events.csv": async () =>
-      countRollCallMarks(db, shopId, "seat", exclusion("roll_call_events.csv", rollCallEvents)),
+      countRollCallMarks(
+        db,
+        shopId,
+        "seat",
+        exclusion("roll_call_events.csv", rollCallEventsBothSubjects),
+      ),
     "roll_call_crew_events.csv": async () =>
       countRollCallMarks(
         db,
         shopId,
         "crew",
-        exclusion("roll_call_crew_events.csv", rollCallEvents),
+        exclusion("roll_call_crew_events.csv", rollCallEventsBothSubjects),
       ),
     "buddy_teams.csv": async () => scoped("buddy_teams.csv", "buddyTeamMembers"),
     "waiver_templates.csv": async () => scoped("waiver_templates.csv", "waiverTemplates"),

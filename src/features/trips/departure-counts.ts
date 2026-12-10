@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray } from "drizzle-orm";
 import { listTripsReadiness } from "@/db/boarding/readiness";
 import {
   recountApplies,
@@ -6,10 +6,10 @@ import {
   rollCallProjectionForDb,
 } from "@/db/boarding/roll-call-causal-store";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
-import { seatMarks } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, rollCallEvents, trips } from "@/db/schema/index";
+import { seatMarks } from "@/db/schema";
+import { bookings, trips } from "@/db/schema/index";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { rosterRowIsBlocked } from "@/features/boarding/roster-filters";
@@ -148,16 +148,14 @@ export async function departureCounts(
     () =>
       db
         .select({
-          event: rollCallEvents,
-          day: rollCallDayIndex(),
-          currentDay: rollCallCurrentDayIndex(options.now),
+          event: getViewSelectedFields(seatMarks),
+          day: rollCallDayIndex(seatMarks),
+          currentDay: rollCallCurrentDayIndex(seatMarks, options.now),
         })
-        .from(rollCallEvents)
-        .innerJoin(bookings, and(eq(bookings.id, rollCallEvents.bookingId), seatNotCancelled))
-        .where(
-          and(eq(rollCallEvents.shopId, shopId), seatMarks(), inArray(rollCallEvents.tripId, ids)),
-        )
-        .orderBy(...newestMarkFirst()),
+        .from(seatMarks)
+        .innerJoin(bookings, and(eq(bookings.id, seatMarks.bookingId), seatNotCancelled))
+        .where(and(eq(seatMarks.shopId, shopId), inArray(seatMarks.tripId, ids)))
+        .orderBy(...newestMarkFirst(seatMarks)),
   ]);
   const readiness = await readinessFor(db, shopId, roster, options);
   const { rows: effective, recount } = await rollCallProjectionForDb(db, events, {

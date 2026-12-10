@@ -6,7 +6,7 @@ import {
   diveNotMadeEvents,
   people,
   personRoles,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   tripAssignments,
   trips,
@@ -75,10 +75,13 @@ describePostgres("a dive not made raced against its first count", () => {
       holdRowLock(pg, sql`select 1 from ${trips} where id = ${trip.id} for update`);
     const counted = async () =>
       pg.db
-        .select({ id: rollCallEvents.id })
-        .from(rollCallEvents)
+        .select({ id: rollCallEventsBothSubjects.id })
+        .from(rollCallEventsBothSubjects)
         .where(
-          and(eq(rollCallEvents.tripId, trip.id), eq(rollCallEvents.checkpoint, "after_dive_2")),
+          and(
+            eq(rollCallEventsBothSubjects.tripId, trip.id),
+            eq(rollCallEventsBothSubjects.checkpoint, "after_dive_2"),
+          ),
         );
     const words = async () =>
       pg.db

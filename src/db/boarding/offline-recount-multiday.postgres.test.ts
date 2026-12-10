@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { boats, rollCallEvents, tripAssignments, trips } from "@/db/schema";
+import { boats, rollCallEventsBothSubjects, tripAssignments, trips } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -133,8 +133,13 @@ describePostgres("recount across meeting days", () => {
     ).toBe(false);
     const dockRows = await pg.db
       .select()
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.tripId, trip.id), eq(rollCallEvents.checkpoint, "departure")));
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.tripId, trip.id),
+          eq(rollCallEventsBothSubjects.checkpoint, "departure"),
+        ),
+      );
     const projectedDock = await effectiveCausalRowsForDb(
       pg.db,
       dockRows.map((event) => ({ event, day: 1 })),
@@ -177,8 +182,8 @@ describePostgres("recount across meeting days", () => {
     ).toMatchObject({ ok: true });
     const events = await pg.db
       .select()
-      .from(rollCallEvents)
-      .where(eq(rollCallEvents.tripId, trip.id));
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.tripId, trip.id));
     expect(
       events.find(
         (event) =>
@@ -197,9 +202,14 @@ describePostgres("recount across meeting days", () => {
       rollCall: { state: "boarded" },
     });
     await pg.db
-      .update(rollCallEvents)
+      .update(rollCallEventsBothSubjects)
       .set({ meetingDay: null })
-      .where(and(eq(rollCallEvents.tripId, trip.id), eq(rollCallEvents.source, "offline")));
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.tripId, trip.id),
+          eq(rollCallEventsBothSubjects.source, "offline"),
+        ),
+      );
     const [anotherBoat] = await pg.db
       .insert(boats)
       .values({ shopId: shop.id, name: "Another replacement", capacity: 200 })

@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { recordRollCall } from "@/db/boarding/manifests";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { bookings, rollCallEvents, trips } from "@/db/schema";
+import { bookings, rollCallEventsBothSubjects, trips } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
@@ -53,8 +53,8 @@ it("erases physical-observation blocker details while preserving causal context 
   if (!recorded.ok) throw new Error("expected physical observation");
   const [before] = await db
     .select()
-    .from(rollCallEvents)
-    .where(eq(rollCallEvents.id, recorded.eventId));
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.id, recorded.eventId));
   expect(before.readinessBlockers?.length).toBeGreaterThan(0);
   expect(
     (
@@ -67,8 +67,8 @@ it("erases physical-observation blocker details while preserving causal context 
   ).toBe(true);
   const [after] = await db
     .select()
-    .from(rollCallEvents)
-    .where(eq(rollCallEvents.id, recorded.eventId));
+    .from(rollCallEventsBothSubjects)
+    .where(eq(rollCallEventsBothSubjects.id, recorded.eventId));
   expect(after).toMatchObject({
     statementStatus: "boarded",
     clientEventId,

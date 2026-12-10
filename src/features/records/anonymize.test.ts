@@ -27,7 +27,7 @@ import {
   priorGearAssignments,
   processorErasureObligations,
   recapPulses,
-  rollCallEvents,
+  rollCallEventsBothSubjects,
   shops,
   trips,
   userAccounts,
@@ -111,9 +111,14 @@ describe("anonymizeDiver — the roll-call note (ADR 20260828-a-missing-diver-ge
     expect(erased.ok).toBe(true);
 
     const notes = await db
-      .select({ note: rollCallEvents.note })
-      .from(rollCallEvents)
-      .where(and(eq(rollCallEvents.shopId, shop.id), eq(rollCallEvents.bookingId, booking.id)));
+      .select({ note: rollCallEventsBothSubjects.note })
+      .from(rollCallEventsBothSubjects)
+      .where(
+        and(
+          eq(rollCallEventsBothSubjects.shopId, shop.id),
+          eq(rollCallEventsBothSubjects.bookingId, booking.id),
+        ),
+      );
     expect(notes.length).toBeGreaterThan(0);
     // The boarding fact stays — that is the safety record. The sentence goes.
     expect(notes.every((row) => row.note === null)).toBe(true);

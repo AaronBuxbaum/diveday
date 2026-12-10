@@ -2,7 +2,13 @@ import { asc, eq, inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people/people";
-import { rollCallEvents, shops, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
+import {
+  rollCallEventsBothSubjects,
+  shops,
+  tripAssignments,
+  tripScheduleDays,
+  trips,
+} from "@/db/schema";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -112,12 +118,12 @@ describePostgres("batched fixture evidence on the real PostgreSQL sequence", () 
         (
           await db
             .select()
-            .from(rollCallEvents)
-            .where(inArray(rollCallEvents.id, ids))
-            .orderBy(asc(rollCallEvents.id))
+            .from(rollCallEventsBothSubjects)
+            .where(inArray(rollCallEventsBothSubjects.id, ids))
+            .orderBy(asc(rollCallEventsBothSubjects.id))
         ).map(({ seq: _seq, ...row }) => row);
       let scalar: Awaited<ReturnType<typeof read>> = [];
-      const scalarReturned: Omit<typeof rollCallEvents.$inferSelect, "seq">[] = [];
+      const scalarReturned: Omit<typeof rollCallEventsBothSubjects.$inferSelect, "seq">[] = [];
       const rollback = new Error("discard scalar PostgreSQL oracle");
       await expect(
         pg.db.transaction(async (tx) => {
@@ -150,8 +156,8 @@ describePostgres("batched fixture evidence on the real PostgreSQL sequence", () 
         expect(batch[1].seq).toBeLessThan(high);
         const [retained] = await pg.db
           .select()
-          .from(rollCallEvents)
-          .where(eq(rollCallEvents.id, ids[1]));
+          .from(rollCallEventsBothSubjects)
+          .where(eq(rollCallEventsBothSubjects.id, ids[1]));
         expect(retained).toMatchObject({
           seq: high,
           statementStatus: "not_boarded",
