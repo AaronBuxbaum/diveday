@@ -186,6 +186,15 @@
         "!src/i18n/locales/es-ES/**"
       ],
       "plugins": ["./scripts/lint-rules/softDeleteLocale.grit"]
+    },
+    {
+      "includes": [
+        "src/app/**",
+        "!src/app/sentry-browser-sdk.ts",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/sentryImports.grit"]
     }
   ],
   "css": {

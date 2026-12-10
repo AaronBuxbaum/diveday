@@ -131,7 +131,6 @@ describePostgres("final Home against a stale departure Details save", () => {
     // This fixture is currently out, rather than tomorrow's unstarted trip.
     const startsAt = new Date(nowDate().getTime() - 2 * HOUR_MS);
     const endsAt = new Date(nowDate().getTime() + 2 * HOUR_MS);
-    // diveday:allow-flat-revision: race fixture only, not a subscribed trip edit.
     await pg.db.update(trips).set({ startsAt, endsAt }).where(eq(trips.id, trip.id));
     const [seat] = await pg.db
       .select({ personId: bookings.personId })

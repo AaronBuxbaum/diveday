@@ -336,7 +336,6 @@ async function ensureDemoSailsTodayInTransaction(
       .set({
         startsAt,
         endsAt,
-        revision: sql`${trips.revision} + 1`,
         offlineMeetingGeneration: sql`${nextOfflineGeneration(trips.offlineMeetingGeneration)}`,
       })
       .where(and(eq(trips.shopId, shopId), eq(trips.id, current.id)));

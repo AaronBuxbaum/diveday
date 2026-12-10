@@ -334,7 +334,6 @@ describePostgres("reschedule and handoff notice fences", () => {
         .set({
           startsAt: new Date(trip.startsAt.getTime() + offset * 60 * 60_000),
           endsAt: new Date(trip.endsAt.getTime() + offset * 60 * 60_000),
-          revision: sql`${trips.revision} + 1`,
         })
         .where(and(eq(trips.id, trip.id), eq(trips.shopId, shop.id)));
     }

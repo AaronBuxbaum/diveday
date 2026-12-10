@@ -1075,12 +1075,12 @@ async function updateTripRecord(
     // is its "before" — the dive rows are only replaced when `drafts` exists.
     const afterSites = drafts ? tripSiteList(drafts) : beforeSites;
     const startMoved = patch.startsAt.getTime() !== existing.startsAt.getTime();
-    const revisionMoved = startMoved || tripSiteListChanged(beforeSites, afterSites);
+    const sitesMoved = tripSiteListChanged(beforeSites, afterSites);
 
     const [trip] = await tx
       .update(trips)
       .set({
-        ...(revisionMoved ? { revision: sql`${trips.revision} + 1` } : {}),
+        ...(sitesMoved ? { revision: sql`${trips.revision} + 1` } : {}),
         shopDefaultFields: remainingTripDefaults(existing.shopDefaultFields, existing, requested),
         title: patch.title,
         description: patch.description ?? null,
@@ -1173,7 +1173,7 @@ async function updateTripRecord(
     if (drafts) await replaceTripDives(tx, tripId, drafts);
     // The diver's "What changed" says the day's sites moved, in
     // this transaction, so the ledger never disagrees with the dives it names.
-    if (revisionMoved) {
+    if (startMoved || sitesMoved) {
       await recordSiteRunChange(tx, {
         shopId,
         tripId,

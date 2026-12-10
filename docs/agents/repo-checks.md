@@ -52,7 +52,6 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 
 - [Node-version](repo-checks/node-version.md)
 - [CI-change-detection](repo-checks/ci-change-detection.md)
-- [sentry-imports](repo-checks/sentry-imports.md)
 - [assist-prompts](repo-checks/assist-prompts.md)
 - [infra-ASCII](repo-checks/infra-ascii.md)
 - [destructive-migration](repo-checks/migrations.md)
@@ -92,7 +91,6 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [harness-env](repo-checks/harness-env.md)
 - [env-reads](repo-checks/env-reads.md)
 - [action-pins](repo-checks/action-pins.md)
-- [trip-revision](repo-checks/trip-revision.md)
 - [time-id-order](repo-checks/time-id-order.md)
 - [seat-status](repo-checks/seat-status.md)
 - [person-door](repo-checks/person-door.md)

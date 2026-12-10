@@ -344,12 +344,6 @@
         }
       },
       {
-        "why": "course-forms.test.ts: one erasure test split in two, each on its own seat",
-        "files": {
-          "src/db/training/course-forms.test.ts": "1234 -> 1236"
-        }
-      },
-      {
         "why": "Longer @/lib/<area>/ import paths from the src/lib regroup (issue #5145) wrap import lines; no content grew",
         "files": {
           "scripts/visual-affected.test.mjs": "1003 -> 1008",
@@ -462,7 +456,7 @@
     "src/db/shop-setup/shops.ts": 939,
     "src/db/sites/dive-sites.test.ts": 1154,
     "src/db/sites/dive-sites.ts": 1851,
-    "src/db/training/course-forms.test.ts": 1236,
+    "src/db/training/course-forms.test.ts": 1235,
     "src/db/training/course-forms.ts": 1985,
     "src/db/trips/trips-crew.test.ts": 1429,
     "src/db/trips/trips-crew.ts": 1518,

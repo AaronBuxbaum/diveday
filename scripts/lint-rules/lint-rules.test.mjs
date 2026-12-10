@@ -5,8 +5,8 @@ import { lintFixtures, refusals } from "./lint-fixtures.mjs";
 /**
  * The Biome rules in this folder, run through the repository's real `biome.json` on fixture
  * files, so each case exercises the rule *and* the override that scopes it. They replaced
- * five `check:repo` guards (check-clock, check-intl-cache, check-timezone,
- * check-redirect-in-try, check-soft-delete); the cases below are those guards' cases, and the "leaves alone"
+ * six `check:repo` guards (check-clock, check-intl-cache, check-timezone,
+ * check-redirect-in-try, check-soft-delete, check-sentry-imports); the cases below are those guards' cases, and the "leaves alone"
  * ones carry as much weight as the refusals.
  */
 
@@ -377,6 +377,55 @@ describe("softDelete", () => {
   it("leaves JSON outside the bundles alone", () => {
     expect(
       refusals({ "src/content/x.json": '{\n  "archived": "Archived"\n}\n' }, "softDelete"),
+    ).toEqual([]);
+  });
+});
+
+describe("sentryImports", () => {
+  it("refuses a namespace import in a route", () => {
+    const file = "src/app/api/cron/x/route.ts";
+    expect(
+      refusals(
+        { [file]: 'import * as Sentry from "@sentry/nextjs";\nexport { Sentry };\n' },
+        "sentryImports",
+      ),
+    ).toEqual([`${file}:1`]);
+  });
+
+  it("refuses named, default and mixed value imports", () => {
+    expect(
+      refusals(
+        {
+          "src/app/a.ts":
+            'import { captureException } from "@sentry/nextjs";\nexport { captureException };\n',
+          "src/app/b.tsx":
+            'export const one = 1;\nimport Sentry from "@sentry/nextjs";\nexport { Sentry };\n',
+          "src/app/c.ts":
+            'import { type Breadcrumb, captureMessage } from "@sentry/nextjs";\nexport type { Breadcrumb };\nexport { captureMessage };\n',
+        },
+        "sentryImports",
+      ),
+    ).toEqual(["src/app/a.ts:1", "src/app/b.tsx:2", "src/app/c.ts:1"]);
+  });
+
+  it("leaves type imports, dynamic imports, tests, the browser re-export and other trees alone", () => {
+    expect(
+      refusals(
+        {
+          "src/app/observability.ts":
+            'import type * as Sentry from "@sentry/nextjs";\nexport type S = typeof Sentry;\n',
+          "src/app/types.ts":
+            'import { type Breadcrumb, type ErrorEvent } from "@sentry/nextjs";\nexport type T = Breadcrumb | ErrorEvent;\n',
+          "src/app/global-error.tsx":
+            'export function report(e: unknown) {\n  import("@sentry/nextjs").then(({ captureException }) => captureException(e));\n}\n',
+          "src/app/sentry-browser-sdk.ts": 'export { captureException } from "@sentry/nextjs";\n',
+          "src/app/api/cron/x/route.test.ts":
+            'import * as Sentry from "@sentry/nextjs";\nexport { Sentry };\n',
+          "src/lib/platform/rate-limit.ts":
+            'import * as Sentry from "@sentry/nextjs";\nexport { Sentry };\n',
+        },
+        "sentryImports",
+      ),
     ).toEqual([]);
   });
 });

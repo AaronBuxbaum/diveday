@@ -296,11 +296,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "sentry-imports": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "shop-reads": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,
@@ -355,11 +350,6 @@
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-10-31",
       "refusals": 1
-    },
-    "trip-revision": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
     },
     "type-ramp": {
       "firstSeen": "2026-10-15",

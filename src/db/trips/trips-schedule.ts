@@ -264,11 +264,6 @@ export async function moveTrip(
       .set({
         startsAt,
         endsAt: shift(existing.endsAt),
-        // A move is the material change: every subscribed
-        // calendar has to re-alert, or a diver stands at the dock at the old
-        // time. Safe to write unconditionally here — the equal-instant case
-        // returned above, so reaching this line means the boat really moved.
-        revision: sql`${trips.revision} + 1`,
         offlineMeetingGeneration: sql`${nextOfflineGeneration(trips.offlineMeetingGeneration)}`,
       })
       .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
