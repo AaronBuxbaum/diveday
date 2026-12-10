@@ -11,6 +11,7 @@ import {
   type ManualPaymentMethodCode,
   type MarkRetry,
 } from "@/lib/money/payment-marks";
+import { paymentTransitionAllowed } from "@/lib/money/payment-transition";
 
 /**
  * Every value the column can hold — which is not the same as every value this
@@ -189,6 +190,7 @@ export function PaymentStatusControl({
                 (value) =>
                   value === status ||
                   (allowedStatuses.includes(value) &&
+                    paymentTransitionAllowed({ status, provider: null }, value, "hand") &&
                     (!mark.handMarkRefused ||
                       (value === "refunded" && (mark.manualHeldCents ?? 0) > 0))),
               )

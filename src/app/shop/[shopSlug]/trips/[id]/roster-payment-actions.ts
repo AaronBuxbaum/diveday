@@ -18,6 +18,7 @@ import {
   readExternalRefundAmount,
   readPaymentMarkForm,
 } from "@/lib/money/payment-marks";
+import { paymentTransitionAllowed } from "@/lib/money/payment-transition";
 import { noticeUrl } from "@/lib/platform/staff-notices";
 import { requireRosterBooking } from "./roster-booking";
 import { tripBound, tripPage } from "./trip-config";
@@ -90,6 +91,8 @@ export const markPaymentAction = defineAction({
     // unchanged. Nothing is decided by a tap that changes nothing, and refusing
     // it would be a confusing refusal rather than a protection.
     if (submitted === undefined) return land(back, "payment", { extra: { bid: bookingId } });
+    if (!paymentTransitionAllowed(current, submitted, "hand"))
+      return land(back, "invalid", { extra: { bid: bookingId } });
     // Counter cash is still money the shop took in its own currency — stamping
     // this row `usd` by default told a Mexican shop's diver their balance was in
     // dollars. The amount is read in the same currency's major unit.

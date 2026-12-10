@@ -8,9 +8,6 @@ import type { PaymentStatus } from "@/db/schema";
  * writer, `setBookingPaymentIfNotFinal` in `src/db/money/payments.ts`, asks here and
  * decides nothing of its own, so the rule can be attacked with generated pairs
  * (`payment-transition.properties.test.ts`) without copying it.
- *
- * Staff writes are not judged here: a refund or a waive is how a final status
- * comes to exist, and `setBookingPayment` trusts its caller.
  */
 
 /**
@@ -44,6 +41,8 @@ export type CurrentPayment = {
  */
 export type PaymentTransitionRefusal = "final" | "partly_refunded";
 
+export type PaymentWriter = "provider" | "hand";
+
 /**
  * Why a reconciliation may not write `next` over `current`, or null when it
  * may. A final status is always allowed in: a refund or a waive ends the
@@ -52,11 +51,13 @@ export type PaymentTransitionRefusal = "final" | "partly_refunded";
 export function paymentTransitionRefusal(
   current: CurrentPayment | null | undefined,
   next: PaymentStatus,
+  by: PaymentWriter,
 ): PaymentTransitionRefusal | null {
   if (isFinalPaymentStatus(next)) return null;
   if (!current) return null;
   if (isFinalPaymentStatus(current.status)) return "final";
   if (
+    by === "provider" &&
     current.status === "partly_refunded" &&
     (current.provider === "stripe" || current.provider === "mixed")
   )
@@ -68,6 +69,7 @@ export function paymentTransitionRefusal(
 export function paymentTransitionAllowed(
   current: CurrentPayment | null | undefined,
   next: PaymentStatus,
+  by: PaymentWriter,
 ): boolean {
-  return paymentTransitionRefusal(current, next) === null;
+  return paymentTransitionRefusal(current, next, by) === null;
 }

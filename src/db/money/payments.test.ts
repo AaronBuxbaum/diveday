@@ -134,7 +134,11 @@ describe("setBookingPaymentIfNotFinal", () => {
             .catch((error) => {
               if (error !== rollback) throw error;
             });
-          const refusal = paymentTransitionRefusal({ status: currentStatus, provider }, next);
+          const refusal = paymentTransitionRefusal(
+            { status: currentStatus, provider },
+            next,
+            "provider",
+          );
           // A deposit event replayed after the balance settled keeps "paid".
           const written = currentStatus === "paid" && next === "deposit_paid" ? "paid" : next;
           const expected = refusal === null ? written : currentStatus;

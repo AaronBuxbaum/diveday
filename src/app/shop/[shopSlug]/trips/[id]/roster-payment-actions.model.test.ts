@@ -92,7 +92,7 @@ type World = {
   people: Record<Actor, string>;
 };
 
-type Findings = { handMovesTheTableRefuses: Set<string>; mostHeldCents: number };
+type Findings = { mostHeldCents: number };
 
 const held = (row: Row): number =>
   row && STATUSES_HOLDING_MONEY.includes(row.status) ? (row.amountCents ?? 0) : 0;
@@ -109,10 +109,11 @@ function expectMoneyAddsUp(state: State, trail: string) {
   expect(held(row), trail).toBeLessThanOrEqual(ledger.capturedCents - ledger.returnedCents);
 }
 
-function tableAllows(from: Row, to: string): boolean {
+function tableAllows(from: Row, to: string, by: "provider" | "hand"): boolean {
   if (STATUSES_NOTHING_LEAVES.includes(to) || !from) return true;
   if (STATUSES_NOTHING_LEAVES.includes(from.status)) return false;
   return !(
+    by === "provider" &&
     from.status === "partly_refunded" &&
     (from.provider === "stripe" || from.provider === "mixed")
   );
@@ -243,7 +244,7 @@ async function walkPayments(doors: readonly Door[], maxDepth: number) {
       captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
     },
   };
-  const findings: Findings = { handMovesTheTableRefuses: new Set(), mostHeldCents: 0 };
+  const findings: Findings = { mostHeldCents: 0 };
   const start: State = { row: null, ledger: { capturedCents: 0, returnedCents: 0 } };
   const walked = await walkEveryState<State, Door, string | null>({
     db,
@@ -264,23 +265,17 @@ async function walkPayments(doors: readonly Door[], maxDepth: number) {
       expectMoneyAddsUp(next, trail);
       findings.mostHeldCents = Math.max(findings.mostHeldCents, held(after.row));
       if (accepted && after.row) {
-        if (door.kind === "mark") {
-          expectHandRules(state, after.row, door, trail);
-          if (!tableAllows(state.row, after.row.status)) {
-            findings.handMovesTheTableRefuses.add(
-              `${door.actor}: ${state.row?.status} -> ${after.row.status}`,
-            );
-          }
-        } else {
-          expect(tableAllows(state.row, after.row.status), trail).toBe(true);
-        }
+        if (door.kind === "mark") expectHandRules(state, after.row, door, trail);
+        expect(
+          tableAllows(state.row, after.row.status, door.kind === "mark" ? "hand" : "provider"),
+          trail,
+        ).toBe(true);
       }
       return { accepted, state: next, real: after.id };
     },
   });
   return {
     ...walked,
-    handMovesTheTableRefuses: [...findings.handMovesTheTableRefuses].sort(),
     mostHeldOnTheSeatCents: findings.mostHeldCents,
     seatPriceCents: PRICE_CENTS,
   };
@@ -292,20 +287,11 @@ describe("a seat's payment, checked in every state four moves deep", () => {
 
     expect(walked).toMatchInlineSnapshot(`
       {
-        "handMovesTheTableRefuses": [
-          "owner: partly_refunded -> partly_refunded",
-          "owner: refunded -> deposit_paid",
-          "owner: refunded -> paid",
-          "owner: refunded -> unpaid",
-          "owner: waived -> deposit_paid",
-          "owner: waived -> paid",
-          "owner: waived -> unpaid",
-        ],
         "mostHeldOnTheSeatCents": 29000,
-        "refused": 1158,
+        "refused": 1180,
         "seatPriceCents": 12000,
-        "states": 281,
-        "steps": 1968,
+        "states": 232,
+        "steps": 1792,
       }
     `);
   }, 60_000);
