@@ -1,7 +1,14 @@
 import { and, count, eq, gt, inArray, isNull, lte, notExists, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import { activityEvents, bookings, people, shops, trips, userAccounts } from "@/db/schema/index";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  people,
+  shops,
+  trips,
+  userAccounts,
+} from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import { staffLogins } from "@/features/messages/desk-pings";
 import {
@@ -60,15 +67,14 @@ async function seatsSoldBetween(db: AppDb, shopId: string, since: Date, through:
         notRehearsal(),
         notExists(
           db
-            .select({ one: activityEvents.id })
-            .from(activityEvents)
-            // diveday:allow-staff-events: Internal deduplication detects staff-seated codes; only existence is selected, never staff activity text.
+            .select({ one: activityEventsAllAudiences.id })
+            .from(activityEventsAllAudiences)
 
             .where(
               and(
-                eq(activityEvents.shopId, shopId),
-                eq(activityEvents.bookingId, bookings.id),
-                inArray(activityEvents.code, [...STAFF_SEATED_CODES]),
+                eq(activityEventsAllAudiences.shopId, shopId),
+                eq(activityEventsAllAudiences.bookingId, bookings.id),
+                inArray(activityEventsAllAudiences.code, [...STAFF_SEATED_CODES]),
               ),
             ),
         ),

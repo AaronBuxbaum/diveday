@@ -5,7 +5,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingArrivalEvents,
   bookings,
   orderLineItems,
@@ -190,30 +190,32 @@ export async function getDisputeSheet(
     () =>
       db
         .select({
-          code: activityEvents.code,
-          params: activityEvents.params,
-          occurredAt: activityEvents.occurredAt,
-          seq: activityEvents.seq,
+          code: activityEventsAllAudiences.code,
+          params: activityEventsAllAudiences.params,
+          occurredAt: activityEventsAllAudiences.occurredAt,
+          seq: activityEventsAllAudiences.seq,
         })
-        .from(activityEvents)
-        // diveday:allow-staff-events: Authorized dispute evidence includes only the allowlisted booking history, including staff-recorded seat changes.
+        .from(activityEventsAllAudiences)
 
         .where(
           and(
-            eq(activityEvents.shopId, shopId),
-            inArray(activityEvents.code, [...DISPUTE_ACTIVITY_CODES]),
+            eq(activityEventsAllAudiences.shopId, shopId),
+            inArray(activityEventsAllAudiences.code, [...DISPUTE_ACTIVITY_CODES]),
             or(
               // The writers that name the seat: check-in, no-show, the money acts.
-              eq(activityEvents.bookingId, bookingId),
+              eq(activityEventsAllAudiences.bookingId, bookingId),
               // The diver's own cancel from their trip link is written on the
               // departure with the diver as its actor. A held seat's matched
               // person is not known to be who booked, so it claims none.
               identityHeld
                 ? undefined
                 : and(
-                    eq(activityEvents.tripId, seat.tripId),
-                    eq(activityEvents.actorPersonId, seat.personId),
-                    inArray(activityEvents.code, ["seat_self_cancelled", "seat_self_refunded"]),
+                    eq(activityEventsAllAudiences.tripId, seat.tripId),
+                    eq(activityEventsAllAudiences.actorPersonId, seat.personId),
+                    inArray(activityEventsAllAudiences.code, [
+                      "seat_self_cancelled",
+                      "seat_self_refunded",
+                    ]),
                   ),
             ),
           ),

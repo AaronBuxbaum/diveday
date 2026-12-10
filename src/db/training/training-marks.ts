@@ -3,7 +3,15 @@ import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { activityEvents, bookings, courses, people, shops, tripDives, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  courses,
+  people,
+  shops,
+  tripDives,
+  trips,
+} from "@/db/schema";
 import { livePerson, liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { canConfigureTrips, canManageWaiverTemplates } from "@/lib/accounts/authz";
@@ -161,7 +169,7 @@ export async function markTrainingDive(
           trainingMarkedByPersonId: input.actorPersonId,
         })
         .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, input.shopId)));
-      await tx.insert(activityEvents).values({
+      await tx.insert(activityEventsAllAudiences).values({
         shopId: input.shopId,
         tripId: seat.tripId,
         bookingId: seat.bookingId,
@@ -317,7 +325,7 @@ export async function clearTrainingDive(
           trainingClearedReason: reason,
         })
         .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, input.shopId)));
-      await tx.insert(activityEvents).values({
+      await tx.insert(activityEventsAllAudiences).values({
         shopId: input.shopId,
         tripId: seat.tripId,
         bookingId: seat.bookingId,
@@ -593,7 +601,7 @@ export async function dropTrainingMarkWithin(
       trainingMarkedByPersonId: null,
     })
     .where(and(eq(bookings.id, seat.bookingId), eq(bookings.shopId, input.shopId)));
-  await tx.insert(activityEvents).values({
+  await tx.insert(activityEventsAllAudiences).values({
     shopId: input.shopId,
     tripId: seat.tripId,
     bookingId: seat.bookingId,

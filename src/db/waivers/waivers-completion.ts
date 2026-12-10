@@ -16,7 +16,13 @@ import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import type { DraftGuardian, MedicalAnswers, WaiverDraft, WaiverSignedVia } from "@/db/schema";
-import { activityEvents, bookings, capabilities, people, waiverRecords } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  capabilities,
+  people,
+  waiverRecords,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { readEmergencyContact } from "@/lib/messages/contact";
@@ -1436,15 +1442,15 @@ async function deskSawGuardian(
   personId: string,
 ): Promise<boolean> {
   const [line] = await db
-    .select({ id: activityEvents.id })
-    .from(activityEvents)
+    .select({ id: activityEventsAllAudiences.id })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.shopId, key.shopId),
-        eq(activityEvents.code, "waiver_counter_guardian_confirmed"),
-        eq(activityEvents.subjectPersonId, personId),
-        sql`${activityEvents.params}->>'record' = ${key.recordId}`,
-        sql`${activityEvents.params}->>'link' = ${key.linkId}`,
+        eq(activityEventsAllAudiences.shopId, key.shopId),
+        eq(activityEventsAllAudiences.code, "waiver_counter_guardian_confirmed"),
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        sql`${activityEventsAllAudiences.params}->>'record' = ${key.recordId}`,
+        sql`${activityEventsAllAudiences.params}->>'link' = ${key.linkId}`,
       ),
     )
     .limit(1);

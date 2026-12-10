@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { drainHeldQueueRows } from "@/db/messages/held-sends";
-import { activityEvents, orders, people, shops } from "@/db/schema";
+import { activityEventsAllAudiences, orders, people, shops } from "@/db/schema";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
@@ -73,9 +73,12 @@ async function reread(db: AppDb, id: string) {
 
 async function linesOf(db: AppDb, orderId: string) {
   return db
-    .select({ code: activityEvents.code, actor: activityEvents.actorPersonId })
-    .from(activityEvents)
-    .where(and(eq(activityEvents.orderId, orderId)));
+    .select({
+      code: activityEventsAllAudiences.code,
+      actor: activityEventsAllAudiences.actorPersonId,
+    })
+    .from(activityEventsAllAudiences)
+    .where(and(eq(activityEventsAllAudiences.orderId, orderId)));
 }
 
 // 23:55 on Oct 31 in Key Largo (EDT), and the sweep at 00:01 on Nov 1.

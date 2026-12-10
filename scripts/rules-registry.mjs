@@ -61,7 +61,6 @@ export const GUARDS = [
   ["live-people", "check-live-people.mjs"],
   ["person-door", "check-person-door.mjs"],
   ["event-scope", "check-event-scope.mjs"],
-  ["staff-events", "check-staff-events.mjs"],
   ["roll-call-subject", "check-roll-call-subject.mjs"],
   ["slug-actions", "check-slug-actions.mjs"],
   ["action-pins", "check-action-pins.mjs"],

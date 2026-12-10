@@ -6,7 +6,7 @@ import { aboardAtSeaBookingIds } from "@/db/boarding/aboard-at-sea";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   diveNotMadeEvents,
   people,
   shops,
@@ -83,10 +83,10 @@ async function words(db: AppDb, tripId: string) {
 
 async function trail(db: AppDb, tripId: string) {
   const rows = await db
-    .select({ code: activityEvents.code, params: activityEvents.params })
-    .from(activityEvents)
-    .where(eq(activityEvents.tripId, tripId))
-    .orderBy(activityEvents.seq);
+    .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
+    .from(activityEventsAllAudiences)
+    .where(eq(activityEventsAllAudiences.tripId, tripId))
+    .orderBy(activityEventsAllAudiences.seq);
   return rows.filter((row) => row.code.startsWith("dive_not_made"));
 }
 

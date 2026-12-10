@@ -5,7 +5,7 @@ import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { moveBooking, splitBookingIdentity } from "@/db/bookings/bookings";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingArrivalEvents,
   bookingPayments,
   bookings,
@@ -101,12 +101,12 @@ async function heldSeats(db: Ctx["db"], tripId: string) {
 /** The seat's release lines; the seeded demo trail on the same seat is not this test's. */
 async function trailCodes(db: Ctx["db"], bookingId: string) {
   return db
-    .select({ code: activityEvents.code, params: activityEvents.params })
-    .from(activityEvents)
+    .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.bookingId, bookingId),
-        inArray(activityEvents.code, ["booking_turned_away", "booking_no_show"]),
+        eq(activityEventsAllAudiences.bookingId, bookingId),
+        inArray(activityEventsAllAudiences.code, ["booking_turned_away", "booking_no_show"]),
       ),
     );
 }

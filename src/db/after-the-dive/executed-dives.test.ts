@@ -4,7 +4,7 @@ import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingArrivalEvents,
   bookings,
   cards,
@@ -451,9 +451,14 @@ describe("upsertExecutedDive — the plan change", () => {
       recordedByPersonId: owner.id,
     });
     const events = await db
-      .select({ kind: activityEvents.code })
-      .from(activityEvents)
-      .where(and(eq(activityEvents.tripId, trip.id), like(activityEvents.code, "desk_%")));
+      .select({ kind: activityEventsAllAudiences.code })
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          like(activityEventsAllAudiences.code, "desk_%"),
+        ),
+      );
     expect(events).toEqual([{ kind: "desk_plan_changed" }]);
   });
 
@@ -467,9 +472,14 @@ describe("upsertExecutedDive — the plan change", () => {
       recordedByPersonId: owner.id,
     });
     const events = await db
-      .select({ kind: activityEvents.code })
-      .from(activityEvents)
-      .where(and(eq(activityEvents.tripId, trip.id), like(activityEvents.code, "desk_%")));
+      .select({ kind: activityEventsAllAudiences.code })
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          like(activityEventsAllAudiences.code, "desk_%"),
+        ),
+      );
     expect(events).toEqual([]);
   });
 });

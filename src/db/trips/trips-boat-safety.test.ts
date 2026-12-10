@@ -1,7 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { captureDepartureBoatSafety, departureBoatSafetySnapshot } from "@/db/safety/boat-safety";
-import { activityEvents, boats, departureBoatSafetySnapshots, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  boats,
+  departureBoatSafetySnapshots,
+  trips,
+} from "@/db/schema";
 import { deleteBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
@@ -50,12 +55,12 @@ describe("boat changes and retained departure safety evidence", () => {
     const events = () =>
       db
         .select()
-        .from(activityEvents)
+        .from(activityEventsAllAudiences)
         .where(
           and(
-            eq(activityEvents.shopId, shop.id),
-            eq(activityEvents.tripId, trip.id),
-            eq(activityEvents.code, "departure_boat_changed"),
+            eq(activityEventsAllAudiences.shopId, shop.id),
+            eq(activityEventsAllAudiences.tripId, trip.id),
+            eq(activityEventsAllAudiences.code, "departure_boat_changed"),
           ),
         );
     expect(await events()).toHaveLength(1);
@@ -156,11 +161,11 @@ describe("boat changes and retained departure safety evidence", () => {
     expect(
       await db
         .select()
-        .from(activityEvents)
+        .from(activityEventsAllAudiences)
         .where(
           and(
-            eq(activityEvents.tripId, trip.id),
-            eq(activityEvents.code, "departure_boat_changed"),
+            eq(activityEventsAllAudiences.tripId, trip.id),
+            eq(activityEventsAllAudiences.code, "departure_boat_changed"),
           ),
         ),
     ).toEqual([]);

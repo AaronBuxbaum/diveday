@@ -15,7 +15,7 @@ import {
   accountSessions,
   accountSignInChallenges,
   accountStepUps,
-  activityEvents,
+  activityEventsAllAudiences,
   authProviderAccounts,
   authVerifications,
   boatSnags,
@@ -421,7 +421,7 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
    * found by a failing check rather than by a stranded shop.
    */
   await db.delete(internalNotes).where(eq(internalNotes.shopId, shopId));
-  await db.delete(activityEvents).where(eq(activityEvents.shopId, shopId));
+  await db.delete(activityEventsAllAudiences).where(eq(activityEventsAllAudiences.shopId, shopId));
   await db.delete(staffShifts).where(eq(staffShifts.shopId, shopId));
   // Requests were cleared before their departures; availability still names people.
   await db.delete(crewAvailabilityBlocks).where(eq(crewAvailabilityBlocks.shopId, shopId));

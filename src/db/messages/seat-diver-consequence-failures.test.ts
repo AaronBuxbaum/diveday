@@ -53,7 +53,13 @@ vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => {
   };
 });
 
-import { activityEvents, bookings, people, personRoles, waiverRecords } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  people,
+  personRoles,
+  waiverRecords,
+} from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seatDiver } from "@/features/bookings/seat-diver";
 
@@ -97,9 +103,9 @@ async function bookableDiver(db: AppDb, shopId: string, tripId: string) {
 
 async function _activityLines(db: AppDb, tripId: string) {
   return await db
-    .select({ code: activityEvents.code, params: activityEvents.params })
-    .from(activityEvents)
-    .where(eq(activityEvents.tripId, tripId));
+    .select({ code: activityEventsAllAudiences.code, params: activityEventsAllAudiences.params })
+    .from(activityEventsAllAudiences)
+    .where(eq(activityEventsAllAudiences.tripId, tripId));
 }
 
 async function _waiverCount(db: AppDb, bookingId: string) {

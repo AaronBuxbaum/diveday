@@ -8,7 +8,7 @@ import {
   recordCounterOrder,
 } from "@/db/money/orders";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
-import { activityEvents, orders, people } from "@/db/schema";
+import { activityEventsAllAudiences, orders, people } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { canManageOrders, isStaff } from "@/lib/accounts/authz";
 import { isUuid } from "@/lib/platform/uuid";
@@ -90,9 +90,13 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
       return invalid;
     const [replay] = await tx
       .select()
-      .from(activityEvents)
-      // diveday:allow-staff-events: staff-only refund replay identity, never diver content.
-      .where(and(eq(activityEvents.id, input.attemptId), eq(activityEvents.shopId, input.shopId)));
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.id, input.attemptId),
+          eq(activityEventsAllAudiences.shopId, input.shopId),
+        ),
+      );
     if (replay)
       return replay.shopId === input.shopId &&
         replay.orderId === order.id &&
@@ -119,7 +123,7 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
       );
     if (!actor) return invalid;
     const [event] = await tx
-      .insert(activityEvents)
+      .insert(activityEventsAllAudiences)
       .values({
         id: input.attemptId,
         shopId: input.shopId,
@@ -136,8 +140,8 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
           purchaseRefund: "true",
         },
       })
-      .onConflictDoNothing({ target: activityEvents.id })
-      .returning({ id: activityEvents.id });
+      .onConflictDoNothing({ target: activityEventsAllAudiences.id })
+      .returning({ id: activityEventsAllAudiences.id });
     // Another receipt used this request UUID. No money write has happened.
     if (!event) return invalid;
     const amountPaidCents = order.amountPaidCents - input.amountCents;
@@ -179,27 +183,26 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
 
 /** Existing shop activity retention/erasure rules also govern this refund history. */
 export async function purchaseRefundHistory(db: AppDb, shopId: string, orderId: string) {
-  // diveday:allow-staff-events: the staff receipt page reads its own refund audit trail.
-  return (
-    db
-      .select({
-        id: activityEvents.id,
-        at: activityEvents.occurredAt,
-        params: activityEvents.params,
-        actorName: people.fullName,
-      })
-      .from(activityEvents)
-      // diveday:allow-staff-events: staff-only receipt refund history.
-      .leftJoin(people, and(eq(people.id, activityEvents.actorPersonId), eq(people.shopId, shopId)))
-      .where(
-        and(
-          eq(activityEvents.shopId, shopId),
-          eq(activityEvents.orderId, orderId),
-          eq(activityEvents.code, "order_refunded"),
-          sql`${activityEvents.params}->>'purchaseRefund' = 'true'`,
-        ),
-      )
-      .orderBy(desc(activityEvents.seq))
-      .limit(50)
-  );
+  return db
+    .select({
+      id: activityEventsAllAudiences.id,
+      at: activityEventsAllAudiences.occurredAt,
+      params: activityEventsAllAudiences.params,
+      actorName: people.fullName,
+    })
+    .from(activityEventsAllAudiences)
+    .leftJoin(
+      people,
+      and(eq(people.id, activityEventsAllAudiences.actorPersonId), eq(people.shopId, shopId)),
+    )
+    .where(
+      and(
+        eq(activityEventsAllAudiences.shopId, shopId),
+        eq(activityEventsAllAudiences.orderId, orderId),
+        eq(activityEventsAllAudiences.code, "order_refunded"),
+        sql`${activityEventsAllAudiences.params}->>'purchaseRefund' = 'true'`,
+      ),
+    )
+    .orderBy(desc(activityEventsAllAudiences.seq))
+    .limit(50);
 }

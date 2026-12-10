@@ -2,7 +2,7 @@ import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
-import { activityEvents, cards, people } from "@/db/schema/index";
+import { activityEventsAllAudiences, cards, people } from "@/db/schema/index";
 import { livePerson } from "@/db/trips/trips";
 import {
   type CardUndoRefusal,
@@ -118,7 +118,7 @@ export async function restoreCard(
         )
         .returning({ id: cards.id });
       if (!row) return "not_found";
-      await tx.insert(activityEvents).values({
+      await tx.insert(activityEventsAllAudiences).values({
         shopId: input.shopId,
         tripId: null,
         bookingId: null,

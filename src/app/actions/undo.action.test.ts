@@ -4,7 +4,7 @@ import { createCertification, createSpecialtyCertification } from "@/db/boarding
 import type { AppDb } from "@/db/client";
 import { createNitroxCertification } from "@/db/gear/nitrox";
 import { addDiverNote, listDiverRecordNotes } from "@/db/platform/operations";
-import { activityEvents, cards, internalNotes, people } from "@/db/schema";
+import { activityEventsAllAudiences, cards, internalNotes, people } from "@/db/schema";
 import { readUndoOffer } from "@/features/platform/undo";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -501,12 +501,17 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
     expect(await undo(offer)).toContain("notice=card-restored");
     const lines = await db
       .select({
-        actor: activityEvents.actorPersonId,
-        subject: activityEvents.subjectPersonId,
-        params: activityEvents.params,
+        actor: activityEventsAllAudiences.actorPersonId,
+        subject: activityEventsAllAudiences.subjectPersonId,
+        params: activityEventsAllAudiences.params,
       })
-      .from(activityEvents)
-      .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.code, "card_restored")));
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.code, "card_restored"),
+        ),
+      );
     expect(lines).toEqual([
       {
         actor: captain,
@@ -523,9 +528,14 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
 
     await undo(offer);
     const lines = await db
-      .select({ id: activityEvents.id })
-      .from(activityEvents)
-      .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.code, "card_restored")));
+      .select({ id: activityEventsAllAudiences.id })
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.code, "card_restored"),
+        ),
+      );
     expect(lines).toEqual([]);
   });
 });

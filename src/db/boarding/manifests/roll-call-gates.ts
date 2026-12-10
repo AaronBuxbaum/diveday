@@ -5,7 +5,14 @@ import type { CLIENT_EVENT_CONFLICT } from "@/db/boarding/offline-replay";
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import { crewMarks, seatMarks } from "@/db/boarding/roll-call-subject";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
-import { activityEvents, bookings, people, rollCallEvents, shops, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  people,
+  rollCallEvents,
+  shops,
+  trips,
+} from "@/db/schema";
 import {
   type RETRACTION_SUPERSEDED,
   type RollCallCheckpoint,
@@ -351,7 +358,7 @@ export async function reclaimReleasedSeat(
     log("manifest.seat_reclaim_unnamed", "error", { bookingId: input.bookingId });
     return;
   }
-  await tx.insert(activityEvents).values({
+  await tx.insert(activityEventsAllAudiences).values({
     shopId: input.shopId,
     tripId: input.tripId,
     bookingId: input.bookingId,

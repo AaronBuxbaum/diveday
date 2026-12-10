@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   people,
   personRoles,
@@ -400,12 +400,15 @@ describe("merging a duplicate over a medical hold (issue #3815)", () => {
 
   const trail = (f: Awaited<ReturnType<typeof twoRecords>>, personId: string) =>
     f.db
-      .select({ params: activityEvents.params, actor: activityEvents.actorPersonId })
-      .from(activityEvents)
+      .select({
+        params: activityEventsAllAudiences.params,
+        actor: activityEventsAllAudiences.actorPersonId,
+      })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.subjectPersonId, personId),
-          eq(activityEvents.code, "diver_merge_import_set_aside"),
+          eq(activityEventsAllAudiences.subjectPersonId, personId),
+          eq(activityEventsAllAudiences.code, "diver_merge_import_set_aside"),
         ),
       );
 

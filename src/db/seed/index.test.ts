@@ -13,7 +13,7 @@ import {
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   accountSessions,
-  activityEvents,
+  activityEventsAllAudiences,
   boats,
   bookingCapabilities,
   bookings,
@@ -97,7 +97,7 @@ describe("resetDemoSchedule", () => {
       })
       .returning();
     const [event] = await db
-      .insert(activityEvents)
+      .insert(activityEventsAllAudiences)
       .values({
         shopId: shop.id,
         tripId: trip.id,

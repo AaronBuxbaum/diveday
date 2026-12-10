@@ -1,6 +1,12 @@
 import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { activityEvents, type bookings, internalNotes, people, type trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  type bookings,
+  internalNotes,
+  people,
+  type trips,
+} from "@/db/schema";
 import type { ActivityCode } from "@/lib/records/activity";
 import { at } from "./clock";
 
@@ -150,5 +156,5 @@ export async function seedDeskTrail(
   const events = [...noteEvents, ...tripEvents].sort(
     (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
   );
-  if (events.length > 0) await db.insert(activityEvents).values(events);
+  if (events.length > 0) await db.insert(activityEventsAllAudiences).values(events);
 }

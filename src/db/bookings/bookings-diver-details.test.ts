@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { activityEvents, bookings, shops, trips } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, shops, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -103,9 +103,12 @@ describe("booking detail public seam", () => {
     const events = () =>
       db
         .select()
-        .from(activityEvents)
+        .from(activityEventsAllAudiences)
         .where(
-          and(eq(activityEvents.bookingId, booking.id), eq(activityEvents.code, "desk_pickup_set")),
+          and(
+            eq(activityEventsAllAudiences.bookingId, booking.id),
+            eq(activityEventsAllAudiences.code, "desk_pickup_set"),
+          ),
         );
     const before = (await events()).length;
     await setBookingHotelPickup(db, { ...input, hotelPickupLocation: "Lobby" });

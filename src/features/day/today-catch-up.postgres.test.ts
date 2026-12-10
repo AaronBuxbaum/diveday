@@ -1,7 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { recordDeskLine } from "@/db/platform/operations";
-import { activityEvents, people, todayReadMarkEvents, todayReadMarks } from "@/db/schema/index";
+import {
+  activityEventsAllAudiences,
+  people,
+  todayReadMarkEvents,
+  todayReadMarks,
+} from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -84,15 +89,21 @@ describePostgres("Today catch-up on PostgreSQL", () => {
       .where(eq(todayReadMarks.shopId, shopB.id));
     const [eventA] = await a.pg.db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.shopId, a.shop.id), eq(activityEvents.code, "desk_plan_changed")),
+        and(
+          eq(activityEventsAllAudiences.shopId, a.shop.id),
+          eq(activityEventsAllAudiences.code, "desk_plan_changed"),
+        ),
       );
     const [eventB] = await a.pg.db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.shopId, shopB.id), eq(activityEvents.code, "desk_plan_changed")),
+        and(
+          eq(activityEventsAllAudiences.shopId, shopB.id),
+          eq(activityEventsAllAudiences.code, "desk_plan_changed"),
+        ),
       );
     if (!markA || !markB || !eventA || !eventB) throw new Error("fixture missing");
     await a.pg.db
@@ -204,7 +215,7 @@ describePostgres("Today catch-up on PostgreSQL", () => {
       removed = resolve;
     });
     const prune = pg.connect().transaction(async (tx) => {
-      await tx.delete(activityEvents).where(eq(activityEvents.id, id));
+      await tx.delete(activityEventsAllAudiences).where(eq(activityEventsAllAudiences.id, id));
       removed();
       await holding;
     });

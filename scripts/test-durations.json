@@ -94,7 +94,6 @@
   "scripts/check-shop-reads.test.mjs": 77,
   "scripts/check-slug-actions.test.mjs": 86,
   "scripts/check-source-text.test.mjs": 212,
-  "scripts/check-staff-events.test.mjs": 71,
   "scripts/check-staff-widths.test.mjs": 148,
   "scripts/check-stories.test.mjs": 64,
   "scripts/check-surface-size.test.mjs": 57,

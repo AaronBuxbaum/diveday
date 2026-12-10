@@ -5,7 +5,14 @@ import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
-import { activityEvents, bookings, cards, courses, tripRequirements, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  cards,
+  courses,
+  tripRequirements,
+  trips,
+} from "@/db/schema";
 import { shopClock } from "@/features/day/shop-clock";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { calledOffColumns } from "@/test/called-off";
@@ -1098,6 +1105,11 @@ describe("money on the trip page", () => {
 async function activityLines(db: AppDb, bookingId: string, code: string) {
   return db
     .select()
-    .from(activityEvents)
-    .where(and(eq(activityEvents.bookingId, bookingId), eq(activityEvents.code, code)));
+    .from(activityEventsAllAudiences)
+    .where(
+      and(
+        eq(activityEventsAllAudiences.bookingId, bookingId),
+        eq(activityEventsAllAudiences.code, code),
+      ),
+    );
 }

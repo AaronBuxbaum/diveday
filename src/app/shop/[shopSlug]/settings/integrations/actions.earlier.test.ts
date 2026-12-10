@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   checkoutsOfEitherPurpose,
   integrationDeliveries,
@@ -122,8 +122,8 @@ describe("sendEarlierCheckoutsAction", () => {
     await redirectedTo(() => sendEarlierCheckoutsAction(data()));
     const lines = await fileCtx.db
       .select()
-      .from(activityEvents)
-      .where(eq(activityEvents.code, "integration_backfill_sent"));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.code, "integration_backfill_sent"));
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({
       actorPersonId: owner,

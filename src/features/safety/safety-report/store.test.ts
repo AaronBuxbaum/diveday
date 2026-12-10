@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { activityEvents, tripAssignments, trips } from "@/db/schema/index";
+import { activityEventsAllAudiences, tripAssignments, trips } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { getSafetyMonth } from "./store";
@@ -33,7 +33,7 @@ describe("getSafetyMonth", () => {
       certCheck: "overridden",
       cleared: "",
     };
-    await db.insert(activityEvents).values([
+    await db.insert(activityEventsAllAudiences).values([
       {
         shopId: shop.id,
         actorPersonId: owner.person.id,

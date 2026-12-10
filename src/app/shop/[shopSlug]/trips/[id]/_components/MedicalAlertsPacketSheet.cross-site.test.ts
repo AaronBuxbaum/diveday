@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { activityEvents } from "@/db/schema";
+import { activityEventsAllAudiences } from "@/db/schema";
 import { DEMO_MEDICAL_ALERT_TRIP } from "@/db/seed/medical-alert";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -69,10 +69,13 @@ async function ownerOnTheAlertDeparture() {
   );
   const printedLines = () =>
     db
-      .select({ id: activityEvents.id })
-      .from(activityEvents)
+      .select({ id: activityEventsAllAudiences.id })
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.shopId, shop.id), eq(activityEvents.code, "medical_alert_printed")),
+        and(
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.code, "medical_alert_printed"),
+        ),
       );
   const open = () => MedicalAlertsPacketSheet({ shopSlug: shop.slug, tripId: departure.id });
   return { printedLines, open, host: "app.diveday.test" };

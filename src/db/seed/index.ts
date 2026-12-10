@@ -13,7 +13,7 @@ import {
   accountSecurity,
   accountSessions,
   accountStepUps,
-  activityEvents,
+  activityEventsAllAudiences,
   authProviderAccounts,
   authVerifications,
   boatSnags,
@@ -1001,7 +1001,7 @@ export async function clearDemoSchedule(
   // Guests tab or left a note handed the people purge below a 23503 to trip
   // over. Shop-wide, because there is no seeded row here to preserve.
   await db.delete(internalNotes).where(eq(internalNotes.shopId, shopId));
-  await db.delete(activityEvents).where(eq(activityEvents.shopId, shopId));
+  await db.delete(activityEventsAllAudiences).where(eq(activityEventsAllAudiences.shopId, shopId));
   // The staffing week's two crew-authored tables, both keyed on people and on
   // trips that are about to go. Reset-owned rather than settings: a blackout is
   // a fact about one week, and both are surfaces a spec writes to — leaving

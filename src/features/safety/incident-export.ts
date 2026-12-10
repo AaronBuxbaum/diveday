@@ -19,7 +19,7 @@ import {
   departureChecklistAnswer,
 } from "@/db/safety/boat-safety";
 import { listDepartureLogIncidentReports } from "@/db/safety/incident-reports";
-import { activityEvents, bookings, people, rollCallEvents } from "@/db/schema/index";
+import { activityEventsAllAudiences, bookings, people, rollCallEvents } from "@/db/schema/index";
 import { getShopById } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips/trips";
 import { snagsOpenWhenSailed } from "@/features/crew-and-boats/boat-snags";
@@ -286,25 +286,30 @@ async function assembleIncidentExport(
     // so its order cannot be a coin toss.
     db
       .select({
-        code: activityEvents.code,
-        params: activityEvents.params,
-        occurredAt: activityEvents.occurredAt,
+        code: activityEventsAllAudiences.code,
+        params: activityEventsAllAudiences.params,
+        occurredAt: activityEventsAllAudiences.occurredAt,
       })
-      .from(activityEvents)
-      // diveday:allow-staff-events: The authorized incident record includes allowlisted roster changes by staff as audit evidence.
+      .from(activityEventsAllAudiences)
 
       .where(
         and(
-          eq(activityEvents.shopId, shopId),
-          eq(activityEvents.tripId, tripId),
-          inArray(activityEvents.code, [...ROSTER_CHANGE_CODES, ACTIVITY_REDACTED.code]),
+          eq(activityEventsAllAudiences.shopId, shopId),
+          eq(activityEventsAllAudiences.tripId, tripId),
+          inArray(activityEventsAllAudiences.code, [
+            ...ROSTER_CHANGE_CODES,
+            ACTIVITY_REDACTED.code,
+          ]),
           // A line that names nobody by record, as a person or a seat, is a
           // name erasure could not reach:
           // not printed.
-          or(isNotNull(activityEvents.subjectPersonId), isNotNull(activityEvents.bookingId)),
+          or(
+            isNotNull(activityEventsAllAudiences.subjectPersonId),
+            isNotNull(activityEventsAllAudiences.bookingId),
+          ),
         ),
       )
-      .orderBy(asc(activityEvents.occurredAt), asc(activityEvents.seq)),
+      .orderBy(asc(activityEventsAllAudiences.occurredAt), asc(activityEventsAllAudiences.seq)),
     listDepartureLogIncidentReports(db, shopId, tripId, generatedByPersonId),
     // The boat as it stood at the departure checkpoint.
     departureBoatSafetySnapshot(db, shopId, tripId),

@@ -10,7 +10,7 @@ import {
 } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookingCapabilities,
   bookings,
   rollCallEvents,
@@ -127,10 +127,13 @@ describe("cancelBooking refuses a diver marked aboard at sea (H-20261015-aboard-
       .where(eq(bookingCapabilities.bookingId, bookingId));
     expect(capability?.revokedAt).toBeNull();
     const released = await db
-      .select({ id: activityEvents.id })
-      .from(activityEvents)
+      .select({ id: activityEventsAllAudiences.id })
+      .from(activityEventsAllAudiences)
       .where(
-        and(eq(activityEvents.bookingId, bookingId), eq(activityEvents.code, "desk_seat_released")),
+        and(
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          eq(activityEventsAllAudiences.code, "desk_seat_released"),
+        ),
       );
     expect(released).toEqual([]);
   }

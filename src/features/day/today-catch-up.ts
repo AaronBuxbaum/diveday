@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   people,
   todayReadMarkEvents,
@@ -45,59 +45,64 @@ export async function readTodayCatchUp(
     .limit(1);
   const rows = await db
     .select({
-      id: activityEvents.id,
-      code: activityEvents.code,
-      params: activityEvents.params,
-      seq: activityEvents.seq,
-      occurredAt: activityEvents.occurredAt,
+      id: activityEventsAllAudiences.id,
+      code: activityEventsAllAudiences.code,
+      params: activityEventsAllAudiences.params,
+      seq: activityEventsAllAudiences.seq,
+      occurredAt: activityEventsAllAudiences.occurredAt,
       subjectName: people.fullName,
       tripId: trips.id,
       tripTitle: trips.title,
       tripStartsAt: trips.startsAt,
     })
-    .from(activityEvents)
-    // diveday:allow-staff-events: The signed-in staff catch-up queue explicitly reads staff audience rows for this shop.
+    .from(activityEventsAllAudiences)
 
-    .innerJoin(trips, eq(trips.id, activityEvents.tripId))
+    .innerJoin(trips, eq(trips.id, activityEventsAllAudiences.tripId))
     .leftJoin(
       people,
-      and(eq(people.id, activityEvents.subjectPersonId), eq(people.shopId, input.shopId)),
+      and(
+        eq(people.id, activityEventsAllAudiences.subjectPersonId),
+        eq(people.shopId, input.shopId),
+      ),
     )
     .leftJoin(
       bookings,
-      and(eq(bookings.id, activityEvents.bookingId), eq(bookings.shopId, input.shopId)),
+      and(eq(bookings.id, activityEventsAllAudiences.bookingId), eq(bookings.shopId, input.shopId)),
     )
     .leftJoin(
       tripHelpRequests,
       and(
-        eq(tripHelpRequests.bookingId, activityEvents.bookingId),
+        eq(tripHelpRequests.bookingId, activityEventsAllAudiences.bookingId),
         eq(tripHelpRequests.shopId, input.shopId),
       ),
     )
     .leftJoin(
       todayReadMarkEvents,
       and(
-        eq(todayReadMarkEvents.eventId, activityEvents.id),
+        eq(todayReadMarkEvents.eventId, activityEventsAllAudiences.id),
         eq(todayReadMarkEvents.shopId, input.shopId),
         mark ? eq(todayReadMarkEvents.markId, mark.id) : sql`false`,
       ),
     )
     .where(
       and(
-        eq(activityEvents.shopId, input.shopId),
-        eq(activityEvents.audience, "staff"),
+        eq(activityEventsAllAudiences.shopId, input.shopId),
+        eq(activityEventsAllAudiences.audience, "staff"),
         deskLine(),
         eq(trips.shopId, input.shopId),
         liveTrip(),
         gte(trips.startsAt, day.from),
         lt(trips.startsAt, day.to),
-        gte(activityEvents.occurredAt, day.from),
+        gte(activityEventsAllAudiences.occurredAt, day.from),
         rosterStillSaysIt(),
-        or(isNull(activityEvents.actorPersonId), ne(activityEvents.actorPersonId, input.personId)),
+        or(
+          isNull(activityEventsAllAudiences.actorPersonId),
+          ne(activityEventsAllAudiences.actorPersonId, input.personId),
+        ),
         mark ? isNull(todayReadMarkEvents.eventId) : undefined,
       ),
     )
-    .orderBy(activityEvents.seq);
+    .orderBy(activityEventsAllAudiences.seq);
   // A row whose names feed no sentence (a seat moved away after it was turned
   // away) is no line at all, so it is neither shown nor acknowledged.
   const events = asCatchUpEvents(rows);
@@ -164,15 +169,14 @@ async function writeAcknowledgements(
 ): Promise<void> {
   if (!eventIds.length) return;
   const rows = await db
-    .select({ id: activityEvents.id })
-    .from(activityEvents)
-    // diveday:allow-staff-events: A staff acknowledgment locks only the submitted shop-scoped event ids before recording the staff read mark.
+    .select({ id: activityEventsAllAudiences.id })
+    .from(activityEventsAllAudiences)
 
-    .innerJoin(trips, eq(trips.id, activityEvents.tripId))
+    .innerJoin(trips, eq(trips.id, activityEventsAllAudiences.tripId))
     .where(
       and(
-        inArray(activityEvents.id, eventIds),
-        eq(activityEvents.shopId, input.shopId),
+        inArray(activityEventsAllAudiences.id, eventIds),
+        eq(activityEventsAllAudiences.shopId, input.shopId),
         // Only a desk line is acknowledged: a client-sent id is never a mark
         // on the rest of the trail.
         deskLine(),
@@ -180,11 +184,11 @@ async function writeAcknowledgements(
         liveTrip(),
         gte(trips.startsAt, day.from),
         lt(trips.startsAt, day.to),
-        gte(activityEvents.occurredAt, day.from),
+        gte(activityEventsAllAudiences.occurredAt, day.from),
       ),
     )
-    .orderBy(activityEvents.id)
-    .for("key share", { of: activityEvents });
+    .orderBy(activityEventsAllAudiences.id)
+    .for("key share", { of: activityEventsAllAudiences });
   if (rows.length)
     await db
       .insert(todayReadMarkEvents)

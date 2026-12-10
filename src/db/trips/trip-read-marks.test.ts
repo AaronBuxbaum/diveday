@@ -4,7 +4,7 @@ import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { DbExecutor } from "@/db/client";
 import { recordActivityRow, recordDeskLine } from "@/db/platform/operations";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   people,
   personRoles,
@@ -404,9 +404,14 @@ describe("listCatchUpSince", () => {
     const after = await listCatchUpSince(db, shop.id, trip.id, reader.id);
     expect(after.events).toEqual([]);
     const left = await db
-      .select({ id: activityEvents.id })
-      .from(activityEvents)
-      .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.code, "desk_gear_changed")));
+      .select({ id: activityEventsAllAudiences.id })
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.code, "desk_gear_changed"),
+        ),
+      );
     expect(left).toEqual([]);
   });
 });
@@ -507,9 +512,9 @@ describe("listCatchUpSince, over the shared trail", () => {
     // What a hard delete leaves behind: `activity_events.booking_id` is SET
     // NULL, and the seeded seat has dependents that would refuse the delete.
     await db
-      .update(activityEvents)
+      .update(activityEventsAllAudiences)
       .set({ bookingId: null })
-      .where(eq(activityEvents.bookingId, seat.id));
+      .where(eq(activityEventsAllAudiences.bookingId, seat.id));
     expect((await listCatchUpSince(db, shop.id, trip.id, reader.id)).events).toEqual([]);
   });
 
@@ -531,7 +536,7 @@ describe("listCatchUpSince, over the shared trail", () => {
     // desk line where a diver-facing reader would find it.
     const { db, shop, desk, trip, seat } = await catchUpFixture();
     await expect(
-      db.insert(activityEvents).values({
+      db.insert(activityEventsAllAudiences).values({
         shopId: shop.id,
         tripId: trip.id,
         bookingId: seat.id,
@@ -547,7 +552,9 @@ describe("listCatchUpSince, over the shared trail", () => {
     // The desk-only exemption is for desk-only codes; the trail keeps its rule.
     const { db, shop, trip } = await catchUpFixture();
     await expect(
-      db.insert(activityEvents).values({ shopId: shop.id, tripId: trip.id, code: "seat_added" }),
+      db
+        .insert(activityEventsAllAudiences)
+        .values({ shopId: shop.id, tripId: trip.id, code: "seat_added" }),
     ).rejects.toThrow();
   });
 });

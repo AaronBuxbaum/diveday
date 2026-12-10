@@ -15,7 +15,7 @@ import type { DbExecutor } from "@/db/client";
 import { tipAmountCents } from "@/db/money/tip-amounts";
 import { assertDiverBookingRead, assertDiverExportColumn } from "@/db/people/person-columns";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   boatSnags,
   boats,
   bookingArrivalEvents,
@@ -415,11 +415,11 @@ export const EXPORT_TABLES = {
   // `seq` is the tiebreaker, not `id`: it is the column the in-product feed
   // already orders by within a single timestamp, so the exported file reads
   // in the order the shop saw the events happen.
-  activityEvents: {
-    table: activityEvents,
-    order: [asc(activityEvents.occurredAt), asc(activityEvents.seq)],
-    scope: { shopColumn: activityEvents.shopId },
-    records: notInArray(activityEvents.code, [...DESK_ONLY_CODES]),
+  activityEventsAllAudiences: {
+    table: activityEventsAllAudiences,
+    order: [asc(activityEventsAllAudiences.occurredAt), asc(activityEventsAllAudiences.seq)],
+    scope: { shopColumn: activityEventsAllAudiences.shopId },
+    records: notInArray(activityEventsAllAudiences.code, [...DESK_ONLY_CODES]),
   },
   // One row per (booking, kind) by unique index — a resend overwrites in
   // place — so this is the standing outcome per message, not a send log.

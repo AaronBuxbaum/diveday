@@ -10,7 +10,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { listShopIncidentReports } from "@/db/safety/incident-reports";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   people,
   personRoles,
@@ -78,16 +78,15 @@ export async function getSafetyMonth(
 
   const [certOverrideRow] = await db
     .select({ n: count() })
-    .from(activityEvents)
-    // diveday:allow-staff-events: Owner/manager safety totals count staff certification overrides; no activity lines leave this reader.
+    .from(activityEventsAllAudiences)
 
     .where(
       and(
-        eq(activityEvents.shopId, shopId),
-        eq(activityEvents.code, "participant_type_changed"),
-        sql`${activityEvents.params}->>'certCheck' = 'overridden'`,
-        gte(activityEvents.occurredAt, from),
-        lt(activityEvents.occurredAt, to),
+        eq(activityEventsAllAudiences.shopId, shopId),
+        eq(activityEventsAllAudiences.code, "participant_type_changed"),
+        sql`${activityEventsAllAudiences.params}->>'certCheck' = 'overridden'`,
+        gte(activityEventsAllAudiences.occurredAt, from),
+        lt(activityEventsAllAudiences.occurredAt, to),
       ),
     );
   const certOverrides = certOverrideRow?.n ?? 0;

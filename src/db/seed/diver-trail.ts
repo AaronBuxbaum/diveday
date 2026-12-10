@@ -1,6 +1,6 @@
 import { inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { activityEvents, type bookings, people } from "@/db/schema";
+import { activityEventsAllAudiences, type bookings, people } from "@/db/schema";
 import type { ActivityCode } from "@/lib/records/activity";
 import { at } from "./clock";
 
@@ -107,7 +107,7 @@ export async function seedDiverTrail(
     .filter((actor): actor is (typeof actors)[number] => actor !== undefined);
   if (crew.length === 0) return;
 
-  const rows: (typeof activityEvents.$inferInsert)[] = [];
+  const rows: (typeof activityEventsAllAudiences.$inferInsert)[] = [];
   for (const [planIndex, plan] of TRAIL_PLANS.entries()) {
     const diver = ctx.divers[plan.diverIndex];
     if (!diver) continue;
@@ -139,5 +139,5 @@ export async function seedDiverTrail(
   // Chronological, so `seq` — the tiebreaker when the frozen e2e clock hands
   // two events one instant — records the order a reader should see them in.
   rows.sort((a, b) => (a.occurredAt as Date).getTime() - (b.occurredAt as Date).getTime());
-  await db.insert(activityEvents).values(rows);
+  await db.insert(activityEventsAllAudiences).values(rows);
 }

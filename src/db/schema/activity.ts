@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   bigint,
   bigserial,
@@ -9,6 +9,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  pgView,
   text,
   timestamp,
   uniqueIndex,
@@ -94,7 +95,7 @@ const deskOnlyCodeList = sql.raw(DESK_ONLY_CODES.map((code) => `'${code}'`).join
  * Append-only account of operational work, as codes and names: the staff
  * trail, and the desk lines the crew's catch-up strip reads.
  */
-export const activityEvents = pgTable(
+export const activityEventsAllAudiences = pgTable(
   "activity_events",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -107,7 +108,7 @@ export const activityEvents = pgTable(
      * Who did it. Null only for a line no account wrote: the system's own (an
      * automatic call-off) or the shore contact stopping roll-call alerts from
      * the link in one (`shore_alert_contact_stopped`, H-20261014-stale-roll-call-recipients re-review), or the
-     * bookkeeper stopping month-end files (`bookkeeper_email_stopped`). Then {@link activityEvents.systemReason} says
+     * bookkeeper stopping month-end files (`bookkeeper_email_stopped`). Then {@link activityEventsAllAudiences.systemReason} says
      * why; the check below holds the two together.
      */
     actorPersonId: uuid("actor_person_id").references(() => people.id),
@@ -193,7 +194,7 @@ export const activityEvents = pgTable(
     seq: bigserial("seq", { mode: "number" }).notNull(),
     /**
      * **Who may read this line**. Every line written today is
-     * `staff`; a diver-facing reader filters on `diver` and on nothing else.
+     * `staff`; a diver-facing reader reads `diverActivityEvents` and nothing else.
      * A desk line is always `staff` (the check below), because what the desk
      * did about one diver is exactly what the handoff boundary keeps from
      * every other.
@@ -235,6 +236,13 @@ export const activityEvents = pgTable(
     index("activity_events_shop_occurred_idx").on(table.shopId, table.occurredAt, table.seq),
     check("activity_events_code_not_blank", sql`length(trim(${table.code})) > 0`),
   ],
+);
+
+export const diverActivityEvents = pgView("diver_activity_events").as((qb) =>
+  qb
+    .select()
+    .from(activityEventsAllAudiences)
+    .where(eq(activityEventsAllAudiences.audience, "diver")),
 );
 
 /**
@@ -513,7 +521,7 @@ export const todayReadMarkEvents = pgTable(
       .references(() => todayReadMarks.id, { onDelete: "cascade" }),
     eventId: uuid("event_id")
       .notNull()
-      .references(() => activityEvents.id, { onDelete: "cascade" }),
+      .references(() => activityEventsAllAudiences.id, { onDelete: "cascade" }),
   },
   (table) => [
     foreignKey({
@@ -524,7 +532,7 @@ export const todayReadMarkEvents = pgTable(
     foreignKey({
       name: "today_read_mark_events_shop_event_fk",
       columns: [table.shopId, table.eventId],
-      foreignColumns: [activityEvents.shopId, activityEvents.id],
+      foreignColumns: [activityEventsAllAudiences.shopId, activityEventsAllAudiences.id],
     }).onDelete("cascade"),
     uniqueIndex("today_read_mark_events_unique").on(table.markId, table.eventId),
     index("today_read_mark_events_shop_idx").on(table.shopId),

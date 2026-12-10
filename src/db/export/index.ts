@@ -554,7 +554,7 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
 
   const noteRows = await readScoped(tx, "internalNotes", scope);
 
-  const activityRows = await readScoped(tx, "activityEvents", scope);
+  const activityRows = await readScoped(tx, "activityEventsAllAudiences", scope);
 
   const whatsAppUsageRows = await readScoped(tx, "whatsAppDeliveredUsage", scope);
   const notificationRows = await readScoped(tx, "notificationDeliveries", scope);
@@ -1429,7 +1429,7 @@ export async function loadShopExportCounts(
       scoped("incident_report_people.csv", "incidentReportPeople"),
     "incident_report_addenda.csv": async () =>
       scoped("incident_report_addenda.csv", "incidentReportAddenda"),
-    "activity_events.csv": async () => scoped("activity_events.csv", "activityEvents"),
+    "activity_events.csv": async () => scoped("activity_events.csv", "activityEventsAllAudiences"),
     "whatsapp_delivered_usage.csv": async () =>
       scoped("whatsapp_delivered_usage.csv", "whatsAppDeliveredUsage"),
     "notification_deliveries.csv": async () =>

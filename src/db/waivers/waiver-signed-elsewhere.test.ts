@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { activityEvents, capabilities, people, waiverRecords } from "@/db/schema";
+import { activityEventsAllAudiences, capabilities, people, waiverRecords } from "@/db/schema";
 import { MINUTE_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -47,12 +47,15 @@ async function record(db: typeof fileCtx.db, id: string) {
 
 async function lateAnswerLines(db: typeof fileCtx.db, personId: string) {
   return db
-    .select({ actor: activityEvents.actorPersonId, params: activityEvents.params })
-    .from(activityEvents)
+    .select({
+      actor: activityEventsAllAudiences.actorPersonId,
+      params: activityEventsAllAudiences.params,
+    })
+    .from(activityEventsAllAudiences)
     .where(
       and(
-        eq(activityEvents.subjectPersonId, personId),
-        eq(activityEvents.code, "waiver_answers_after_signing"),
+        eq(activityEventsAllAudiences.subjectPersonId, personId),
+        eq(activityEventsAllAudiences.code, "waiver_answers_after_signing"),
       ),
     );
 }

@@ -6,7 +6,7 @@ import { hasMoveAsk, recordMoveAsk } from "@/db/messages/inbound-messages";
 import { listTripActivity } from "@/db/platform/operations";
 import { recordFlySafeTold } from "@/db/safety/fly-safe-correction";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   cards,
   courses,
@@ -159,12 +159,12 @@ describe("moveBooking", () => {
     // strip read: one fewer here, one more there.
     const lines = await db
       .select({
-        tripId: activityEvents.tripId,
-        code: activityEvents.code,
-        params: activityEvents.params,
+        tripId: activityEventsAllAudiences.tripId,
+        code: activityEventsAllAudiences.code,
+        params: activityEventsAllAudiences.params,
       })
-      .from(activityEvents)
-      .where(eq(activityEvents.bookingId, seat.bookingId));
+      .from(activityEventsAllAudiences)
+      .where(eq(activityEventsAllAudiences.bookingId, seat.bookingId));
     expect(
       lines.map((line) => ({ tripId: line.tripId, kind: catchUpKind(line.code, line.params) })),
     ).toEqual(
@@ -617,12 +617,12 @@ describe("moveSeat (the consequence path)", () => {
     expect(await codes(to.id)).toContain("seat_moved_here");
     // Both lines name whose seat by record, written with the move.
     const subjects = await db
-      .select({ subject: activityEvents.subjectPersonId })
-      .from(activityEvents)
+      .select({ subject: activityEventsAllAudiences.subjectPersonId })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          inArray(activityEvents.tripId, [from.id, to.id]),
-          inArray(activityEvents.code, ["seat_moved_away", "seat_moved_here"]),
+          inArray(activityEventsAllAudiences.tripId, [from.id, to.id]),
+          inArray(activityEventsAllAudiences.code, ["seat_moved_away", "seat_moved_here"]),
         ),
       );
     expect(subjects).toHaveLength(2);

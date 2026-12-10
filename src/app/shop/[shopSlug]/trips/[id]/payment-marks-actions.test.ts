@@ -4,7 +4,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { addPartySeat } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
-import { activityEvents, collectionEntries, shops } from "@/db/schema";
+import { activityEventsAllAudiences, collectionEntries, shops } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { shopClock } from "@/features/day/shop-clock";
 import { closePricingMonth } from "@/features/money/pricing-volume";
@@ -79,8 +79,13 @@ function signIn(shop: { id: string; slug: string }, personId: string) {
 async function activityLines(db: AppDb, bookingId: string, code: string) {
   return db
     .select()
-    .from(activityEvents)
-    .where(and(eq(activityEvents.bookingId, bookingId), eq(activityEvents.code, code)));
+    .from(activityEventsAllAudiences)
+    .where(
+      and(
+        eq(activityEventsAllAudiences.bookingId, bookingId),
+        eq(activityEventsAllAudiences.code, code),
+      ),
+    );
 }
 
 /**

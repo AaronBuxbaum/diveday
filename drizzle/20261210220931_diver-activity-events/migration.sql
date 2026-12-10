@@ -1,0 +1,1 @@
+CREATE VIEW "diver_activity_events" AS (select "id", "shop_id", "trip_id", "booking_id", "actor_person_id", "system_reason", "subject_person_id", "order_id", "code", "params", "occurred_at", "seq", "audience" from "activity_events" where "activity_events"."audience" = 'diver');

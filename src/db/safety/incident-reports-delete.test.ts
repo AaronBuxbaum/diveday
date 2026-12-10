@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { activityEvents, incidentReports, trips } from "@/db/schema";
+import { activityEventsAllAudiences, incidentReports, trips } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { complete, fixture } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
 import {
@@ -52,12 +52,12 @@ describe("discarding an unfiled draft", () => {
     expect(row?.deletedAt).not.toBeNull();
     expect(row?.by).toBe(owner.id);
     const [line] = await db
-      .select({ params: activityEvents.params })
-      .from(activityEvents)
+      .select({ params: activityEventsAllAudiences.params })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.tripId, trip.id),
-          eq(activityEvents.code, "incident_draft_discarded"),
+          eq(activityEventsAllAudiences.tripId, trip.id),
+          eq(activityEventsAllAudiences.code, "incident_draft_discarded"),
         ),
       );
     // Who discarded it, and nothing about what it said.

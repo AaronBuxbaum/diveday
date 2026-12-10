@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   notificationDeliveries,
   people,
@@ -400,8 +400,13 @@ describe("sendFindMyBookingLinks", () => {
       .where(eq(bookings.id, bookingId));
     const events = await db
       .select()
-      .from(activityEvents)
-      .where(and(eq(activityEvents.shopId, shop.id), eq(activityEvents.tripId, trip.id)));
+      .from(activityEventsAllAudiences)
+      .where(
+        and(
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.tripId, trip.id),
+        ),
+      );
     const line = events.find((event) => event.actorPersonId === booking?.personId);
     expect(line?.code).toBe("booking_link_requested");
   });

@@ -7,7 +7,7 @@ import { getBookingReadiness } from "@/db/boarding/readiness";
 import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
-import { activityEvents, bookings, people, trips } from "@/db/schema/index";
+import { activityEventsAllAudiences, bookings, people, trips } from "@/db/schema/index";
 import { liveTrip, seatHeld, seatNotCancelled } from "@/db/trips/trips";
 import { activeStaffRecorderId } from "@/features/boarding/no-show";
 import { isCheckedIn } from "@/lib/boarding/presence";
@@ -147,7 +147,7 @@ export async function turnBookingAway(
     // may now sell (dde-3 #3).
     await expirePendingCheckoutsForBooking(tx, input.shopId, seat.id);
 
-    await tx.insert(activityEvents).values({
+    await tx.insert(activityEventsAllAudiences).values({
       shopId: input.shopId,
       tripId: seat.tripId,
       bookingId: seat.id,

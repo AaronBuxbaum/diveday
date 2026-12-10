@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   courseFormRecords,
   courses,
@@ -47,11 +47,11 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
     expect(forms?.outstanding.map((form) => form.formId)).toEqual([ctx.form.id]);
     const [line] = await ctx.db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, ctx.seat.id),
-          eq(activityEvents.code, "training_dive_marked"),
+          eq(activityEventsAllAudiences.bookingId, ctx.seat.id),
+          eq(activityEventsAllAudiences.code, "training_dive_marked"),
         ),
       );
     expect(line?.actorPersonId).toBe(ctx.owner);
@@ -341,12 +341,12 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
       ).toEqual({ ok: true, changed: true });
       expect(await codes(ctx)).not.toContain("training_mark_invalid");
       const [line] = await ctx.db
-        .select({ params: activityEvents.params })
-        .from(activityEvents)
+        .select({ params: activityEventsAllAudiences.params })
+        .from(activityEventsAllAudiences)
         .where(
           and(
-            eq(activityEvents.bookingId, ctx.seat.id),
-            eq(activityEvents.code, "training_dive_cleared"),
+            eq(activityEventsAllAudiences.bookingId, ctx.seat.id),
+            eq(activityEventsAllAudiences.code, "training_dive_cleared"),
           ),
         );
       expect(line?.params.formsOwed).toBe("yes");

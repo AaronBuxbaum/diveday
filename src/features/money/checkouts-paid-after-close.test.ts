@@ -11,7 +11,7 @@ import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   checkoutsOfEitherPurpose,
   paymentOperationIntents,
 } from "@/db/schema/index";
@@ -196,11 +196,11 @@ describe("refundPaidAfterCloseCheckout", () => {
     // Who sent the money back, on the departure's activity log.
     const lines = await db
       .select()
-      .from(activityEvents)
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.shopId, shop.id),
-          eq(activityEvents.code, "paid_after_close_refunded"),
+          eq(activityEventsAllAudiences.shopId, shop.id),
+          eq(activityEventsAllAudiences.code, "paid_after_close_refunded"),
         ),
       );
     expect(lines).toEqual([

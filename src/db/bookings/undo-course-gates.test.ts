@@ -3,7 +3,14 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { deleteCertification } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { activityEvents, bookings, cards, courses, people, tripAssignments } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  cards,
+  courses,
+  people,
+  tripAssignments,
+} from "@/db/schema";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
 import { restoreCard } from "@/features/certifications/card-restore";
@@ -238,12 +245,12 @@ describe("undoBookingNoShow on a course session", () => {
 
   async function refusedReasons(db: AppDb, bookingId: string) {
     const rows = await db
-      .select({ params: activityEvents.params })
-      .from(activityEvents)
+      .select({ params: activityEventsAllAudiences.params })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          eq(activityEvents.bookingId, bookingId),
-          eq(activityEvents.code, "booking_no_show_undo_refused"),
+          eq(activityEventsAllAudiences.bookingId, bookingId),
+          eq(activityEventsAllAudiences.code, "booking_no_show_undo_refused"),
         ),
       );
     return rows.map((row) => (row.params as { reason?: string }).reason);

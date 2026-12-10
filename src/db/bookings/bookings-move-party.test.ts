@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { formBuddyTeam } from "@/db/boarding/buddy-teams";
 import type { AppDb } from "@/db/client";
-import { activityEvents, bookings } from "@/db/schema";
+import { activityEventsAllAudiences, bookings } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { moveParty as moveSeatParty } from "@/features/bookings/seat-diver";
@@ -228,12 +228,15 @@ describe("moveParty", () => {
       told.map((item) => (item.kind === "trip_rescheduled" ? item.bookingId : "")).sort(),
     ).toEqual(seats);
     const lines = await db
-      .select({ code: activityEvents.code, subject: activityEvents.subjectPersonId })
-      .from(activityEvents)
+      .select({
+        code: activityEventsAllAudiences.code,
+        subject: activityEventsAllAudiences.subjectPersonId,
+      })
+      .from(activityEventsAllAudiences)
       .where(
         and(
-          inArray(activityEvents.tripId, [from.id, to.id]),
-          inArray(activityEvents.code, ["seat_moved_away", "seat_moved_here"]),
+          inArray(activityEventsAllAudiences.tripId, [from.id, to.id]),
+          inArray(activityEventsAllAudiences.code, ["seat_moved_away", "seat_moved_here"]),
         ),
       );
     expect(lines).toHaveLength(6);

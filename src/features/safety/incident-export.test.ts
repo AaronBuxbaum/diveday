@@ -14,7 +14,12 @@ import {
   recordIncidentDraft,
   startIncidentReport,
 } from "@/db/safety/incident-reports";
-import { activityEvents, shops, waiverRecords, waiverTemplates } from "@/db/schema/index";
+import {
+  activityEventsAllAudiences,
+  shops,
+  waiverRecords,
+  waiverTemplates,
+} from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -505,7 +510,7 @@ describe("the departure log's roster changes and incident reports", () => {
   it("lists a seat removed after the scheduled start, and not one changed before it", async () => {
     const { db, shop, reef, staff } = await exportContext();
     const minutes = (n: number) => new Date(reef.startsAt.getTime() + n * 60_000);
-    await db.insert(activityEvents).values([
+    await db.insert(activityEventsAllAudiences).values([
       {
         shopId: shop.id,
         tripId: reef.id,

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
-  activityEvents,
+  activityEventsAllAudiences,
   bookings,
   cards,
   interests,
@@ -312,9 +312,9 @@ describe("seat offers", () => {
           .set({ offeredAt: at, emailedAt: at })
           .where(eq(interests.tripId, input.tripId));
         await db
-          .update(activityEvents)
+          .update(activityEventsAllAudiences)
           .set({ occurredAt: at })
-          .where(eq(activityEvents.tripId, input.tripId));
+          .where(eq(activityEventsAllAudiences.tripId, input.tripId));
       };
       await ago(2);
       await expect(offerDepartureToDiver(db, input, mail.provider)).resolves.toBe("already_sent");
