@@ -199,7 +199,7 @@ export async function connectAndListen(
   retryDelayMs: number,
   createClient?: () => NotifyClient,
 ): Promise<void> {
-  const connectionString = readEnv("DATABASE_URL_UNPOOLED") ?? readEnv("DATABASE_URL");
+  const connectionString = readEnv("DATABASE_URL_UNPOOLED") || readEnv("DATABASE_URL");
   if (!createClient && !connectionString) return;
   const state = listenState();
   // Claimed synchronously, before the first await, so a second caller landing
@@ -309,7 +309,7 @@ export function subscribeManifestEvents(
   // the connection that is already open, rather than being handed one that is
   // about to close underneath it.
   cancelIdleClose();
-  if (readEnv("DATABASE_URL")) ensureListening();
+  ensureListening();
   const listener: Listener = { shopId, tripId, onEvent };
   listeners().add(listener);
   return () => {

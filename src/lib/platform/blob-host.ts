@@ -1,4 +1,4 @@
-import { type Environment, liveEnvironment } from "@/lib/platform/env";
+import { type Environment, liveEnvironment } from "./env";
 
 /**
  * Split out from `./storage/index.ts` with no server-only imports (same reasoning as
