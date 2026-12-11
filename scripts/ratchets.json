@@ -471,7 +471,6 @@
         "why": "seatLock: every booking row lock now goes through lockSeatRows(query) from @/db/bookings/seat-locks, and the wrapping call re-indents each locked query",
         "files": {
           "src/db/boarding/buddy-teams.ts": "1295 -> 1300",
-          "src/db/bookings/booking-capabilities.ts": "1475 -> 1482",
           "src/db/bookings/interests.ts": "1227 -> 1229",
           "src/db/safety/fly-safe-correction.ts": "1160 -> 1162",
           "src/db/training/course-forms.ts": "2004 -> 2008",
@@ -527,7 +526,7 @@
     "src/db/boarding/participant-types.test.ts": 1211,
     "src/db/boarding/readiness.test.ts": 1323,
     "src/db/boarding/roll-call-causal-store.ts": 962,
-    "src/db/bookings/booking-capabilities.ts": 1482,
+    "src/db/bookings/booking-capabilities.ts": 1480,
     "src/db/bookings/bookings.test.ts": 3584,
     "src/db/bookings/interest-offers.optout.test.ts": 912,
     "src/db/bookings/interest-offers.ts": 1131,

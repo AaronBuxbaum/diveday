@@ -105,3 +105,7 @@ Refuses, in a `"use client"` file under `src/app` or `src/components` (tests exc
 ## e2e spec imports
 
 Not a plugin: Biome's own `style/noRestrictedImports`, in an `e2e/**/*.spec.ts` override, refuses `test` or `expect` imported from `@playwright/test`. `e2e/fixtures.ts`'s `page` fixture filters `getByText`/`getByRole`/`getByLabel`/`getByPlaceholder` by visibility so a spec stays Activity-safe under `cacheComponents` (ADR 20260801-cache-components-e2e-activity-migration), and a spec that imports the bare `test` silently loses it. Other names (`errors`, `type Page`) pass, as do the non-spec helpers that `fixtures.ts` itself imports. This was rule 1 of `check-e2e-fixtures.mjs`.
+
+## notFound in capability pages
+
+Not a plugin: Biome's own `style/noRestrictedImports`, in a `src/app/(token)/**` override (tests excluded), refuses `notFound` from `next/navigation`. `src/app/not-found.tsx` ends in one button to the sales homepage, which is the wrong answer for a diver holding a dead waiver link; a capability page answers its own dead token with its expired-link card. The override repeats the `libphonenumber-js` pattern because a later override replaces the rule's options. `src/app/observability.routes.test.ts` keeps every capability page inside `(token)` (and under its `error.tsx`), so the override reaches them all. Tests: `scripts/lint-rules/capabilityNotFound.test.mjs`.

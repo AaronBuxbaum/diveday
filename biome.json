@@ -597,6 +597,36 @@
           }
         }
       }
+    },
+    {
+      "includes": [
+        "src/app/(token)/**",
+        "!src/app/(token)/**/*.test.ts",
+        "!src/app/(token)/**/*.test.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["libphonenumber-js", "libphonenumber-js/**"],
+                    "message": "Ask src/features/messages/phone-line-type.ts: it opens with import \"server-only\", so the 100 kB of line-type metadata never reaches a browser bundle."
+                  }
+                ],
+                "paths": {
+                  "next/navigation": {
+                    "importNames": ["notFound"],
+                    "message": "A capability page answers its own dead token in the page with its expired-link card; notFound() sends a diver holding a dead link to DiveDay's sales homepage (issue 914)."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "css": {

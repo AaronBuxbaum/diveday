@@ -51,7 +51,6 @@ export const GUARDS = [
   ["scroll-preservation", "check-scroll-preservation.mjs"],
   ["exit-curves", "check-exit-curves.mjs"],
   ["vocabulary", "check-vocabulary.mjs"],
-  ["capability-runbook", "check-capability-runbook.mjs"],
   ["icu-plurals", "check-icu-plurals.mjs"],
   ["action-pins", "check-action-pins.mjs"],
   ["time-id-order", "check-time-id-order.mjs"],
@@ -73,7 +72,6 @@ export const GUARDS = [
   ["tenant-gates", "check-tenant-gates.mjs"],
   ["instant", "check-instant.mjs"],
   ["shop-reads", "check-shop-reads.mjs"],
-  ["capability-refusals", "check-capability-refusals.mjs"],
   ["intl-providers", "check-intl-providers.mjs"],
   ["assist-prompts", "check-assist-prompts.mjs"],
 ];

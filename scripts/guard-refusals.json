@@ -31,16 +31,6 @@
       "lastRefused": "2026-11-14",
       "refusals": 3
     },
-    "capability-refusals": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "capability-runbook": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "ci-change-detection": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,

@@ -41,8 +41,6 @@
   "scripts/check-architecture.test.mjs": 231,
   "scripts/check-assist-prompts.test.mjs": 564,
   "scripts/check-bundle-reach.test.mjs": 125,
-  "scripts/check-capability-refusals.test.mjs": 92,
-  "scripts/check-capability-runbook.test.mjs": 75,
   "scripts/check-ci-change-detection.test.mjs": 332,
   "scripts/check-closing-keywords.test.mjs": 70,
   "scripts/check-comments.test.mjs": 66,
