@@ -23,6 +23,7 @@ const COPY = {
   refundHint: "Record money already returned",
   methodLabel: "Paid by",
   methods: { cash: "Cash", card: "Card", other: "Other" },
+  overPrice: "{amount} more than the seat’s price.",
   forgiving: { typedAs: "Typed as {raw}" },
 };
 

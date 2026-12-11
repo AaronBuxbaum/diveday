@@ -368,3 +368,14 @@ export function heldAfterDepositReceipt(
     method: reading.kind === "money" ? reading.method : previous.method,
   };
 }
+
+export function handMarkOverPriceCents(
+  typedMajor: string,
+  owedCents: number | null,
+  currency: string,
+): number | null {
+  const major = Number(typedMajor.trim());
+  if (owedCents === null || typedMajor.trim() === "" || !Number.isFinite(major)) return null;
+  const overCents = majorToMinor(major, currency) - owedCents;
+  return overCents > 0 ? overCents : null;
+}

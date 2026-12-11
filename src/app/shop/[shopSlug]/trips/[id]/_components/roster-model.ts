@@ -672,6 +672,7 @@ export function rosterPaymentStatusCopy(t: StaffTranslator): PaymentStatusContro
       card: t("trips.roster.paymentMethodCard"),
       other: t("trips.roster.paymentMethodOther"),
     },
+    overPrice: t.raw("trips.roster.paymentOverPrice"),
     forgiving: forgivingCopy(t),
   };
 }
