@@ -30,7 +30,7 @@ import { nowDate } from "@/lib/time/clock";
  * sets `shops.shore_alert_confirmed_at` only while the shop still names that
  * address -- the shape `src/features/shop-setup/shop-contact-email.ts` gives the front desk's
  * address, and for the same reasons. It expires, works once,
- * and a fresh one revokes the outstanding one. `stop` is in every alert:
+ * and a resend leaves the earlier ones working. `stop` is in every alert:
  * using it clears the shop's shore contact, again only while the shop still
  * names the address the alert went to, so an old alert's link cannot take a
  * later, different address off the shop.
@@ -40,29 +40,19 @@ export type IssuedShoreAlertConfirmation = { token: string; tokenId: string; exp
 
 const lower = (email: string) => email.trim().toLowerCase();
 
-/** Mints a fresh confirmation link for the shop's address, revoking any outstanding one. */
+/** Mints one more confirmation link for the shop's address; earlier ones keep working. */
 export async function issueShoreAlertConfirmation(
   db: AppDb,
   input: { shopId: string; email: string; now?: Date },
 ): Promise<IssuedShoreAlertConfirmation> {
-  const now = input.now ?? nowDate();
-  return db.transaction(async (tx) => {
-    // Two saves in flight cannot both leave a live link (as in
-    // issueShopContactEmailConfirmation; `no key update` for the same reason).
-    await tx
-      .select({ id: shops.id })
-      .from(shops)
-      .where(eq(shops.id, input.shopId))
-      .for("no key update");
-    const { token, id, expiresAt } = await mintCapability(tx, {
-      purpose: "shore_alert_confirm",
-      shopId: input.shopId,
-      subjectId: input.email,
-      now,
-    });
-    if (!expiresAt) throw new Error("shore_alert_confirm must expire");
-    return { token, tokenId: id, expiresAt };
+  const { token, id, expiresAt } = await mintCapability(db, {
+    purpose: "shore_alert_confirm",
+    shopId: input.shopId,
+    subjectId: input.email,
+    now: input.now ?? nowDate(),
   });
+  if (!expiresAt) throw new Error("shore_alert_confirm must expire");
+  return { token, tokenId: id, expiresAt };
 }
 
 /** The shop's name while it still names `address`, the address a link was minted for. */

@@ -31,8 +31,8 @@ import { peopleWithRemoved, shops } from "./core";
  * typed into settings. Minted on every save that changes
  * `shops.contact_email` and on a "resend" tap; the link goes to that address
  * and nowhere else, so opening it is the proof. Same lifecycle as
- * the account tokens rather than the never-expiring unsubscribe tokens: a fresh
- * mint supersedes the outstanding one, consuming is one-time, and it expires --
+ * the account tokens rather than the never-expiring unsubscribe tokens: a resend
+ * leaves the earlier links working, consuming is one-time, and it expires --
  * an unconfirmed address costs the shop nothing but Reply-To, so a stale link
  * has nobody to lock out. `email` is the address the token vouches for, so a
  * confirm is a no-op if the shop has since typed a different one.
@@ -49,7 +49,6 @@ export const shopContactEmailConfirmationTokens = pgTable(
     tokenHash: text("token_hash").notNull().unique(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     usedAt: timestamp("used_at", { withTimezone: true }),
-    supersededAt: timestamp("superseded_at", { withTimezone: true }),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [index("shop_contact_email_confirmation_tokens_shop_idx").on(table.shopId)],

@@ -261,14 +261,13 @@ export const CAPABILITY_POLICY = {
   // `shops.shore_alert_confirmed_at` while the shop still names the address it
   // went to. Expires after a week rather than the front desk's three days:
   // the reader is somebody outside the shop, who may not open the mail the day
-  // the shop saves their address. A fresh mint revokes the outstanding one
+  // the shop saves their address. A resend leaves the earlier links working.
   shore_alert_confirm: {
     subject: "shop_address",
     scope: "shop",
     lifetime: "expires",
     ttlMs: 7 * DAY_MS,
-    reissue: "supersedes",
-    per: "shop",
+    reissue: "adds",
     use: "once",
   },
   // The account tokens (ADRs 20260725-account-lifecycle-emails and

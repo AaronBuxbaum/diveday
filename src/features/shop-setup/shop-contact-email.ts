@@ -17,42 +17,25 @@ import { nowDate } from "@/lib/time/clock";
 
 export type IssuedContactEmailConfirmation = { token: string; tokenId: string; expiresAt: Date };
 
-/** Mints a fresh link for the shop's current address, superseding any outstanding one. */
+/** Mints one more link for the shop's current address; earlier ones keep working. */
 export async function issueShopContactEmailConfirmation(
   db: AppDb,
   input: { shopId: string; email: string; now?: Date },
 ): Promise<IssuedContactEmailConfirmation> {
   const now = input.now ?? nowDate();
-  const email = input.email.trim().toLowerCase();
-  return db.transaction(async (tx) => {
-    // Lock the shop row so two saves in flight cannot both leave a live token
-    // (same shape as issueAccountToken). `no key update`, not `update`: it still
-    // serializes with itself and leaves the `KEY SHARE` of every insert naming
-    // this shop alone (`self-declared-cards.ts` tells the deadlock).
-    await tx
-      .select({ id: shops.id })
-      .from(shops)
-      .where(eq(shops.id, input.shopId))
-      .for("no key update");
-    await tx
-      .update(shopContactEmailConfirmationTokens)
-      .set({ supersededAt: now })
-      .where(
-        and(
-          eq(shopContactEmailConfirmationTokens.shopId, input.shopId),
-          isNull(shopContactEmailConfirmationTokens.usedAt),
-          isNull(shopContactEmailConfirmationTokens.supersededAt),
-        ),
-      );
-    const token = createBearerToken();
-    const expiresAt = new Date(now.getTime() + CONTACT_EMAIL_CONFIRMATION_TTL_MS);
-    const [row] = await tx
-      .insert(shopContactEmailConfirmationTokens)
-      .values({ shopId: input.shopId, email, tokenHash: hashBearerToken(token), expiresAt })
-      .returning({ id: shopContactEmailConfirmationTokens.id });
-    if (!row) throw new Error("Failed to issue contact email confirmation token");
-    return { token, tokenId: row.id, expiresAt };
-  });
+  const token = createBearerToken();
+  const expiresAt = new Date(now.getTime() + CONTACT_EMAIL_CONFIRMATION_TTL_MS);
+  const [row] = await db
+    .insert(shopContactEmailConfirmationTokens)
+    .values({
+      shopId: input.shopId,
+      email: input.email.trim().toLowerCase(),
+      tokenHash: hashBearerToken(token),
+      expiresAt,
+    })
+    .returning({ id: shopContactEmailConfirmationTokens.id });
+  if (!row) throw new Error("Failed to issue contact email confirmation token");
+  return { token, tokenId: row.id, expiresAt };
 }
 
 /** The live-token conditions every read and the consume share. */
@@ -60,7 +43,6 @@ function liveToken(token: string, now: Date) {
   return and(
     eq(shopContactEmailConfirmationTokens.tokenHash, hashBearerToken(token)),
     isNull(shopContactEmailConfirmationTokens.usedAt),
-    isNull(shopContactEmailConfirmationTokens.supersededAt),
     gt(shopContactEmailConfirmationTokens.expiresAt, now),
   );
 }
@@ -74,7 +56,7 @@ function shopStillNamesAddress() {
 
 /**
  * Read-only: what the confirm page renders for a link that would still work.
- * `null` for an unknown, spent, expired or superseded token, and for one whose
+ * `null` for an unknown, spent or expired token, and for one whose
  * address the shop has since changed. Never marks anything; `consume` below is
  * the one gate a mutation may rely on.
  */
