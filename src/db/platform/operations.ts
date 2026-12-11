@@ -873,9 +873,9 @@ export async function pagedDiverActivity(
     pageSize: options.pageSize ?? DIVER_ACTIVITY_PAGE_SIZE,
     countRows: async () => {
       if (!usable) return 0;
-      // diveday:allow-unscoped-event: `theirs` opens with activityEventsAllAudiences.shopId.
       const [row] = await db
         .select({ count: count() })
+        // biome-ignore lint/plugin/eventScope: `theirs` opens with activityEventsAllAudiences.shopId
         .from(activityEventsAllAudiences)
         .where(theirs);
       return row?.count ?? 0;
@@ -884,7 +884,7 @@ export async function pagedDiverActivity(
       usable
         ? await db
             .select()
-            // diveday:allow-unscoped-event: `theirs` opens with activityEventsAllAudiences.shopId.
+            // biome-ignore lint/plugin/eventScope: `theirs` opens with activityEventsAllAudiences.shopId
             .from(activityEventsAllAudiences)
             .where(theirs)
             .orderBy(

@@ -91,7 +91,6 @@
         "scripts/check-e2e-hygiene.test.mjs": 93,
         "scripts/check-env.test.mjs": 518,
         "scripts/check-error-toasts.test.mjs": 67,
-        "scripts/check-event-scope.test.mjs": 69,
         "scripts/check-exit-curves.test.mjs": 56,
         "scripts/check-follow-ups.test.mjs": 994,
         "scripts/check-form-controls.test.mjs": 65,

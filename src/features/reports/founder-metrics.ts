@@ -65,8 +65,7 @@ export async function departureRollCallEvents(
         createdAt: seatMarks.createdAt,
         seq: seatMarks.seq,
       })
-      // diveday:allow-unscoped-event: founder metrics read every real shop's
-      // departure roll calls at once, by design; `shopId` is projected per row.
+      // biome-ignore lint/plugin/eventScope: founder metrics read every real shop's departure roll calls at once, by design; shopId is projected per row
       .from(seatMarks)
       .innerJoin(
         tripsWithDeleted,
@@ -146,8 +145,7 @@ export async function syncShopMilestones(db: AppDb): Promise<void> {
       milestone: "first_roll_call",
       rows: db
         .select({ shopId: seatMarks.shopId, reachedAt: min(seatMarks.occurredAt) })
-        // diveday:allow-unscoped-event: each real shop's first boarding, every
-        // shop in one pass, grouped by shop.
+        // biome-ignore lint/plugin/eventScope: each real shop's first boarding, every shop in one pass, grouped by shop
         .from(seatMarks)
         .innerJoin(shops, eq(shops.id, seatMarks.shopId))
         .where(and(realShop(), eq(seatMarks.status, "boarded")))

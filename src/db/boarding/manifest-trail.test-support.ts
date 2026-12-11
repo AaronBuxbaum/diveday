@@ -19,7 +19,7 @@ export async function activityCodesFor(db: AppDb, bookingId: string) {
       code: activityEventsAllAudiences.code,
       occurredAt: activityEventsAllAudiences.occurredAt,
     })
-    // diveday:allow-unscoped-event: inspect this isolated test booking's complete audit trail, including evidence that a writer did not append an event.
+    // biome-ignore lint/plugin/eventScope: inspect this isolated test booking's complete audit trail, including evidence that a writer did not append an event.
     .from(activityEventsAllAudiences)
     .where(eq(activityEventsAllAudiences.bookingId, bookingId))
     // diveday:allow-time-id-order: test-only audit inspection; no staff or diver list is rendered from this order.

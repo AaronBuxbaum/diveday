@@ -582,7 +582,13 @@ export async function listDueIntegrationDeliveries(
       integration: shopIntegrations,
     })
     .from(integrationDeliveries)
-    .innerJoin(integrationEvents, eq(integrationEvents.id, integrationDeliveries.eventId))
+    .innerJoin(
+      integrationEvents,
+      and(
+        eq(integrationEvents.shopId, integrationDeliveries.shopId),
+        eq(integrationEvents.id, integrationDeliveries.eventId),
+      ),
+    )
     .innerJoin(shopIntegrations, eq(shopIntegrations.id, integrationDeliveries.integrationId))
     .where(
       and(

@@ -1,0 +1,48 @@
+language js
+
+pattern event_table() {
+  and { r"(?:\w+Events\w*|executedDives|recapPhotos|tripRecapPhotos|seatMarks|crewMarks)",
+  not r"stripeWebhookEvents" }
+}
+
+pattern scoped_here($table, $read) {
+  and { contains or {
+    `eq($table.shopId, $_)`,
+    `inArray($table.shopId, $_)`
+  },
+  not contains or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression(),
+    JsFunctionDeclaration(),
+    JsMethodObjectMember(),
+    JsMethodClassMember()
+  } as $fn where { $fn <: contains $read } }
+}
+
+or {
+  or {
+    `$_.from($table)`,
+    `$_.$join($table, $_)` where { $join <: r"(?:inner|left|right|full|cross)Join(?:Lateral)?" }
+  } as $read where {
+    $table <: event_table(),
+    not $read <: within or {
+      JsReturnStatement(),
+      JsVariableDeclarator(),
+      JsExpressionStatement()
+    } as $scope where { $scope <: scoped_here($table, $read) },
+    not $read <: within JsIfStatement(test=$scope) where { $scope <: scoped_here($table, $read) },
+    not $read <: within JsArrowFunctionExpression(body=$scope) where {
+      $scope <: not JsFunctionBody(),
+      $scope <: scoped_here($table, $read)
+    },
+    register_diagnostic(span=$table, message="eventScope: this read of an append-only event table names no shop. Put eq(<table>.shopId, shopId) or inArray(<table>.shopId, shopIds) in this same statement: the shop column is the tenant boundary, not the trip or parent id, and every event table's index leads with shop_id. A read across shops by design says so on the line above with a biome-ignore lint/plugin/eventScope comment and its reason.", severity="error")
+  },
+  or {
+    JsVariableDeclarator(initializer=JsInitializerClause(expression=$copy)),
+    JsAssignmentExpression(right=$copy),
+    JsNamedImportSpecifier(name=$copy)
+  } where {
+    $copy <: event_table(),
+    register_diagnostic(span=$copy, message="eventScope: name an event table at the read itself, under its own name. A copy in a variable or a renamed import hides the read from this rule.", severity="error")
+  }
+}
