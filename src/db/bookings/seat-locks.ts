@@ -5,7 +5,7 @@ import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 
 /**
- * **Every row lock on `bookings` is taken here** (the `seatLock` lint rule).
+ * **Every update lock on `bookings` is taken here** (the `seatLock` lint rule); share locks are not.
  * `lockSeat` takes the departure, then the seat: the one order every writer
  * that touches both takes (`seat-lock-order.postgres.test.ts`).
  */
