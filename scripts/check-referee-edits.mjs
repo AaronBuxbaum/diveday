@@ -557,7 +557,9 @@ export function refereeReport({ changes, before, after, hunks, body }) {
     .flatMap((hunk) =>
       hunk.added
         .filter((line) =>
-          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-/.test(line),
+          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|including(?:Removed|Deleted)\(/.test(
+            line,
+          ),
         )
         .map(() => hunk.file),
     );

@@ -428,6 +428,21 @@ describe("the referee's report", () => {
     expect(result.watch[0]).toContain("switched off in product code");
     expect(result.loosens).toBe(0);
   });
+
+  it("mentions a new read that asks for removed people or deleted trips", () => {
+    const hunks = parseHunks(
+      [
+        "+++ b/src/db/a.ts",
+        "@@ -1 +1 @@",
+        "+    .from(includingRemoved(peopleWithRemoved))",
+        "+++ b/src/db/b.ts",
+        "@@ -1 +1 @@",
+        "+    .from(includingDeleted(tripsWithDeleted))",
+      ].join("\n"),
+    );
+    const result = report({ changes: [change("src/db/a.ts"), change("src/db/b.ts")], hunks });
+    expect(result.watch[0]).toContain("`src/db/a.ts`, `src/db/b.ts`");
+  });
 });
 
 describe("what a pull request must say", () => {
