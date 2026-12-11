@@ -50,6 +50,10 @@ const STATUSES_A_NEW_RECEIPT_REACHES: ReadonlySet<PaymentStatus> = new Set<Payme
   "deposit_paid",
 ]);
 
+export function handMarkRefusedOnCancelledSeat(bookingStatus: string, next: PaymentStatus) {
+  return bookingStatus === "cancelled" && STATUSES_A_NEW_RECEIPT_REACHES.has(next);
+}
+
 function isNewReceiptAfterRefund(
   current: CurrentPayment,
   next: PaymentMove,

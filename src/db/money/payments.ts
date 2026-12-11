@@ -18,7 +18,11 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { groupSeatSettled } from "@/lib/bookings/group-holds";
-import { isFinalPaymentStatus, paymentTransitionRefusal } from "@/lib/money/payment-transition";
+import {
+  handMarkRefusedOnCancelledSeat,
+  isFinalPaymentStatus,
+  paymentTransitionRefusal,
+} from "@/lib/money/payment-transition";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
@@ -184,7 +188,9 @@ export async function setBookingPayment(
   db: DbExecutor,
   input: SetPaymentInput,
 ): Promise<BookingPayment | null> {
-  return withBookingPaymentLock(db, input.shopId, input.bookingId, async (tx) => {
+  return withBookingPaymentLock(db, input.shopId, input.bookingId, async (tx, booking) => {
+    const byHand = (input.operation ?? "manual_mark") === "manual_mark";
+    if (byHand && handMarkRefusedOnCancelledSeat(booking.status, input.status)) return null;
     const now = nowDate();
     const refundedInFull = input.status === "refunded";
     const next = {
@@ -217,7 +223,7 @@ export async function setBookingPayment(
       (previous?.id ?? null) !== input.expectedPaymentEntryId
     )
       return null;
-    if ((input.operation ?? "manual_mark") === "manual_mark") {
+    if (byHand) {
       const [refund] = await tx
         .select({ id: paymentOperationIntents.id })
         .from(paymentOperationIntents)
