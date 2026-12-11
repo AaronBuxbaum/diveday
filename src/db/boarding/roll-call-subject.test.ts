@@ -16,6 +16,7 @@ import {
   asCrewMark,
   asSeatMark,
   crewSubject,
+  markKindIs,
   markSubjectId,
   splitRollCallRows,
 } from "./roll-call-subject";
@@ -446,5 +447,17 @@ describe("the order of roll-call marks (one helper, src/db/boarding/roll-call-or
       .from(crewMarks)
       .where(and(scope, notExists(newerMark)));
     expect(standing).toEqual([{ status: "not_boarded" }]);
+  });
+});
+
+describe("markKindIs", () => {
+  it("names the table it is given, so it holds inside a query on an alias", () => {
+    const older = alias(rollCallEventsBothSubjects, "older");
+    const query = ctx.db
+      .select({ id: older.id })
+      .from(older)
+      .where(markKindIs(older, "seat"))
+      .toSQL();
+    expect(query.sql).toContain(`"older"."subject_kind" = 'seat'`);
   });
 });

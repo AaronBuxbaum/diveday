@@ -10,8 +10,8 @@ type MarksTable = { subjectKind: AnyColumn; bookingId: AnyColumn; crewPersonId: 
 // The kind is written into the statement as a literal, not bound: the partial
 // indexes are `where subject_kind = 'seat'` / `'crew'`, and a generic plan over
 // a bound parameter cannot prove the predicate and would skip them.
-export function markKindIs(kind: RollCallSubjectKind) {
-  const column = rollCallEventsBothSubjects.subjectKind;
+export function markKindIs(table: MarksTable, kind: RollCallSubjectKind) {
+  const column = table.subjectKind;
   return kind === "seat" ? sql`${column} = 'seat'` : sql`${column} = 'crew'`;
 }
 

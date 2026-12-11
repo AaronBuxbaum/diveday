@@ -69,7 +69,7 @@ export async function seedOperationalTrustFact(
       .where(
         and(
           eq(rollCallEventsBothSubjects.shopId, shop.id),
-          markKindIs("seat"),
+          markKindIs(rollCallEventsBothSubjects, "seat"),
           eq(rollCallEventsBothSubjects.bookingId, seat.bookingId),
           eq(rollCallEventsBothSubjects.checkpoint, "departure"),
         ),

@@ -52,7 +52,7 @@ function scopeWhere(subject: RollCallCausalSubject) {
     eq(rollCallEventsBothSubjects.shopId, subject.shopId),
     eq(rollCallEventsBothSubjects.tripId, subject.tripId),
     eq(rollCallEventsBothSubjects.checkpoint, subject.checkpoint),
-    markKindIs("bookingId" in subject ? "seat" : "crew"),
+    markKindIs(rollCallEventsBothSubjects, "bookingId" in subject ? "seat" : "crew"),
     "bookingId" in subject
       ? eq(rollCallEventsBothSubjects.bookingId, subject.bookingId)
       : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),

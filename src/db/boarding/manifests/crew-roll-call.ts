@@ -546,7 +546,7 @@ export async function recordCrewRollCall(
               and(
                 eq(rollCallEventsBothSubjects.id, event.id),
                 eq(rollCallEventsBothSubjects.shopId, input.shopId),
-                markKindIs("crew"),
+                markKindIs(rollCallEventsBothSubjects, "crew"),
               ),
             );
         }

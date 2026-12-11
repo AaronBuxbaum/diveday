@@ -36,7 +36,7 @@ export async function offlineFrontierMatches(
         eq(rollCallEventsBothSubjects.checkpoint, input.checkpoint),
         eq(rollCallEventsBothSubjects.meetingDay, input.meetingDay),
         eq(rollCallEventsBothSubjects.source, "offline"),
-        markKindIs("bookingId" in input.subject ? "seat" : "crew"),
+        markKindIs(rollCallEventsBothSubjects, "bookingId" in input.subject ? "seat" : "crew"),
         "bookingId" in input.subject
           ? eq(rollCallEventsBothSubjects.bookingId, input.subject.bookingId)
           : eq(rollCallEventsBothSubjects.crewPersonId, input.subject.personId),

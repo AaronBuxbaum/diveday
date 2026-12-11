@@ -148,11 +148,11 @@ export async function storedRollCallEvent(
           eq(rollCallEventsBothSubjects.checkpoint, existing.checkpoint),
           existing.subjectKind === "seat"
             ? and(
-                markKindIs("seat"),
+                markKindIs(rollCallEventsBothSubjects, "seat"),
                 eq(rollCallEventsBothSubjects.bookingId, existing.bookingId as string),
               )
             : and(
-                markKindIs("crew"),
+                markKindIs(rollCallEventsBothSubjects, "crew"),
                 eq(rollCallEventsBothSubjects.crewPersonId, existing.crewPersonId as string),
               ),
         ),
@@ -640,7 +640,7 @@ async function writeRollCall(
         and(
           eq(rollCallEventsBothSubjects.id, event.id),
           eq(rollCallEventsBothSubjects.shopId, input.shopId),
-          markKindIs("seat"),
+          markKindIs(rollCallEventsBothSubjects, "seat"),
         ),
       );
   }

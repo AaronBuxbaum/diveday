@@ -101,7 +101,7 @@ export async function seedRollCallEvidence(
               eq(rollCallEventsBothSubjects.tripId, value.tripId),
               eq(rollCallEventsBothSubjects.checkpoint, checkpoint),
               eq(rollCallEventsBothSubjects.meetingDay, day),
-              markKindIs(kind),
+              markKindIs(rollCallEventsBothSubjects, kind),
               kind === "crew"
                 ? eq(rollCallEventsBothSubjects.crewPersonId, value.crewPersonId as string)
                 : eq(rollCallEventsBothSubjects.bookingId, value.bookingId as string),

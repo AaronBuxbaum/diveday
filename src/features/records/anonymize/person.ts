@@ -254,7 +254,7 @@ export async function scrubPersonRecord(
     .where(
       and(
         eq(rollCallEventsBothSubjects.shopId, shopId),
-        markKindIs("crew"),
+        markKindIs(rollCallEventsBothSubjects, "crew"),
         eq(rollCallEventsBothSubjects.crewPersonId, personId),
         or(
           isNotNull(rollCallEventsBothSubjects.note),
