@@ -18,6 +18,10 @@ describe("seatLock", () => {
       `export const q = (tx) => tx.select().from(includingDeleted(bookings)).for("update");`,
     ],
     [
+      "a seat joined into a lock that names no table",
+      `export const q = (tx) => tx.select().from(peopleWithRemoved).innerJoin(bookings, undefined).for("update");`,
+    ],
+    [
       "a seat named by of",
       `export const q = (tx) => tx.select().from(tripsWithDeleted).innerJoin(bookings, undefined).for("update", { of: bookings });`,
     ],

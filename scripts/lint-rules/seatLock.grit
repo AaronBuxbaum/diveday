@@ -4,7 +4,8 @@ language js
 pattern seat_rows() {
   or {
     `$_.from(bookings)`,
-    `$_.from(includingDeleted(bookings))`
+    `$_.from(includingDeleted(bookings))`,
+    `$_.$join(bookings, $_)` where { $join <: r"(?:inner|left|right|full)Join" }
   }
 }
 
