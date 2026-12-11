@@ -617,7 +617,7 @@ export const personRole = pgEnum("person_role", [
  * A code, not a sentence, so a destination system and the counter can read it
  * the same way. `seed` is the database default and means nobody's door wrote the
  * row (a seed, a test fixture); a production row that carries it went around
- * `createPerson`, which `scripts/check-person-door.mjs` refuses.
+ * `createPerson`, which the `personInsert` lint rule refuses.
  */
 export const PERSON_ORIGINS = [
   "public_booking",

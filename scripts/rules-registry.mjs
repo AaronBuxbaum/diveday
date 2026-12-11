@@ -57,7 +57,6 @@ export const GUARDS = [
   ["vocabulary", "check-vocabulary.mjs"],
   ["capability-runbook", "check-capability-runbook.mjs"],
   ["icu-plurals", "check-icu-plurals.mjs"],
-  ["person-door", "check-person-door.mjs"],
   ["action-pins", "check-action-pins.mjs"],
   ["time-id-order", "check-time-id-order.mjs"],
   ["departure-buffer", "check-departure-buffer.mjs"],

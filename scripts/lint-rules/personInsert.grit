@@ -1,0 +1,5 @@
+language js
+
+`$_.insert(peopleWithRemoved)` as $insert where {
+  register_diagnostic(span=$insert, message="personInsert: mint a person through createPerson(tx, { shopId, fullName, email, phone, origin, roles }) from @/db/people/people, which writes people.origin and the roles with the row. A hand insert leaves the origin at its seed default, which says no door wrote the person, and may leave them with no role.", severity="error")
+}

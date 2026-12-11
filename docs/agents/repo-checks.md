@@ -80,7 +80,6 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [image-sizes](repo-checks/image-sizes.md)
 - [action-pins](repo-checks/action-pins.md)
 - [time-id-order](repo-checks/time-id-order.md)
-- [person-door](repo-checks/person-door.md)
 - [departure-buffer](repo-checks/departure-buffer.md)
 - [action-race](repo-checks/action-race.md)
 - [quarantine and long literals (both in e2e-hygiene)](repo-checks/e2e-hygiene.md)

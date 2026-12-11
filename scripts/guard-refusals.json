@@ -221,11 +221,6 @@
       "lastRefused": "2026-12-05",
       "refusals": 134
     },
-    "person-door": {
-      "firstSeen": "2026-11-02",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "route-coverage": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,

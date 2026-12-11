@@ -49,8 +49,8 @@ export type CreatePersonInput = {
  * be is one column written from one place. It does not look for an existing
  * person and it does not catch the unique violation: `findOrCreatePerson` owns
  * the conflict-safe reuse, and a caller that races on an email wraps this in
- * its own savepoint. `scripts/check-person-door.mjs` refuses an
- * `.insert(people)` anywhere else.
+ * its own savepoint. The `personInsert` lint rule refuses an
+ * `.insert(peopleWithRemoved)` anywhere else.
  */
 export async function createPerson(
   tx: DbExecutor,

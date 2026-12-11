@@ -88,7 +88,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   `person-columns.test.ts` fails with the column's name until it has a row,
   `erasure-registry.test.ts` until its fate matches the sweep it names, and
   `export/registry.test.ts` until the diver export reads exactly its `own` columns (issue #2724). **A person is minted only by `createPerson`** (`src/db/people/people.ts`), which writes
-  `people.origin` and the roles: person-door guard (`scripts/check-person-door.mjs`, issue #2726).
+  `people.origin` and the roles: the `personInsert` lint rule.
   **A reader of `bookings.status` says `seatHeld` or `seatNotCancelled`**, never a hand-typed
   `ne(..., "cancelled")`: the `seatStatus` lint rule (`scripts/lint-rules/seatStatus.grit`, issue #2758).
 - **Tenant isolation**: every domain table carries `shop_id` and every query filters by the

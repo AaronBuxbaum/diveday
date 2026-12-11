@@ -438,6 +438,20 @@
       "plugins": ["./scripts/lint-rules/eventScope.grit"]
     },
     {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/*fixtures*",
+        "!src/db/people/people.ts",
+        "!src/db/seed/**",
+        "!src/test/**",
+        "!src/app/api/test/**"
+      ],
+      "plugins": ["./scripts/lint-rules/personInsert.grit"]
+    },
+    {
       "includes": ["e2e/**/*.spec.ts"],
       "linter": {
         "rules": {

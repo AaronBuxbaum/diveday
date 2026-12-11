@@ -111,7 +111,6 @@
         "scripts/check-notice-codes.test.mjs": 80,
         "scripts/check-numbered-lists.test.mjs": 60,
         "scripts/check-page-length.test.mjs": 102,
-        "scripts/check-person-door.test.mjs": 57,
         "scripts/check-pr-body.test.mjs": 150,
         "scripts/check-referee-edits.test.mjs": 212,
         "scripts/check-route-coverage.test.mjs": 221,
