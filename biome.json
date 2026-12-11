@@ -484,6 +484,26 @@
       "plugins": ["./scripts/lint-rules/departureOffset.grit"]
     },
     {
+      "includes": [
+        "src/app/**/*.tsx",
+        "src/components/**/*.tsx",
+        "src/features/**/*.tsx",
+        "!**/*.test.tsx",
+        "!src/components/Toast.tsx",
+        "!src/components/ui/form.tsx",
+        "!src/components/ui/InlineConfirm.tsx",
+        "!src/features/boarding/offline-manifest/shared.tsx",
+        "!src/features/boarding/offline-manifest/CheckpointNav.tsx",
+        "!src/features/boarding/manifest-deck/OfflineManifestManager.tsx",
+        "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/manifest/_components/CheckpointGapGuard.tsx",
+        "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/manifest/_components/StageStrip.tsx",
+        "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/_components/packet/TripPacket.tsx",
+        "!src/app/shop/\\[shopSlug\\]/courses/\\[slug\\]/edit/_components/ConflictGuardedForm.tsx",
+        "!src/app/shop/\\[shopSlug\\]/schedule/board/_components/ScheduleBuilder.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/errorToast.grit"]
+    },
+    {
       "includes": ["e2e/**/*.spec.ts"],
       "linter": {
         "rules": {

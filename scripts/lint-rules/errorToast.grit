@@ -1,0 +1,6 @@
+language js
+
+JsxAttribute() as $attr where {
+  $attr <: r"(?s)role\s*=\s*\{?\s*[\"'`]alert[\"'`]\s*\}?",
+  register_diagnostic(span=$attr, message="errorToast: an error is a toast, never a component that stays on the page. Draw ErrorToast (@/components/Toast), FormStatus or a danger ShopNotice, which leaves after a beat; a field's own validation goes through Field's error, beside its control. A live region that is not an error (a confirmation the person answers, a blocking prompt) belongs in a file biome.json already lists for this rule, and adding one is a rule change the pull request names.", severity="error")
+}

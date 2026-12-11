@@ -59,7 +59,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
   `buttonClass()` (`button.test.ts`); sections space with `space-y-10`.
 - **An error is a toast, never a component left on the page** (Aaron, 2026-11-13): `ErrorToast`
   (`src/components/Toast.tsx`), reached through `FormStatus`, a `danger` `ShopNotice` or directly; a
-  `role="alert"` element in `src/app`/`src/components` fails `pnpm check:error-toasts`. Only a
+  `role="alert"` element in `src/app`/`src/components`/`src/features` fails Biome rule `errorToast`. Only a
   field's own validation hint stays beside its control (`Field`'s `error`).
 - **A text field says which it is**: native `required` (draws `*`) or `hint="(optional)"`, never
   neither (Aaron, 2026-11-17): `form-source.test.ts`; [forms-and-controls.md](../../docs/design/forms-and-controls.md#required-fields).
