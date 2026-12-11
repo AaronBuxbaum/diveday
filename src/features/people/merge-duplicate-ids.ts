@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { activeDiverWhere } from "@/db/people/diver-merge";
-import { people, personRoles } from "@/db/schema";
+import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { diverDuplicateReasons } from "@/lib/people/diver-duplicates";
 
 /**
@@ -23,16 +23,16 @@ export async function listDiverMergeDuplicateIds(
   if (pageIds.length === 0) return [];
   const result = await db.execute<PairRow>(sql`
     with active as (
-      select ${people.id} as id,
-             ${people.fullName} as full_name,
-             ${people.email} as email,
-             ${people.phone} as phone,
-             ${people.dateOfBirth}::text as date_of_birth,
-             nullif(lower(btrim(${people.email})), '') as email_key,
-             nullif(regexp_replace(coalesce(${people.phone}, ''), '[^0-9]', '', 'g'), '') as phone_key,
-             nullif(regexp_replace(lower(immutable_unaccent(${people.fullName})), '[[:space:][:punct:]’]+', '', 'g'), '') as name_key
-        from ${people}
-        join ${personRoles} on ${personRoles.personId} = ${people.id}
+      select ${peopleWithRemoved.id} as id,
+             ${peopleWithRemoved.fullName} as full_name,
+             ${peopleWithRemoved.email} as email,
+             ${peopleWithRemoved.phone} as phone,
+             ${peopleWithRemoved.dateOfBirth}::text as date_of_birth,
+             nullif(lower(btrim(${peopleWithRemoved.email})), '') as email_key,
+             nullif(regexp_replace(coalesce(${peopleWithRemoved.phone}, ''), '[^0-9]', '', 'g'), '') as phone_key,
+             nullif(regexp_replace(lower(immutable_unaccent(${peopleWithRemoved.fullName})), '[[:space:][:punct:]’]+', '', 'g'), '') as name_key
+        from ${peopleWithRemoved}
+        join ${personRoles} on ${personRoles.personId} = ${peopleWithRemoved.id}
        where ${activeDiverWhere(shopId)}
     )
     select page.id as page_id,

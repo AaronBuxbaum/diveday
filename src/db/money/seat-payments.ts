@@ -31,7 +31,7 @@ import {
   courses,
   fareCheckouts,
   orders,
-  people,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
@@ -84,9 +84,14 @@ function seatPaymentWhere(shopId: string, filter: ShopOrderFilter): SQL | undefi
     } else conditions.push(sql`false`);
   }
   if (filter.personId) conditions.push(eq(bookings.personId, filter.personId));
-  if (filter.personQuery) conditions.push(personNameMatch(filter.personQuery));
+  if (filter.personQuery) conditions.push(personNameMatch(peopleWithRemoved, filter.personQuery));
   if (filter.q) {
-    conditions.push(or(personNameMatch(filter.q), ilike(trips.title, containsPattern(filter.q))));
+    conditions.push(
+      or(
+        personNameMatch(peopleWithRemoved, filter.q),
+        ilike(trips.title, containsPattern(filter.q)),
+      ),
+    );
   }
   if (filter.tripId) conditions.push(eq(fareCheckouts.tripId, filter.tripId));
   if (filter.from) conditions.push(gte(fareCheckouts.completedAt, filter.from));
@@ -105,7 +110,7 @@ export function seatLedgerEntries(db: DbExecutor, shopId: string, filter: ShopOr
         kind: sql<"order" | "seat">`'seat'`.as("kind"),
         id: sql<string>`${checkoutBookingsOfEitherPurpose.id}`.as("id"),
         at: sql<Date>`${fareCheckouts.completedAt}`.as("at"),
-        personName: sql<string>`${people.fullName}`.as("person_name"),
+        personName: sql<string>`${peopleWithRemoved.fullName}`.as("person_name"),
         currency: sql<string>`${fareCheckouts.currency}`.as("currency"),
         netCents: sql<number>`${seatNetCents}`.as("net_cents"),
       })
@@ -124,7 +129,10 @@ export function seatLedgerEntries(db: DbExecutor, shopId: string, filter: ShopOr
           eq(bookings.shopId, shopId),
         ),
       )
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+      .innerJoin(
+        peopleWithRemoved,
+        and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+      )
       // diveday:allow-deleted-trips: a payment names the departure it paid for, deleted or not.
       .innerJoin(trips, and(eq(trips.id, fareCheckouts.tripId), eq(trips.shopId, shopId)))
       .where(seatPaymentWhere(shopId, filter))
@@ -165,8 +173,8 @@ const seatPaymentColumns = {
   chargedCents: checkoutChargedCents,
   checkoutRefundedCents: fareCheckouts.refundedCents,
   checkoutTaxCents: fareCheckouts.taxCents,
-  personId: people.id,
-  personName: people.fullName,
+  personId: peopleWithRemoved.id,
+  personName: peopleWithRemoved.fullName,
   tripId: trips.id,
   tripTitle: trips.title,
   tripStartsAt: trips.startsAt,
@@ -191,7 +199,10 @@ function seatPaymentQuery(db: DbExecutor, shopId: string) {
           eq(bookings.shopId, shopId),
         ),
       )
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+      .innerJoin(
+        peopleWithRemoved,
+        and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+      )
       // diveday:allow-deleted-trips: a payment names the departure it paid for, deleted or not.
       .innerJoin(trips, and(eq(trips.id, fareCheckouts.tripId), eq(trips.shopId, shopId)))
       .$dynamic()
@@ -267,7 +278,7 @@ export async function listSeatPaymentsForExport(
     .orderBy(
       sql`${fareCheckouts.completedAt} desc`,
       sql`${fareCheckouts.id}`,
-      sql`${people.fullName}`,
+      sql`${peopleWithRemoved.fullName}`,
       sql`${checkoutBookingsOfEitherPurpose.id}`,
     )
     .limit(limit);

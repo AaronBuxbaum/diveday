@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { notificationSendQueue, people } from "@/db/schema/index";
+import { notificationSendQueue, peopleWithRemoved } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification } from "@/lib/messages/notifications";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -29,8 +29,8 @@ async function queuedWaiverLink() {
   if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
   const [person] = await db
     .select()
-    .from(people)
-    .where(eq(people.email, "departed-retry@example.com"));
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.email, "departed-retry@example.com"));
   if (!person) throw new Error("booked person missing");
   const notification: Notification = {
     kind: "waiver_request",

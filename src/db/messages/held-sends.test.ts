@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, personRoles, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, trips } from "@/db/schema";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
 import { fileScopedShopContext } from "@/test/db";
 import { heldRows, insertHeldRow } from "@/test/held-sends";
@@ -20,8 +20,8 @@ async function fixture() {
   const [owner] = await db
     .select({ personId: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!seat || !owner) throw new Error("fixture needs a booking and an owner");
   return { db, shop, seat, owner };

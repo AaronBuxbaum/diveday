@@ -14,7 +14,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   gearItemKind,
-  people,
+  peopleWithRemoved,
   seatMarks,
   trips,
 } from "@/db/schema";
@@ -382,10 +382,9 @@ async function changeParticipantType(
         ),
       );
     const [subject] = await tx
-      .select({ fullName: people.fullName })
-      .from(people)
-      // diveday:allow-deleted-people: the seat's own diver, named on its trail line.
-      .where(and(eq(people.id, booking.personId), eq(people.shopId, shopId)))
+      .select({ fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.id, booking.personId), eq(peopleWithRemoved.shopId, shopId)))
       .limit(1);
     // One line, read twice: the trail's sentence, and the crew's
     // "Ana Ruiz is snorkeling now" on the catch-up strip, named live through

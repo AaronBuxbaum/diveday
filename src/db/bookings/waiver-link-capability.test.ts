@@ -2,7 +2,14 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { issueCapability, mintCapability, verifyCapability } from "@/db/accounts/capabilities";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { bookings, capabilities, people, personRoles, shops, waiverRecords } from "@/db/schema";
+import {
+  bookings,
+  capabilities,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  waiverRecords,
+} from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
   type CounterWaiverKey,
@@ -36,10 +43,10 @@ const ctx = fileScopedShopContext();
 async function owner() {
   const { db, shop } = ctx;
   const [row] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!row) throw new Error("expected the seeded owner");
   return row.id;
@@ -279,9 +286,9 @@ describe("the waiver_link capability", () => {
   it("opens nothing once the seat changes hands, is cancelled or is held", async () => {
     const { db, shop, bookingId, token } = await counterSeat();
     const [other] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Someone Else", email: null })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!other) throw new Error("another diver missing");
     const [seat] = await db
       .select({ personId: bookings.personId })
@@ -321,7 +328,7 @@ describe("the waiver_link capability", () => {
   it("opens nothing after a diver merge that replaces the contact, and the release waits for a fresh code (issue 4057)", async () => {
     const { db, shop, bookingId, token, personId, fullName } = await counterSeat("Jules Merge");
     const [survivor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName,

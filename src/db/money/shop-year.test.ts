@@ -6,7 +6,7 @@ import {
   bookingPaymentEvents,
   bookings,
   diveSites,
-  people,
+  peopleWithRemoved,
   shops,
   tripDives,
   trips,
@@ -31,7 +31,7 @@ import { paymentEntries } from "./payments";
 const ctx = fileScopedShopContext();
 
 async function makePerson(db: AppDb, shopId: string, name: string): Promise<string> {
-  const [row] = await db.insert(people).values({ shopId, fullName: name }).returning();
+  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName: name }).returning();
   if (!row) throw new Error("failed to insert person");
   return row.id;
 }

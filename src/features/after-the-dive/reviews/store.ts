@@ -25,6 +25,7 @@ import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   people,
+  peopleWithRemoved,
   reviewModerationEvents,
   reviewModerationReason,
   reviewReplies,
@@ -139,13 +140,7 @@ export async function submitTripReview(
         .select({ id: tripAssignments.personId })
         .from(tripAssignments)
         .innerJoin(people, eq(people.id, tripAssignments.personId))
-        .where(
-          and(
-            eq(tripAssignments.tripId, booking.tripId),
-            eq(people.shopId, booking.shopId),
-            isNull(people.deletedAt),
-          ),
-        );
+        .where(and(eq(tripAssignments.tripId, booking.tripId), eq(people.shopId, booking.shopId)));
       const chosen = crew.find((row) => crewThanksChoice(booking.tripId, row.id) === thanksChoice);
       if (chosen) thanks = { personId: chosen.id, text: thanksText };
     }
@@ -411,7 +406,7 @@ async function fetchPublicReviewRows(
       rating: tripReviews.rating,
       comment: tripReviews.comment,
       isStandout: tripReviews.isStandout,
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
       tripTitle: trips.title,
       tripIsPrivate: trips.isPrivate,
       divedAt: trips.startsAt,
@@ -420,7 +415,7 @@ async function fetchPublicReviewRows(
       shopName: shops.name,
     })
     .from(tripReviews)
-    .innerJoin(people, eq(people.id, tripReviews.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
     .innerJoin(trips, eq(trips.id, tripReviews.tripId))
     .innerJoin(shops, eq(shops.id, tripReviews.shopId))
     .leftJoin(reviewReplies, liveReplyJoin())
@@ -489,11 +484,11 @@ export async function listSiteReviews(
     .select({
       id: tripReviews.id,
       comment: tripReviews.comment,
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
       divedAt: trips.startsAt,
     })
     .from(tripReviews)
-    .innerJoin(people, eq(people.id, tripReviews.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
     .innerJoin(trips, and(eq(trips.id, tripReviews.tripId), eq(trips.shopId, tripReviews.shopId)))
     .innerJoin(shops, eq(shops.id, tripReviews.shopId))
     // Never a private charter's: beside a public departure to the same site,
@@ -708,8 +703,8 @@ export async function listShopReviewsForStaff(
   } = {},
 ): Promise<StaffReviewPage> {
   const hidden = hiddenReviewExists(db);
-  const moderationActor = alias(people, "review_moderation_actor");
-  const thankedCrew = alias(people, "review_thanked_crew");
+  const moderationActor = alias(peopleWithRemoved, "review_moderation_actor");
+  const thankedCrew = alias(peopleWithRemoved, "review_thanked_crew");
   const waiting = waitingWhere(hidden, options.withCrewThanks ?? false);
   const scope = and(
     eq(tripReviews.shopId, shopId),
@@ -742,7 +737,7 @@ export async function listShopReviewsForStaff(
           isStandout: tripReviews.isStandout,
           isPublished: tripReviews.isPublished,
           isHidden: sql<boolean>`${tripReviews.isPublished} = false and ${hidden}`,
-          diverName: people.fullName,
+          diverName: peopleWithRemoved.fullName,
           personId: tripReviews.personId,
           tripId: tripReviews.tripId,
           tripTitle: trips.title,
@@ -761,7 +756,7 @@ export async function listShopReviewsForStaff(
             : sql<CrewThanksRuling | null>`null`,
         })
         .from(tripReviews)
-        .innerJoin(people, eq(people.id, tripReviews.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
         .innerJoin(trips, eq(trips.id, tripReviews.tripId))
         .leftJoin(reviewReplies, liveReplyJoin())
         .leftJoin(
@@ -949,19 +944,26 @@ export async function setReviewPublished(
           transitionState,
           exists(
             tx
-              .select({ one: people.id })
-              .from(people)
-              // diveday:allow-deleted-people: erasure, not removal, is what takes a review down.
-              .where(and(eq(people.id, tripReviews.personId), isNull(people.anonymizedAt))),
+              .select({ one: peopleWithRemoved.id })
+              .from(peopleWithRemoved)
+              .where(
+                and(
+                  eq(peopleWithRemoved.id, tripReviews.personId),
+                  isNull(peopleWithRemoved.anonymizedAt),
+                ),
+              ),
           ),
         ),
       )
       .returning({ id: tripReviews.id });
     if (!updated) {
       const [current] = await tx
-        .select({ isPublished: tripReviews.isPublished, anonymizedAt: people.anonymizedAt })
+        .select({
+          isPublished: tripReviews.isPublished,
+          anonymizedAt: peopleWithRemoved.anonymizedAt,
+        })
         .from(tripReviews)
-        .innerJoin(people, eq(people.id, tripReviews.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
         .where(and(eq(tripReviews.id, reviewId), eq(tripReviews.shopId, shopId)))
         .limit(1);
       if (!current || current.anonymizedAt) return "not_found";
@@ -1006,10 +1008,14 @@ export async function setReviewStandout(
         isNotNull(tripReviews.comment),
         exists(
           db
-            .select({ one: people.id })
-            .from(people)
-            // diveday:allow-deleted-people: erasure, not removal, is what takes a review down.
-            .where(and(eq(people.id, tripReviews.personId), isNull(people.anonymizedAt))),
+            .select({ one: peopleWithRemoved.id })
+            .from(peopleWithRemoved)
+            .where(
+              and(
+                eq(peopleWithRemoved.id, tripReviews.personId),
+                isNull(peopleWithRemoved.anonymizedAt),
+              ),
+            ),
         ),
       ),
     )
@@ -1019,10 +1025,10 @@ export async function setReviewStandout(
     .select({
       isPublished: tripReviews.isPublished,
       comment: tripReviews.comment,
-      anonymizedAt: people.anonymizedAt,
+      anonymizedAt: peopleWithRemoved.anonymizedAt,
     })
     .from(tripReviews)
-    .innerJoin(people, eq(people.id, tripReviews.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
     .where(and(eq(tripReviews.id, reviewId), eq(tripReviews.shopId, shopId)))
     .limit(1);
   return review && !review.anonymizedAt && review.isPublished ? "not_published" : "not_found";
@@ -1080,10 +1086,14 @@ export async function setReviewsPublished(
           eq(tripReviews.isPublished, false),
           exists(
             tx
-              .select({ one: people.id })
-              .from(people)
-              // diveday:allow-deleted-people: erasure, not removal, is what takes a review down.
-              .where(and(eq(people.id, tripReviews.personId), isNull(people.anonymizedAt))),
+              .select({ one: peopleWithRemoved.id })
+              .from(peopleWithRemoved)
+              .where(
+                and(
+                  eq(peopleWithRemoved.id, tripReviews.personId),
+                  isNull(peopleWithRemoved.anonymizedAt),
+                ),
+              ),
           ),
         ),
       )

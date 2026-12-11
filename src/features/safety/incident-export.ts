@@ -23,7 +23,7 @@ import { crewMarks, seatMarks } from "@/db/schema";
 import {
   activityEventsAllAudiences,
   bookings,
-  people,
+  peopleWithRemoved,
   type rollCallEventsBothSubjects,
 } from "@/db/schema/index";
 import { getShopById } from "@/db/shop-setup/shops";
@@ -112,28 +112,29 @@ async function assembleIncidentExport(
   const departure = manifests?.[0];
   if (!manifests || !departure) return null;
 
-  const recorders = alias(people, "recorders");
+  const recorders = alias(peopleWithRemoved, "recorders");
   const [shop, generator, diverEventReads, crewEventReads, executedDiveRows] = await Promise.all([
     getShopById(db, shopId),
     db
-      .select({ fullName: people.fullName })
-      .from(people)
-      // diveday:allow-deleted-people: an incident document names who was there, removed since or not.
-      .where(and(eq(people.id, generatedByPersonId), eq(people.shopId, shopId)))
+      .select({ fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.id, generatedByPersonId), eq(peopleWithRemoved.shopId, shopId)),
+      )
       .limit(1),
     // The full history, oldest first — not the latest-per-subject reduction
     // the live manifest shows. An incident document is the audit trail.
     db
       .select({
         event: getViewSelectedFields(seatMarks),
-        subject: people,
+        subject: peopleWithRemoved,
         recorder: recorders,
         heldAt: bookings.identityUnconfirmedAt,
         bookedAs: bookings.identityBookedAs,
       })
       .from(seatMarks)
       .innerJoin(bookings, eq(bookings.id, seatMarks.bookingId))
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .innerJoin(recorders, eq(recorders.id, seatMarks.recordedByPersonId))
       .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, tripId)))
       // `seq` last, for a reason sharper here than anywhere else: this
@@ -142,9 +143,13 @@ async function assembleIncidentExport(
       // transaction time would make the hash a coin toss.
       .orderBy(...auditMarkFirst(seatMarks)),
     db
-      .select({ event: getViewSelectedFields(crewMarks), subject: people, recorder: recorders })
+      .select({
+        event: getViewSelectedFields(crewMarks),
+        subject: peopleWithRemoved,
+        recorder: recorders,
+      })
       .from(crewMarks)
-      .innerJoin(people, eq(people.id, crewMarks.crewPersonId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, crewMarks.crewPersonId))
       .innerJoin(recorders, eq(recorders.id, crewMarks.recordedByPersonId))
       .where(and(eq(crewMarks.shopId, shopId), eq(crewMarks.tripId, tripId)))
       .orderBy(...auditMarkFirst(crewMarks)),
@@ -211,10 +216,14 @@ async function assembleIncidentExport(
     accountableStaffIds.size === 0
       ? []
       : await db
-          .select({ id: people.id, fullName: people.fullName })
-          .from(people)
-          // diveday:allow-deleted-people: an incident document names who was there, removed since or not.
-          .where(and(eq(people.shopId, shopId), inArray(people.id, [...accountableStaffIds])));
+          .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+          .from(peopleWithRemoved)
+          .where(
+            and(
+              eq(peopleWithRemoved.shopId, shopId),
+              inArray(peopleWithRemoved.id, [...accountableStaffIds]),
+            ),
+          );
   const accountableStaffNameById = new Map(
     accountableStaff.map((staff) => [staff.id, staff.fullName]),
   );

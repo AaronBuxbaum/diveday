@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, shops, trips, userAccounts } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, trips, userAccounts } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { howItWentEmail } from "@/lib/messages/notifications/how-it-went-email";
@@ -49,7 +49,7 @@ async function departure(endedAgo: number, opts: { counted?: boolean } = {}) {
   if (!trip) throw new Error("trip insert failed");
   const [staff] = await listStaff(db, shop.id);
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Ana Ruiz" })
     .returning();
   if (!staff || !person) throw new Error("fixture people missing");
@@ -171,8 +171,8 @@ describe("sendDueHowItWentEmails", () => {
     const owners = await db
       .select({ personId: userAccounts.personId })
       .from(userAccounts)
-      .innerJoin(people, eq(people.id, userAccounts.personId))
-      .where(eq(people.shopId, shop.id));
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+      .where(eq(peopleWithRemoved.shopId, shop.id));
     for (const row of owners) {
       await setHowItWentEmailChoice(db, { shopId: shop.id, personId: row.personId, wanted: false });
     }

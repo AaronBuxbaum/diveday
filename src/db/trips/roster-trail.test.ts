@@ -3,7 +3,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { cancelBooking, restoreBooking } from "@/db/bookings/bookings";
 import { type RosterTripActivityEntry, recordTripActivity } from "@/db/platform/operations";
-import { activityEventsAllAudiences, bookings, people } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, peopleWithRemoved } from "@/db/schema";
 import { turnBookingAway } from "@/features/boarding/turn-away";
 import { getIncidentExport } from "@/features/safety/incident-export";
 import { turnAwayReasons } from "@/lib/boarding/turn-away";
@@ -57,7 +57,10 @@ describe("a seat change on the departure's trail", () => {
 
   it("names a held seat as it was booked, never as the person it was matched to", async () => {
     const { db, shop, trip, owner, bookingId, person } = await seat();
-    await db.update(people).set({ fullName: "Joanna Smith" }).where(eq(people.id, person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Joanna Smith" })
+      .where(eq(peopleWithRemoved.id, person.id));
     await db
       .update(bookings)
       .set({

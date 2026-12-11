@@ -5,7 +5,7 @@ import {
   diveSites,
   gearItems,
   orders,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
   workOrders,
@@ -41,12 +41,17 @@ describe("searchShop", () => {
   it("finds a diver whatever the accents, typed or stored", async () => {
     const { db, shop } = ctx;
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Priya Sharma")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Priya Sharma")),
+      )
       .limit(1);
     if (!diver) throw new Error("seed has no Priya Sharma");
-    await db.update(people).set({ fullName: "José Muñoz" }).where(eq(people.id, diver.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "José Muñoz" })
+      .where(eq(peopleWithRemoved.id, diver.id));
 
     const plain = await searchShop(db, shop.id, "jose munoz", "America/New_York", "en-US");
     expect(plain.divers.map((d) => d.fullName)).toContain("José Muñoz");
@@ -129,7 +134,7 @@ describe("searchShop", () => {
   it("finds a diver by the bare digits of a formatted phone number", async () => {
     const { db, shop } = ctx;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Caller Id", phone: "+1 (305) 555-0199" })
       .returning();
     if (!person) throw new Error("person insert returned no row");
@@ -162,7 +167,7 @@ describe("searchShop", () => {
   it("switches to digit matching at the floor and not below it", async () => {
     const { db, shop } = ctx;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Floor Case", phone: "+1 (999) 888-7766" })
       .returning();
     if (!person) throw new Error("person insert returned no row");
@@ -309,7 +314,7 @@ describe("searchShop", () => {
       .returning();
     if (!otherShop) throw new Error("insert failed");
     const [otherPriya] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Priya Sharma", email: "priya@second.example" })
       .returning();
     if (!otherPriya) throw new Error("insert failed");
@@ -344,9 +349,11 @@ describe("searchShop", () => {
   it("finds a ticket on the bench by its number, its customer or the unit, collected or open", async () => {
     const { db, shop } = ctx;
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Priya Sharma")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Priya Sharma")),
+      )
       .limit(1);
     if (!diver) throw new Error("seed has no Priya Sharma");
     const [ticket] = await db
@@ -413,7 +420,11 @@ describe("searchShop", () => {
       .where(eq(orders.shopId, shop.id))
       .limit(1);
     if (!order?.personId) throw new Error("seed order missing");
-    const [buyer] = await db.select().from(people).where(eq(people.id, order.personId)).limit(1);
+    const [buyer] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, order.personId))
+      .limit(1);
     if (!buyer) throw new Error("seed order's buyer missing");
 
     const result = await searchShop(db, shop.id, buyer.fullName, "America/New_York", "en-US");
@@ -491,23 +502,25 @@ describe("resolveRecentRecords", () => {
   it("reads back this shop's records by id, and drops one that is gone or another shop's", async () => {
     const { db, shop } = ctx;
     const [priya] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Priya Sharma")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Priya Sharma")),
+      )
       .limit(1);
     if (!priya) throw new Error("seeded diver missing");
     const [gone] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Gone Diver", deletedAt: new Date("2026-06-01Z") })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     const [otherShop] = await db
       .insert(shops)
       .values({ name: "Third Shop", slug: "third-shop", timezone: "UTC" })
       .returning();
     const [elsewhere] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop?.id as string, fullName: "Elsewhere Diver" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     const [trip] = await db
       .select({ id: trips.id })
       .from(trips)

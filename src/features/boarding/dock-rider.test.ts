@@ -10,7 +10,7 @@ import {
   boats,
   bookings,
   courses,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   trips,
@@ -35,10 +35,12 @@ const HOUR = 3_600_000;
 
 async function staffActor(db: AppDb, shopId: string) {
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, ["owner", "manager"])))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.role, ["owner", "manager"])),
+    )
     .limit(1);
   if (!staff) throw new Error("seed has no staff actor");
   return staff.id;
@@ -123,7 +125,10 @@ describe("addDockRider", () => {
     expect(seats).toEqual([{ id: result.bookingId, type: "rider", personId: result.personId }]);
     expect((await heldSeatCounts(db, shop.id, trip.id)).aboard).toBe(1);
 
-    const [person] = await db.select().from(people).where(eq(people.id, result.personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, result.personId));
     expect(person).toMatchObject({
       fullName: "Sam Rider",
       email: null,
@@ -185,9 +190,11 @@ describe("addDockRider", () => {
 
     await addDockRider(db, rider(shop.id, trip.id, actor));
     const named = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Sam Rider")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Sam Rider")),
+      );
     expect(named).toEqual([]);
   });
 
@@ -261,9 +268,9 @@ describe("addDockRider", () => {
       .returning({ id: shops.id });
     if (!otherShop) throw new Error("second shop not inserted");
     const [stranger] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Stranger" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!stranger) throw new Error("second shop's staffer not inserted");
 
     expect(await addDockRider(db, rider(otherShop.id, trip.id, stranger.id))).toEqual({

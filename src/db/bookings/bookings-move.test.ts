@@ -13,7 +13,7 @@ import {
   dateRequestOfferBookings,
   inboundMessages,
   interests,
-  people,
+  peopleWithRemoved,
   tripHelpRequests,
   tripRequirements,
   trips,
@@ -707,7 +707,10 @@ describe("moveBooking between sessions of one course", () => {
       birthday.getUTCMonth() + 1,
     ).padStart(2, "0")}-${String(birthday.getUTCDate()).padStart(2, "0")}`;
     const student = await seatOn(db, shop.id, later.id, "Young Student");
-    await db.update(people).set({ dateOfBirth }).where(eq(people.id, student.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth })
+      .where(eq(peopleWithRemoved.id, student.personId));
 
     expect(await move(db, shop.id, later.id, earlier.id, student.bookingId)).toEqual({
       ok: false,

@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { emailBounces, people, shops } from "@/db/schema/index";
+import { emailBounces, peopleWithRemoved, shops } from "@/db/schema/index";
 import type { SesBounceReport } from "@/features/messages/email-events";
 
 /**
@@ -30,10 +30,9 @@ export async function recordEmailBounces(
     personIds.length
       ? (
           await db
-            .select({ id: people.id })
-            .from(people)
-            // diveday:allow-deleted-people: an id the send tagged; a removed sender still sent it
-            .where(inArray(people.id, personIds))
+            .select({ id: peopleWithRemoved.id })
+            .from(peopleWithRemoved)
+            .where(inArray(peopleWithRemoved.id, personIds))
         ).map((row) => row.id)
       : [],
   );
@@ -109,12 +108,11 @@ export async function listEmailBounces(
       purpose: emailBounces.purpose,
       shopName: shops.name,
       shopSlug: shops.slug,
-      sentByName: people.fullName,
+      sentByName: peopleWithRemoved.fullName,
     })
     .from(emailBounces)
     .leftJoin(shops, eq(shops.id, emailBounces.shopId))
-    // diveday:allow-deleted-people: the name of whoever sent mail that bounced, removed since or not
-    .leftJoin(people, eq(people.id, emailBounces.sentByPersonId))
+    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, emailBounces.sentByPersonId))
     .where(inRange)
     .orderBy(desc(emailBounces.occurredAt))
     .limit(limit);

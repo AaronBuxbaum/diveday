@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { count, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, interests, people, trips } from "@/db/schema";
+import { bookings, interests, peopleWithRemoved, trips } from "@/db/schema";
 import type { CsvValue, ExportTable } from "@/lib/records/export";
 import { fileScopedShopContext } from "@/test/db";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from ".";
@@ -113,12 +113,16 @@ describe("the export bundle, pinned", () => {
   it("pins three seeded divers' own bundles", async () => {
     const { db, shop } = ctx;
     const busiest = await db
-      .select({ personId: people.id, fullName: people.fullName, seats: count(bookings.id) })
-      .from(people)
-      .innerJoin(bookings, eq(bookings.personId, people.id))
-      .where(eq(people.shopId, shop.id))
-      .groupBy(people.id, people.fullName)
-      .orderBy(desc(count(bookings.id)), people.fullName)
+      .select({
+        personId: peopleWithRemoved.id,
+        fullName: peopleWithRemoved.fullName,
+        seats: count(bookings.id),
+      })
+      .from(peopleWithRemoved)
+      .innerJoin(bookings, eq(bookings.personId, peopleWithRemoved.id))
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .groupBy(peopleWithRemoved.id, peopleWithRemoved.fullName)
+      .orderBy(desc(count(bookings.id)), peopleWithRemoved.fullName)
       .limit(3);
     expect(busiest).toHaveLength(3);
 
@@ -152,12 +156,12 @@ describe("the export bundle, pinned", () => {
   it("pins a diver's own interests.csv: every scope she asked in, nobody else's row", async () => {
     const { db, shop } = ctx;
     const [diver] = await db
-      .select({ id: people.id, email: people.email })
-      .from(people)
-      .innerJoin(bookings, eq(bookings.personId, people.id))
-      .where(eq(people.shopId, shop.id))
-      .groupBy(people.id, people.email)
-      .orderBy(desc(count(bookings.id)), people.fullName)
+      .select({ id: peopleWithRemoved.id, email: peopleWithRemoved.email })
+      .from(peopleWithRemoved)
+      .innerJoin(bookings, eq(bookings.personId, peopleWithRemoved.id))
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .groupBy(peopleWithRemoved.id, peopleWithRemoved.email)
+      .orderBy(desc(count(bookings.id)), peopleWithRemoved.fullName)
       .limit(1);
     const [trip] = await db
       .select({ id: trips.id })

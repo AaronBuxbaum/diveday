@@ -9,7 +9,7 @@ import {
   type BoardingObservation,
   boardingObservations,
   bookings,
-  people,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
@@ -104,14 +104,14 @@ export async function recordBoardingObservation(
     const [seat] = await tx
       .select({ id: bookings.id, tripId: bookings.tripId, status: bookings.status })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
           eq(bookings.shopId, input.shopId),
           input.tripId ? eq(bookings.tripId, input.tripId) : undefined,
-          eq(people.shopId, input.shopId),
-          isNull(people.anonymizedAt),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          isNull(peopleWithRemoved.anonymizedAt),
         ),
       )
       .limit(1);
@@ -318,16 +318,16 @@ async function settleOne(
       participantType: bookings.participantType,
       turnedAwayAt: bookings.turnedAwayAt,
       personId: bookings.personId,
-      anonymizedAt: people.anonymizedAt,
-      personName: people.fullName,
+      anonymizedAt: peopleWithRemoved.anonymizedAt,
+      personName: peopleWithRemoved.fullName,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, observation.bookingId), eq(bookings.shopId, observation.shopId)))
     .limit(1)
     // The person row too: an erasure takes it before rewriting the name, so a
     // name read here cannot reach the trail after the person is erased.
-    .for("update", { of: [bookings, people] });
+    .for("update", { of: [bookings, peopleWithRemoved] });
   const precheck = observationPrecheck({
     observedTripId: observation.tripId,
     seat: seat ?? null,
@@ -451,10 +451,9 @@ async function markConflict(
 
 async function personName(tx: DbExecutor, shopId: string, personId: string): Promise<string> {
   const [row] = await tx
-    .select({ name: people.fullName })
-    .from(people)
-    // diveday:allow-deleted-people: the recorder named on the trail line.
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
+    .select({ name: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return row?.name ?? "";
 }
@@ -492,9 +491,9 @@ export async function dismissBoardingObservation(
       .returning({ bookingId: boardingObservations.bookingId });
     if (!row) return false;
     const [seat] = await tx
-      .select({ diver: people.fullName })
+      .select({ diver: peopleWithRemoved.fullName })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.id, row.bookingId), eq(bookings.shopId, input.shopId)))
       .limit(1);
     await tx.insert(activityEventsAllAudiences).values({
@@ -544,7 +543,7 @@ export async function openBoardingObservationsByTrip(
       state: boardingObservations.state,
       conflictCode: boardingObservations.conflictCode,
       observedAt: boardingObservations.observedAt,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
     })
     .from(boardingObservations)
     .innerJoin(
@@ -554,7 +553,7 @@ export async function openBoardingObservationsByTrip(
         eq(bookings.shopId, boardingObservations.shopId),
       ),
     )
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(boardingObservations.shopId, shopId),
@@ -564,7 +563,7 @@ export async function openBoardingObservationsByTrip(
     )
     .orderBy(
       asc(boardingObservations.observedAt),
-      asc(people.fullName),
+      asc(peopleWithRemoved.fullName),
       asc(boardingObservations.id),
     );
   for (const row of rows) {

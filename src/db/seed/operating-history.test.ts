@@ -17,7 +17,7 @@ import {
   interests,
   orderLineItems,
   orders,
-  people,
+  peopleWithRemoved,
   preDepartureCheckEvents,
   recapPulses,
   rentalFitProfiles,
@@ -61,7 +61,10 @@ describe("a shop with an operating history", () => {
       .where(eq(preDepartureCheckEvents.shopId, shop.id));
     const crew = await db.select().from(tripAssignments);
     const hulls = await db.select().from(boats).where(eq(boats.shopId, shop.id));
-    const staff = await db.select().from(people).where(eq(people.shopId, shop.id));
+    const staff = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id));
     const counts = await db
       .select()
       .from(rollCallEventsBothSubjects)
@@ -212,14 +215,14 @@ describe("a shop with an operating history", () => {
   it("shows current divers returning, with profiles and cards predating their visits", async () => {
     const { db, shop } = ctx;
     const rows = await db
-      .select({ person: people, booking: bookings, trip: trips })
-      .from(people)
-      .innerJoin(bookings, eq(bookings.personId, people.id))
+      .select({ person: peopleWithRemoved, booking: bookings, trip: trips })
+      .from(peopleWithRemoved)
+      .innerJoin(bookings, eq(bookings.personId, peopleWithRemoved.id))
       .innerJoin(trips, eq(trips.id, bookings.tripId))
       .where(
         and(
-          eq(people.shopId, shop.id),
-          inArray(people.fullName, ["Diego Alvarez", "June Park", "Omar Haddad"]),
+          eq(peopleWithRemoved.shopId, shop.id),
+          inArray(peopleWithRemoved.fullName, ["Diego Alvarez", "June Park", "Omar Haddad"]),
         ),
       );
     for (const name of ["Diego Alvarez", "June Park", "Omar Haddad"]) {
@@ -408,14 +411,14 @@ describe("a shop with an operating history", () => {
       .select({
         bookingId: bookings.id,
         bookedAt: bookings.createdAt,
-        personCreatedAt: people.createdAt,
+        personCreatedAt: peopleWithRemoved.createdAt,
         paidAt: bookingPayments.updatedAt,
         method: bookingPayments.method,
         amountCents: bookingPayments.amountCents,
       })
       .from(bookings)
       .innerJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.shopId, shop.id),

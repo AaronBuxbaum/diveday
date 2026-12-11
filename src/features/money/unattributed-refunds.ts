@@ -10,7 +10,7 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema/index";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
@@ -113,7 +113,7 @@ export async function listUnattributedRefunds(
     .select({
       checkoutId: checkoutBookingsOfEitherPurpose.checkoutId,
       bookingId: checkoutBookingsOfEitherPurpose.bookingId,
-      diverName: people.fullName,
+      diverName: peopleWithRemoved.fullName,
       heldCents: bookingPayments.amountCents,
       manualHeldCents: bookingPayments.manualHeldCents,
       providerRef: bookingPayments.providerRef,
@@ -126,7 +126,13 @@ export async function listUnattributedRefunds(
         eq(bookings.shopId, checkoutBookingsOfEitherPurpose.shopId),
       ),
     )
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, bookings.personId),
+        eq(peopleWithRemoved.shopId, bookings.shopId),
+      ),
+    )
     .innerJoin(
       bookingPayments,
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, bookings.shopId)),
@@ -139,7 +145,7 @@ export async function listUnattributedRefunds(
         gt(bookingPayments.amountCents, 0),
       ),
     )
-    .orderBy(asc(people.fullName), asc(bookings.id));
+    .orderBy(asc(peopleWithRemoved.fullName), asc(bookings.id));
 
   return held.map((row) => ({
     intentId: row.intentId,

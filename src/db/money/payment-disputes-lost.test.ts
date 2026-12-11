@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { orders, people } from "@/db/schema";
+import { orders, peopleWithRemoved } from "@/db/schema";
 import {
   type DisputeEvent,
   listLostDisputes,
@@ -27,7 +27,11 @@ const lookup: PaymentSourceLookup = {
 };
 
 async function paidOrder(db: AppDb, shopId: string, paymentIntentId: string) {
-  const [person] = await db.select().from(people).where(eq(people.shopId, shopId)).limit(1);
+  const [person] = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shopId))
+    .limit(1);
   if (!person) throw new Error("person missing");
   const [order] = await db
     .insert(orders)

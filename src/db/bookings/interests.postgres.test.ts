@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { interests, people, trips } from "@/db/schema";
+import { interests, peopleWithRemoved, trips } from "@/db/schema";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
@@ -69,9 +69,11 @@ describePostgres("askForDeparture under real concurrency", () => {
       .where(eq(interests.tripId, trip.id));
     expect(rows).toHaveLength(1);
     const noras = await pg.db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, "nora@example.com")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, "nora@example.com")),
+      );
     expect(noras).toHaveLength(1);
   });
 });

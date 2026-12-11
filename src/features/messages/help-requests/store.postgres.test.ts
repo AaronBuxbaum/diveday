@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
-  people,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
   tripHelpRequests,
@@ -24,7 +24,7 @@ async function requestedHelp(db: AppDb) {
   const shop = await raceShop(db, "Help race");
   const now = nowDate();
   const [helper] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Confirmed Crew" })
     .returning();
   if (!helper) throw new Error("helper insert failed");

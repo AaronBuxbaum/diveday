@@ -50,7 +50,6 @@ export async function noteCancelByText(
     .where(
       and(
         eq(people.phone, input.phone),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         seatHeld,
         eq(trips.status, "scheduled"),

@@ -8,7 +8,7 @@ import {
   bookings,
   courseFormRecords,
   courses,
-  people,
+  peopleWithRemoved,
   tripAssignments,
   trips,
 } from "@/db/schema";
@@ -108,9 +108,9 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
     const ctx = await charterContext();
     await mark(ctx);
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "2014-01-01" })
-      .where(eq(people.id, ctx.course.personId));
+      .where(eq(peopleWithRemoved.id, ctx.course.personId));
     expect(
       await signCourseForm(ctx.db, {
         shopId: ctx.shop.id,

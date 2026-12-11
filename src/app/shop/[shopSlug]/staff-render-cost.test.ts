@@ -11,7 +11,7 @@ import type { AppDb } from "@/db/client";
 import { packageDivesForBooking } from "@/db/money/dive-packages";
 import { getBookingPayment } from "@/db/money/payments";
 import { getShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookings, interests, people, personRoles, trips } from "@/db/schema";
+import { bookings, interests, peopleWithRemoved, personRoles, trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
 import { listTripChangeEvents } from "@/db/trips/trip-change-events";
@@ -87,10 +87,10 @@ async function timedSeededShop() {
   }) as unknown as AppDb;
   vi.mocked(getDb).mockResolvedValue(db);
   const [owner] = await plain
-    .select({ personId: people.id })
+    .select({ personId: peopleWithRemoved.id })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("the seeded shop has no owner");
   vi.mocked(auth).mockResolvedValue({
@@ -387,13 +387,13 @@ describe("the trip page on a course departure with a held seat and a waitlist", 
       .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: "Someone Else" })
       .where(eq(bookings.id, seat.id));
     const [waiting] = await plain
-      .select({ id: people.id })
-      .from(people)
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.shopId, shop.id),
+          eq(peopleWithRemoved.shopId, shop.id),
           notInArray(
-            people.id,
+            peopleWithRemoved.id,
             plain
               .select({ id: bookings.personId })
               .from(bookings)

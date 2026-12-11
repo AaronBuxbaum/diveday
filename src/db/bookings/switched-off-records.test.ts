@@ -8,7 +8,7 @@ import {
   globalDiveSites,
   globalDiveSiteVersions,
   interests,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   trips,
@@ -58,10 +58,10 @@ describe("sightings switched off", () => {
   it("keeps the logged species when a dive is saved again", async () => {
     const { db, shop } = ctx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     const [trip] = await db
       .select({ id: trips.id })
@@ -99,10 +99,10 @@ describe("sightings switched off", () => {
   it("saves the species a form that showed the picker posted, after the switch went off", async () => {
     const { db, shop } = ctx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     const [trip] = await db
       .select({ id: trips.id })
@@ -460,9 +460,9 @@ describe("past-diver invites switched off", () => {
     const open = upcoming.find((trip) => trip.booked < trip.capacity);
     const [staff] = await listStaff(db, shop.id);
     const [someone] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Pat Past", email: "pat-past@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!open || !staff || !someone) throw new Error("fixture missing");
     const [row] = await db
       .insert(interests)

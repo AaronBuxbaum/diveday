@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema/index";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { fileScopedShopContext } from "@/test/db";
 import { tellOwnersPaymentsRestricted } from "./stripe-restricted";
@@ -30,11 +30,11 @@ async function ownerEmails() {
   const rows = await db
     .selectDistinct({ email: userAccounts.email })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(
       and(
-        eq(people.shopId, shop.id),
+        eq(peopleWithRemoved.shopId, shop.id),
         eq(userAccounts.status, "active"),
         eq(personRoles.role, "owner"),
       ),

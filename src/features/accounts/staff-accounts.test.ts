@@ -6,7 +6,7 @@ import type { AppDb } from "@/db/client";
 import { recordPushDevice } from "@/db/messages/push-subscriptions";
 import {
   capabilities,
-  people,
+  peopleWithRemoved,
   personRoles,
   pushSubscriptions,
   shops,
@@ -36,7 +36,7 @@ async function makeStaff(
 ): Promise<{ personId: string; userAccountId: string }> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Staff ${seq}`, email: `staff.${seq}@example.com` })
     .returning();
   if (!person) throw new Error("failed to insert staff");
@@ -63,11 +63,15 @@ async function makeStaff(
  */
 async function stripOtherOwners(db: AppDb, shopId: string, keepPersonId: string): Promise<void> {
   const others = await db
-    .select({ personId: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .select({ personId: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(
-      and(eq(people.shopId, shopId), eq(personRoles.role, "owner"), ne(people.id, keepPersonId)),
+      and(
+        eq(peopleWithRemoved.shopId, shopId),
+        eq(personRoles.role, "owner"),
+        ne(peopleWithRemoved.id, keepPersonId),
+      ),
     );
   for (const other of others) {
     await db
@@ -119,7 +123,7 @@ describe("inviteStaffMember", () => {
   it("reuses an existing active diver's person record instead of forking a new one", async () => {
     const { db, shop } = ctx;
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Theo Marsh", email: "theo@example.com" })
       .returning();
     if (!diver) throw new Error("failed to insert diver");
@@ -147,7 +151,10 @@ describe("inviteStaffMember", () => {
   it("refuses already_on_team when the matched person already has an account", async () => {
     const { db, shop } = ctx;
     const existing = await makeStaff(db, shop.id, ["crew"]);
-    const [person] = await db.select().from(people).where(eq(people.id, existing.personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, existing.personId));
     if (!person?.email) throw new Error("expected seeded email");
 
     const result = await inviteStaffMember(db, {
@@ -167,8 +174,8 @@ describe("inviteStaffMember", () => {
     const [account] = await db
       .select({ email: userAccounts.email })
       .from(userAccounts)
-      .innerJoin(people, eq(people.id, userAccounts.personId))
-      .where(eq(people.shopId, otherShopId));
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+      .where(eq(peopleWithRemoved.shopId, otherShopId));
     if (!account) throw new Error("expected seeded account");
 
     const result = await inviteStaffMember(db, {
@@ -478,9 +485,9 @@ describe("removeStaffMember", () => {
     });
 
     const [row] = await db
-      .select({ consentAt: people.crewPublicConsentAt })
-      .from(people)
-      .where(eq(people.id, staff.personId));
+      .select({ consentAt: peopleWithRemoved.crewPublicConsentAt })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, staff.personId));
     expect(row?.consentAt).toBeNull();
   });
 
@@ -506,9 +513,9 @@ describe("removeStaffMember", () => {
     });
 
     const [row] = await db
-      .select({ consentAt: people.crewPublicConsentAt })
-      .from(people)
-      .where(eq(people.id, staff.personId));
+      .select({ consentAt: peopleWithRemoved.crewPublicConsentAt })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, staff.personId));
     expect(row?.consentAt).toBeInstanceOf(Date);
   });
 
@@ -697,11 +704,11 @@ describe("listShopStaff", () => {
     const { db, shop } = ctx;
     const zed = await makeStaff(db, shop.id, ["instructor", "divemaster"]);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ staffPhotoPath: "/staff/zed.webp" })
-      .where(eq(people.id, zed.personId));
+      .where(eq(peopleWithRemoved.id, zed.personId));
     const [diverOnly] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Diver Only", email: "diver-only@example.com" })
       .returning();
     if (!diverOnly) throw new Error("failed to insert diver");
@@ -727,7 +734,10 @@ describe("setStaffLanguages", () => {
       await setStaffLanguages(db, { shopId: shop.id, personId, languages: ["de", "de", "ja"] }),
     ).toBe(true);
 
-    const [row] = await db.select().from(people).where(eq(people.id, personId));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect([...(row?.spokenLanguages ?? [])].sort()).toEqual(["de", "ja"]);
   });
 
@@ -738,7 +748,10 @@ describe("setStaffLanguages", () => {
 
     expect(await setStaffLanguages(db, { shopId: shop.id, personId, languages: [] })).toBe(true);
 
-    const [row] = await db.select().from(people).where(eq(people.id, personId));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(row?.spokenLanguages).toEqual([]);
   });
 
@@ -752,14 +765,17 @@ describe("setStaffLanguages", () => {
       languages: ["de", "not-a-real-tag"],
     });
 
-    const [row] = await db.select().from(people).where(eq(people.id, personId));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(row?.spokenLanguages).toEqual(["de"]);
   });
 
   it("refuses a person who holds no staff role", async () => {
     const { db, shop } = ctx;
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Priya Shah" })
       .returning();
     if (!diver) throw new Error("failed to insert diver");
@@ -767,7 +783,10 @@ describe("setStaffLanguages", () => {
     expect(
       await setStaffLanguages(db, { shopId: shop.id, personId: diver.id, languages: ["de"] }),
     ).toBe(false);
-    const [row] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
     expect(row?.spokenLanguages).toEqual([]);
   });
 
@@ -787,7 +806,10 @@ describe("setStaffLanguages", () => {
     expect(await setStaffLanguages(db, { shopId: shop.id, personId, languages: ["de"] })).toBe(
       false,
     );
-    const [row] = await db.select().from(people).where(eq(people.id, personId));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(row?.spokenLanguages).toEqual([]);
   });
 });

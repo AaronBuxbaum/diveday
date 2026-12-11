@@ -2,8 +2,13 @@ import { and, eq, isNull } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { activityEventsAllAudiences, cards, people, rentalFitProfiles } from "@/db/schema/index";
-import { livePerson } from "@/db/trips/trips";
+import {
+  activityEventsAllAudiences,
+  cards,
+  people,
+  peopleWithRemoved,
+  rentalFitProfiles,
+} from "@/db/schema/index";
 import {
   canClearDrysuitExperience,
   canRecordDrysuitExperience,
@@ -50,17 +55,17 @@ export type ClearDrysuitExperienceOutcome =
 async function lockDiver(tx: DbExecutor, shopId: string, personId: string) {
   const [row] = await tx
     .select({
-      name: people.fullName,
-      seenAt: people.drysuitExperienceSeenAt,
-      seenBy: people.drysuitExperienceSeenByPersonId,
+      name: peopleWithRemoved.fullName,
+      seenAt: peopleWithRemoved.drysuitExperienceSeenAt,
+      seenBy: peopleWithRemoved.drysuitExperienceSeenByPersonId,
     })
-    .from(people)
+    .from(peopleWithRemoved)
     .where(
       and(
-        eq(people.id, personId),
-        eq(people.shopId, shopId),
-        livePerson(),
-        isNull(people.anonymizedAt),
+        eq(peopleWithRemoved.id, personId),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
+        isNull(peopleWithRemoved.anonymizedAt),
       ),
     )
     .for("no key update");
@@ -71,7 +76,7 @@ async function actorName(tx: DbExecutor, shopId: string, personId: string) {
   const [row] = await tx
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), livePerson()))
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
   return row?.name ?? null;
 }
@@ -122,13 +127,13 @@ export async function recordDrysuitExperienceSeen(
 
     const at = input.now ?? nowDate();
     await tx
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         drysuitExperienceSeenAt: at,
         drysuitExperienceSeenByPersonId: input.byPersonId,
         drysuitExperienceSeenNote: note,
       })
-      .where(eq(people.id, input.personId));
+      .where(eq(peopleWithRemoved.id, input.personId));
     await tx.insert(activityEventsAllAudiences).values({
       shopId: input.shopId,
       tripId: null,
@@ -163,13 +168,13 @@ export async function clearDrysuitExperienceSeen(
       return { ok: false, reason: "not_authorized" } as const;
     }
     await tx
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         drysuitExperienceSeenAt: null,
         drysuitExperienceSeenByPersonId: null,
         drysuitExperienceSeenNote: null,
       })
-      .where(eq(people.id, input.personId));
+      .where(eq(peopleWithRemoved.id, input.personId));
     await tx.insert(activityEventsAllAudiences).values({
       shopId: input.shopId,
       tripId: null,

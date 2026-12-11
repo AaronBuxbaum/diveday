@@ -5,7 +5,7 @@ import {
   type MediaDeletionAttempt,
   type MediaDeletionKind,
   mediaDeletionAttempts,
-  people,
+  peopleWithRemoved,
 } from "@/db/schema";
 import { diveSitePhotoStillHeld } from "@/db/sites/dive-site-photos";
 import { stuckBefore } from "@/lib/platform/attempts";
@@ -66,12 +66,13 @@ export async function queueMediaDeletion(
         seen.add(personId);
         const [subject] = await tx
           .select({
-            anonymizedAt: people.anonymizedAt,
-            mergedIntoPersonId: people.mergedIntoPersonId,
+            anonymizedAt: peopleWithRemoved.anonymizedAt,
+            mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
           })
-          .from(people)
-          // diveday:allow-deleted-people: retired bytes remain attributable after removal, merge and erasure.
-          .where(and(eq(people.id, personId), eq(people.shopId, input.shopId)))
+          .from(peopleWithRemoved)
+          .where(
+            and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, input.shopId)),
+          )
           // diveday:allow-update-lock: the shared merge fence precedes the subject lock, matching erasure.
           .for("update");
         if (!subject) throw new Error("media_deletion_subject_not_found");

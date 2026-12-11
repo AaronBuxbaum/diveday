@@ -17,7 +17,7 @@ import type { AppDb } from "@/db/client";
 import {
   bookings,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   trips,
   waiverDeliveries,
   waiverRecords,
@@ -232,12 +232,12 @@ export async function listNotificationDeliveryIssues(
     .select({
       delivery: notificationDeliveries,
       booking: bookings,
-      person: people,
+      person: peopleWithRemoved,
       trip: trips,
     })
     .from(notificationDeliveries)
     .innerJoin(bookings, eq(bookings.id, notificationDeliveries.bookingId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .where(
       and(

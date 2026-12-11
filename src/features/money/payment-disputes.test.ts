@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { orders, paymentDisputes, people, shops } from "@/db/schema/index";
+import { orders, paymentDisputes, peopleWithRemoved, shops } from "@/db/schema/index";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -30,14 +30,18 @@ async function paidOrder(
   shopId: string,
   { account, paymentIntentId }: { account: string; paymentIntentId: string },
 ) {
-  const [person] = await db.select().from(people).where(eq(people.shopId, shopId)).limit(1);
+  const [person] = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shopId))
+    .limit(1);
   const personId =
     person?.id ??
     (
       await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId, fullName: "Odette Other", email: "odette.other@example.com" })
-        .returning({ id: people.id })
+        .returning({ id: peopleWithRemoved.id })
     )[0]?.id;
   if (!personId) throw new Error("person missing");
   const [order] = await db
@@ -363,7 +367,10 @@ describe("listOpenPaymentDisputes", () => {
       lookup,
     );
 
-    const [person] = await db.select().from(people).where(eq(people.id, personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     const open = await listOpenPaymentDisputes(db, shop.id);
     expect(open.map((dispute) => dispute.evidenceDueBy?.toISOString() ?? null)).toEqual([
       "2026-10-12T00:00:00.000Z",

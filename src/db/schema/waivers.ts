@@ -18,7 +18,7 @@ import {
 import type { DraftShopAnswers, ShopAnswer, ShopQuestion } from "@/lib/waivers/waiver-questions";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { notificationDeliveryStatus, notificationProviderStatus } from "./notifications";
 
 /**
@@ -83,7 +83,7 @@ export const waiverMaterialityDecisions = pgTable(
     material: boolean("material").notNull(),
     actorPersonId: uuid("actor_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     decidedAt: appNowTimestamp("decided_at").notNull(),
     seq: bigserial("seq", { mode: "number" }).notNull(),
   },
@@ -181,7 +181,7 @@ export const waiverRecords = pgTable(
      */
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     templateId: uuid("template_id")
       .notNull()
       .references(() => waiverTemplates.id),
@@ -208,7 +208,7 @@ export const waiverRecords = pgTable(
      * diver's own self-service completion — set only when a non-diver records a
      * release the app never saw signed, so the accountable person is on record.
      */
-    recordedByPersonId: uuid("recorded_by_person_id").references(() => people.id),
+    recordedByPersonId: uuid("recorded_by_person_id").references(() => peopleWithRemoved.id),
     consentedAt: timestamp("consented_at", { withTimezone: true }),
     signedAt: timestamp("signed_at", { withTimezone: true }),
     medicalAnswers: jsonb("medical_answers").$type<MedicalAnswers>(),
@@ -220,7 +220,9 @@ export const waiverRecords = pgTable(
      */
     medicalClearedAt: timestamp("medical_cleared_at", { withTimezone: true }),
     /** The staff member who recorded the clearance — the accountable person, as `recorded_by_person_id` is for a paper signature. */
-    medicalClearedByPersonId: uuid("medical_cleared_by_person_id").references(() => people.id),
+    medicalClearedByPersonId: uuid("medical_cleared_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     /**
      * The physician's evaluation, re-stored through DiveDay's own image
      * pipeline like an imported waiver document. Optional: a shop that keeps
@@ -283,7 +285,7 @@ export const waiverRecords = pgTable(
     }),
     /** The staff member who recorded the refusal — `medical_cleared_by_person_id`'s twin, and accountable the same way. */
     medicalClearanceDeclinedByPersonId: uuid("medical_clearance_declined_by_person_id").references(
-      () => people.id,
+      () => peopleWithRemoved.id,
     ),
     // `medical_answer_seal` is retired: a recorded
     // clearance counts, with no seal of its own. Undeclared for one release,
@@ -320,7 +322,7 @@ export const waiverRecords = pgTable(
      */
     guardianEmailErasedAt: timestamp("guardian_email_erased_at", { withTimezone: true }),
     guardianEmailErasedByPersonId: uuid("guardian_email_erased_by_person_id").references(
-      () => people.id,
+      () => peopleWithRemoved.id,
     ),
     /**
      * **The shop's questions as asked, with the diver's answers** (glossary
@@ -429,7 +431,7 @@ export const waiverRecords = pgTable(
     /** When the diver sent it. Kept after the file is used or deleted: the fact, not the document. */
     diverMedicalFormSentAt: timestamp("diver_medical_form_sent_at", { withTimezone: true }),
     /** The shop owner who ordered the erasure — see `people.anonymized_by_person_id`. */
-    anonymizedByPersonId: uuid("anonymized_by_person_id").references(() => people.id),
+    anonymizedByPersonId: uuid("anonymized_by_person_id").references(() => peopleWithRemoved.id),
     /**
      * Set when the release was refiled under another diver record: a diver merge moves every
      * release of the record merged away
@@ -442,9 +444,9 @@ export const waiverRecords = pgTable(
      * release can only verify if the move itself is part of what the seal
      * says. Null on every record that never moved.
      */
-    movedFromPersonId: uuid("moved_from_person_id").references(() => people.id),
+    movedFromPersonId: uuid("moved_from_person_id").references(() => peopleWithRemoved.id),
     movedAt: timestamp("moved_at", { withTimezone: true }),
-    movedByPersonId: uuid("moved_by_person_id").references(() => people.id),
+    movedByPersonId: uuid("moved_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -646,7 +648,7 @@ export const waiverSealAcknowledgements = pgTable(
     note: text("note").notNull(),
     acknowledgedByPersonId: uuid("acknowledged_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     acknowledgedAt: appNowTimestamp("acknowledged_at").notNull(),
   },
   (table) => [

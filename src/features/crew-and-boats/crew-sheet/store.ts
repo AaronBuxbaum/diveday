@@ -2,7 +2,7 @@ import { and, eq, gte, inArray, lt, sum } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { tipNetCents } from "@/db/money/tip-amounts";
 import { tipCheckouts } from "@/db/schema";
-import { people, tripAssignments, tripScheduleDays, trips } from "@/db/schema/index";
+import { peopleWithRemoved, tripAssignments, tripScheduleDays, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips/trips";
 import type { MonthRef } from "@/lib/time/calendar";
 import { shopMonthBounds } from "@/lib/time/zoned";
@@ -59,8 +59,8 @@ export async function crewSheetForMonth(
   const rows = await db
     .select({
       tripId: trips.id,
-      personId: people.id,
-      personName: people.fullName,
+      personId: peopleWithRemoved.id,
+      personName: peopleWithRemoved.fullName,
       tripRole: tripAssignments.tripRole,
       startsAt: trips.startsAt,
       endsAt: trips.endsAt,
@@ -71,7 +71,10 @@ export async function crewSheetForMonth(
     // because the trip does: an assignment row is written by staff, and a
     // reader that leaves the tenant condition to whoever wrote the row is one
     // bad write away from putting another shop's crew member on this sheet.
-    .innerJoin(people, and(eq(people.id, tripAssignments.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, tripAssignments.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(and(liveTrip(), inMonth));
 
   const tripIds = [...new Set(rows.map((row) => row.tripId))];

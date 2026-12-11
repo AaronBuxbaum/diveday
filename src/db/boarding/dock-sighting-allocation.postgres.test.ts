@@ -7,7 +7,7 @@ import {
   activityEventsAllAudiences,
   boardingObservations,
   bookings,
-  people,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
@@ -288,11 +288,14 @@ describePostgres("an erasure racing the allocation", () => {
     });
     const erasure = pg.connect().transaction(async (tx: DbExecutor) => {
       await tx
-        .select({ id: people.id })
-        .from(people)
-        .where(eq(people.id, seat.personId))
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, seat.personId))
         .for("update");
-      await tx.update(people).set({ fullName: "Erased Diver" }).where(eq(people.id, seat.personId));
+      await tx
+        .update(peopleWithRemoved)
+        .set({ fullName: "Erased Diver" })
+        .where(eq(peopleWithRemoved.id, seat.personId));
       locked_();
       await held;
     });

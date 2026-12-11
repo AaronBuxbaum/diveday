@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
-import { people, trips } from "@/db/schema";
+import { peopleWithRemoved, trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips/trips";
 import { seededShopContext } from "@/test/db";
@@ -44,16 +44,16 @@ it("builds the private cloned shop fact even when the route's generic actor is a
   const shop = await getShopBySlug(db, slug);
   if (!shop) throw new Error("cloned private shop missing");
   const staffIds = new Set((await listStaff(db, shop.id)).map((staff) => staff.person.id));
-  const passenger = (await db.select().from(people).where(eq(people.shopId, shop.id))).find(
-    (person) => !staffIds.has(person.id),
-  );
+  const passenger = (
+    await db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.shopId, shop.id))
+  ).find((person) => !staffIds.has(person.id));
   if (!passenger) throw new Error("cloned non-staff person missing");
   // The door intentionally picks any same-shop person, ordered by creation.
   // Pin the cloned passenger first instead of relying on tied seed timestamps.
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ createdAt: new Date(0) })
-    .where(eq(people.id, passenger.id));
+    .where(eq(peopleWithRemoved.id, passenger.id));
   const response = await POST(request({ slug, facts: ["dualRoleManifest"] }));
   expect(response.status).toBe(200);
   const {

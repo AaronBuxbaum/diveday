@@ -14,7 +14,7 @@ import {
   bookings,
   notificationDeliveries,
   notificationSendQueue,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
   waiverDeliveries,
@@ -63,7 +63,7 @@ async function confirmationFixture(pg: Awaited<ReturnType<typeof postgresTestDb>
     .returning();
   if (!trip) throw new Error("trip insert returned no row");
   const [person] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: shop.id,
       fullName: "Confirmation Diver",
@@ -101,7 +101,7 @@ describePostgres("capability issuance and erasure serialization", () => {
       .returning();
     if (!trip) throw new Error("trip insert returned no row");
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Race Diver", email: `race-${suffix}@example.com` })
       .returning();
     if (!person) throw new Error("person insert returned no row");
@@ -127,9 +127,9 @@ describePostgres("capability issuance and erasure serialization", () => {
     const erasureAt = new Date(now.getTime() + 1);
     const gate = gateDb.transaction(async (tx) => {
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ anonymizedAt: erasureAt, deletedAt: erasureAt })
-        .where(eq(people.id, person.id));
+        .where(eq(peopleWithRemoved.id, person.id));
       signalUpdated();
       await waitForRelease;
     });
@@ -181,7 +181,7 @@ describePostgres("capability issuance and erasure serialization", () => {
       .returning();
     if (!trip) throw new Error("trip insert returned no row");
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Fenced Diver", email: `fenced-${suffix}@example.com` })
       .returning();
     if (!person) throw new Error("person insert returned no row");
@@ -240,12 +240,12 @@ describePostgres("capability issuance and erasure serialization", () => {
       erasure = pg.connect().transaction(async (tx) => {
         signalErasure();
         await tx
-          .update(people)
+          .update(peopleWithRemoved)
           .set({
             anonymizedAt: new Date(now.getTime() + 1),
             deletedAt: new Date(now.getTime() + 1),
           })
-          .where(and(eq(people.id, person.id), eq(people.shopId, shop.id)));
+          .where(and(eq(peopleWithRemoved.id, person.id), eq(peopleWithRemoved.shopId, shop.id)));
       });
       await waitForStage(erasureStarted, "erasure transaction start");
       await waitForStage(waitForLockWaiters(pg.db, 1), "erasure waiting on send fence");
@@ -290,7 +290,7 @@ describePostgres("capability issuance and erasure serialization", () => {
       .returning();
     if (!trip) throw new Error("trip insert returned no row");
     const [oldPerson, newPerson] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Old Subject", email: `old-${suffix}@example.com` },
         { shopId: shop.id, fullName: "New Subject", email: `new-${suffix}@example.com` },
@@ -339,7 +339,7 @@ describePostgres("capability issuance and erasure serialization", () => {
       .returning();
     if (!trip) throw new Error("trip insert returned no row");
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Retry Diver", email: `retry-${suffix}@example.com` })
       .returning();
     if (!person) throw new Error("person insert returned no row");
@@ -406,12 +406,12 @@ describePostgres("capability issuance and erasure serialization", () => {
         signalErase();
         await lockBoardingCertificationEvidence(tx, shop.id, "rewrite");
         await tx
-          .update(people)
+          .update(peopleWithRemoved)
           .set({
             anonymizedAt: new Date(now.getTime() + 1),
             deletedAt: new Date(now.getTime() + 1),
           })
-          .where(eq(people.id, person.id));
+          .where(eq(peopleWithRemoved.id, person.id));
         await tx.delete(notificationSendQueue).where(eq(notificationSendQueue.id, queued.id));
       });
       await erasureStarted;
@@ -463,7 +463,7 @@ describePostgres("capability issuance and erasure serialization", () => {
       .returning();
     if (!trip) throw new Error("trip insert returned no row");
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Pre-fence Diver",
@@ -513,9 +513,9 @@ describePostgres("capability issuance and erasure serialization", () => {
       signalErase();
       await holdErase;
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ anonymizedAt: new Date(now.getTime() + 1), deletedAt: new Date(now.getTime() + 1) })
-        .where(eq(people.id, person.id));
+        .where(eq(peopleWithRemoved.id, person.id));
       await tx.delete(notificationSendQueue).where(eq(notificationSendQueue.id, queued.id));
     });
     let drain: ReturnType<typeof drainNotificationRetries> | undefined;
@@ -573,7 +573,7 @@ describePostgres("capability issuance and erasure serialization", () => {
       .returning();
     if (!trip) throw new Error("trip insert returned no row");
     const [oldPerson, newPerson] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Retry Old", email: `retry-old-${suffix}@example.com` },
         { shopId: shop.id, fullName: "Retry New", email: `retry-new-${suffix}@example.com` },
@@ -684,7 +684,7 @@ describePostgres("capability issuance and erasure serialization", () => {
     const suffix = randomBytes(4).toString("hex");
     const { shop, person, booking } = await confirmationFixture(pg, suffix);
     const [replacement] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Replacement Diver",
@@ -756,9 +756,9 @@ describePostgres("capability issuance and erasure serialization", () => {
       await erasureGate;
       const erasedAt = new Date(now.getTime() + 1);
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ anonymizedAt: erasedAt, deletedAt: erasedAt })
-        .where(eq(people.id, person.id));
+        .where(eq(peopleWithRemoved.id, person.id));
     });
     const provider = vi.fn(async () => ({
       status: "sent" as const,
@@ -850,9 +850,9 @@ describePostgres("capability issuance and erasure serialization", () => {
       await erasureGate;
       const erasedAt = new Date(now.getTime() + 1);
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ anonymizedAt: erasedAt, deletedAt: erasedAt })
-        .where(eq(people.id, person.id));
+        .where(eq(peopleWithRemoved.id, person.id));
     });
     const provider = vi.fn<NotificationProvider["send"]>(async () => ({
       status: "sent",

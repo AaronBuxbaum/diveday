@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { withErasureCoordinatedPersonSend } from "@/db/boarding/erasure-coordinated-send";
 import type { AppDb } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
-import { people, shops, waiverRecords } from "@/db/schema/index";
+import { peopleWithRemoved, shops, waiverRecords } from "@/db/schema/index";
 import {
   type NotificationProvider,
   notificationProviderSignal,
@@ -67,13 +67,13 @@ export async function sendGuardianReleaseCopy(
             templateTitle: waiverRecords.templateTitle,
             templateVersion: waiverRecords.templateVersion,
             signedAt: waiverRecords.signedAt,
-            diverName: people.fullName,
+            diverName: peopleWithRemoved.fullName,
             shopName: shops.name,
             timezone: shops.timezone,
             shopDefaultLocale: shops.defaultLocale,
           })
           .from(waiverRecords)
-          .innerJoin(people, eq(people.id, waiverRecords.personId))
+          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, waiverRecords.personId))
           .innerJoin(shops, eq(shops.id, waiverRecords.shopId))
           // Shop-scoped as well as id-scoped: this is reached from a bearer-token
           // route, and a record id alone is not a tenant.

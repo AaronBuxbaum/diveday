@@ -21,7 +21,7 @@ import {
   integrationEvents,
   orderLineItems,
   orders,
-  people,
+  peopleWithRemoved,
   shopIntegrations,
   tipCheckouts,
   trips,
@@ -110,9 +110,9 @@ async function loadOrderIntegrationPayload(
   > = {},
 ): Promise<OrderIntegrationPayload | null> {
   const [row] = await db
-    .select({ order: orders, person: { id: people.id }, isRehearsal: trips.isRehearsal })
+    .select({ order: orders, person: { id: peopleWithRemoved.id }, isRehearsal: trips.isRehearsal })
     .from(orders)
-    .leftJoin(people, eq(people.id, orders.personId))
+    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
     // An order tied to a seat names that seat's departure; one that is not
     // tied to a seat has no departure to ask about.
     .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
@@ -514,10 +514,9 @@ export async function hydrateIntegrationEventPayload(
   if (typeof personId !== "string") return event;
 
   const [person] = await db
-    .select({ fullName: people.fullName, email: people.email })
-    .from(people)
-    // diveday:allow-deleted-people: the event describes the person as they were when it happened.
-    .where(and(eq(people.id, personId), eq(people.shopId, event.shopId)))
+    .select({ fullName: peopleWithRemoved.fullName, email: peopleWithRemoved.email })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, event.shopId)))
     .limit(1);
   if (!person) return event;
   return {

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { computerDives, people } from "@/db/schema";
+import { computerDives, peopleWithRemoved } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import { commitComputerFiles, historyComputerDives, previewComputerFiles } from "./store";
 import { computerFixture, selectedInput } from "./test-support";
@@ -40,7 +40,10 @@ describe("FIT personal history integration", () => {
     const [saved] = (await historyComputerDives(db, scope)).dives;
     expect(saved.record).toEqual(preview.dives[0].record);
     expect((await previewComputerFiles(db, scope, files)).dives[0].duplicate).toBe("exact");
-    const [person] = await db.select().from(people).where(eq(people.id, scope.personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, scope.personId));
     expect(person.lastDiveOn).toBeNull();
   });
 });

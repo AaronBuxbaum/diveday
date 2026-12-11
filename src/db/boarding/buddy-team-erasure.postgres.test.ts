@@ -4,7 +4,7 @@ import {
   bookings,
   buddyTeamEvents,
   cards,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   trips,
@@ -29,7 +29,7 @@ async function fixture(operation: Operation) {
     .returning();
   if (!shop) throw new Error("shop missing");
   const [owner, first, second, third] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: "Owner" },
       { shopId: shop.id, fullName: "Maya Stone" },

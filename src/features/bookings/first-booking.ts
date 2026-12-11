@@ -5,7 +5,7 @@ import type { PaymentStatus, WaiverRecord } from "@/db/schema/index";
 import {
   bookingPayments,
   bookings,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
   waiverRecords,
@@ -87,13 +87,13 @@ export async function shopFirstBooking(
       tripTitle: trips.title,
       startsAt: trips.startsAt,
       tripDeletedAt: trips.deletedAt,
-      diverName: people.fullName,
+      diverName: peopleWithRemoved.fullName,
       priceCents: trips.priceCents,
       currency: shops.currency,
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(eq(bookings.shopId, shopId))
     .limit(2);

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
-import { computerDiveProfiles, computerDives, people } from "@/db/schema";
+import { computerDiveProfiles, computerDives, peopleWithRemoved } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import { commitComputerFiles, recapComputerDives } from "./store";
 import { computerFixture, file, selectedInput } from "./test-support";
@@ -125,14 +125,14 @@ describe("unlinked personal recap recordings", () => {
     });
     expect((await recapComputerDives(db, day)).dives[0].samples).toEqual([]);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: new Date("2026-01-03T00:00:00Z") })
-      .where(eq(people.id, scope.personId));
+      .where(eq(peopleWithRemoved.id, scope.personId));
     expect((await recapComputerDives(db, day)).dives).toEqual([]);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: new Date("2026-01-03T00:00:00Z") })
-      .where(eq(people.id, scope.personId));
+      .where(eq(peopleWithRemoved.id, scope.personId));
     expect((await recapComputerDives(db, day)).dives).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { people, personRoles } from "@/db/schema";
+import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
@@ -9,7 +9,7 @@ const ctx = fileScopedShopContext({ realShop: true });
 
 async function diver() {
   const [person] = await ctx.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: ctx.shop.id, fullName: "Ana Reyes", email: "ana-mail@example.com" })
     .returning();
   if (!person) throw new Error("fixture insert failed");

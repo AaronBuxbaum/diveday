@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { loadShopExportBundleInput } from "@/db/export";
 import { table } from "@/db/export/bundle-table.test-support";
 import {
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripConservation,
@@ -30,10 +30,10 @@ const fact = {
 async function fixture() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const now = nowDate();
   const trip = await createTrip(db, {

@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, people, personRoles, shops, trips, userAccounts } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, shops, trips, userAccounts } from "@/db/schema";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -20,7 +20,7 @@ async function fixture(operation: Operation) {
     .returning();
   if (!shop) throw new Error("shop missing");
   const [owner, first, namesake, second, third] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: "Owner" },
       { shopId: shop.id, fullName: "Alex Kim" },

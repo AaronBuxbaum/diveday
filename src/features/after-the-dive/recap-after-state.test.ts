@@ -8,7 +8,7 @@ import {
   computerImportBatches,
   divePackages,
   diveSites,
-  people,
+  peopleWithRemoved,
   shops,
   tripSightings,
 } from "@/db/schema";
@@ -444,9 +444,9 @@ describe("the recap with sightings switched off", () => {
       .where(eq(diveSites.shopId, shop.id))
       .limit(1);
     const [crew] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!booking || !site || !crew) throw new Error("seed is missing a trip, a site or a person");
     await db.insert(tripSightings).values({

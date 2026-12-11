@@ -5,7 +5,7 @@ import {
   boardingObservations,
   bookings,
   demoPreviews,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
 } from "@/db/schema";
@@ -117,8 +117,8 @@ describe("enterPreviewAction", () => {
     const [staff] = await ctx.db
       .select({ id: personRoles.personId })
       .from(personRoles)
-      .innerJoin(people, eq(people.id, personRoles.personId))
-      .where(eq(people.shopId, shop.id));
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+      .where(eq(peopleWithRemoved.shopId, shop.id));
     if (!booking || !staff) throw new Error("fixture missing");
     const [observation] = await ctx.db
       .insert(boardingObservations)
@@ -238,8 +238,8 @@ it("reports demo unavailable when every eviction candidate has a sighting", asyn
   const [staff] = await ctx.db
     .select({ id: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(eq(people.shopId, shop.id));
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(eq(peopleWithRemoved.shopId, shop.id));
   if (!booking || !staff) throw new Error("fixture missing");
   const [observation] = await ctx.db
     .insert(boardingObservations)

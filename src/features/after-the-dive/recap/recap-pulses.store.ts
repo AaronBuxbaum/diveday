@@ -4,7 +4,13 @@ export type { RecapPulseCategory } from "@/lib/after-the-dive/recap-pulse-catego
 
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, people, recapPulseCategory, recapPulses, trips } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  recapPulseCategory,
+  recapPulses,
+  trips,
+} from "@/db/schema/index";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 
@@ -208,7 +214,7 @@ export async function listOpenRecapPulses(
       note: recapPulses.note,
       createdAt: recapPulses.createdAt,
       personId: recapPulses.personId,
-      diverName: people.fullName,
+      diverName: peopleWithRemoved.fullName,
       tripId: recapPulses.tripId,
       tripTitle: trips.title,
       tripStartsAt: trips.startsAt,
@@ -218,7 +224,10 @@ export async function listOpenRecapPulses(
     // `recapPulses.personId` is copied off an already-shop-scoped booking, so
     // this is unreachable today, but the invariant lives in `bookings.ts` and
     // the join is what a reader looks at.
-    .innerJoin(people, and(eq(people.id, recapPulses.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, recapPulses.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     // diveday:allow-deleted-trips: a pulse about a departure the shop later took
     // off the board is still a thing the shop was asked to fix, and dropping it
     // here would silently empty the panel rather than answer it. The shop

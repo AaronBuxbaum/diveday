@@ -20,7 +20,7 @@ import {
   bookings,
   cards,
   courses,
-  people,
+  peopleWithRemoved,
   shops,
   tripScheduleDays,
   trips,
@@ -118,7 +118,7 @@ export async function getBookedCard(
       hotelPickupLocation: bookings.hotelPickupLocation,
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
       identityBookedAs: bookings.identityBookedAs,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       tripId: trips.id,
       tripTitle: trips.title,
       tripCourseId: trips.courseId,
@@ -137,7 +137,7 @@ export async function getBookedCard(
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, bookings.shopId)))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
@@ -595,12 +595,12 @@ async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
       offersHotelPickup: shops.offersHotelPickup,
       helpRequestsOn: shops.helpRequestsEnabled,
       deskPayment: shops.deskPayment,
-      personEmail: people.email,
-      personLocale: people.locale,
-      emergencyContactName: people.emergencyContactName,
-      emergencyContactPhone: people.emergencyContactPhone,
-      noCertificationDeclaredAt: people.noCertificationDeclaredAt,
-      noCertificationClearedAt: people.noCertificationClearedAt,
+      personEmail: peopleWithRemoved.email,
+      personLocale: peopleWithRemoved.locale,
+      emergencyContactName: peopleWithRemoved.emergencyContactName,
+      emergencyContactPhone: peopleWithRemoved.emergencyContactPhone,
+      noCertificationDeclaredAt: peopleWithRemoved.noCertificationDeclaredAt,
+      noCertificationClearedAt: peopleWithRemoved.noCertificationClearedAt,
       tripStartsAt: trips.startsAt,
       tripCourseId: trips.courseId,
       // The departure's meeting days in this same statement, in day
@@ -615,7 +615,7 @@ async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
       holdsAnyCertification: sql<boolean>`exists (select 1 from ${cards} where ${cards.shopId} = ${bookings.shopId} and ${cards.personId} = ${bookings.personId} and ${cards.deletedAt} is null)`,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     // diveday:allow-deleted-trips: the window and course columns only; the
     // trip itself is read through `getTripWithBookedOnce`, which keeps `liveTrip()`.
@@ -1010,11 +1010,12 @@ export async function carriedPreparationForDiver(
     // The guardian rule (src/lib/people/guardian.ts): a minor's solo signature is not
     // a release that was kept, so it must not be told to a stranded family as one.
     db
-      .select({ dateOfBirth: people.dateOfBirth, timezone: shops.timezone })
-      .from(people)
-      // diveday:allow-deleted-people: the diver's own date of birth on their own token page.
-      .innerJoin(shops, eq(shops.id, people.shopId))
-      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+      .select({ dateOfBirth: peopleWithRemoved.dateOfBirth, timezone: shops.timezone })
+      .from(peopleWithRemoved)
+      .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
+      .where(
+        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
       .limit(1),
     // The booker's "Under 18" on a seat still ahead, or on the called-off day
     // this card is about: a solo signature is then not kept.

@@ -4,7 +4,7 @@ import { moveBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   rollCallEventsBothSubjects,
   tripAssignments,
   tripScheduleDays,
@@ -54,9 +54,9 @@ describePostgres("offline meeting generation", () => {
     const erasure = pg.connect().transaction(async (tx) => {
       await lockBoardingCertificationEvidence(tx, shop.id, "rewrite");
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ deletedAt: nowDate(), anonymizedAt: nowDate() })
-        .where(eq(people.id, subject.booking.personId));
+        .where(eq(peopleWithRemoved.id, subject.booking.personId));
       entered();
       await gate;
     });

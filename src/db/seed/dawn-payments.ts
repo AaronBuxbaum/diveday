@@ -5,7 +5,7 @@ import {
   bookingPaymentEvents,
   bookings,
   cards,
-  people,
+  peopleWithRemoved,
   rollCallEventsBothSubjects,
   tripDives,
   tripRequirements,
@@ -58,9 +58,9 @@ export async function seedDawnPayments(
   // entered after the payment or card review we are recording for them.
   const peopleIds = boarded.map((seat) => seat.personId);
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ createdAt: at(-500, 9) })
-    .where(and(eq(people.shopId, shopId), inArray(people.id, peopleIds)));
+    .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, peopleIds)));
   await db
     .update(cards)
     .set({ createdAt: at(-450, 15) })

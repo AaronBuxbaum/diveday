@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { canPersonRefund, loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
@@ -8,7 +8,7 @@ import {
   recordCounterOrder,
 } from "@/db/money/orders";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
-import { activityEventsAllAudiences, orders, people } from "@/db/schema";
+import { activityEventsAllAudiences, orders, people, peopleWithRemoved } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { canManageOrders, isStaff } from "@/lib/accounts/authz";
 import { isUuid } from "@/lib/platform/uuid";
@@ -114,13 +114,7 @@ export async function recordPurchaseRefund(db: AppDb, input: RefundInput) {
     const [actor] = await tx
       .select({ name: people.fullName })
       .from(people)
-      .where(
-        and(
-          eq(people.id, input.actorPersonId),
-          eq(people.shopId, input.shopId),
-          isNull(people.deletedAt),
-        ),
-      );
+      .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)));
     if (!actor) return invalid;
     const [event] = await tx
       .insert(activityEventsAllAudiences)
@@ -188,12 +182,15 @@ export async function purchaseRefundHistory(db: AppDb, shopId: string, orderId: 
       id: activityEventsAllAudiences.id,
       at: activityEventsAllAudiences.occurredAt,
       params: activityEventsAllAudiences.params,
-      actorName: people.fullName,
+      actorName: peopleWithRemoved.fullName,
     })
     .from(activityEventsAllAudiences)
     .leftJoin(
-      people,
-      and(eq(people.id, activityEventsAllAudiences.actorPersonId), eq(people.shopId, shopId)),
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, activityEventsAllAudiences.actorPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .where(
       and(

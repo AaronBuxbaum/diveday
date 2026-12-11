@@ -10,7 +10,7 @@ import {
   bookings,
   orderLineItems,
   orders,
-  people,
+  peopleWithRemoved,
   trips,
   waiverRecords,
 } from "@/db/schema/index";
@@ -74,7 +74,7 @@ export async function getDisputeSheet(
     .select({
       tripId: bookings.tripId,
       personId: bookings.personId,
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
       heldAt: bookings.identityUnconfirmedAt,
       bookedAs: bookings.identityBookedAs,
       tripTitle: trips.title,
@@ -82,14 +82,17 @@ export async function getDisputeSheet(
       plannedDives: trips.plannedDives,
     })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     // diveday:allow-deleted-trips: a dispute is about a departure that happened, deleted since or not.
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!seat) return null;
 
-  const recorders = alias(people, "recorders");
+  const recorders = alias(peopleWithRemoved, "recorders");
   const identityHeld = seat.heldAt !== null;
 
   const [lines, waivers, arrivals, rollCalls, activity] = await queryAll(db, [
@@ -144,7 +147,6 @@ export async function getDisputeSheet(
           recordedByName: recorders.fullName,
         })
         .from(bookingArrivalEvents)
-        // diveday:allow-deleted-people: who recorded it, removed since or not.
         .innerJoin(
           recorders,
           and(
@@ -174,7 +176,6 @@ export async function getDisputeSheet(
           recordedByName: recorders.fullName,
         })
         .from(seatMarks)
-        // diveday:allow-deleted-people: who recorded it, removed since or not.
         .innerJoin(
           recorders,
           and(eq(recorders.id, seatMarks.recordedByPersonId), eq(recorders.shopId, shopId)),

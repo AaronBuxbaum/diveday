@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, personRoles } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -16,20 +16,23 @@ describe("anonymizeDiver retried with its public confirmation", () => {
   it("reports the erasure as already done, not as a name mismatch", async () => {
     const { db, shop } = ctx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     const [diver] = await db
-      .select({ personId: bookings.personId, name: people.fullName })
+      .select({ personId: bookings.personId, name: peopleWithRemoved.fullName })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.shopId, shop.id), ne(bookings.status, "cancelled")))
       .orderBy(bookings.id)
       .limit(1);
     if (!owner || !diver) throw new Error("expected a seeded owner and booking");
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, diver.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, diver.personId));
     const input = {
       shopId: shop.id,
       personId: diver.personId,

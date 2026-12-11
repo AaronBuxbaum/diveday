@@ -48,7 +48,6 @@ async function ownerAndManagerEmails() {
     .where(
       and(
         eq(people.shopId, shop.id),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         eq(userAccounts.status, "active"),
         inArray(personRoles.role, ["owner", "manager"]),
@@ -75,7 +74,6 @@ async function anAsk(index: number) {
         ne(trips.status, "cancelled"),
         liveTrip(),
         notRehearsal(),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
       ),
     )

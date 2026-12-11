@@ -13,7 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 
 /**
  * What a shop connects outward: backup destinations and deliveries,
@@ -230,7 +230,7 @@ export const integrationOauthStates = pgTable(
       .references(() => shops.id, { onDelete: "cascade" }),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
+      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
     provider: integrationProvider("provider").notNull(),
     context: jsonb("context").$type<Record<string, string>>().notNull().default({}),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),

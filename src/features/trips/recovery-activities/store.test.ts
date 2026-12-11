@@ -6,7 +6,7 @@ import { createPerson } from "@/db/people/people";
 import {
   bookingPayments,
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   recoveryActivities,
   recoveryActivityEvents,
@@ -214,7 +214,10 @@ describe("complimentary non-diving classroom recovery", () => {
       .update(recoveryActivities)
       .set({ coordinatorPersonId: actorId })
       .where(eq(recoveryActivities.id, create.attemptId));
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, actorId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, actorId));
     expect(await transitionRecoveryActivity(db, { ...confirm, kind: "cancel_activity" })).toEqual({
       ok: true,
       revision: 1,

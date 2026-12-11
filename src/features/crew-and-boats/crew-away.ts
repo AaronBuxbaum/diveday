@@ -5,7 +5,7 @@ import {
   crewAwayAcknowledgedAt,
 } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { listCrewAvailabilityBlocks } from "@/db/crew-and-boats/crew-requests";
-import { people, tripAssignments, trips } from "@/db/schema/index";
+import { peopleWithRemoved, tripAssignments, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips/trips";
 import { tripMeetings } from "@/features/crew-and-boats/staffing";
 import type { TripMeeting } from "@/features/crew-and-boats/staffing-week";
@@ -64,21 +64,21 @@ export async function crewAwayByTrip(
       tripId: trips.id,
       startsAt: trips.startsAt,
       endsAt: trips.endsAt,
-      personId: people.id,
-      fullName: people.fullName,
+      personId: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
     })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(people, eq(people.id, tripAssignments.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
     .where(
       and(
         eq(trips.shopId, shopId),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         inArray(trips.id, [...tripIds]),
         liveTrip(),
       ),
     )
-    .orderBy(asc(trips.startsAt), asc(people.fullName))
+    .orderBy(asc(trips.startsAt), asc(peopleWithRemoved.fullName))
     // Settled once: a Drizzle query sends itself again on every `then`.
     .then((roster) => roster);
   // Without a window the days away wait on the roster's dates, and both they

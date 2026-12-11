@@ -4,7 +4,14 @@ import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { createGearItem, reserveGearUnit } from "@/db/gear/gear";
-import { cards, gearReservations, people, personRoles, shops, trips } from "@/db/schema/index";
+import {
+  cards,
+  gearReservations,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  trips,
+} from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { createCounterRental } from "./gear-counter-rentals";
@@ -46,7 +53,7 @@ async function counterShop(db: AppDb, people_: number) {
   const personIds: string[] = [];
   for (let i = 0; i < people_; i++) {
     const [row] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: `Walk-in ${i + 1}` })
       .returning();
     if (!row) throw new Error("person insert returned no row");

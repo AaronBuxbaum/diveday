@@ -9,6 +9,7 @@ import {
   inboundMessages,
   notificationDeliveries,
   people,
+  peopleWithRemoved,
   shops,
   staffReplies,
   trips,
@@ -115,16 +116,16 @@ export async function matchPersonByAddress(
   normalizedAddress: string,
 ): Promise<string | null> {
   const live = and(
-    eq(people.shopId, shopId),
-    isNull(people.deletedAt),
-    isNull(people.anonymizedAt),
+    eq(peopleWithRemoved.shopId, shopId),
+    isNull(peopleWithRemoved.deletedAt),
+    isNull(peopleWithRemoved.anonymizedAt),
   );
   if (channel === "email") {
     const [row] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(live, sql`lower(${people.email}) = ${normalizedAddress}`))
-      .orderBy(asc(people.createdAt))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(live, sql`lower(${peopleWithRemoved.email}) = ${normalizedAddress}`))
+      .orderBy(asc(peopleWithRemoved.createdAt))
       .limit(1)
       .for("key share");
     return row?.id ?? null;
@@ -136,15 +137,15 @@ export async function matchPersonByAddress(
     .limit(1);
   const tail = normalizedAddress.slice(-7);
   const candidates = await db
-    .select({ id: people.id, phone: people.phone })
-    .from(people)
+    .select({ id: peopleWithRemoved.id, phone: peopleWithRemoved.phone })
+    .from(peopleWithRemoved)
     .where(
       and(
         live,
-        sql`right(regexp_replace(coalesce(${people.phone}, ''), '\\D', '', 'g'), 7) = ${tail}`,
+        sql`right(regexp_replace(coalesce(${peopleWithRemoved.phone}, ''), '\\D', '', 'g'), 7) = ${tail}`,
       ),
     )
-    .orderBy(asc(people.createdAt))
+    .orderBy(asc(peopleWithRemoved.createdAt))
     .for("key share");
   return (
     candidates.find((row) => phoneMatches(row.phone, normalizedAddress, shop?.country))?.id ?? null
@@ -293,21 +294,21 @@ export async function recordMoveAsk(
     if (!lockedTripId) return { status: "not_found" };
     const [seat] = await tx
       .select({
-        personId: people.id,
-        email: people.email,
-        phone: people.phone,
+        personId: peopleWithRemoved.id,
+        email: peopleWithRemoved.email,
+        phone: peopleWithRemoved.phone,
         tripId: bookings.tripId,
         startsAt: trips.startsAt,
         cancelledAt: trips.cancelledAt,
       })
       .from(bookings)
       .innerJoin(
-        people,
+        peopleWithRemoved,
         and(
-          eq(people.id, bookings.personId),
-          eq(people.shopId, input.shopId),
-          isNull(people.deletedAt),
-          isNull(people.anonymizedAt),
+          eq(peopleWithRemoved.id, bookings.personId),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          isNull(peopleWithRemoved.deletedAt),
+          isNull(peopleWithRemoved.anonymizedAt),
         ),
       )
       .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
@@ -465,12 +466,7 @@ export async function getPendingMoveAsk(
     )
     .innerJoin(
       people,
-      and(
-        eq(people.id, bookings.personId),
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        isNull(people.anonymizedAt),
-      ),
+      and(eq(people.id, bookings.personId), eq(people.shopId, shopId), isNull(people.anonymizedAt)),
     )
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .where(
@@ -546,14 +542,20 @@ export async function pagedInboxMessages(db: AppDb, shopId: string, options: { p
     },
     fetchRows: (offset, limit) =>
       db
-        .select({ message: inboundMessages, personName: people.fullName })
+        .select({ message: inboundMessages, personName: peopleWithRemoved.fullName })
         .from(inboundMessages)
         // The shop condition is repeated on the join rather than inherited
         // from `personId`, which is only ever written by a shop-scoped match.
         // That is true today and is exactly the shape that stops being true
         // quietly: a reader should be able to see the tenant condition in the
         // query it is reading, not have to trust a writer three modules away.
-        .leftJoin(people, and(eq(people.id, inboundMessages.personId), eq(people.shopId, shopId)))
+        .leftJoin(
+          peopleWithRemoved,
+          and(
+            eq(peopleWithRemoved.id, inboundMessages.personId),
+            eq(peopleWithRemoved.shopId, shopId),
+          ),
+        )
         .where(where)
         .orderBy(
           sql`case when ${inboundMessages.answeredAt} is null then 0 else 1 end`,
@@ -600,7 +602,7 @@ export async function personThread(
         .orderBy(asc(inboundMessages.receivedAt)),
     () =>
       db
-        .select({ reply: staffReplies, sentByName: people.fullName })
+        .select({ reply: staffReplies, sentByName: peopleWithRemoved.fullName })
         .from(staffReplies)
         // The shop condition on the join for the same reason as
         // `pagedInboxMessages` above: `sentByPersonId` is only ever written
@@ -608,8 +610,11 @@ export async function personThread(
         // say so rather than trust a writer three modules away. Left join, so
         // an id from another shop yields a null name, never that shop's.
         .leftJoin(
-          people,
-          and(eq(people.id, staffReplies.sentByPersonId), eq(people.shopId, shopId)),
+          peopleWithRemoved,
+          and(
+            eq(peopleWithRemoved.id, staffReplies.sentByPersonId),
+            eq(peopleWithRemoved.shopId, shopId),
+          ),
         )
         .where(
           and(

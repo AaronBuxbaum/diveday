@@ -4,7 +4,7 @@ import {
   integrationDeliveries,
   integrationOauthStates,
   integrationSyncRecords,
-  people,
+  peopleWithRemoved,
   shopIntegrations,
 } from "@/db/schema/index";
 import { enqueueIntegrationEvent } from "@/db/shop-setup/integration-events";
@@ -24,7 +24,11 @@ import {
 } from "./store";
 
 async function aPerson(db: Awaited<ReturnType<typeof seededShopContext>>["db"], shopId: string) {
-  const [person] = await db.select().from(people).where(eq(people.shopId, shopId)).limit(1);
+  const [person] = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shopId))
+    .limit(1);
   if (!person) throw new Error("expected a seeded person");
   return person;
 }

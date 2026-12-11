@@ -2,7 +2,7 @@ import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   type diveSites,
-  people,
+  peopleWithRemoved,
   personRoles,
   type TripAssignmentRole,
   tripAssignments,
@@ -129,7 +129,7 @@ export async function seedMinimumSeats(
 
   for (const diver of DEMO_MINIMUM_DIVERS) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, ...diver, createdAt: nextCreatedAt() })
       .returning();
     if (!person) throw new Error("seed: minimum-seat diver insert returned no row");

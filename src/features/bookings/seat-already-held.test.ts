@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
-import { people } from "@/db/schema/index";
+import { peopleWithRemoved } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
@@ -74,7 +74,10 @@ describe("tellSeatAlreadyHeld", () => {
         { provider: email.provider },
       ),
     ).toBe("skipped");
-    await h.db.update(people).set({ email: null }).where(eq(people.email, "orla@example.com"));
+    await h.db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.email, "orla@example.com"));
     expect(
       await tellSeatAlreadyHeld(
         h.db,
@@ -83,9 +86,9 @@ describe("tellSeatAlreadyHeld", () => {
       ),
     ).toBe("skipped");
     await h.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: "orla@example.com" })
-      .where(eq(people.fullName, "Orla Organizer"));
+      .where(eq(peopleWithRemoved.fullName, "Orla Organizer"));
     await cancelBooking(h.db, h.shop.id, h.bookingId);
     expect(
       await tellSeatAlreadyHeld(

@@ -12,10 +12,11 @@ import {
   lostItems,
   notificationSendQueue,
   people,
+  peopleWithRemoved,
   trips,
   waiverRecords,
 } from "@/db/schema/index";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import { nowDate } from "@/lib/time/clock";
@@ -66,7 +67,6 @@ export async function otherSameNamePeople(
     .where(
       and(
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
         inArray(sql<string>`lower(trim(${people.fullName}))`, keys),
@@ -241,10 +241,16 @@ async function repointInTransaction(
   if (!booking) return { refused: "not_held" };
   const personIds = [booking.personId, input.toPersonId].sort();
   await tx
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, input.shopId), inArray(people.id, personIds), livePerson()))
-    .orderBy(asc(people.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, input.shopId),
+        inArray(peopleWithRemoved.id, personIds),
+        isNull(peopleWithRemoved.deletedAt),
+      ),
+    )
+    .orderBy(asc(peopleWithRemoved.id))
     .for("no key update");
   const [lockedBooking] = await tx
     .select({ personId: bookings.personId, tripId: bookings.tripId })
@@ -274,19 +280,17 @@ async function repointInTransaction(
   // this tap either lands first and refuses it, or waits for it.
   const named = await tx
     .select({
-      id: people.id,
-      fullName: people.fullName,
-      deletedAt: people.deletedAt,
-      anonymizedAt: people.anonymizedAt,
-      mergedIntoPersonId: people.mergedIntoPersonId,
+      id: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
+      deletedAt: peopleWithRemoved.deletedAt,
+      anonymizedAt: peopleWithRemoved.anonymizedAt,
+      mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
     })
-    .from(people)
+    .from(peopleWithRemoved)
     .where(
-      // diveday:allow-deleted-people: both rows by id, read with their removal
-      // columns so the refusal below can name a removed, erased or merged record.
       and(
-        eq(people.shopId, input.shopId),
-        inArray(people.id, [booking.personId, input.toPersonId]),
+        eq(peopleWithRemoved.shopId, input.shopId),
+        inArray(peopleWithRemoved.id, [booking.personId, input.toPersonId]),
       ),
     );
   const from = named.find((row) => row.id === booking.personId);

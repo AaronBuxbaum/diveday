@@ -5,7 +5,7 @@ import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/
 import {
   bookings,
   checkoutBookingsOfEitherPurpose,
-  people,
+  peopleWithRemoved,
   rentalFitProfiles,
   shops,
   trips,
@@ -101,9 +101,9 @@ async function gearShop(db: AppDb, shopId: string) {
   });
   if (!trip) throw new Error("test trip could not be created");
   const [dana] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Dry Dana", email: EMAIL })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   await db
     .insert(rentalFitProfiles)
     .values({ shopId, personId: dana.id, rentsDrysuit: true, divesDry: true });
@@ -324,9 +324,9 @@ describe("gear on a course whose fee includes it", () => {
     // Nothing written as the student's fit either: `/ready` asks for the
     // scuba unit's sizes from a blank form, not from "rents nothing".
     const [student] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, email)));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, email)));
     expect(await fitOf(db, shop.id, student.id)).toBeUndefined();
     const [seat] = await db
       .select({ paidRentalKinds: bookings.paidRentalKinds })

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { drainNotificationRetries } from "@/db/messages/notifications";
-import { bookings, people, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -47,9 +47,9 @@ describe("queued fly-safe recipient binding", () => {
       .where(eq(bookings.id, bookingId));
     if (!booking) throw new Error("booking missing");
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: "new-address@example.com" })
-      .where(eq(people.id, booking.personId));
+      .where(eq(peopleWithRemoved.id, booking.personId));
 
     const retry = fakeEmail({ status: "failed", retryable: false });
     const summary = await drainNotificationRetries(db, { now, provider: retry.provider });

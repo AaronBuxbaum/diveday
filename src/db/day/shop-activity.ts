@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import {
@@ -7,13 +7,13 @@ import {
   checkoutsOfEitherPurpose,
   orders,
   people,
+  peopleWithRemoved,
   personRoles,
   reviewModerationEvents,
   tripChangeEvents,
   tripReviews,
   trips,
 } from "@/db/schema";
-import { livePerson } from "@/db/trips/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { log } from "@/lib/platform/log";
 import { isUuid } from "@/lib/platform/uuid";
@@ -236,10 +236,9 @@ export async function pagedShopActivity(
   const [actors, tripRows] = await Promise.all([
     actorIds.length > 0
       ? db
-          .select({ id: people.id, name: people.fullName })
-          .from(people)
-          // diveday:allow-deleted-people: names for the trail, removed staff included.
-          .where(and(eq(people.shopId, shopId), inArray(people.id, actorIds)))
+          .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+          .from(peopleWithRemoved)
+          .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, actorIds)))
       : Promise.resolve([]),
     tripIds.length > 0
       ? db
@@ -290,13 +289,7 @@ export async function listShopActivityPeople(db: AppDb, shopId: string) {
     .selectDistinct({ id: people.id, name: people.fullName })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        inArray(personRoles.role, [...STAFF_ROLES]),
-      ),
-    )
+    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])))
     .orderBy(asc(people.fullName), asc(people.id));
   return rows;
 }
@@ -459,7 +452,7 @@ async function writeShopActivity(
   const [actor] = await db
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, actorPersonId), eq(people.shopId, shopId), livePerson()))
+    .where(and(eq(people.id, actorPersonId), eq(people.shopId, shopId)))
     .limit(1);
   if (!actor) return false;
 
@@ -509,9 +502,9 @@ async function writeShopActivity(
   } else if ("bookingId" in write) {
     if (!isUuid(write.bookingId)) return false;
     const [seat] = await db
-      .select({ id: bookings.id, tripId: bookings.tripId, diver: people.fullName })
+      .select({ id: bookings.id, tripId: bookings.tripId, diver: peopleWithRemoved.fullName })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.id, write.bookingId), eq(bookings.shopId, shopId)))
       .limit(1);
     if (!seat) return false;

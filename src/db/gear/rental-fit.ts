@@ -1,7 +1,14 @@
 import { and, asc, count, eq, isNull, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { writeTargetPersonId } from "@/db/people/people";
-import { bookings, people, type rentalFitItem, rentalFitProfiles, shops } from "@/db/schema";
+import {
+  bookings,
+  people,
+  peopleWithRemoved,
+  type rentalFitItem,
+  rentalFitProfiles,
+  shops,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { seatName } from "@/lib/bookings/held-seat";
 import type { RentalFitSizeText, RentalFitWeightPreferenceText } from "@/lib/gear/rental-fit-text";
@@ -347,10 +354,11 @@ export async function confirmRentalFitSize(
   // The same tenant proof `recordRentalFit` makes: a copied id must not write a
   // fit into another shop's record.
   const [person] = await db
-    .select({ id: people.id })
-    .from(people)
-    // diveday:allow-deleted-people: tenant proof for a fit write; a removed record keeps its fit and may be restored.
-    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(
+      and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .limit(1);
   if (!person) return "unknown_person";
 
@@ -445,10 +453,10 @@ export async function fitConfirmationForDiver(
     .select({
       confirmedAt: rentalFitProfiles.fitConfirmedAt,
       item: rentalFitProfiles.fitConfirmedItem,
-      staffFullName: people.fullName,
+      staffFullName: peopleWithRemoved.fullName,
     })
     .from(rentalFitProfiles)
-    .leftJoin(people, eq(people.id, rentalFitProfiles.fitConfirmedBy))
+    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, rentalFitProfiles.fitConfirmedBy))
     .where(and(eq(rentalFitProfiles.shopId, shopId), eq(rentalFitProfiles.personId, personId)))
     .limit(1);
   if (!row?.confirmedAt || !row.item || !row.staffFullName) return null;
@@ -569,11 +577,11 @@ export async function listTripPrepDivers(
   const rows = await db
     .select({
       booking: bookings,
-      person: people,
+      person: peopleWithRemoved,
       fit: rentalFitProfiles,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .leftJoin(
       rentalFitProfiles,
       and(
@@ -582,7 +590,7 @@ export async function listTripPrepDivers(
       ),
     )
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatNotCancelled))
-    .orderBy(asc(people.fullName));
+    .orderBy(asc(peopleWithRemoved.fullName));
 
   const certified = await verifiedNitroxPersonIds(db, shopId);
   return rows.map((row) => {
@@ -724,7 +732,6 @@ export async function countFitsAskingForDroppedItems(
       and(
         eq(rentalFitProfiles.shopId, shopId),
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         or(...dropped.map((item) => eq(rentalFitProfiles[item.field], true))),
       ),
     );

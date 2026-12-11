@@ -25,7 +25,7 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { activityEventsAllAudiences, bookings, people, trips, waiverRecords } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
 import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 
@@ -304,7 +304,7 @@ export async function medicalAlertsForOfflineSave(
   const [reader] = await db
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, input.readerId), eq(people.shopId, input.shopId), livePerson()))
+    .where(and(eq(people.id, input.readerId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!reader) return { ok: false, reason: "forbidden" };
   const texts: Record<string, string> = {};
@@ -372,7 +372,7 @@ export async function readMedicalAlertsForPrint(
   const [printer] = await db
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, input.printerId), eq(people.shopId, input.shopId), livePerson()))
+    .where(and(eq(people.id, input.printerId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!printer) return { ok: false, reason: "forbidden" };
   const texts = new Map<string, string>();

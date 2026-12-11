@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, restoreBooking, splitBookingIdentity } from "@/db/bookings/bookings";
-import { activityEventsAllAudiences, bookings, people } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, peopleWithRemoved } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { getIncidentExport } from "@/features/safety/incident-export";
 import { fileScopedShopContext } from "@/test/db";
@@ -28,9 +28,15 @@ async function lateRemoval(options: { bookedAs?: string; renameTo?: string }) {
   if (!reef || !owner) throw new Error("demo reef trip and owner missing");
   const [first] = await getTripRoster(db, shop.id, reef.id);
   if (!first) throw new Error("demo booking missing");
-  await db.update(people).set({ fullName: "Jo Smith" }).where(eq(people.id, first.person.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ fullName: "Jo Smith" })
+    .where(eq(peopleWithRemoved.id, first.person.id));
   if (options.bookedAs) {
-    await db.update(people).set({ fullName: "Joanna Smith" }).where(eq(people.id, first.person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Joanna Smith" })
+      .where(eq(peopleWithRemoved.id, first.person.id));
     await db
       .update(bookings)
       .set({
@@ -52,9 +58,9 @@ async function lateRemoval(options: { bookedAs?: string; renameTo?: string }) {
     );
   if (options.renameTo) {
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ fullName: options.renameTo })
-      .where(eq(people.id, first.person.id));
+      .where(eq(peopleWithRemoved.id, first.person.id));
   }
   const before = await getIncidentExport(db, shop.id, reef.id, owner.id);
   expect(before?.timeline).toContainEqual(
@@ -97,7 +103,10 @@ describe("a held seat's late lines, once the seat is split off", () => {
     if (!reef || !owner) throw new Error("demo reef trip and owner missing");
     const [first] = await getTripRoster(db, shop.id, reef.id);
     if (!first) throw new Error("demo booking missing");
-    await db.update(people).set({ fullName: "Mary Smith" }).where(eq(people.id, first.person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Mary Smith" })
+      .where(eq(peopleWithRemoved.id, first.person.id));
     await db
       .update(bookings)
       .set({

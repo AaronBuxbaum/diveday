@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { activityEventsAllAudiences, people, waiverRecords } from "@/db/schema";
+import { activityEventsAllAudiences, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
@@ -59,7 +59,7 @@ async function signInOwner() {
 async function signedRelease(email: string, withAnswers: boolean) {
   const { db, shop } = ctx;
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: `Export ${email}`, email })
     .returning();
   const template = await getCurrentWaiverTemplate(db, shop.id);

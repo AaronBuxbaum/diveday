@@ -87,14 +87,19 @@ it("gives every assigned meeting full shift coverage and no seeded day-off confl
 
 it("keeps the instructor's away-day scenario on the third day without a shift", async () => {
   const { db, shop } = await seededShopContext();
-  const { crewAvailabilityBlocks, people, staffShifts } = await import("@/db/schema");
+  const { crewAvailabilityBlocks, peopleWithRemoved, staffShifts } = await import("@/db/schema");
   const { calendarDateInTimezone } = await import("@/lib/time/calendar-date");
   const { at } = await import("./clock");
   const { LEAD_INSTRUCTOR_NAME } = await import("./cast");
   const [instructor] = await db
     .select()
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, LEAD_INSTRUCTOR_NAME)));
+    .from(peopleWithRemoved)
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, shop.id),
+        eq(peopleWithRemoved.fullName, LEAD_INSTRUCTOR_NAME),
+      ),
+    );
   if (!instructor) throw new Error("instructor missing");
   const date = calendarDateInTimezone(at(3, 8), shop.timezone);
   const blocks = await db
@@ -143,13 +148,15 @@ it("has a distinctive dawn shift this week that is absent next week", async () =
 
 it("leaves early-morning room to add a separate fixture shift on each target week", async () => {
   const { db, shop } = await seededShopContext();
-  const { people } = await import("@/db/schema");
+  const { peopleWithRemoved } = await import("@/db/schema");
   const { at } = await import("./clock");
   const { createStaffShift } = await import("@/features/crew-and-boats/staffing/store");
   const [person] = await db
     .select()
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Keiko Tanaka")));
+    .from(peopleWithRemoved)
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Keiko Tanaka")),
+    );
   if (!person) throw new Error("staff missing");
   for (const offset of [2, 6]) {
     expect(
@@ -303,11 +310,14 @@ it("does not assign a weekly boat outside the shifts retained at reset", async (
 
 it("respects retained shifts and active days off when seeding fictional history", async () => {
   const { db, shop } = await seededShopContext({ history: true });
-  const { crewAvailabilityBlocks, people, staffShifts } = await import("@/db/schema");
+  const { crewAvailabilityBlocks, peopleWithRemoved, staffShifts } = await import("@/db/schema");
   const { calendarDateInTimezone } = await import("@/lib/time/calendar-date");
   const { DAY_MS, nowDate } = await import("@/lib/time/clock");
   const { OWNER_NAME, RELIEF_INSTRUCTOR_NAME } = await import("./cast");
-  const staff = await db.select().from(people).where(eq(people.shopId, shop.id));
+  const staff = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shop.id));
   const owner = staff.find((person) => person.fullName === OWNER_NAME);
   const relief = staff.find((person) => person.fullName === RELIEF_INSTRUCTOR_NAME);
   if (!owner || !relief) throw new Error("demo crew missing");
@@ -357,7 +367,7 @@ it("respects retained shifts and active days off when seeding fictional history"
 
 it("does not oversell a reset weekly boat when a standing guide has been deleted", async () => {
   const { db, shop } = await seededShopContext({ history: true });
-  const { people, tripSeries, tripSeriesCrew } = await import("@/db/schema");
+  const { peopleWithRemoved, tripSeries, tripSeriesCrew } = await import("@/db/schema");
   const { DEMO_WEEKLY_RUN_TITLE } = await import("./weekly-run");
   const { nowDate } = await import("@/lib/time/clock");
   const [guide] = await db
@@ -373,7 +383,10 @@ it("does not oversell a reset weekly boat when a standing guide has been deleted
     )
     .limit(1);
   if (!guide) throw new Error("standing guide missing");
-  await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, guide.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ deletedAt: nowDate() })
+    .where(eq(peopleWithRemoved.id, guide.personId));
   await resetDemoSchedule(db, shop.id, "history");
   const weekly = await db
     .select({ trip: trips })

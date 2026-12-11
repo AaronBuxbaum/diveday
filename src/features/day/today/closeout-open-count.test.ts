@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings as bookingsTable, people, trips as tripsTable } from "@/db/schema";
+import { bookings as bookingsTable, peopleWithRemoved, trips as tripsTable } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
@@ -39,9 +39,9 @@ describe("an open after-dive count at sea (issue #2925)", () => {
       .returning();
     if (!trip) throw new Error("fixture trip insert returned no row");
     const divers = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(2);
     if (divers.length < 2) throw new Error("seed has too few people");
     const seats = await db

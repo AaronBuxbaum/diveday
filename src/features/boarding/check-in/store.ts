@@ -16,7 +16,7 @@ import {
   activityEventsAllAudiences,
   bookingArrivalEvents,
   bookings,
-  people,
+  peopleWithRemoved,
   priorVisits,
   trips,
 } from "@/db/schema/index";
@@ -192,15 +192,18 @@ export async function listCheckInQueue(
   const arrivals = arrivalsWindow(now);
   const query = options.query?.trim() ?? "";
   const queryFilter = query
-    ? or(personSearchMatch(query), isUuid(query) ? eq(bookings.id, query) : undefined)
+    ? or(
+        personSearchMatch(peopleWithRemoved, query),
+        isUuid(query) ? eq(bookings.id, query) : undefined,
+      )
     : undefined;
   const rows = await db
     .select({
       bookingId: bookings.id,
-      personId: people.id,
-      personName: people.fullName,
-      email: people.email,
-      dateOfBirth: people.dateOfBirth,
+      personId: peopleWithRemoved.id,
+      personName: peopleWithRemoved.fullName,
+      email: peopleWithRemoved.email,
+      dateOfBirth: peopleWithRemoved.dateOfBirth,
       identityBookedAs: bookings.identityBookedAs,
       tripId: trips.id,
       tripTitle: trips.title,
@@ -211,11 +214,11 @@ export async function listCheckInQueue(
       turnedAwayReason: bookings.turnedAwayReason,
       turnedAwayAt: bookings.turnedAwayAt,
       runningLateAt: bookings.runningLateAt,
-      emergencyContactName: people.emergencyContactName,
-      emergencyContactPhone: people.emergencyContactPhone,
+      emergencyContactName: peopleWithRemoved.emergencyContactName,
+      emergencyContactPhone: peopleWithRemoved.emergencyContactPhone,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .where(
       and(
@@ -229,7 +232,7 @@ export async function listCheckInQueue(
         queryFilter,
       ),
     )
-    .orderBy(asc(trips.startsAt), asc(people.fullName));
+    .orderBy(asc(trips.startsAt), asc(peopleWithRemoved.fullName));
 
   const tripIds = [...new Set(rows.map((row) => row.tripId))];
   const readinessByBooking = new Map<string, ReadinessResult>();
@@ -646,12 +649,12 @@ export async function checkInBooking(
         tripStartsAt: trips.startsAt,
         tripId: trips.id,
         tripStatus: trips.status,
-        personId: people.id,
-        personName: people.fullName,
+        personId: peopleWithRemoved.id,
+        personName: peopleWithRemoved.fullName,
       })
       .from(bookings)
       .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
@@ -660,7 +663,7 @@ export async function checkInBooking(
         ),
       )
       .limit(1)
-      .for("update", { of: [bookings, people] });
+      .for("update", { of: [bookings, peopleWithRemoved] });
     if (!booking) return { ok: false, reason: "not_found" };
     // Asked before anything else this transaction could repeat: a retried sync
     // must not re-run readiness, re-stamp the trail, or tell the crew a second
@@ -839,11 +842,11 @@ export async function undoCheckInBooking(
         seatReopenedAt: bookings.seatReopenedAt,
         tripStartsAt: trips.startsAt,
         tripId: trips.id,
-        personName: people.fullName,
+        personName: peopleWithRemoved.fullName,
       })
       .from(bookings)
       .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
@@ -852,7 +855,7 @@ export async function undoCheckInBooking(
         ),
       )
       .limit(1)
-      .for("update", { of: [bookings, people] });
+      .for("update", { of: [bookings, peopleWithRemoved] });
     if (!booking) return { ok: false, reason: "not_found" };
     if (source === "offline" && input.clientEventId) {
       const applied = await appliedArrivalEvent(tx, input.shopId, input.clientEventId);

@@ -7,7 +7,7 @@ import {
   computerDiveProfiles,
   computerDives,
   computerImportBatches,
-  type people,
+  type peopleWithRemoved,
   recapPhotos,
   trips,
   waiverRecords,
@@ -138,7 +138,7 @@ export async function seedBookings(
   db: DbExecutor,
   shopId: string,
   ctx: {
-    cast: Cast<typeof people.$inferSelect>;
+    cast: Cast<typeof peopleWithRemoved.$inferSelect>;
     tripRows: (typeof trips.$inferSelect)[];
     pinRecapBooking: boolean;
     /** The staffer who took the paper releases at the counter. */

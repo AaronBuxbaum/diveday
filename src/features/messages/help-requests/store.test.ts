@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripHelpRequests,
   trips,
@@ -515,7 +515,7 @@ describe("day-of help requests", () => {
     const { db, shop } = ctx;
     const { requested, helper, now } = await requestedHelp(db, shop.id);
     const [ghost] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Roleless Account" })
       .returning();
     if (!ghost) throw new Error("person insert failed");
@@ -753,7 +753,10 @@ describe("day-of help requests", () => {
     it("reopens the request for the desk when the recorded helper was deleted", async () => {
       const { db, shop } = ctx;
       const setup = await handledRequest(db, shop.id);
-      await db.update(people).set({ deletedAt: setup.now }).where(eq(people.id, setup.helper.id));
+      await db
+        .update(peopleWithRemoved)
+        .set({ deletedAt: setup.now })
+        .where(eq(peopleWithRemoved.id, setup.helper.id));
       await expectReopened(db, shop.id, setup);
     });
 

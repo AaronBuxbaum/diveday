@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { inboundMessages, people } from "@/db/schema";
+import { inboundMessages, peopleWithRemoved } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { DAY_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -31,7 +31,10 @@ async function seatWithPhone() {
     },
   ]);
   if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
-  await db.update(people).set({ phone: PHONE }).where(eq(people.email, "carla-cancel@example.com"));
+  await db
+    .update(peopleWithRemoved)
+    .set({ phone: PHONE })
+    .where(eq(peopleWithRemoved.email, "carla-cancel@example.com"));
   return { db, shop, reef, bookingId: party.bookings[0].bookingId };
 }
 

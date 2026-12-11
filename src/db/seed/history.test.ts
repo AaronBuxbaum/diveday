@@ -5,7 +5,7 @@ import {
   bookings,
   cards,
   diveSites,
-  people,
+  peopleWithRemoved,
   rollCallEventsBothSubjects,
   tripAssignments,
   tripDives,
@@ -284,11 +284,11 @@ describe("seeded history crew", () => {
     const { from, to } = shopMonthBounds({ year: today.year, month: today.month }, shop.timezone);
     const current = await getSafetyMonth(db, shop.id, from, to, shop.timezone, now);
     const members = await db
-      .select({ fullName: people.fullName })
-      .from(people)
+      .select({ fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
       .where(
         inArray(
-          people.id,
+          peopleWithRemoved.id,
           current.crewCredentialStates.map(({ personId }) => personId),
         ),
       );
@@ -307,12 +307,12 @@ describe("seeded history crew", () => {
       })
       .from(tripAssignments)
       .innerJoin(tripsTable, eq(tripsTable.id, tripAssignments.tripId))
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
       .where(
         and(
           eq(tripsTable.shopId, shop.id),
           eq(tripsTable.description, HISTORY_DESCRIPTION),
-          inArray(people.fullName, ["Dana Reyes", "Talia Okonkwo"]),
+          inArray(peopleWithRemoved.fullName, ["Dana Reyes", "Talia Okonkwo"]),
         ),
       );
     expect(extras).toHaveLength(2);

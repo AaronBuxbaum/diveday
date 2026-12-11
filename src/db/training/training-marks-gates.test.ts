@@ -12,7 +12,7 @@ import {
   bookings,
   courseFormRecords,
   courses,
-  people,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   trips,
@@ -39,9 +39,9 @@ describe("training marks — the gates the build review closed (in-memory PGlite
       const ctx = await charterContext();
       await markSeat(ctx);
       await ctx.db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ dateOfBirth: null })
-        .where(eq(people.id, ctx.course.personId));
+        .where(eq(peopleWithRemoved.id, ctx.course.personId));
       await ctx.db
         .update(bookings)
         .set({ minorDeclaredAt: ctx.now })
@@ -62,9 +62,9 @@ describe("training marks — the gates the build review closed (in-memory PGlite
       const ctx = await charterContext();
       await markSeat(ctx);
       await ctx.db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ dateOfBirth: null })
-        .where(eq(people.id, ctx.course.personId));
+        .where(eq(peopleWithRemoved.id, ctx.course.personId));
       expect(
         await signCourseForm(ctx.db, {
           shopId: ctx.shop.id,
@@ -446,9 +446,9 @@ describe("training marks — the gates the build review closed (in-memory PGlite
       .returning({ id: shops.id });
     if (!other) throw new Error("fixture insert failed");
     const [person] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: other.id, fullName: ctx.course.fullName })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     const [trip] = await ctx.db
       .insert(trips)
       .values({

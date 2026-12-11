@@ -6,7 +6,7 @@ import {
 } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/gear/nitrox";
-import { cards, people, shops } from "@/db/schema";
+import { cards, peopleWithRemoved, shops } from "@/db/schema";
 import {
   certificationForAgencyCheck,
   listAgencyCheckableCards,
@@ -28,7 +28,7 @@ const ctx = fileScopedShopContext();
 
 async function diver(db: AppDb, shopId: string, fullName: string) {
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName, dateOfBirth: "1990-04-12" })
     .returning();
   if (!person) throw new Error("failed to insert a diver");

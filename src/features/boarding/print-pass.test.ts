@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, shops } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, shops } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { getPassBooking } from "./print-pass";
 
@@ -27,7 +27,10 @@ describe("getPassBooking", () => {
     const { db, shop } = ctx;
     const seat = await aSeat();
     const pass = await getPassBooking(db, shop.id, seat.bookingId);
-    const [person] = await db.select().from(people).where(eq(people.id, seat.personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, seat.personId));
     expect(pass?.bookingId).toBe(seat.bookingId);
     expect(pass?.diverName).toBe(person?.fullName);
     // The language the pass prints in: first-hand only, null when never said.
@@ -42,7 +45,10 @@ describe("getPassBooking", () => {
       .values({ name: "Other Reef", slug: "other-reef-print-pass", timezone: "America/New_York" })
       .returning();
     if (!other) throw new Error("other shop insert failed");
-    await db.update(people).set({ shopId: other.id }).where(eq(people.id, seat.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ shopId: other.id })
+      .where(eq(peopleWithRemoved.id, seat.personId));
     expect(await getPassBooking(db, shop.id, seat.bookingId)).toBeNull();
   });
 });

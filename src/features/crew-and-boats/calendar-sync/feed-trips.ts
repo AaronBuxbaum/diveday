@@ -1,6 +1,13 @@
 import { and, asc, eq, exists, gte, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { courses, diveSites, people, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
+import {
+  courses,
+  diveSites,
+  peopleWithRemoved,
+  tripAssignments,
+  tripScheduleDays,
+  trips,
+} from "@/db/schema";
 import { liveTrip, notRehearsal, tripPrimarySiteId } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import type { FeedTrip } from "./feed-document";
@@ -66,7 +73,7 @@ export async function listFeedTrips(
       dayNumber: tripScheduleDays.dayNumber,
       dayStartsAt: tripScheduleDays.startsAt,
       dayEndsAt: tripScheduleDays.endsAt,
-      crewName: people.fullName,
+      crewName: peopleWithRemoved.fullName,
       crewPersonId: tripAssignments.personId,
     })
     .from(trips)
@@ -78,9 +85,9 @@ export async function listFeedTrips(
     // is simply missing — the exact failure this feature exists to prevent.
     .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, trips.id))
     .leftJoin(tripAssignments, eq(tripAssignments.tripId, trips.id))
-    .leftJoin(people, eq(people.id, tripAssignments.personId))
+    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
     .where(and(...conditions, liveTrip(), notRehearsal()))
-    .orderBy(asc(trips.startsAt), asc(tripScheduleDays.dayNumber), asc(people.fullName));
+    .orderBy(asc(trips.startsAt), asc(tripScheduleDays.dayNumber), asc(peopleWithRemoved.fullName));
 
   // A row is (trip × day × crew member), so fold back to one entry per
   // trip-day carrying the whole crew list.

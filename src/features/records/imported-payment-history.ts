@@ -9,7 +9,7 @@ import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { personNameMatch } from "@/db/people/person-search";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
-import { importedPaymentHistory, people } from "@/db/schema/index";
+import { importedPaymentHistory, peopleWithRemoved } from "@/db/schema/index";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /** A second bounded list inside Orders; source history can span decades. */
@@ -28,9 +28,12 @@ function importedPaymentHistoryWhere(shopId: string, filter: ImportedPaymentHist
   // table's two ordinary foreign keys cannot express that composite tenant
   // invariant. Keep the read fail-closed as well: a malformed direct row must
   // never make another shop's diver name visible in Orders.
-  const conditions = [eq(importedPaymentHistory.shopId, shopId), eq(people.shopId, shopId)];
+  const conditions = [
+    eq(importedPaymentHistory.shopId, shopId),
+    eq(peopleWithRemoved.shopId, shopId),
+  ];
   if (filter.personId) conditions.push(eq(importedPaymentHistory.personId, filter.personId));
-  if (filter.personQuery) conditions.push(personNameMatch(filter.personQuery));
+  if (filter.personQuery) conditions.push(personNameMatch(peopleWithRemoved, filter.personQuery));
   if (filter.from) conditions.push(gte(importedPaymentHistory.occurredOn, filter.from));
   if (filter.to) conditions.push(lte(importedPaymentHistory.occurredOn, filter.to));
   return and(...conditions);
@@ -56,22 +59,22 @@ export async function listImportedPaymentHistory(
       const [row] = await db
         .select({ total: count() })
         .from(importedPaymentHistory)
-        .innerJoin(people, eq(people.id, importedPaymentHistory.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, importedPaymentHistory.personId))
         .where(where);
       return row?.total ?? 0;
     },
     fetchRows: async (offset, limit) =>
       db
-        .select({ history: importedPaymentHistory, person: people })
+        .select({ history: importedPaymentHistory, person: peopleWithRemoved })
         .from(importedPaymentHistory)
-        .innerJoin(people, eq(people.id, importedPaymentHistory.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, importedPaymentHistory.personId))
         .where(where)
         // Calendar dates are not unique (a sales export has a whole day's
         // receipts), so importedAt/id make a page boundary stable.
         .orderBy(
           desc(importedPaymentHistory.occurredOn),
           desc(importedPaymentHistory.importedAt),
-          asc(people.fullName),
+          asc(peopleWithRemoved.fullName),
           desc(importedPaymentHistory.id),
         )
         .limit(limit)

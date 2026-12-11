@@ -55,7 +55,6 @@ export async function seatForElearningCheck(
         eq(people.shopId, input.shopId),
         seatHeld,
         liveTrip(),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
       ),
     )

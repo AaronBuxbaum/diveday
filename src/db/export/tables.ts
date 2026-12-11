@@ -64,7 +64,7 @@ import {
   notificationDeliveries,
   orderLineItems,
   orders,
-  people,
+  peopleWithRemoved,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
   priorVisits,
@@ -150,9 +150,9 @@ export type ExportTableRead = {
 
 export const EXPORT_TABLES = {
   people: {
-    table: people,
-    order: [asc(people.createdAt), asc(people.id)],
-    scope: { shopColumn: people.shopId },
+    table: peopleWithRemoved,
+    order: [asc(peopleWithRemoved.createdAt), asc(peopleWithRemoved.id)],
+    scope: { shopColumn: peopleWithRemoved.shopId },
   },
   diveSites: {
     table: diveSites,

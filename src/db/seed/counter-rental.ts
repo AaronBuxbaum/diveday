@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, gearItems, gearReservations, type people } from "@/db/schema";
+import { bookings, gearItems, gearReservations, type peopleWithRemoved } from "@/db/schema";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 
@@ -24,7 +24,7 @@ import { nowDate } from "@/lib/time/clock";
 export async function seedCounterRental(
   db: DbExecutor,
   shopId: string,
-  ctx: { timezone: string; divers: (typeof people.$inferSelect)[] },
+  ctx: { timezone: string; divers: (typeof peopleWithRemoved.$inferSelect)[] },
 ): Promise<void> {
   const booked = new Set(
     (

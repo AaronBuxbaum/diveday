@@ -5,13 +5,14 @@ import { recordActivityRow } from "@/db/platform/operations";
 import {
   bookings,
   people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
   trips,
   userAccounts,
 } from "@/db/schema";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { getCoursePulse } from "./store";
 
@@ -66,11 +67,11 @@ export async function claimCourseFollowup(
           input.intent === "claim"
             ? isNull(bookings.courseFollowupByPersonId)
             : eq(bookings.courseFollowupByPersonId, followup.ownerId ?? input.personId),
-          sql`exists (select 1 from ${people}
-            inner join ${userAccounts} on ${userAccounts.personId} = ${people.id}
-            inner join ${personRoles} on ${personRoles.personId} = ${people.id}
-            where ${people.id} = ${input.personId} and ${people.shopId} = ${input.shopId}
-              and ${livePerson()} and ${userAccounts.status} = 'active'
+          sql`exists (select 1 from ${peopleWithRemoved}
+            inner join ${userAccounts} on ${userAccounts.personId} = ${peopleWithRemoved.id}
+            inner join ${personRoles} on ${personRoles.personId} = ${peopleWithRemoved.id}
+            where ${peopleWithRemoved.id} = ${input.personId} and ${peopleWithRemoved.shopId} = ${input.shopId}
+              and ${peopleWithRemoved.deletedAt} is null and ${userAccounts.status} = 'active'
               and (${personRoles.role} in ('owner', 'manager')
                 or (${personRoles.role} = 'instructor'
                   and (${input.intent} = 'claim' or ${bookings.courseFollowupByPersonId} = ${input.personId})
@@ -89,7 +90,7 @@ export async function claimCourseFollowup(
     const [actor] = await tx
       .select({ name: people.fullName })
       .from(people)
-      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId), livePerson()));
+      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)));
     await recordActivityRow(tx, {
       shopId: input.shopId,
       tripId: input.tripId,

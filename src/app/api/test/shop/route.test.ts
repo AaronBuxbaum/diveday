@@ -5,7 +5,7 @@ import { getTripManifest } from "@/db/boarding/manifests";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import { getGearItemDetail } from "@/db/gear/gear-register";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { boats, bookings, people, shops, trips } from "@/db/schema";
+import { boats, bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { resetDemoSchedule } from "@/db/seed";
 import { liveTrip } from "@/db/trips/trips-live";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
@@ -253,8 +253,8 @@ describe("POST /api/test/shop", () => {
     const [seat] = await db
       .select({ id: bookings.id, status: bookings.status })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
-      .where(and(eq(bookings.tripId, tripId), eq(people.fullName, personName)));
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .where(and(eq(bookings.tripId, tripId), eq(peopleWithRemoved.fullName, personName)));
     // Through the desk before the boat left: a held seat the arrival trail has
     // seen, never a seat status.
     expect(seat?.status).toBe("booked");

@@ -6,7 +6,7 @@ import {
   revokeBookingCapabilities,
 } from "@/db/bookings/booking-capabilities";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, people } from "@/db/schema";
+import { bookings, peopleWithRemoved } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -34,7 +34,10 @@ describe("diver photo capability read", () => {
       .from(bookings)
       .where(eq(bookings.id, booked.bookingId));
     if (!seat) throw new Error("missing seat");
-    await db.update(people).set({ diverPhotoPath: photoA }).where(eq(people.id, seat.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ diverPhotoPath: photoA })
+      .where(eq(peopleWithRemoved.id, seat.personId));
     const delivered = await issueBookingCapability(db, {
       shopId: shop.id,
       bookingId: booked.bookingId,
@@ -61,20 +64,32 @@ describe("diver photo capability read", () => {
       .update(bookings)
       .set({ identityUnconfirmedAt: null })
       .where(eq(bookings.id, booked.bookingId));
-    await db.update(people).set({ diverPhotoPath: photoB }).where(eq(people.id, seat.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ diverPhotoPath: photoB })
+      .where(eq(peopleWithRemoved.id, seat.personId));
     expect(await read(delivered.token)).toBeNull();
     expect(await read(delivered.token, "BBBBBBBBBBBBBBBBBBBBBB.jpg")).toMatchObject({
       url: photoB,
     });
-    await db.update(people).set({ diverPhotoSuppressed: true }).where(eq(people.id, seat.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ diverPhotoSuppressed: true })
+      .where(eq(peopleWithRemoved.id, seat.personId));
     expect(await read(delivered.token, "BBBBBBBBBBBBBBBBBBBBBB.jpg")).toBeNull();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ diverPhotoSuppressed: false })
-      .where(eq(people.id, seat.personId));
-    await db.update(people).set({ diverPhotoPath: null }).where(eq(people.id, seat.personId));
+      .where(eq(peopleWithRemoved.id, seat.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ diverPhotoPath: null })
+      .where(eq(peopleWithRemoved.id, seat.personId));
     expect(await read(delivered.token, "BBBBBBBBBBBBBBBBBBBBBB.jpg")).toBeNull();
-    await db.update(people).set({ diverPhotoPath: photoA }).where(eq(people.id, seat.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ diverPhotoPath: photoA })
+      .where(eq(peopleWithRemoved.id, seat.personId));
     await revokeBookingCapabilities(db, {
       shopId: shop.id,
       bookingId: booked.bookingId,

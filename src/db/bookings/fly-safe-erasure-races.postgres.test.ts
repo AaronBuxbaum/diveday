@@ -6,7 +6,13 @@ import {
   recordFlySafeTold,
   sendFlySafeCorrections,
 } from "@/db/safety/fly-safe-correction";
-import { bookings, notificationSendQueue, people, personRoles, trips } from "@/db/schema";
+import {
+  bookings,
+  notificationSendQueue,
+  peopleWithRemoved,
+  personRoles,
+  trips,
+} from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip } from "@/db/trips/trips";
@@ -52,10 +58,10 @@ async function fixture() {
   ]);
   if (!party.ok) throw new Error("booking failed");
   const [owner] = await pg.db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("owner missing");
   const bookingId = party.bookings[0].bookingId;
@@ -148,7 +154,7 @@ describePostgres("flying guidance erasure races", () => {
       })
       .where(eq(bookings.id, bookingId));
     const [replacement] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Race Diver", email: "other-race@example.com" })
       .returning();
     if (!replacement) throw new Error("replacement missing");
@@ -201,7 +207,7 @@ describePostgres("flying guidance erasure races", () => {
     const [task] = await listShopFlySafeFollowUps(pg.db, { shopId: shop.id, now });
     if (!task) throw new Error("task missing");
     const [actor] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Staff Race" })
       .returning();
     if (!actor) throw new Error("actor missing");
@@ -209,9 +215,9 @@ describePostgres("flying guidance erasure races", () => {
     const release = barrier();
     const erase = pg.connect().transaction(async (tx) => {
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ deletedAt: now, anonymizedAt: now })
-        .where(eq(people.id, actor.id));
+        .where(eq(peopleWithRemoved.id, actor.id));
       await tx
         .update(bookings)
         .set({ flySafeAcknowledgedByPersonId: null })
@@ -247,7 +253,7 @@ describePostgres("flying guidance erasure races", () => {
     const [task] = await listShopFlySafeFollowUps(pg.db, { shopId: shop.id, now });
     if (!task) throw new Error("task missing");
     const [actor] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Staff Race" })
       .returning();
     if (!actor) throw new Error("actor missing");
@@ -275,9 +281,9 @@ describePostgres("flying guidance erasure races", () => {
         try {
           await pg.connect().transaction(async (tx) => {
             await tx
-              .select({ id: people.id })
-              .from(people)
-              .where(eq(people.id, actor.id))
+              .select({ id: peopleWithRemoved.id })
+              .from(peopleWithRemoved)
+              .where(eq(peopleWithRemoved.id, actor.id))
               .for("update", { noWait: true });
           });
         } catch (error) {

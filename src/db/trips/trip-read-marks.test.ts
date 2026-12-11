@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull, ne, notExists } from "drizzle-orm";
+import { and, eq, isNotNull, ne, notExists } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { DbExecutor } from "@/db/client";
@@ -7,6 +7,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripHelpRequests,
@@ -68,7 +69,7 @@ async function catchUpFixture() {
     .select({ id: people.id, role: personRoles.role, name: people.fullName })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), isNull(people.deletedAt)));
+    .where(eq(people.shopId, shop.id));
   const reader = staff.find((row) => row.role === "owner");
   const desk = staff.find((row) => row.role === "instructor" && row.id !== reader?.id);
   const [rosterSeat] = await db
@@ -303,9 +304,9 @@ describe("listCatchUpSince", () => {
       .returning({ id: shops.id });
     if (!otherShop) throw new Error("test setup: a second shop is required");
     const [stranger] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Stranger", email: "stranger@example.invalid" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!stranger) throw new Error("test setup: a second shop’s staffer is required");
 
     // Neither the mark nor the events are reachable across the tenant line, and
@@ -335,7 +336,7 @@ describe("listCatchUpSince", () => {
       .returning();
     if (!otherShop) throw new Error("missing other shop");
     const [subject] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: otherShop.id,
         fullName: "Other shop person",
@@ -680,10 +681,10 @@ describe("the seeded morning handoff", () => {
   it("leaves the owner behind on the desk's acts, and two consented welcome cues", async () => {
     const { db, shop } = await seededShopContext({ history: true });
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("the seeded demo lost its owner");
 
@@ -710,9 +711,9 @@ describe("the seeded morning handoff", () => {
     // arrival is a checked-in seat, and the
     // meeting point the strip says moved is one the departure actually has.
     const checkedIn = await db
-      .select({ name: people.fullName })
+      .select({ name: peopleWithRemoved.fullName })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.tripId, reefId), seatCheckedIn));
     const arrivals = catchUp.events.filter((event) => event.kind === "arrival");
     expect(arrivals.map((event) => event.subjectName).sort()).toEqual(

@@ -7,7 +7,7 @@ import {
   courses,
   diveSites,
   interests,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripDives,
   tripRequirements,
@@ -112,9 +112,12 @@ async function fixture() {
   const july = await trip("Wall in July", new Date(now.getTime() - 90 * DAY_MS));
   const rehearsal = await trip("Wall rehearsal", new Date(now.getTime() - 30 * DAY_MS), true);
 
-  const diver = async (fullName: string, extra: Partial<typeof people.$inferInsert> = {}) => {
+  const diver = async (
+    fullName: string,
+    extra: Partial<typeof peopleWithRemoved.$inferInsert> = {},
+  ) => {
     const [row] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName,
@@ -285,7 +288,7 @@ describe("listInviteSuggestions", () => {
     const declined = await diver("Referral Declined");
     const cleared = await diver("Referral Cleared");
     const superseded = await diver("Referral Superseded");
-    const [owner] = await db.select({ id: people.id }).from(people).limit(1);
+    const [owner] = await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved).limit(1);
     for (const p of [open, declined, cleared, superseded]) await seat(march.id, p.id);
     await referral(open.id);
     // A physician said no: still parked, still never invited.

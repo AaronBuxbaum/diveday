@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { boats, people, tripAssignments, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips";
@@ -62,7 +62,6 @@ export async function getBoatDay(
                 rows.map((row) => row.tripId),
               ),
               eq(people.shopId, input.shopId),
-              isNull(people.deletedAt),
             ),
           )
           .orderBy(asc(people.fullName), asc(people.id));

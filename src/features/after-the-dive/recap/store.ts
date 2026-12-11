@@ -13,7 +13,7 @@ import { refreshCheckoutFromStripe } from "@/db/money/checkouts";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { getLatestTipForBooking } from "@/db/money/tips";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, cards, people, priorVisits, shops, trips } from "@/db/schema/index";
+import { bookings, cards, peopleWithRemoved, priorVisits, shops, trips } from "@/db/schema/index";
 import { listSiteFieldGuides } from "@/db/sites/dive-sites";
 import { numberedDiveDay } from "@/db/trips/dive-days";
 import { getTripWithBooked, listTripDives, liveTrip, tripCrewByTrip } from "@/db/trips/trips";
@@ -172,8 +172,8 @@ async function readRecapRow(db: AppDb, bookingId: string) {
       tripStartsAt: trips.startsAt,
       tripBoatId: trips.boatId,
       tripCourseId: trips.courseId,
-      diverName: people.fullName,
-      diverEmail: bookingAddress,
+      diverName: peopleWithRemoved.fullName,
+      diverEmail: bookingAddress(peopleWithRemoved),
       shopName: shops.name,
       slug: shops.slug,
       logoUrl: shops.logoUrl,
@@ -200,7 +200,7 @@ async function readRecapRow(db: AppDb, bookingId: string) {
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(and(eq(bookings.id, bookingId), liveTrip()))
     .limit(1);
@@ -600,10 +600,17 @@ async function loadRecapPageData(
     // there are words: an author with nothing under it renders nothing.
     row.courseNextStep && row.courseNextStepByPersonId
       ? db
-          .select({ publicName: people.crewPublicName, consentAt: people.crewPublicConsentAt })
-          .from(people)
-          // diveday:allow-deleted-people: the name of who wrote the course's next step.
-          .where(and(eq(people.id, row.courseNextStepByPersonId), eq(people.shopId, row.shopId)))
+          .select({
+            publicName: peopleWithRemoved.crewPublicName,
+            consentAt: peopleWithRemoved.crewPublicConsentAt,
+          })
+          .from(peopleWithRemoved)
+          .where(
+            and(
+              eq(peopleWithRemoved.id, row.courseNextStepByPersonId),
+              eq(peopleWithRemoved.shopId, row.shopId),
+            ),
+          )
           .limit(1)
       : Promise.resolve([]),
     listTripSightings(db, row.shopId, row.tripId),

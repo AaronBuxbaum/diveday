@@ -1,8 +1,8 @@
 // @vitest-environment node
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { people } from "@/db/schema";
+import { people, peopleWithRemoved } from "@/db/schema";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { fileScopedShopContext } from "@/test/db";
 import { personSearchMatch } from "./person-search";
@@ -20,7 +20,10 @@ const ctx = fileScopedShopContext();
  */
 describe("personSearchMatch", () => {
   async function seatedDiver(db: AppDb, shopId: string, fullName: string, phone: string) {
-    const [person] = await db.insert(people).values({ shopId, fullName, phone }).returning();
+    const [person] = await db
+      .insert(peopleWithRemoved)
+      .values({ shopId, fullName, phone })
+      .returning();
     if (!person) throw new Error("person insert returned no row");
     return person;
   }
@@ -29,7 +32,7 @@ describe("personSearchMatch", () => {
     const rows = await db
       .select({ id: people.id })
       .from(people)
-      .where(and(eq(people.shopId, shopId), isNull(people.deletedAt), personSearchMatch(query)));
+      .where(and(eq(people.shopId, shopId), personSearchMatch(people, query)));
     return rows.map((row) => row.id);
   }
 
@@ -82,7 +85,7 @@ describe("personSearchMatch", () => {
   it("matches name and email as before, and nothing on an empty query", async () => {
     const { db, shop } = ctx;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Priya Namesake", email: "namesake@example.com" })
       .returning();
     if (!person) throw new Error("person insert returned no row");
@@ -91,7 +94,7 @@ describe("personSearchMatch", () => {
     expect(await matches(db, shop.id, "NAMESAKE@example")).toContain(person.id);
     // Undefined, not a predicate that matches everything: the callers compose
     // this into an `and(...)`, where a blank query must add no clause at all.
-    expect(personSearchMatch("   ")).toBeUndefined();
+    expect(personSearchMatch(people, "   ")).toBeUndefined();
   });
 
   /**
@@ -117,7 +120,7 @@ describe("personSearchMatch", () => {
     const { db, shop } = ctx;
     const plain = await seatedDiver(db, shop.id, "Wildcard Plain", "+13055550111");
     const literal = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Wildcard Odd", email: "odd_100%@example.com" })
       .returning()
       .then(([row]) => row);

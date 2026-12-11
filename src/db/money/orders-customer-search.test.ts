@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { people } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
@@ -13,7 +13,7 @@ async function someone() {
   const [row] = await db
     .select({ id: people.id, fullName: people.fullName, email: people.email })
     .from(people)
-    .where(and(eq(people.shopId, shop.id), isNull(people.deletedAt)))
+    .where(eq(people.shopId, shop.id))
     .limit(1);
   if (!row) throw new Error("seed has no people");
   return row;

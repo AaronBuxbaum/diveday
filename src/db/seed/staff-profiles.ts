@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { people, shops } from "@/db/schema";
+import { people, peopleWithRemoved, shops } from "@/db/schema";
 import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile";
 import { DEMO_STAFF_PORTRAIT_PATHS } from "./staff-portraits";
 
@@ -72,7 +72,7 @@ export async function seedStaffProfiles(
     const profile = PROFILES[person.local as keyof typeof PROFILES];
     if (!profile) continue;
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         publicStaffProfileEnabled: true,
         publicStaffProfile: {
@@ -82,10 +82,10 @@ export async function seedStaffProfiles(
       })
       .where(
         and(
-          eq(people.shopId, shopId),
-          eq(people.id, person.id),
-          isNull(people.deletedAt),
-          isNull(people.publicStaffProfile),
+          eq(peopleWithRemoved.shopId, shopId),
+          eq(peopleWithRemoved.id, person.id),
+          isNull(peopleWithRemoved.deletedAt),
+          isNull(peopleWithRemoved.publicStaffProfile),
         ),
       );
   }
@@ -99,7 +99,7 @@ export async function seedStaffProfilesByEmail(db: DbExecutor, shopId: string): 
   const crew = await db
     .select({ id: people.id, email: people.email })
     .from(people)
-    .where(and(eq(people.shopId, shopId), isNull(people.deletedAt)));
+    .where(eq(people.shopId, shopId));
   await seedStaffProfiles(
     db,
     shopId,

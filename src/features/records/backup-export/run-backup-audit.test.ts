@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import {
   activityEventsAllAudiences,
-  people,
+  peopleWithRemoved,
   shopBackupDeliveries,
   waiverRecords,
 } from "@/db/schema";
@@ -26,7 +26,7 @@ const LABELS = { calendarName: "c", crew: "crew", course: "course", day: (n: num
 async function answeredDiver(email: string) {
   const { db, shop } = ctx;
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: `Backup ${email}`, email })
     .returning();
   const template = await getCurrentWaiverTemplate(db, shop.id);

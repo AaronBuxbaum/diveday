@@ -7,7 +7,7 @@ import {
   crewAvailabilityBlocks,
   departureBoatSafetySnapshots,
   executedDives,
-  people,
+  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
   safetyDrillParticipants,
@@ -57,13 +57,13 @@ it("rebinds known-unsailed safety provenance atomically when the demo moves a fu
     .returning();
   if (!shop) throw new Error("shop missing");
   const [owner] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: shop.id,
       fullName: "Demo Owner",
       email: "owner@provenance-demo.demo.invalid",
     })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!owner) throw new Error("owner missing");
   await db.insert(personRoles).values({ personId: owner.id, role: "owner" });
   await db.insert(userAccounts).values({
@@ -238,9 +238,14 @@ describe("refreshCanonicalDemoSchedule", () => {
   it("restores a cast member the shop was seeded before, instead of failing the pass", async () => {
     const { db, shop } = historyCtx;
     const relief = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, RELIEF_INSTRUCTOR_NAME)));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.fullName, RELIEF_INSTRUCTOR_NAME),
+        ),
+      );
     expect(relief).toHaveLength(1);
     // A shop as it looks when it was seeded by a version of this code that had
     // never heard of her.
@@ -258,17 +263,22 @@ describe("refreshCanonicalDemoSchedule", () => {
       .where(eq(safetyDrillParticipants.personId, relief[0].id));
     await db.delete(tripSightings).where(eq(tripSightings.recordedByPersonId, relief[0].id));
     await db.delete(personRoles).where(eq(personRoles.personId, relief[0].id));
-    await db.delete(people).where(eq(people.id, relief[0].id));
+    await db.delete(peopleWithRemoved).where(eq(peopleWithRemoved.id, relief[0].id));
     await ageTheBoard(db, shop.id, (await runwayDays(db, shop.id)) + 2);
 
     await expect(refreshCanonicalDemoSchedule(db)).resolves.toMatchObject({ refreshed: true });
 
     // Back on the roster with her role, which is what the seed looks her up by.
     const restored = await db
-      .select({ id: people.id, role: personRoles.role })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, RELIEF_INSTRUCTOR_NAME)))
+      .select({ id: peopleWithRemoved.id, role: personRoles.role })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.fullName, RELIEF_INSTRUCTOR_NAME),
+        ),
+      )
       .orderBy(asc(personRoles.role));
     expect(restored).toEqual([
       { id: expect.any(String), role: "instructor" },
@@ -302,9 +312,9 @@ describe("refreshCanonicalDemoSchedule", () => {
     // The same booking `e2e/returning-diver.spec.ts` makes: the captain's name,
     // the diver's own address.
     const [impostor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: captain.fullName, email: "sal@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     await ageTheBoard(db, shop.id, (await runwayDays(db, shop.id)) + 2);
 
     await refreshCanonicalDemoSchedule(db);
@@ -317,11 +327,11 @@ describe("refreshCanonicalDemoSchedule", () => {
     expect(granted).toEqual([]);
     // And the shop still has exactly one Sal Moretti with the captain role.
     const captains = await db
-      .select({ fullName: people.fullName, email: people.email })
+      .select({ fullName: peopleWithRemoved.fullName, email: peopleWithRemoved.email })
       .from(personRoles)
-      .innerJoin(people, eq(people.id, personRoles.personId))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "captain")))
-      .orderBy(asc(people.fullName));
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "captain")))
+      .orderBy(asc(peopleWithRemoved.fullName));
     expect(captains).toEqual([
       { fullName: captain.fullName, email: `${captain.local}@demo.invalid` },
       { fullName: "Talia Okonkwo", email: "talia@demo.invalid" },
@@ -332,9 +342,14 @@ describe("refreshCanonicalDemoSchedule", () => {
   it("restores a cast member's missing role", async () => {
     const { db, shop } = historyCtx;
     const [lead] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, LEAD_INSTRUCTOR_NAME)));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.fullName, LEAD_INSTRUCTOR_NAME),
+        ),
+      );
     await db.delete(personRoles).where(eq(personRoles.personId, lead.id));
     await ageTheBoard(db, shop.id, (await runwayDays(db, shop.id)) + 2);
 
@@ -562,9 +577,9 @@ describe("refreshCanonicalDemoSchedule", () => {
       const [ownerAccount] = await db
         .select({ id: userAccounts.id })
         .from(userAccounts)
-        .innerJoin(people, eq(people.id, userAccounts.personId))
-        .innerJoin(personRoles, eq(personRoles.personId, people.id))
-        .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+        .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+        .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
         .limit(1);
       if (!ownerAccount) throw new Error("expected the demo owner account");
 
@@ -621,9 +636,14 @@ describe("refreshCanonicalDemoSchedule", () => {
       const identities = await db
         .select({ role: personRoles.role, accountId: userAccounts.id, email: userAccounts.email })
         .from(userAccounts)
-        .innerJoin(people, eq(people.id, userAccounts.personId))
-        .innerJoin(personRoles, eq(personRoles.personId, people.id))
-        .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner", "captain"])));
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+        .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+        .where(
+          and(
+            eq(peopleWithRemoved.shopId, shop.id),
+            inArray(personRoles.role, ["owner", "captain"]),
+          ),
+        );
       const owner = identities.find((identity) => identity.role === "owner");
       const captain = identities.find((identity) => identity.role === "captain");
       if (!owner || !captain) throw new Error("expected owner and captain accounts");
@@ -677,10 +697,15 @@ describe("refreshCanonicalDemoSchedule", () => {
       const { db, shop } = historyCtx;
       const boat = await boatAtSea(db, shop.id);
       const accountOwners = await db
-        .select({ personId: people.id })
-        .from(people)
-        .innerJoin(personRoles, eq(personRoles.personId, people.id))
-        .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner", "captain"])));
+        .select({ personId: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+        .where(
+          and(
+            eq(peopleWithRemoved.shopId, shop.id),
+            inArray(personRoles.role, ["owner", "captain"]),
+          ),
+        );
       if (accountOwners.length === 0) throw new Error("expected owner or captain roles");
       await db.delete(userAccounts).where(
         inArray(

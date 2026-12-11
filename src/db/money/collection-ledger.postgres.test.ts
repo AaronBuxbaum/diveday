@@ -6,7 +6,7 @@ import {
   bookings,
   collectionEntries,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   pricingVolumeStatements,
   shops,
   trips,
@@ -27,7 +27,7 @@ async function fixture(db: AppDb) {
     .returning();
   if (!shop) throw new Error("shop missing");
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Payer" })
     .returning();
   if (!person) throw new Error("person missing");

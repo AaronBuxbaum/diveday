@@ -50,7 +50,7 @@ describe("the person-column registry", () => {
       .foreignKeys.map((key) => key.reference())
       .find(
         (reference) =>
-          reference.foreignTable === schema.people &&
+          reference.foreignTable === schema.peopleWithRemoved &&
           reference.columns.some((column) => column.name === "person_id") &&
           reference.columns.length === 2,
       );

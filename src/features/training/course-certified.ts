@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, getViewSelectedFields, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
@@ -90,7 +90,7 @@ export async function tellCourseCertified(
   providers: CourseCertifiedProviders = {},
 ): Promise<CourseCertifiedOutcome> {
   const [row] = await db
-    .select({ shop: shops, person: people, courseId: trips.courseId })
+    .select({ shop: shops, person: getViewSelectedFields(people), courseId: trips.courseId })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
     .innerJoin(people, and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
@@ -101,7 +101,6 @@ export async function tellCourseCertified(
         liveTrip(),
         // A practice departure certifies nobody real (ADR 20261012-rehearsal-departures).
         notRehearsal(),
-        isNull(people.deletedAt),
       ),
     )
     .limit(1);

@@ -7,7 +7,7 @@ import {
   activityEventsAllAudiences,
   bookingArrivalEvents,
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   priorVisits,
   rollCallEventsBothSubjects,
@@ -104,16 +104,16 @@ describe("counter check-in", () => {
     // reads as "on file" and is unreachable in an incident, so it counts as
     // missing (the same test Today's Contact rows apply).
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Ada Petrov", emergencyContactPhone: null })
-      .where(eq(people.id, subject.personId));
+      .where(eq(peopleWithRemoved.id, subject.personId));
     const nameOnly = await listCheckInQueue(db, shop.id, { query: subject.personName });
     expect(nameOnly[0]?.missingEmergencyContact).toBe(true);
 
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Ada Petrov", emergencyContactPhone: "+1 305 555 0142" })
-      .where(eq(people.id, subject.personId));
+      .where(eq(peopleWithRemoved.id, subject.personId));
     const reachable = await listCheckInQueue(db, shop.id, { query: subject.personName });
     expect(reachable[0]?.missingEmergencyContact).toBe(false);
   });
@@ -514,7 +514,10 @@ describe("searching the counter by phone", () => {
 
   it("finds the booked diver however the number is typed", async () => {
     const { db, shop, booking, personName } = await context();
-    await db.update(people).set({ phone: stored }).where(eq(people.id, booking.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: stored })
+      .where(eq(peopleWithRemoved.id, booking.personId));
     expect(displayStoredPhone(stored)).toBe(onScreen);
 
     for (const query of [onScreen, typed, stored]) {
@@ -607,7 +610,10 @@ describe("the counter check-in recorder must be live staff (defense in depth)", 
     const { db, shop, staff, booking, before } = await readyContext();
     // `deleteDiver`'s soft delete, which touches nothing but this column — the
     // staff roles that authorized them are all still sitting there.
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, staff.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, staff.id));
 
     await expect(
       checkInBooking(db, {

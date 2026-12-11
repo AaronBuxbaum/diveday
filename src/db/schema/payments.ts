@@ -19,7 +19,7 @@ import {
 import { PROMO_SCOPES } from "@/lib/money/promo-codes";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { trips } from "./trips";
 
 /**
@@ -114,7 +114,7 @@ export const deals = pgTable(
     stripePromotionCodeId: text("stripe_promotion_code_id"),
     /** How many last-minute-list entries a last-minute deal's email went to; 0 for a shop-wide code. */
     recipientCount: integer("recipient_count").notNull().default(0),
-    createdByPersonId: uuid("created_by_person_id").references(() => people.id),
+    createdByPersonId: uuid("created_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -202,7 +202,7 @@ export const divePackages = pgTable(
      * entitlements below reference this row and outlive it.
      */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    createdByPersonId: uuid("created_by_person_id").references(() => people.id),
+    createdByPersonId: uuid("created_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -242,7 +242,7 @@ export const divePackageEntitlements = pgTable(
       .references(() => divePackages.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /**
      * The order the diver paid on. Every entitlement from one purchase shares
      * it, which is what makes "refund the whole package" a question that can be
@@ -435,7 +435,7 @@ export const bookingPaymentEvents = pgTable(
      */
     method: manualPaymentMethod("method"),
     /** The staffer whose manual mark made this transition; null for a provider write. */
-    recordedByPersonId: uuid("recorded_by_person_id").references(() => people.id, {
+    recordedByPersonId: uuid("recorded_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
@@ -635,10 +635,10 @@ export const orders = pgTable(
       .references(() => shops.id),
     bookingId: uuid("booking_id").references(() => bookings.id),
     /** Null only for a standalone walk-in receipt; never a booking or invoice. */
-    personId: uuid("person_id").references(() => people.id),
+    personId: uuid("person_id").references(() => peopleWithRemoved.id),
     createdByPersonId: uuid("created_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     status: orderStatus("status").notNull().default("open"),
     /**
      * `public` for a diver's own purchase on the shop's pages, where
@@ -827,7 +827,7 @@ export const packageGifts = pgTable(
     /** The recipient: the person at the email the buyer typed. */
     recipientPersonId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     sendOn: date("send_on").notNull(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -1541,7 +1541,7 @@ export const importedPaymentHistory = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /** Shop-local calendar day the source says this payment/refund occurred. */
     occurredOn: date("occurred_on").notNull(),
     /** Source-derived direction, never a local payment or order status. */

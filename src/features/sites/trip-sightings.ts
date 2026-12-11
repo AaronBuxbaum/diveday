@@ -127,13 +127,7 @@ export async function recordTripSighting(
     const [recorder] = await tx
       .select({ id: people.id })
       .from(people)
-      .where(
-        and(
-          eq(people.id, input.recordedByPersonId),
-          eq(people.shopId, input.shopId),
-          isNull(people.deletedAt),
-        ),
-      )
+      .where(and(eq(people.id, input.recordedByPersonId), eq(people.shopId, input.shopId)))
       .limit(1);
     if (!recorder) return { ok: false, reason: "unknown_recorder" };
     // One statement, not select-then-increment. Two crew members tapping the

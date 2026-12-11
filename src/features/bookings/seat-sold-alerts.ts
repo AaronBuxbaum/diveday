@@ -4,7 +4,7 @@ import { sendNotification } from "@/db/messages/notifications";
 import {
   activityEventsAllAudiences,
   bookings,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
   userAccounts,
@@ -98,8 +98,8 @@ async function seatSoldDeclined(db: DbExecutor, shopId: string): Promise<Set<str
   const rows = await db
     .select({ personId: userAccounts.personId })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .where(and(eq(people.shopId, shopId), eq(userAccounts.seatSoldEmail, false)));
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(userAccounts.seatSoldEmail, false)));
   return new Set(rows.map((row) => row.personId));
 }
 
@@ -141,7 +141,7 @@ export async function setSeatSoldEmailChoice(
     .where(
       and(
         eq(userAccounts.personId, input.personId),
-        sql`exists (select 1 from ${people} where ${people.id} = ${userAccounts.personId} and ${people.shopId} = ${input.shopId})`,
+        sql`exists (select 1 from ${peopleWithRemoved} where ${peopleWithRemoved.id} = ${userAccounts.personId} and ${peopleWithRemoved.shopId} = ${input.shopId})`,
       ),
     )
     .returning({ id: userAccounts.id });

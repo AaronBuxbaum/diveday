@@ -466,7 +466,7 @@ export async function getAccountSecurityPage(
       publicStaffProfile: people.publicStaffProfile,
     })
     .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), isNull(people.deletedAt)));
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)));
   if (!person) return null;
   const accountId = await getAccountIdForPerson(db, personId);
   if (!accountId) return null;

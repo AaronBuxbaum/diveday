@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { activityEventsAllAudiences, bookings, people, shops, trips } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -454,9 +454,9 @@ describe("a diver's own activity trail", () => {
   /** The seeded cast's headline diver — `seed/diver-trail.ts` gives her the long one. */
   async function seededDiver(db: AppDb, shopId: string, fullName: string) {
     const [row] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shopId), eq(people.fullName, fullName)));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, fullName)));
     if (!row) throw new Error(`seeded person ${fullName} missing`);
     return row.id;
   }

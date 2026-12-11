@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles, tripAssignments, trips } from "@/db/schema";
+import { peopleWithRemoved, personRoles, tripAssignments, trips } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -18,7 +18,7 @@ const HOUR = 3_600_000;
 async function pair(tag: string) {
   const { db, shop } = ctx;
   const [source, survivor] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: `Merge ${tag}`, email: `${tag}-old@example.com` },
       { shopId: shop.id, fullName: `Merge ${tag}`, email: `${tag}-new@example.com` },
@@ -30,10 +30,10 @@ async function pair(tag: string) {
     { personId: survivor.id, role: "diver" },
   ]);
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("expected the seeded owner");
   return { source, survivor, owner: owner.id };

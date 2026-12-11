@@ -15,7 +15,7 @@ import { filesUnder } from "./files-under.mjs";
  *
  * ## What is guarded
  *
- * `.insert(people)` in non-test sources under {@link GUARDED_ROOTS}, anywhere but
+ * `.insert(peopleWithRemoved)` in non-test sources under {@link GUARDED_ROOTS}, anywhere but
  * `src/db/people/people.ts`. Seeds (`seed*.ts`), fixtures, `src/test/` and `src/app/api/test/` are exempt: a fixture
  * has no door. A write that is not a new person says
  * `diveday:allow-person-insert: <why>` in a comment on the line or just above it.
@@ -26,10 +26,10 @@ const GUARDED_ROOTS = ["src"];
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx"]);
 const IS_TEST = /\.test\.tsx?$/;
 const DOOR = path.normalize("src/db/people/people.ts");
-const INSERT = /\.insert\(\s*people\s*,?\s*\)/g;
+const INSERT = /\.insert\(\s*peopleWithRemoved\s*,?\s*\)/g;
 const ALLOW = /diveday:allow-person-insert:/;
 
-/** Every `.insert(people)` in one file's source that does not say why it is there. */
+/** Every `.insert(peopleWithRemoved)` in one file's source that does not say why it is there. */
 export function findPersonInserts(source) {
   const lines = source.split("\n");
   const findings = [];

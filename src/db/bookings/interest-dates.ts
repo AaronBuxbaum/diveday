@@ -149,7 +149,6 @@ async function withRosterLinks<T extends { personId: string | null; email: strin
     .where(
       and(
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         inArray(sql`lower(${people.email})`, emails),
       ),

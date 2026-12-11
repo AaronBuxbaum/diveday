@@ -6,6 +6,7 @@ import {
   accountSecurity,
   accountSignInChallenges,
   people,
+  peopleWithRemoved,
   personRoles,
   shops,
   userAccounts,
@@ -45,7 +46,6 @@ export async function hasPendingSignIn(db: DbExecutor, handle: string | null): P
         gt(accountSignInChallenges.expiresAt, nowDate()),
         gt(accountSignInChallenges.attemptsRemaining, 0),
         eq(userAccounts.status, "active"),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         isNotNull(accountSecurity.totpEnabledAt),
         eq(people.shopId, accountSignInChallenges.shopId),
@@ -65,8 +65,8 @@ export async function lockAccount(tx: AppTransaction, accountId: string) {
   if (!account) return null;
   const [person] = await tx
     .select()
-    .from(people)
-    .where(and(eq(people.id, account.personId), isNull(people.deletedAt)))
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.id, account.personId), isNull(peopleWithRemoved.deletedAt)))
     .for("no key update");
   const [security] = await tx
     .select()

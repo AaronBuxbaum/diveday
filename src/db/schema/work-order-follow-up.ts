@@ -10,7 +10,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { gearServiceKind } from "./gear";
 import { orders } from "./payments";
 import { customerGearItems, workOrderEvents, workOrders } from "./work-orders";
@@ -85,7 +85,7 @@ export const customerGearNotices = pgTable(
     /** The customer it went to. */
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /** On a ready notice: the ticket. */
     workOrderId: uuid("work_order_id").references(() => workOrders.id, { onDelete: "cascade" }),
     /** On an automatic ready notice: the move to ready it announced. Null on a resend. */
@@ -103,7 +103,7 @@ export const customerGearNotices = pgTable(
     status: customerGearNoticeStatus("status").notNull().default("sending"),
     channel: customerGearNoticeChannel("channel"),
     /** The staffer who pressed Resend; null on a notice the app sent on its own. */
-    sentByPersonId: uuid("sent_by_person_id").references(() => people.id),
+    sentByPersonId: uuid("sent_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
     /**
@@ -146,7 +146,7 @@ export const workOrderBills = pgTable(
     orderId: uuid("order_id")
       .notNull()
       .references(() => orders.id),
-    createdByPersonId: uuid("created_by_person_id").references(() => people.id),
+    createdByPersonId: uuid("created_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     /** Insertion order: which bill is the ticket's latest, even inside one second. */
     seq: bigserial("seq", { mode: "number" }).notNull(),
@@ -175,7 +175,7 @@ export const customerGearReminderSettings = pgTable(
       .notNull()
       .references(() => customerGearItems.id, { onDelete: "cascade" }),
     remindersOffAt: timestamp("reminders_off_at", { withTimezone: true }),
-    changedByPersonId: uuid("changed_by_person_id").references(() => people.id),
+    changedByPersonId: uuid("changed_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },

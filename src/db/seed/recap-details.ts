@@ -5,7 +5,7 @@ import {
   computerDives,
   computerImportBatches,
   executedDives,
-  people,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   tripRecapPhotos,
@@ -73,9 +73,9 @@ export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: s
     const [member] = await db
       .select({ personId: tripAssignments.personId })
       .from(tripAssignments)
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
       .where(eq(tripAssignments.tripId, trip.id))
-      .orderBy(asc(tripAssignments.tripRole), asc(people.fullName))
+      .orderBy(asc(tripAssignments.tripRole), asc(peopleWithRemoved.fullName))
       .limit(1);
     const photos = ["crew-boat.webp", "crew-rinse.webp", "crew-reef.webp"];
     if (index < photos.length) {

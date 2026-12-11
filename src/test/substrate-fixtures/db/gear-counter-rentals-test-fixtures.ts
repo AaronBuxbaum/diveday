@@ -4,7 +4,7 @@ import { createGearItem } from "@/db/gear/gear";
 import {
   cards,
   gearReservations,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   userAccounts,
@@ -54,7 +54,7 @@ export async function person(
   options: { card?: boolean } = {},
 ) {
   const [row] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName, email: email ?? null })
     .returning();
   if (!row) throw new Error("person insert failed");
@@ -115,7 +115,10 @@ export async function heldBy(db: AppDb, personId: string) {
 }
 
 export async function staffer(db: AppDb, shopId: string) {
-  const [row] = await db.insert(people).values({ shopId, fullName: "Dana Desk" }).returning();
+  const [row] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId, fullName: "Dana Desk" })
+    .returning();
   if (!row) throw new Error("staff insert failed");
   await db.insert(personRoles).values({ personId: row.id, role: "owner" });
   await db.insert(userAccounts).values({

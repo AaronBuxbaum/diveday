@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { people, processorErasureObligations } from "@/db/schema/index";
+import { peopleWithRemoved, processorErasureObligations } from "@/db/schema/index";
 import { resetDemoSchedule } from "@/db/seed";
 import { recordProcessorErasureObligations } from "@/features/records/processor-erasure";
 import { nowDate } from "@/lib/time/clock";
@@ -12,9 +12,11 @@ const ctx = fileScopedShopContext();
 it("resets the erased-diver fixture without discarding a stable staff obligation", async () => {
   const { db, shop } = ctx;
   const [actor] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")));
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+    );
   if (!actor) throw new Error("Seeded owner missing");
   await recordProcessorErasureObligations(db, {
     shopId: shop.id,
@@ -44,7 +46,10 @@ it("resets the erased-diver fixture without discarding a stable staff obligation
   const fixturePersonId = fixtureRows[0]?.personId;
   if (!fixturePersonId) throw new Error("Erasure fixture has no person");
   expect(fixturePersonId).not.toBe(actor.id);
-  const [erased] = await db.select().from(people).where(eq(people.id, fixturePersonId));
+  const [erased] = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, fixturePersonId));
   expect(erased).toMatchObject({
     fullName: "Erased diver",
     anonymizedAt: now,

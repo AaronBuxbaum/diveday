@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { diveSites } from "./dive-sites";
 import { trips } from "./trips";
 
@@ -106,11 +106,11 @@ export const incidentReports = pgTable(
     followUp: text("follow_up"),
     createdByPersonId: uuid("created_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
     filedAt: timestamp("filed_at", { withTimezone: true }),
-    filedByPersonId: uuid("filed_by_person_id").references(() => people.id),
+    filedByPersonId: uuid("filed_by_person_id").references(() => peopleWithRemoved.id),
     /**
      * **A mistaken draft, discarded** (soft, like every delete): an owner took
      * it off the departure's Details tab and the Reports Safety tab. Only a
@@ -182,7 +182,7 @@ export const incidentReports = pgTable(
      */
     missingAlertRaisedAt: timestamp("missing_alert_raised_at", { withTimezone: true }),
     missingAlertRaisedByPersonId: uuid("missing_alert_raised_by_person_id").references(
-      () => people.id,
+      () => peopleWithRemoved.id,
     ),
     /**
      * The raised report's affected person, as its `incident_report_people`
@@ -201,7 +201,9 @@ export const incidentReports = pgTable(
      * again is a new disappearance, and a new report.
      */
     missingFoundAt: timestamp("missing_found_at", { withTimezone: true }),
-    missingFoundByPersonId: uuid("missing_found_by_person_id").references(() => people.id),
+    missingFoundByPersonId: uuid("missing_found_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     /**
      * When the all-clear was first tried: stamped by the first run, never
      * cleared. Not proof of a send; the report says partial while it is set
@@ -229,7 +231,7 @@ export const incidentReports = pgTable(
      */
     missingAllClearLeasedAt: timestamp("missing_all_clear_leased_at", { withTimezone: true }),
     /** Who discarded the draft, named beside it on the departure log. */
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
   },
   (table) => [
     index("incident_reports_shop_trip_idx")
@@ -327,7 +329,7 @@ export const incidentReportPeople = pgTable(
       .notNull()
       .references(() => incidentReports.id, { onDelete: "cascade" }),
     bookingId: uuid("booking_id").references(() => bookings.id),
-    personId: uuid("person_id").references(() => people.id),
+    personId: uuid("person_id").references(() => peopleWithRemoved.id),
     outsiderName: text("outsider_name"),
     involvement: incidentInvolvement("involvement").notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -364,7 +366,7 @@ export const incidentReportAddenda = pgTable(
     body: text("body").notNull(),
     authorPersonId: uuid("author_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [

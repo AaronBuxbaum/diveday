@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mintCapability } from "@/db/accounts/capabilities";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookingCapabilities, bookings, people, waiverRecords } from "@/db/schema";
+import { bookingCapabilities, bookings, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { diverTranslator } from "@/i18n/messages";
 import {
@@ -395,7 +395,10 @@ async function makeMinor(db: typeof ctx.db, bookingId: string) {
     .from(bookings)
     .where(eq(bookings.id, bookingId));
   if (!seat) throw new Error("seat missing");
-  await db.update(people).set({ dateOfBirth: "2014-05-01" }).where(eq(people.id, seat.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: "2014-05-01" })
+    .where(eq(peopleWithRemoved.id, seat.personId));
 }
 
 describe("the thread keeps every signing rule the waiver link has", () => {

@@ -5,7 +5,7 @@ import type { AppDb } from "@/db/client";
 import {
   bookings,
   diveSites,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripDives,
@@ -41,7 +41,7 @@ async function freshShop(slug: string) {
 }
 
 async function aStaffer(db: AppDb, shopId: string, fullName = "Keiko Tanaka") {
-  const [person] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!person) throw new Error("test person insert failed");
   await db.insert(personRoles).values({ personId: person.id, role: "instructor" });
   // A role alone is not staff: `loadActiveStaffRoles` reads the account's
@@ -55,7 +55,7 @@ async function aStaffer(db: AppDb, shopId: string, fullName = "Keiko Tanaka") {
 }
 
 async function aDiver(db: AppDb, shopId: string, fullName = "Ada Lindqvist") {
-  const [person] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!person) throw new Error("test person insert failed");
   return person.id;
 }

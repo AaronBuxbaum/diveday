@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, checkoutsOfEitherPurpose, people, shops, trips } from "@/db/schema";
+import { bookings, checkoutsOfEitherPurpose, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { recordStripeDispute } from "@/features/money/payment-disputes";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import { unseededTestDb } from "@/test/db";
@@ -23,7 +23,7 @@ async function setup(db: AppDb) {
     .returning();
   if (!shop) throw new Error("shop insert failed");
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([{ shopId: shop.id, fullName: "Tipping Diver" }])
     .returning();
   if (!diver) throw new Error("people insert failed");

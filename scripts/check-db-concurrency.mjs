@@ -322,7 +322,7 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
  * row or changes its key, says `diveday:allow-update-lock: <why>` inside it.
  * Returns `{ line, text }` for the `.for("update")` of each unexplained one.
  */
-const PARENT_FROM = /\.from\((shops|people)\)/g;
+const PARENT_FROM = /\.from\((shops|people|peopleWithRemoved)\)/g;
 const UPDATE_LOCK = /\.for\(\s*"update"/;
 const UPDATE_LOCK_REASON = /diveday:allow-update-lock:[ \t]*\S/;
 

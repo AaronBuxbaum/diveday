@@ -8,7 +8,7 @@ import {
 import { ownerLogins, roleLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import { activityEventsAllAudiences, people, shops } from "@/db/schema/index";
+import { activityEventsAllAudiences, peopleWithRemoved, shops } from "@/db/schema/index";
 import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   type NotificationProvider,
@@ -52,14 +52,17 @@ export async function readBookkeeper(
       email: shops.bookkeeperEmail,
       setAt: shops.bookkeeperEmailSetAt,
       setByPersonId: shops.bookkeeperEmailSetByPersonId,
-      setByName: people.fullName,
+      setByName: peopleWithRemoved.fullName,
       confirmedAt: shops.bookkeeperConfirmedAt,
       bouncedAt: shops.bookkeeperBouncedAt,
     })
     .from(shops)
     .leftJoin(
-      people,
-      and(eq(people.id, shops.bookkeeperEmailSetByPersonId), eq(people.shopId, shops.id)),
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, shops.bookkeeperEmailSetByPersonId),
+        eq(peopleWithRemoved.shopId, shops.id),
+      ),
     )
     .where(eq(shops.id, shopId))
     .limit(1);

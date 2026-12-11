@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getAccountSecurityPage } from "@/db/accounts/account-security";
-import { people } from "@/db/schema";
+import { peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
 import { seededStaffPersonId, staffSession } from "@/test/staff-session";
@@ -27,9 +27,9 @@ const ctx = fileScopedShopContext();
 // The seeded demo crew already carry public profiles; these cases start from none.
 beforeEach(async () => {
   await ctx.db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ publicStaffProfileEnabled: false, publicStaffProfile: null })
-    .where(eq(people.shopId, ctx.shop.id));
+    .where(eq(peopleWithRemoved.shopId, ctx.shop.id));
 });
 
 async function captain() {
@@ -55,23 +55,32 @@ describe("account public profile", () => {
     await expect(saveCrewPublicConsentAction(form(id))).rejects.toThrow(
       `/me/security?notice=crew-consent-saved`,
     );
-    let [person] = await ctx.db.select().from(people).where(eq(people.id, id));
+    let [person] = await ctx.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, id));
     expect(person?.crewPublicName).toBe("Sal Public");
     expect(person?.crewPublicConsentAt).not.toBeNull();
     await expect(saveCrewPublicConsentAction(form(id, false))).rejects.toThrow(
       `/me/security?notice=crew-consent-withdrawn`,
     );
-    [person] = await ctx.db.select().from(people).where(eq(people.id, id));
+    [person] = await ctx.db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.id, id));
     expect(person?.crewPublicConsentAt).toBeNull();
   });
   it("refuses posting another person's consent", async () => {
     await captain();
     const other = await seededStaffPersonId(ctx.db, ctx.shop.id, "dana@demo.invalid");
-    const [before] = await ctx.db.select().from(people).where(eq(people.id, other));
+    const [before] = await ctx.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, other));
     await expect(saveCrewPublicConsentAction(form(other))).rejects.toThrow(
       `/me/security?notice=invalid`,
     );
-    const [after] = await ctx.db.select().from(people).where(eq(people.id, other));
+    const [after] = await ctx.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, other));
     expect(after?.crewPublicConsentAt).toEqual(before?.crewPublicConsentAt);
     expect(after?.crewPublicName).toEqual(before?.crewPublicName);
   });
@@ -97,14 +106,17 @@ describe("self-authored staff introductions", () => {
   it("allows an ordinary staff member to publish and withdraw a separate profile", async () => {
     const id = await captain();
     await expect(saveStaffProfileAction(profileForm(id))).rejects.toThrow("staff-profile-saved");
-    let [person] = await ctx.db.select().from(people).where(eq(people.id, id));
+    let [person] = await ctx.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, id));
     expect(person?.publicStaffProfileEnabled).toBe(true);
     expect(person?.publicStaffProfile?.description).toBe("I like the early reef.");
     expect(person?.crewPublicConsentAt).toBeNull();
     await expect(saveStaffProfileAction(profileForm(id, false))).rejects.toThrow(
       "staff-profile-withdrawn",
     );
-    [person] = await ctx.db.select().from(people).where(eq(people.id, id));
+    [person] = await ctx.db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.id, id));
     expect(person?.publicStaffProfileEnabled).toBe(false);
     expect(person?.publicStaffProfile).toBeNull();
   });
@@ -115,7 +127,10 @@ describe("self-authored staff introductions", () => {
     const data = profileForm(id);
     data.set("photoUrls", "https://other.invalid/private.jpg");
     await expect(saveStaffProfileAction(data)).rejects.toThrow("staff-profile-saved");
-    const [person] = await ctx.db.select().from(people).where(eq(people.id, id));
+    const [person] = await ctx.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, id));
     expect(person?.publicStaffProfile?.photoUrls).toEqual([]);
   });
 });

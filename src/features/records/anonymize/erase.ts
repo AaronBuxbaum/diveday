@@ -68,6 +68,7 @@ import {
   incidentReports,
   mediaDeletionAttempts,
   people,
+  peopleWithRemoved,
   personRoles,
   privatePersonPhotoUploads,
   shops,
@@ -290,15 +291,17 @@ export async function anonymizeDiver(
     await tx
       .select({ id: userAccounts.id })
       .from(userAccounts)
-      .innerJoin(people, eq(people.id, userAccounts.personId))
-      // diveday:allow-deleted-people: erasure owns live and removed records, authorized above.
-      .where(and(eq(userAccounts.personId, input.personId), eq(people.shopId, input.shopId)))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+      .where(
+        and(eq(userAccounts.personId, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
       .for("update", { of: userAccounts });
     const [person] = await tx
       .select()
-      .from(people)
-      // diveday:allow-deleted-people: erasure acts on a removed record; it is the usual subject.
-      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
       .limit(1)
       // diveday:allow-update-lock: restore and rename must not invalidate an erasure confirmation after it is checked.
       .for("update");
@@ -517,7 +520,6 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
               and(
                 eq(people.shopId, shopId),
                 ne(people.id, personId),
-                isNull(people.deletedAt),
                 inArray(sql`lower(${people.email})`, candidates),
               ),
             )),

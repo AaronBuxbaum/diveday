@@ -3,7 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getRentalFit, recordRentalFit } from "@/db/gear/rental-fit";
 import { createPerson } from "@/db/people/people";
-import { cards, people, waiverDeliveries, waiverRecords } from "@/db/schema/index";
+import { cards, peopleWithRemoved, waiverDeliveries, waiverRecords } from "@/db/schema/index";
 import { completeWaiver, getWaiverForToken, issueWaiverRequest } from "@/db/waivers/waivers";
 import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
@@ -45,7 +45,10 @@ describe("self-registration", () => {
     // what a new diver and a returning one would otherwise be timed apart by.
     await deliverSelfRegistrationWaiver(db, { shopId: shop.id, personId, now });
 
-    const [person] = await db.select().from(people).where(eq(people.id, personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(person).toMatchObject({ fullName: "Ines Oyelaran", email, origin: "self_registration" });
 
     // The ordinary person-scoped release, on the ordinary path.
@@ -169,9 +172,9 @@ describe("self-registration", () => {
     });
     expect(second.personId).toBe(first.personId);
     const rows = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, email)));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, email)));
     expect(rows).toHaveLength(1);
   });
 
@@ -181,12 +184,18 @@ describe("self-registration", () => {
     const { db, shop } = ctx;
     const email = `ines-${randomUUID()}@example.com`;
     const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
-    const [before] = await db.select().from(people).where(eq(people.id, personId));
+    const [before] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     await registerDiverAtShop(db, {
       shopId: shop.id,
       ...walkIn({ email, now: new Date(now.getTime() + 86_400_000) }),
     });
-    const [person] = await db.select().from(people).where(eq(people.id, personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(person.origin).toBe("self_registration");
     expect(person.createdAt).toEqual(before.createdAt);
   });
@@ -205,7 +214,10 @@ describe("self-registration", () => {
     });
     const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
     expect(personId).toBe(typed.id);
-    const [person] = await db.select().from(people).where(eq(people.id, personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(person.origin).toBe("counter");
   });
 
@@ -261,7 +273,10 @@ describe("self-registration", () => {
     // synthetic address to match by would put a fake, mailable-looking value
     // in front of the shop.
     expect(second.personId).not.toBe(first.personId);
-    const [person] = await db.select().from(people).where(eq(people.id, first.personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, first.personId));
     expect(person).toMatchObject({
       email: null,
       phone: "+13055550111",
@@ -273,7 +288,10 @@ describe("self-registration", () => {
     const { db, shop } = ctx;
     const email = `ines-${randomUUID()}@example.com`;
     const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
-    const [person] = await db.select().from(people).where(eq(people.id, personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(person.shopId).toBe(shop.id);
   });
 
@@ -311,7 +329,10 @@ describe("self-registration", () => {
     await db.delete(waiverRecords).where(eq(waiverRecords.shopId, shop.id));
     const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn() });
     await deliverSelfRegistrationWaiver(db, { shopId: shop.id, personId, now });
-    const [person] = await db.select().from(people).where(eq(people.id, personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(person).toBeTruthy();
   });
 

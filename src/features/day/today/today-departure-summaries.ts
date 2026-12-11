@@ -12,7 +12,7 @@ import {
   boats,
   bookings,
   interests,
-  people,
+  peopleWithRemoved,
   personRoles,
   seatMarks,
   tripAssignments,
@@ -316,11 +316,11 @@ export async function seatWantedByTrip(db: AppDb, shopId: string, tripIds: strin
       interestId: interests.id,
       invitedAt: interests.offeredAt,
       partySize: interests.partySize,
-      personName: people.fullName,
-      personEmail: people.email,
+      personName: peopleWithRemoved.fullName,
+      personEmail: peopleWithRemoved.email,
     })
     .from(interests)
-    .innerJoin(people, eq(people.id, interests.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, interests.personId))
     // **Read whatever the wait list's switch says**: a diver already waiting
     // when the shop turned it off stays on Today
     // until someone handles them. The one tap's email is the wait list's own
@@ -345,7 +345,7 @@ export async function seatWantedByTrip(db: AppDb, shopId: string, tripIds: strin
         ),
       ),
     )
-    .orderBy(asc(interests.askedAt), asc(people.fullName), asc(interests.id));
+    .orderBy(asc(interests.askedAt), asc(peopleWithRemoved.fullName), asc(interests.id));
   for (const row of rows) {
     if (!row.tripId) continue;
     // Rows arrive oldest-first, so each trip's list is in the order people asked.
@@ -575,18 +575,20 @@ export async function departureCardFacts(
       ? db
           .select({
             tripId: tripAssignments.tripId,
-            personId: people.id,
-            fullName: people.fullName,
-            staffPhotoPath: people.staffPhotoPath,
-            deletedAt: people.deletedAt,
-            anonymizedAt: people.anonymizedAt,
+            personId: peopleWithRemoved.id,
+            fullName: peopleWithRemoved.fullName,
+            staffPhotoPath: peopleWithRemoved.staffPhotoPath,
+            deletedAt: peopleWithRemoved.deletedAt,
+            anonymizedAt: peopleWithRemoved.anonymizedAt,
             tripRole: tripAssignments.tripRole,
             role: personRoles.role,
           })
           .from(tripAssignments)
-          .innerJoin(people, eq(people.id, tripAssignments.personId))
-          .leftJoin(personRoles, eq(personRoles.personId, people.id))
-          .where(and(inArray(tripAssignments.tripId, tripIds), eq(people.shopId, shopId)))
+          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+          .leftJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+          .where(
+            and(inArray(tripAssignments.tripId, tripIds), eq(peopleWithRemoved.shopId, shopId)),
+          )
           // **By name, because otherwise there is no order at all.** Without
           // this the crew line renders in whatever order the database hands
           // back, which is not stable: the same departure read "Keiko Tanaka,
@@ -597,7 +599,7 @@ export async function departureCardFacts(
           // a tie between two people with the same name, so the order is total
           // rather than merely usually-stable. Matches `listTripCrew`
           // (src/db/trips/trips-crew.ts), which already sorted by name.
-          .orderBy(asc(people.fullName), asc(people.id))
+          .orderBy(asc(peopleWithRemoved.fullName), asc(peopleWithRemoved.id))
       : [],
     plannedSitesByTrip(db, tripIds),
   ]);

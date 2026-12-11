@@ -1,7 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import type { DbExecutor } from "@/db/client";
-import { bookings, buddyTeamEvents, buddyTeamMembers, people, seatMarks, trips } from "@/db/schema";
+import {
+  bookings,
+  buddyTeamEvents,
+  buddyTeamMembers,
+  peopleWithRemoved,
+  seatMarks,
+  trips,
+} from "@/db/schema";
 import { DEMO_REEF_DIVER_INDEXES } from "./bookings";
 import { at, DEMO_DAWN_BOAT } from "./clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
@@ -40,7 +47,7 @@ export async function seedBuddyPairs(
   db: DbExecutor,
   shopId: string,
   ctx: {
-    customers: (typeof people.$inferSelect)[];
+    customers: (typeof peopleWithRemoved.$inferSelect)[];
     tripRows: (typeof trips.$inferSelect)[];
     bookingRows: (typeof bookings.$inferSelect)[];
     /** Who made the call — the seeded divemaster (Keiko). */
@@ -53,9 +60,9 @@ export async function seedBuddyPairs(
   // here rather than threaded through the orchestrator, which would make every
   // caller carry a field only this scenario uses.
   const [recorder] = await db
-    .select({ fullName: people.fullName })
-    .from(people)
-    .where(eq(people.id, ctx.pairedByPersonId))
+    .select({ fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, ctx.pairedByPersonId))
     .limit(1);
   if (!recorder) throw new Error("seed: buddy teams need a recorder");
   const customerFor = (customerIndex: number) => {
@@ -152,13 +159,13 @@ export async function seedDawnBuddyTeams(
   const dockEvents = await db
     .select({
       bookingId: bookings.id,
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
       bookedAt: bookings.createdAt,
       status: seatMarks.status,
     })
     .from(seatMarks)
     .innerJoin(bookings, eq(bookings.id, seatMarks.bookingId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(seatMarks.tripId, dawn.id), eq(seatMarks.checkpoint, "departure")))
     .orderBy(...oldestMarkFirst(seatMarks));
   // The newest word per booking stands; a `cleared` undo leaves none.

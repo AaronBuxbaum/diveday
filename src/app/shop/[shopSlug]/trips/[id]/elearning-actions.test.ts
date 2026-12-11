@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { bookings, courses, people, shops, trips } from "@/db/schema";
+import { bookings, courses, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -63,9 +63,9 @@ async function context() {
     .set({ agency: "padi", title: "PADI Advanced Open Water Diver" })
     .where(eq(courses.id, trip.courseId));
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ fullName: "Lena Ortiz", email: EMAIL })
-    .where(eq(people.id, student.person.id));
+    .where(eq(peopleWithRemoved.id, student.person.id));
   await db
     .update(bookings)
     .set({ courseMaterialsDoneAt: null, courseMaterialsDoneByPersonId: null })
@@ -141,7 +141,7 @@ describe("elearningCheckAction", () => {
   it("leaves a colleague's earlier tick exactly as it was", async () => {
     const { db, tripId, bookingId } = await context();
     const earlier = new Date("2026-10-01T09:00:00Z");
-    const [other] = await db.select({ id: people.id }).from(people).limit(1);
+    const [other] = await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved).limit(1);
     await db
       .update(bookings)
       .set({ courseMaterialsDoneAt: earlier, courseMaterialsDoneByPersonId: other?.id ?? null })
@@ -159,9 +159,9 @@ describe("elearningCheckAction", () => {
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     if (!session || !seat) throw new Error("the course seat is missing");
     const [other] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(ne(people.id, seat.personId))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(ne(peopleWithRemoved.id, seat.personId))
       .limit(1);
     const { id: _trip, ...sessionFields } = session;
     const [poolWeekend] = await db
@@ -211,9 +211,9 @@ describe("elearningCheckAction", () => {
     const { db, staffId, tripId, bookingId } = await context();
     await elearningCheckAction(tripId, null, check(bookingId, PAGE));
     const [other] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(ne(people.id, staffId))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(ne(peopleWithRemoved.id, staffId))
       .limit(1);
     await db
       .update(bookings)

@@ -24,7 +24,7 @@ import {
   type GearItem,
   gearItems,
   gearReservations,
-  people,
+  peopleWithRemoved,
   priorGearAssignments,
   trips,
 } from "@/db/schema";
@@ -299,7 +299,7 @@ export async function listOpenReservations(
       returnedAt: gearReservations.returnedAt,
       returnOutcome: gearReservations.returnOutcome,
       returnNote: gearReservations.returnNote,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       tripTitle: trips.title,
       // The clock an Out row shows on the last day of its window — taken off
       // the trip join this reader already makes (ADR 20260827-the-shops-shelves).
@@ -312,7 +312,10 @@ export async function listOpenReservations(
     // The shop condition on the joined person is defense-in-depth: today the
     // reservation writer proves all three rows share a shop, and this keeps a
     // future mismatched row from ever rendering another tenant's name here.
-    .innerJoin(people, and(eq(people.id, reservationHolder()), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, reservationHolder()), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .leftJoin(trips, eq(trips.id, bookings.tripId))
     .where(
       and(
@@ -445,14 +448,17 @@ export async function getGearItemDetail(
         id: priorGearAssignments.id,
         assignedFrom: priorGearAssignments.assignedFrom,
         assignedUntil: priorGearAssignments.assignedUntil,
-        personName: people.fullName,
+        personName: peopleWithRemoved.fullName,
         statusLabel: priorGearAssignments.statusLabel,
         note: priorGearAssignments.note,
       })
       .from(priorGearAssignments)
       .innerJoin(
-        people,
-        and(eq(people.id, priorGearAssignments.personId), eq(people.shopId, shopId)),
+        peopleWithRemoved,
+        and(
+          eq(peopleWithRemoved.id, priorGearAssignments.personId),
+          eq(peopleWithRemoved.shopId, shopId),
+        ),
       )
       .where(
         and(
@@ -487,7 +493,7 @@ async function listItemReservationHistory(
       returnedAt: gearReservations.returnedAt,
       returnOutcome: gearReservations.returnOutcome,
       returnNote: gearReservations.returnNote,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       tripTitle: trips.title,
       tripEndsAt: trips.endsAt,
     })
@@ -496,7 +502,10 @@ async function listItemReservationHistory(
     // The shop condition on the joined person is defense-in-depth: today the
     // reservation writer proves all three rows share a shop, and this keeps a
     // future mismatched row from ever rendering another tenant's name here.
-    .innerJoin(people, and(eq(people.id, reservationHolder()), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, reservationHolder()), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .leftJoin(trips, eq(trips.id, bookings.tripId))
     .where(
       and(

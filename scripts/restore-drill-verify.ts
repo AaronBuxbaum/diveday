@@ -27,7 +27,7 @@
  * Output is counts and ids, never a name, an email or a medical answer: the restored database holds
  * production's people, and this prints into a CI log.
  */
-import { and, asc, eq, gte, isNull } from "drizzle-orm";
+import { and, asc, eq, gte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { getTripManifest } from "@/db/boarding/manifests";
@@ -114,7 +114,7 @@ async function stafferRecords(db: AppDb): Promise<Staffer[]> {
     const [person] = await db
       .select({ shopId: people.shopId })
       .from(people)
-      .where(and(eq(people.id, personId), isNull(people.deletedAt)))
+      .where(eq(people.id, personId))
       .limit(1);
     if (!person || seen.has(person.shopId)) continue;
     const [shop] = await db

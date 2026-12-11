@@ -16,7 +16,7 @@ import type {
   RecoveryActivitySnapshot,
 } from "@/lib/trips/recovery-activities";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { tripBlowoutDivers, tripBlowouts } from "./dive-day";
 
 /** A complimentary, non-diving activity, arranged after a departure is cancelled. */
@@ -37,13 +37,13 @@ export const recoveryActivities = pgTable(
     capacity: integer("capacity").notNull(),
     coordinatorPersonId: uuid("coordinator_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     createdByPersonId: uuid("created_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     arrangementsConfirmedByPersonId: uuid("arrangements_confirmed_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     arrangementsConfirmedAt: appNowTimestamp("arrangements_confirmed_at").notNull(),
     status: text("status").$type<"scheduled" | "cancelled">().notNull().default("scheduled"),
     revision: integer("revision").notNull().default(0),
@@ -68,7 +68,7 @@ export const recoveryActivities = pgTable(
       (column, i) =>
         foreignKey({
           columns: [t.shopId, column],
-          foreignColumns: [people.shopId, people.id],
+          foreignColumns: [peopleWithRemoved.shopId, peopleWithRemoved.id],
           name: `recovery_activities_scoped_person_${i}_fk`,
         }),
     ),
@@ -91,7 +91,7 @@ export const recoveryActivityOffers = pgTable(
     blowoutDiverId: uuid("blowout_diver_id").notNull(),
     actorPersonId: uuid("actor_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     snapshot: jsonb("snapshot").$type<RecoveryActivitySnapshot>().notNull(),
     preparedAt: appNowTimestamp("prepared_at").notNull(),
   },
@@ -114,7 +114,7 @@ export const recoveryActivityOffers = pgTable(
     }),
     foreignKey({
       columns: [t.shopId, t.actorPersonId],
-      foreignColumns: [people.shopId, people.id],
+      foreignColumns: [peopleWithRemoved.shopId, peopleWithRemoved.id],
       name: "recovery_activity_offers_scoped_actor_fk",
     }),
   ],
@@ -131,14 +131,14 @@ export const recoveryActivityParticipants = pgTable(
     activityId: uuid("activity_id").notNull(),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     blowoutDiverId: uuid("blowout_diver_id").notNull(),
     status: text("status").$type<"confirmed" | "cancelled">().notNull(),
     revision: integer("revision").notNull().default(0),
     confirmedAt: appNowTimestamp("confirmed_at").notNull(),
     confirmedByPersonId: uuid("confirmed_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
   },
   (t) => [
     index("recovery_activity_participants_person_idx").on(t.personId, t.shopId),
@@ -164,12 +164,12 @@ export const recoveryActivityParticipants = pgTable(
     }),
     foreignKey({
       columns: [t.shopId, t.personId],
-      foreignColumns: [people.shopId, people.id],
+      foreignColumns: [peopleWithRemoved.shopId, peopleWithRemoved.id],
       name: "recovery_activity_participants_scoped_person_fk",
     }),
     foreignKey({
       columns: [t.shopId, t.confirmedByPersonId],
-      foreignColumns: [people.shopId, people.id],
+      foreignColumns: [peopleWithRemoved.shopId, peopleWithRemoved.id],
       name: "recovery_activity_participants_scoped_actor_fk",
     }),
     check("recovery_activity_participants_status", sql`${t.status} in ('confirmed', 'cancelled')`),
@@ -188,7 +188,7 @@ export const recoveryActivityEvents = pgTable(
     participantId: uuid("participant_id"),
     actorPersonId: uuid("actor_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     requestHash: text("request_hash").notNull(),
     resultRevision: integer("result_revision").notNull(),
     code: text("code").$type<RecoveryActivityEventCode>().notNull(),
@@ -217,7 +217,7 @@ export const recoveryActivityEvents = pgTable(
     }),
     foreignKey({
       columns: [t.shopId, t.actorPersonId],
-      foreignColumns: [people.shopId, people.id],
+      foreignColumns: [peopleWithRemoved.shopId, peopleWithRemoved.id],
       name: "recovery_activity_events_scoped_actor_fk",
     }),
     check(

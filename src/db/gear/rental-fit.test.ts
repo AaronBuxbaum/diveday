@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, people, rentalFitProfiles } from "@/db/schema";
+import { bookings, peopleWithRemoved, rentalFitProfiles } from "@/db/schema";
 import { setShopRentalItems } from "@/db/shop-setup/shops.test-support";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
@@ -41,9 +41,9 @@ async function bookVisitor(db: AppDb, shopId: string, tripId: string, fullName: 
   const outcome = await createBooking(db, { actor: "staff", shopId, tripId, fullName, email });
   if (!outcome.ok) throw new Error("expected booking to succeed");
   const [diver] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, email)))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, email)))
     .limit(1);
   if (!diver) throw new Error("diver missing");
   return { bookingId: outcome.bookingId, personId: diver.id };
@@ -408,7 +408,10 @@ describe("recordRentalFit / getRentalFit", () => {
       // render a null.
       const shopWithNoRow = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
       await db.execute(sql`alter table people drop constraint people_shop_id_shops_id_fkey`);
-      await db.update(people).set({ shopId: shopWithNoRow }).where(eq(people.id, personId));
+      await db
+        .update(peopleWithRemoved)
+        .set({ shopId: shopWithNoRow })
+        .where(eq(peopleWithRemoved.id, personId));
 
       expect(
         await recordRentalFit(db, {
@@ -1060,9 +1063,9 @@ describe("rental fit completeness over a stored profile", () => {
       const { db, shopId, tripId } = await context();
       const { personId } = await bookVisitor(db, shopId, tripId, "Hugo Marsh");
       const [staffPerson] = await db
-        .select({ id: people.id })
-        .from(people)
-        .where(eq(people.shopId, shopId))
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.shopId, shopId))
         .limit(1);
       if (!staffPerson) throw new Error("shop has no people");
 
@@ -1098,9 +1101,9 @@ describe("rental fit completeness over a stored profile", () => {
       const { db, shopId, tripId } = await context();
       const { personId } = await bookVisitor(db, shopId, tripId, "Fresh Fiona");
       const [staffPerson] = await db
-        .select({ id: people.id })
-        .from(people)
-        .where(eq(people.shopId, shopId))
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.shopId, shopId))
         .limit(1);
       if (!staffPerson) throw new Error("shop has no people");
 
@@ -1128,9 +1131,9 @@ describe("rental fit completeness over a stored profile", () => {
       const { db, shopId, tripId } = await context();
       const { personId } = await bookVisitor(db, shopId, tripId, "Elsewhere Elsa");
       const [staffPerson] = await db
-        .select({ id: people.id })
-        .from(people)
-        .where(eq(people.shopId, shopId))
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.shopId, shopId))
         .limit(1);
       if (!staffPerson) throw new Error("shop has no people");
 
@@ -1222,7 +1225,10 @@ describe("countFitsAskingForDroppedItems", () => {
     expect(await countFitsAskingForDroppedItems(db, shopId, withoutDrysuitOrTorch)).toBe(
       before + 1,
     );
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, personId));
     expect(await countFitsAskingForDroppedItems(db, shopId, withoutDrysuitOrTorch)).toBe(before);
     const [fit] = await db
       .select({ rentsTorch: rentalFitProfiles.rentsTorch })

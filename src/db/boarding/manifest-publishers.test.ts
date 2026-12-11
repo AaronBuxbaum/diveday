@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { bookings, people, personRoles } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
@@ -36,10 +36,10 @@ async function context() {
   const trip = trips.find((candidate) => candidate.title === "Two-Tank Reef — Molasses & French");
   if (!trip) throw new Error("expected seeded trip missing");
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(eq(people.shopId, shop.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   if (!staff) throw new Error("expected a seeded staff person");
   return { db, shop, trip, staffId: staff.id };

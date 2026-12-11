@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import { queryAll } from "@/db/platform/query-helpers";
@@ -39,7 +39,7 @@ export async function arrivalElsewhere(
   const matched = await db
     .select({ id: people.id, fullName: people.fullName })
     .from(people)
-    .where(and(eq(people.shopId, shopId), isNull(people.deletedAt), personSearchMatch(query)))
+    .where(and(eq(people.shopId, shopId), personSearchMatch(people, query)))
     .orderBy(people.fullName, people.id)
     .limit(ELSEWHERE_LIMIT);
   if (matched.length === 0) return [];

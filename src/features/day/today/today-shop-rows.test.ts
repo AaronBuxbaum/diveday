@@ -14,7 +14,7 @@ import {
   incidentReports,
   interests,
   orders,
-  people,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   tripReviews,
@@ -353,7 +353,11 @@ describe("ops alerts on the queue (task 157)", () => {
   it("shows an undecided card dispute with its amount and deadline, and clears it once decided", async () => {
     // ADR 20261009-stripe-reversals-reach-diveday.
     const { db, shop } = ctx;
-    const [customer] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+    const [customer] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .limit(1);
     if (!customer) throw new Error("seeded person missing");
     const [order] = await db
       .insert(orders)

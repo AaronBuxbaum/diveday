@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm";
 import { departureOpenToDiver } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
-import { bookings, people, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
 import { seatSailed } from "@/features/bookings/seat-sailed";
@@ -106,9 +106,16 @@ export async function sailedRebooking(
   if (sinceHome < 0 || sinceHome > REBOOK_WINDOW_MS) return result;
 
   const heldSeats = await db
-    .select({ bookingId: bookings.id, personId: bookings.personId, personName: people.fullName })
+    .select({
+      bookingId: bookings.id,
+      personId: bookings.personId,
+      personName: peopleWithRemoved.fullName,
+    })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatHeld));
   const seats = heldSeats.filter((seat) => cameBackAboard(seat.bookingId, rollCall));
   if (seats.length === 0) return result;

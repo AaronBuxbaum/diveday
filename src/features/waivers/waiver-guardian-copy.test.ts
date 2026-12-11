@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, waiverRecords } from "@/db/schema/index";
+import { peopleWithRemoved, waiverRecords } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest, recordInPersonWaiver } from "@/db/waivers/waivers";
@@ -35,9 +35,9 @@ async function context() {
   // Twelve on the demo shop's calendar day at `now`, which is what turns the
   // co-signature rule on.
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ dateOfBirth: "2014-05-01" })
-    .where(eq(people.id, rosterEntry.person.id));
+    .where(eq(peopleWithRemoved.id, rosterEntry.person.id));
   return { db, shop, booking: rosterEntry.booking, person: rosterEntry.person };
 }
 

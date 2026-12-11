@@ -22,7 +22,7 @@ import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, OrderLineItemKind, OrderStatus } from "@/db/schema";
 import { bookings, orderLineItemKind, orderLineItems, orders, people, trips } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
-import { livePerson, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import { majorToMinor } from "@/lib/money/money";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import {
@@ -278,7 +278,7 @@ export async function issueOrder(
   const [customer] = await db
     .select({ id: people.id, fullName: people.fullName, email: people.email })
     .from(people)
-    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId), livePerson()))
+    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
     .limit(1);
   const customerEmail = customer?.email ?? options.customerEmail;
   if (!customer || !customerEmail) return { ok: false, reason: "invalid" };

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { people, trips } from "@/db/schema";
+import { peopleWithRemoved, trips } from "@/db/schema";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 import { seededShopContext } from "@/test/db";
 
@@ -34,8 +34,8 @@ async function tripByTitle(db: AppDb, shopId: string, title: string) {
 async function personByName(db: AppDb, shopId: string, fullName: string) {
   const [person] = await db
     .select()
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, fullName)))
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, fullName)))
     .limit(1);
   if (!person) throw new Error(`seeded diver "${fullName}" missing`);
   return person;

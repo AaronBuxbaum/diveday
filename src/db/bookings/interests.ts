@@ -16,11 +16,12 @@ import {
   interests,
   type Person,
   people,
+  peopleWithRemoved,
   personRoles,
   shops,
   trips,
 } from "@/db/schema";
-import { livePerson, liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import {
   heldSeatCounts,
   seatHeld,
@@ -232,7 +233,6 @@ export async function askForDepartureAsKnownDiver(
           eq(people.id, req.personId),
           eq(people.shopId, req.shopId),
           eq(personRoles.role, "diver"),
-          livePerson(),
         ),
       )
       .limit(1);
@@ -360,7 +360,11 @@ async function lockFullDeparture(
 }
 
 /** The people columns an interest row renders: a name and the address an offer goes to. */
-const interestPerson = { id: people.id, fullName: people.fullName, email: people.email };
+const interestPerson = {
+  id: peopleWithRemoved.id,
+  fullName: peopleWithRemoved.fullName,
+  email: peopleWithRemoved.email,
+};
 
 /**
  * Every departure interest on one trip, in the order people asked. Interests stay
@@ -372,7 +376,10 @@ export async function listDepartureInterests(db: AppDb, shopId: string, tripId: 
   return db
     .select({ interest: interests, person: interestPerson })
     .from(interests)
-    .leftJoin(people, and(eq(people.id, interests.personId), eq(people.shopId, shopId)))
+    .leftJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, interests.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(
       and(
         eq(interests.scope, "departure"),
@@ -380,7 +387,7 @@ export async function listDepartureInterests(db: AppDb, shopId: string, tripId: 
         eq(interests.tripId, tripId),
       ),
     )
-    .orderBy(asc(interests.askedAt), asc(people.fullName), asc(interests.id));
+    .orderBy(asc(interests.askedAt), asc(peopleWithRemoved.fullName), asc(interests.id));
 }
 
 export type DepartureInterestRow = Awaited<ReturnType<typeof listDepartureInterests>>[number];
@@ -396,9 +403,12 @@ export async function getDepartureInterestForTrip(
   interestId: string,
 ) {
   const [row] = await db
-    .select({ interest: interests, person: people })
+    .select({ interest: interests, person: peopleWithRemoved })
     .from(interests)
-    .leftJoin(people, and(eq(people.id, interests.personId), eq(people.shopId, shopId)))
+    .leftJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, interests.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(
       and(
         eq(interests.id, interestId),
@@ -443,9 +453,7 @@ export async function ensureDepartureInterest(
   const [author] = await tx
     .select({ id: people.id })
     .from(people)
-    .where(
-      and(eq(people.id, input.createdByPersonId), eq(people.shopId, input.shopId), livePerson()),
-    )
+    .where(and(eq(people.id, input.createdByPersonId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!author) return null;
 
@@ -458,10 +466,6 @@ export async function ensureDepartureInterest(
         eq(people.id, input.personId),
         eq(people.shopId, input.shopId),
         eq(personRoles.role, "diver"),
-        // Removed, erased or merged people get no interest row (security review N4):
-        // `people_anonymized_stays_removed` and `people_merged_stays_removed`
-        // make the last two removed as well.
-        livePerson(),
       ),
     )
     .limit(1);
@@ -537,13 +541,7 @@ async function livePersonIdForEmail(
   const [match] = await db
     .select({ id: people.id })
     .from(people)
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        sql`lower(${people.email}) = ${email}`,
-      ),
-    )
+    .where(and(eq(people.shopId, shopId), sql`lower(${people.email}) = ${email}`))
     .limit(1);
   return match?.id ?? null;
 }
@@ -777,9 +775,7 @@ export async function attachDateInterestsToDeparture(
     const [author] = await tx
       .select({ id: people.id })
       .from(people)
-      .where(
-        and(eq(people.id, input.createdByPersonId), eq(people.shopId, input.shopId), livePerson()),
-      )
+      .where(and(eq(people.id, input.createdByPersonId), eq(people.shopId, input.shopId)))
       .limit(1);
     if (!author) return 0;
 
@@ -937,9 +933,12 @@ export async function listOpenAnytimeInterests(
   shopId: string,
 ): Promise<AnytimeInterestRow[]> {
   return db
-    .select({ interest: interests, person: people })
+    .select({ interest: interests, person: peopleWithRemoved })
     .from(interests)
-    .innerJoin(people, and(eq(people.id, interests.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, interests.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .innerJoin(shops, eq(shops.id, interests.shopId))
     .where(
       and(
@@ -949,7 +948,7 @@ export async function listOpenAnytimeInterests(
         isNull(interests.closedAt),
       ),
     )
-    .orderBy(asc(interests.askedAt), asc(people.fullName), asc(interests.id));
+    .orderBy(asc(interests.askedAt), asc(peopleWithRemoved.fullName), asc(interests.id));
 }
 
 /**

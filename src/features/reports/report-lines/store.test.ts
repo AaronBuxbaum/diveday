@@ -13,7 +13,7 @@ import {
   importedPaymentHistory,
   orderLineItems,
   orders,
-  people,
+  peopleWithRemoved,
   shops,
   stripePayouts,
   trips,
@@ -47,7 +47,7 @@ async function freshShop(db: AppDb) {
     .returning();
   if (!shop) throw new Error("shop insert failed");
   const [owner] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Owner Person" })
     .returning();
   if (!owner) throw new Error("person insert failed");
@@ -55,7 +55,7 @@ async function freshShop(db: AppDb) {
 }
 
 async function person(db: AppDb, shopId: string, name: string) {
-  const [row] = await db.insert(people).values({ shopId, fullName: name }).returning();
+  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName: name }).returning();
   if (!row) throw new Error("person insert failed");
   return row.id;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
@@ -25,7 +25,10 @@ const ctx = fileScopedShopContext();
 /** A one-dive boat that sailed `daysAgo` days back, with one diver counted aboard at the dock. */
 async function countedAtTheDock(db: AppDb, shopId: string, daysAgo: number) {
   const [staff] = await listStaff(db, shopId);
-  const [diver] = await db.insert(people).values({ shopId, fullName: "Past Diver" }).returning();
+  const [diver] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId, fullName: "Past Diver" })
+    .returning();
   if (!staff || !diver) throw new Error("fixture staff or diver missing");
   const startsAt = new Date(nowMs() - daysAgo * DAY);
   const [trip] = await db
@@ -198,7 +201,7 @@ describe("a past day's dock count", () => {
     const seats: string[] = [];
     for (let index = 0; index < (input.divers ?? 1); index += 1) {
       const [diver] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: input.shopId, fullName: `Diver ${index}` })
         .returning();
       if (!diver) throw new Error("fixture diver insert returned no row");
@@ -356,7 +359,7 @@ describe("listNotBackAfterDive", () => {
     const { db, shop } = ctx;
     const [staff] = await listStaff(db, shop.id);
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Found" })
       .returning();
     const startsAt = new Date(nowMs() - 2 * DAY);

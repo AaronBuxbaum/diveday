@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
@@ -11,6 +11,7 @@ import {
   internalNotes,
   orders,
   people,
+  peopleWithRemoved,
   personRoles,
   priorVisits,
   rentalFitProfiles,
@@ -37,7 +38,7 @@ async function personByEmail(
   const [row] = await db
     .select()
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, email), isNull(people.deletedAt)))
+    .where(and(eq(people.shopId, shopId), eq(people.email, email)))
     .limit(1);
   return row ?? null;
 }
@@ -119,8 +120,13 @@ describe("commitContactImport", () => {
     // One person, phone updated in place.
     const [person] = await db
       .select()
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, "rita.import@example.com")));
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.email, "rita.import@example.com"),
+        ),
+      );
     expect(person).toMatchObject({ phone: "222" });
 
     // Re-importing the same card number does not touch it a second time.
@@ -450,7 +456,7 @@ describe("commitContactImport", () => {
       .values({ name: "Rival Reef", slug: "rival-reef-import", timezone: "America/New_York" })
       .returning();
     const [rivalDiver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: rival.id, fullName: "Rival Rae", email: "shared.import@example.com" })
       .returning();
     await db.insert(cards).values({

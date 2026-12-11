@@ -7,7 +7,12 @@ import {
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import { asSeatMark } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookings, people, type rollCallEventsBothSubjects, seatMarks } from "@/db/schema";
+import {
+  bookings,
+  peopleWithRemoved,
+  type rollCallEventsBothSubjects,
+  seatMarks,
+} from "@/db/schema";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { type RollCallCheckpoint, standingResultMeansSailed } from "@/lib/boarding/manifests";
@@ -39,12 +44,12 @@ export async function listLatestRollCallsByCheckpoint(
   const rows = await db
     .select({
       event: getViewSelectedFields(seatMarks),
-      recorder: people,
+      recorder: peopleWithRemoved,
       day: rollCallDayIndex(seatMarks),
       currentDay: rollCallCurrentDayIndex(seatMarks),
     })
     .from(seatMarks)
-    .innerJoin(people, eq(people.id, seatMarks.recordedByPersonId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, seatMarks.recordedByPersonId))
     .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, tripId)))
     .orderBy(...newestMarkFirst(seatMarks));
   const effective = (await effectiveCausalRowsForDb(db, rows, { allSubjectEvents: true })).filter(

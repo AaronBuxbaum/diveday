@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, lte, sql } from "drizzle-orm";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { bookingAddress } from "@/db/bookings/booking-address";
@@ -266,21 +266,14 @@ export async function listMinimumNotMetRecipients(db: AppDb, shopId: string, tri
   return db
     .select({
       bookingId: bookings.id,
-      email: bookingAddress,
+      email: bookingAddress(people),
       phone: people.phone,
       fullName: people.fullName,
       personLocale: people.locale,
     })
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
-    .where(
-      and(
-        eq(bookings.shopId, shopId),
-        eq(bookings.tripId, tripId),
-        seatNotCancelled,
-        isNull(people.deletedAt),
-      ),
-    );
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatNotCancelled));
 }
 
 /**

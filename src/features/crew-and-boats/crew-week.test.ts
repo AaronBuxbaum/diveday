@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, shops, staffShifts, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, shops, staffShifts, trips } from "@/db/schema/index";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -14,7 +14,7 @@ const ctx = fileScopedShopContext();
 
 async function seatDiver(db: AppDb, shopId: string, tripId: string, tag: string) {
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Aboard ${tag}`, email: `crew-week-${tag}@example.com` })
     .returning();
   if (!diver) throw new Error("failed to insert diver");
@@ -132,7 +132,7 @@ describe("crewWeekFor", () => {
   it("reads nothing for somebody rostered on nothing", async () => {
     const { db, shop } = ctx;
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Not crew", email: "crew-week-none@example.com" })
       .returning();
     if (!diver) throw new Error("failed to insert person");

@@ -49,7 +49,7 @@ import {
   gearItems,
   gearReservations,
   orderLineItems,
-  people,
+  peopleWithRemoved,
   personRoles,
   recapPulses,
   reviewModerationEvents,
@@ -247,9 +247,16 @@ async function readSeriesRecordRows(tx: AppTransaction, scope: ShopExportScope) 
  */
 async function readReviewRowsWithReplies(tx: AppTransaction, shopId: string) {
   return tx
-    .select({ review: tripReviews, diverName: people.fullName, replyBody: reviewReplies.body })
+    .select({
+      review: tripReviews,
+      diverName: peopleWithRemoved.fullName,
+      replyBody: reviewReplies.body,
+    })
     .from(tripReviews)
-    .innerJoin(people, and(eq(people.id, tripReviews.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, tripReviews.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .leftJoin(
       reviewReplies,
       and(
@@ -355,8 +362,8 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
   const roleRows = await tx
     .select({ personId: personRoles.personId, role: personRoles.role })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(eq(people.shopId, shopId));
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(eq(peopleWithRemoved.shopId, shopId));
   const rolesByPerson = new Map<string, string[]>();
   for (const row of roleRows) {
     const roles = rolesByPerson.get(row.personId) ?? [];
@@ -381,23 +388,29 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
     .select({
       photo: tripRecapPhotos,
       tripTitle: trips.title,
-      uploadedByName: people.fullName,
+      uploadedByName: peopleWithRemoved.fullName,
     })
     .from(tripRecapPhotos)
     .innerJoin(trips, and(eq(trips.id, tripRecapPhotos.tripId), eq(trips.shopId, shopId)))
     .innerJoin(
-      people,
-      and(eq(people.id, tripRecapPhotos.uploadedByPersonId), eq(people.shopId, shopId)),
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, tripRecapPhotos.uploadedByPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .where(eq(tripRecapPhotos.shopId, shopId))
     .orderBy(asc(tripRecapPhotos.createdAt), asc(tripRecapPhotos.id));
 
   const reviewModerationRows = await tx
-    .select({ event: reviewModerationEvents, staffName: people.fullName })
+    .select({ event: reviewModerationEvents, staffName: peopleWithRemoved.fullName })
     .from(reviewModerationEvents)
     .innerJoin(
-      people,
-      and(eq(people.id, reviewModerationEvents.recordedByPersonId), eq(people.shopId, shopId)),
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, reviewModerationEvents.recordedByPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .where(eq(reviewModerationEvents.shopId, shopId))
     .orderBy(asc(reviewModerationEvents.occurredAt), asc(reviewModerationEvents.id));
@@ -410,7 +423,7 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
   // tied to their seat, which the shop already reads on its Reviews page.
   // A shop handed its data back gets the feedback it acted on.
   const recapPulseRows = await tx
-    .select({ pulse: recapPulses, diverName: people.fullName })
+    .select({ pulse: recapPulses, diverName: peopleWithRemoved.fullName })
     .from(recapPulses)
     // The tenant is named here rather than inferred. It does hold without
     // this — `recapPulses.personId` is copied off `bookings.personId`, and
@@ -418,7 +431,10 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
     // — but that invariant lives three files away, and the sibling
     // `trip_recap_photos` join states its own. Costs nothing; makes the
     // condition greppable in the query that depends on it.
-    .innerJoin(people, and(eq(people.id, recapPulses.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, recapPulses.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(eq(recapPulses.shopId, shopId))
     .orderBy(asc(recapPulses.createdAt), asc(recapPulses.id));
 
@@ -487,7 +503,10 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
   const staffShiftRows = await tx
     .select()
     .from(staffShifts)
-    .innerJoin(people, and(eq(people.id, staffShifts.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, staffShifts.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(eq(staffShifts.shopId, shopId))
     .orderBy(asc(staffShifts.startsAt), asc(staffShifts.id));
 
@@ -524,9 +543,9 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
   const bookingRows = await tx
     .select(getTableColumns(bookings))
     .from(bookings)
-    .leftJoin(people, eq(people.id, bookings.personId))
+    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(eq(bookings.shopId, shopId))
-    .orderBy(asc(bookings.createdAt), asc(people.fullName), asc(bookings.id));
+    .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id));
   const bookingPerson = new Map(bookingRows.map((row) => [row.id, row.personId]));
 
   const tripHelpRequestRows = await readScoped(tx, "tripHelpRequests", scope);
@@ -885,9 +904,8 @@ export function loadDiverExportBundleInput(
 async function loadDiverExportContext(tx: AppTransaction, shopId: string, personId: string) {
   const [person] = await tx
     .select()
-    .from(people)
-    // diveday:allow-deleted-people: a diver's own export covers a removed record too; it is still theirs.
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   if (!person) return null;
   const [shop] = await tx.select().from(shops).where(eq(shops.id, shopId)).limit(1);
@@ -951,14 +969,13 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
   // asks about. Only staff are ever given an account, so an account names
   // someone who held a staff role.
   const staffRows = await tx
-    .selectDistinct({ id: people.id, fullName: people.fullName })
-    .from(people)
-    // diveday:allow-deleted-people: names for every row in the bundle, removed staff included.
-    .leftJoin(personRoles, eq(personRoles.personId, people.id))
-    .leftJoin(userAccounts, eq(userAccounts.personId, people.id))
+    .selectDistinct({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .leftJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .leftJoin(userAccounts, eq(userAccounts.personId, peopleWithRemoved.id))
     .where(
       and(
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         or(inArray(personRoles.role, [...STAFF_ROLES]), isNotNull(userAccounts.id)),
       ),
     );
@@ -975,15 +992,14 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
   ];
   const planStaff = planPersonIds.length
     ? await tx
-        .select({ id: people.id, fullName: people.fullName })
-        .from(people)
-        // diveday:allow-deleted-people: a removed staff member still attributed this plan.
-        .leftJoin(personRoles, eq(personRoles.personId, people.id))
-        .leftJoin(userAccounts, eq(userAccounts.personId, people.id))
+        .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+        .from(peopleWithRemoved)
+        .leftJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+        .leftJoin(userAccounts, eq(userAccounts.personId, peopleWithRemoved.id))
         .where(
           and(
-            eq(people.shopId, shopId),
-            inArray(people.id, planPersonIds),
+            eq(peopleWithRemoved.shopId, shopId),
+            inArray(peopleWithRemoved.id, planPersonIds),
             or(
               inArray(personRoles.role, ["owner", "manager", "instructor"]),
               isNotNull(userAccounts.id),
@@ -1124,8 +1140,8 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
   const roleRows = await tx
     .select({ role: personRoles.role })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shopId), diverOwnRows(personRoles.personId, personId)))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), diverOwnRows(personRoles.personId, personId)))
     .orderBy(asc(personRoles.role));
   const rolesText = roleRows.map((row) => row.role).join("; ");
 

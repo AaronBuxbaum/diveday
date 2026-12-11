@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { compare } from "bcryptjs";
-import { and, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, shops, userAccounts } from "@/db/schema";
 import { isStaff, type Role } from "@/lib/accounts/authz";
@@ -85,7 +85,7 @@ export async function verifyCredentials(
         .from(people)
         // A person removed from the shop's lists signs in to nothing, rather
         // than being admitted and bounced by the next gate (src/lib/accounts/authz.ts).
-        .where(and(eq(people.id, account.personId), isNull(people.deletedAt)))
+        .where(eq(people.id, account.personId))
         .limit(1)
     : [];
   const [shop] = person

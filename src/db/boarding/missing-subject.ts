@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   incidentReportPeople,
-  people,
+  peopleWithRemoved,
   rollCallEventsBothSubjects,
   tripAssignments,
 } from "@/db/schema";
@@ -123,12 +123,12 @@ export async function subjectOnDeparture(
   const [member] = await tx
     .select({ personId: tripAssignments.personId })
     .from(tripAssignments)
-    .innerJoin(people, eq(people.id, tripAssignments.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
     .where(
       and(
         eq(tripAssignments.tripId, input.tripId),
         eq(tripAssignments.personId, subject.personId),
-        eq(people.shopId, input.shopId),
+        eq(peopleWithRemoved.shopId, input.shopId),
       ),
     )
     .limit(1);

@@ -7,7 +7,7 @@ import {
   bookings,
   checkoutsOfEitherPurpose,
   fareCheckouts,
-  people,
+  peopleWithRemoved,
   shops,
   tipCheckouts,
   trips,
@@ -21,7 +21,7 @@ async function oneCheckoutOfEachPurpose(db: AppDb) {
     .returning();
   if (!shop) throw new Error("shop insert failed");
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Purpose Diver" })
     .returning();
   if (!diver) throw new Error("person insert failed");

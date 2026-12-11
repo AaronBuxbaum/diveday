@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { issueAccountToken } from "@/db/accounts/account-tokens";
 import { issueDiverSignIn } from "@/db/accounts/diver-sign-in";
@@ -83,13 +83,7 @@ async function personByEmail(db: AppDb, shopId: string, email: string) {
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        eq(people.email, email.toLowerCase()),
-        isNull(people.deletedAt),
-      ),
-    )
+    .where(and(eq(people.shopId, shopId), eq(people.email, email.toLowerCase())))
     .limit(1);
   if (!person) throw new FactRefused("person_not_found", 404);
   return person;
@@ -146,7 +140,6 @@ export async function mintAnInterestUnsubscribe(
         eq(interests.shopId, shopId),
         eq(interests.scope, "anytime"),
         eq(people.email, email.toLowerCase()),
-        isNull(people.deletedAt),
       ),
     )
     .limit(1);

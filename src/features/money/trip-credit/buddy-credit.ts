@@ -7,7 +7,7 @@ import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import {
   bookingReferrals,
   bookings,
-  people,
+  peopleWithRemoved,
   seatMarks,
   shops,
   tripCreditEntries,
@@ -42,7 +42,7 @@ type Candidate = { shopId: string; buddyBookingId: string; referrerPersonId: str
  */
 function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
   const referrer = alias(bookings, "buddy_credit_referrer");
-  const referrerPerson = alias(people, "buddy_credit_referrer_person");
+  const referrerPerson = alias(peopleWithRemoved, "buddy_credit_referrer_person");
   const prior = alias(tripCreditEntries, "buddy_credit_prior");
   const priorSeat = alias(bookings, "buddy_credit_prior_seat");
   const dock = alias(seatMarks, "buddy_credit_dock");

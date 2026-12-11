@@ -2,7 +2,14 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness, listTripReadiness } from "@/db/boarding/readiness";
-import { bookings, people, personRoles, shops, userAccounts, waiverRecords } from "@/db/schema";
+import {
+  bookings,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  userAccounts,
+  waiverRecords,
+} from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
@@ -348,7 +355,7 @@ describe("physician medical clearance", () => {
   it("refuses a recorder who is not this shop's live staff, failing closed", async () => {
     const { db, shop, booking } = await heldContext();
     const [outsider] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Not Staff", email: `outsider-${randomUUID()}@x.test` })
       .returning();
     const outcome = await recordMedicalEvaluation(db, {
@@ -454,7 +461,7 @@ describe("physician medical clearance", () => {
       .values({ name: "Other", slug: `other-${randomUUID()}`, timezone: "America/New_York" })
       .returning();
     const [otherStaff] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: otherShop.id,
         fullName: "Other Owner",

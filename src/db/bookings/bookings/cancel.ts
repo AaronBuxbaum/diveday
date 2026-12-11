@@ -10,7 +10,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordDeskLine, recordSeatChange } from "@/db/platform/operations";
-import { bookings, people, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { hasArrived } from "@/lib/boarding/presence";
@@ -436,9 +436,9 @@ export async function cancelUnclaimedPartySeats(
   input: { shopId: string; leadBookingId: string; tripId: string; now: Date },
 ): Promise<PartyCancelOutcome> {
   const [lead] = await tx
-    .select({ email: bookingAddress })
+    .select({ email: bookingAddress(peopleWithRemoved) })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   const leadAddress = normalizeEmailAddress(lead?.email);
@@ -449,13 +449,13 @@ export async function cancelUnclaimedPartySeats(
       claimedAt: bookings.claimedAt,
       checkedIn: seatCheckedIn,
       personId: bookings.personId,
-      fullName: people.fullName,
-      email: bookingAddress,
+      fullName: peopleWithRemoved.fullName,
+      email: bookingAddress(peopleWithRemoved),
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
       identityBookedAs: bookings.identityBookedAs,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, input.shopId),
@@ -464,7 +464,7 @@ export async function cancelUnclaimedPartySeats(
         seatNotCancelled,
       ),
     )
-    .orderBy(asc(bookings.createdAt), asc(people.fullName), asc(bookings.id))
+    .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id))
     .for("update", { of: bookings });
   // A party seat counted aboard a boat that has left stays, like a claimed one
   // (H-20261015-aboard-diver-removal-at).

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { diveSites, people, tripAssignments, tripDives, trips } from "@/db/schema/index";
+import { diveSites, peopleWithRemoved, tripAssignments, tripDives, trips } from "@/db/schema/index";
 import { recordLostItem } from "@/features/day/lost-items/store";
 import { recordTripSighting } from "@/features/sites/trip-sightings";
 import { MINUTE_MS } from "@/lib/time/clock";
@@ -67,14 +67,14 @@ export async function putABoatOnTheWater(
   const crew = await db
     .select({ personId: tripAssignments.personId })
     .from(tripAssignments)
-    .innerJoin(people, eq(people.id, tripAssignments.personId))
-    .where(and(eq(tripAssignments.tripId, tripId), eq(people.shopId, shop.id)))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .where(and(eq(tripAssignments.tripId, tripId), eq(peopleWithRemoved.shopId, shop.id)))
     // The fixture's captain records the count; physical assignment order
     // must not change the named actor or the crew's observation order.
     .orderBy(
       sql`case when ${tripAssignments.tripRole} = 'captain' then 0 else 1 end`,
-      asc(people.fullName),
-      asc(people.id),
+      asc(peopleWithRemoved.fullName),
+      asc(peopleWithRemoved.id),
     );
   const recorder = crew[0]?.personId;
   if (!recorder) throw new Error("boat on the water fixture has no crew");

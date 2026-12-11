@@ -2,7 +2,15 @@ import { and, eq, exists, gt, ilike, inArray, isNotNull, isNull, or, sql } from 
 import { cache } from "react";
 import { withdrawUnspentCapabilities } from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { courses, divePackages, orders, people, shops, tripReviews, trips } from "@/db/schema";
+import {
+  courses,
+  divePackages,
+  orders,
+  peopleWithRemoved,
+  shops,
+  tripReviews,
+  trips,
+} from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import type { RentalPricing } from "@/lib/gear/rentals";
@@ -371,10 +379,14 @@ export async function shoreAlertConsentRecorderName(
 ): Promise<string | null> {
   if (!shop.shoreAlertConsentByPersonId) return null;
   const [row] = await db
-    .select({ name: people.fullName })
-    .from(people)
-    // diveday:allow-deleted-people: provenance names whoever recorded it.
-    .where(and(eq(people.id, shop.shoreAlertConsentByPersonId), eq(people.shopId, shop.id)))
+    .select({ name: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(
+      and(
+        eq(peopleWithRemoved.id, shop.shoreAlertConsentByPersonId),
+        eq(peopleWithRemoved.shopId, shop.id),
+      ),
+    )
     .limit(1);
   return row?.name ?? null;
 }

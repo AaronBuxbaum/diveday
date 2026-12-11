@@ -7,7 +7,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
 } from "@/db/schema/index";
@@ -247,7 +247,7 @@ describe("sendFindMyBookingLinks", () => {
     });
     if (!past) throw new Error("trip not created");
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Lena Ortiz", email: "log.days@example.com" })
       .returning();
     if (!person) throw new Error("person not created");

@@ -1,6 +1,14 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { boats, cards, diveSites, people, tripDives, tripRequirements, trips } from "@/db/schema";
+import {
+  boats,
+  cards,
+  diveSites,
+  peopleWithRemoved,
+  tripDives,
+  tripRequirements,
+  trips,
+} from "@/db/schema";
 import { at } from "./clock";
 import { HISTORY_DIVER_NAMES } from "./history";
 
@@ -11,9 +19,14 @@ export async function seedHistoryTimeline(
   staffIds: readonly string[],
 ): Promise<void> {
   const cohort = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), inArray(people.fullName, [...HISTORY_DIVER_NAMES])));
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, shopId),
+        inArray(peopleWithRemoved.fullName, [...HISTORY_DIVER_NAMES]),
+      ),
+    );
   if (cohort.length) {
     // Keep their original cast ordering without consuming the shared seed tick,
     // in one statement for the cohort.
@@ -26,9 +39,9 @@ export async function seedHistoryTimeline(
       sql`, `,
     );
     await db.execute(sql`
-      update ${people} set created_at = stamp.created_at
+      update ${peopleWithRemoved} set created_at = stamp.created_at
       from (values ${stamps}) as stamp(id, created_at)
-      where ${people.shopId} = ${shopId} and ${people.id} = stamp.id`);
+      where ${peopleWithRemoved.shopId} = ${shopId} and ${peopleWithRemoved.id} = stamp.id`);
     await db
       .update(cards)
       .set({ createdAt: at(-450, 15) })
@@ -46,9 +59,11 @@ export async function seedHistoryTimeline(
   // These are the stable demo staff who author the back-filled shop records.
   if (staffIds.length) {
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ createdAt: at(-501, 9) })
-      .where(and(eq(people.shopId, shopId), inArray(people.id, [...staffIds])));
+      .where(
+        and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, [...staffIds])),
+      );
   }
   // The shop's own hulls and sites were in its register when those trips were planned.
   await db

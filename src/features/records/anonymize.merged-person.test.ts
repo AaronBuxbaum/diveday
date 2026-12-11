@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { people, personRoles } from "@/db/schema/index";
+import { peopleWithRemoved, personRoles } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { anonymizeDiver } from "./anonymize";
 
@@ -10,10 +10,10 @@ const fileCtx = fileScopedShopContext({ history: true });
 async function erasureFixtures() {
   const { db, shop } = fileCtx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("expected the seeded owner");
   return { db, shop, owner };
@@ -22,7 +22,7 @@ async function erasureFixtures() {
 it("clears a directly erased person's staff portrait path", async () => {
   const { db, shop, owner } = await erasureFixtures();
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: shop.id,
       fullName: "Portrait subject",
@@ -34,7 +34,10 @@ it("clears a directly erased person's staff portrait path", async () => {
     (await anonymizeDiver(db, { shopId: shop.id, personId: person.id, actorPersonId: owner.id }))
       .ok,
   ).toBe(true);
-  const [after] = await db.select().from(people).where(eq(people.id, person.id));
+  const [after] = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, person.id));
   expect(after.staffPhotoPath).toBeNull();
 });
 
@@ -50,7 +53,7 @@ describe("anonymizeDiver — a merged-away record (issue #1014)", () => {
   it("erases the shell a merge left behind", async () => {
     const { db, shop, owner } = await erasureFixtures();
     const [source, survivor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         {
           shopId: shop.id,
@@ -96,8 +99,8 @@ describe("anonymizeDiver — a merged-away record (issue #1014)", () => {
 
     const rows = await db
       .select()
-      .from(people)
-      .where(inArray(people.id, [source.id, survivor.id]));
+      .from(peopleWithRemoved)
+      .where(inArray(peopleWithRemoved.id, [source.id, survivor.id]));
     expect(rows).toHaveLength(2);
     for (const row of rows) {
       expect(row.fullName).not.toBe("Adaeze Nwosu");

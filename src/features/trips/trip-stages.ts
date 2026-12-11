@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getTripManifests, listUnaccountedForByTrip } from "@/db/boarding/manifests";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { diveSites, people, tripDives, tripStageEvents, trips } from "@/db/schema/index";
+import { diveSites, peopleWithRemoved, tripDives, tripStageEvents, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips/trips";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { isStaff } from "@/lib/accounts/authz";
@@ -151,7 +151,7 @@ const READING_COLUMNS = {
   stage: tripStageEvents.stage,
   siteName: diveSites.name,
   recordedAt: tripStageEvents.recordedAt,
-  recordedByName: people.fullName,
+  recordedByName: peopleWithRemoved.fullName,
   notCounted: tripStageEvents.notCounted,
   seq: tripStageEvents.seq,
 };
@@ -178,8 +178,11 @@ export async function latestTripStage(
       and(eq(tripStageEvents.diveSiteId, diveSites.id), eq(diveSites.shopId, shopId)),
     )
     .leftJoin(
-      people,
-      and(eq(tripStageEvents.recordedByPersonId, people.id), eq(people.shopId, shopId)),
+      peopleWithRemoved,
+      and(
+        eq(tripStageEvents.recordedByPersonId, peopleWithRemoved.id),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .where(and(eq(tripStageEvents.shopId, shopId), eq(tripStageEvents.tripId, tripId)))
     .orderBy(desc(tripStageEvents.recordedAt), desc(tripStageEvents.seq))
@@ -221,8 +224,11 @@ export async function latestTripStagesByTrip(
       and(eq(tripStageEvents.diveSiteId, diveSites.id), eq(diveSites.shopId, shopId)),
     )
     .leftJoin(
-      people,
-      and(eq(tripStageEvents.recordedByPersonId, people.id), eq(people.shopId, shopId)),
+      peopleWithRemoved,
+      and(
+        eq(tripStageEvents.recordedByPersonId, peopleWithRemoved.id),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .where(and(eq(tripStageEvents.shopId, shopId), inArray(tripStageEvents.tripId, [...tripIds])))
     .orderBy(desc(tripStageEvents.recordedAt), desc(tripStageEvents.seq));
@@ -332,11 +338,14 @@ async function namedNotCounted(
     crew.size === 0
       ? []
       : await db
-          .select({ id: people.id, name: people.fullName })
-          .from(people)
-          // diveday:allow-deleted-people: a record of who was aboard names the
-          // crew member who was, by an id the roll call already proved.
-          .where(and(eq(people.shopId, shopId), inArray(people.id, [...crew.keys()])));
+          .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+          .from(peopleWithRemoved)
+          .where(
+            and(
+              eq(peopleWithRemoved.shopId, shopId),
+              inArray(peopleWithRemoved.id, [...crew.keys()]),
+            ),
+          );
   return {
     seats,
     crew: names

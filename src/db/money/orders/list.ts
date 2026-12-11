@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { personNameMatch } from "@/db/people/person-search";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import type { OrderStatus } from "@/db/schema";
-import { bookings, orderLineItems, orders, people, trips } from "@/db/schema";
+import { bookings, orderLineItems, orders, peopleWithRemoved, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { containsPattern } from "@/lib/platform/like-pattern";
 
@@ -62,12 +62,12 @@ export function shopOrderWhere(shopId: string, filter: ShopOrderFilter) {
   const conditions = [eq(orders.shopId, shopId)];
   if (filter.status) conditions.push(eq(orders.status, filter.status));
   if (filter.personId) conditions.push(eq(orders.personId, filter.personId));
-  if (filter.personQuery) conditions.push(personNameMatch(filter.personQuery));
+  if (filter.personQuery) conditions.push(personNameMatch(peopleWithRemoved, filter.personQuery));
   if (filter.q) {
     // `or(...)` is only `undefined` for an empty argument list, which this is
     // not — the non-null assertion is the shape drizzle's own types force here.
     const matches = or(
-      personNameMatch(filter.q),
+      personNameMatch(peopleWithRemoved, filter.q),
       ilike(trips.title, containsPattern(filter.q)),
       ilike(orders.description, containsPattern(filter.q)),
     );
@@ -129,7 +129,7 @@ export async function listShopOrders(
         // computed without that join would promise pages that render nothing.
         // `orders.booking_id` is a foreign key, so the left join can only ever
         // add one row per order — it never inflates the count.
-        .leftJoin(people, eq(people.id, orders.personId))
+        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
         .leftJoin(bookings, eq(bookings.id, orders.bookingId))
         // And the departure, because `?q=` matches its title: a join the row
         // query makes and the count does not is precisely the pager promising
@@ -140,9 +140,9 @@ export async function listShopOrders(
     },
     fetchRows: async (offset, limit) =>
       db
-        .select({ order: orders, person: people, trip: trips })
+        .select({ order: orders, person: peopleWithRemoved, trip: trips })
         .from(orders)
-        .leftJoin(people, eq(people.id, orders.personId))
+        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
         .leftJoin(bookings, eq(bookings.id, orders.bookingId))
         .leftJoin(trips, eq(trips.id, bookings.tripId))
         .where(where)
@@ -150,7 +150,7 @@ export async function listShopOrders(
         // timestamp: the id so a row can never land on two pages (or on none)
         // just because it shares a second with its neighbour, the name first
         // so a frozen test clock does not hand the order to a random uuid
-        .orderBy(desc(orders.createdAt), asc(people.fullName), desc(orders.id))
+        .orderBy(desc(orders.createdAt), asc(peopleWithRemoved.fullName), desc(orders.id))
         .limit(limit)
         .offset(offset),
   });
@@ -229,7 +229,7 @@ export async function countOpenOrdersBySeat(
   const rows = await db
     .select({ tripId: bookings.tripId, total: count() })
     .from(orders)
-    .leftJoin(people, eq(people.id, orders.personId))
+    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
     .innerJoin(bookings, eq(bookings.id, orders.bookingId))
     .where(
       and(shopOrderWhere(shopId, { status: "open" }), inArray(orders.bookingId, [...bookingIds])),
@@ -256,7 +256,7 @@ export async function countTripOrders(
   const [counted] = await db
     .select({ total: count() })
     .from(orders)
-    .leftJoin(people, eq(people.id, orders.personId))
+    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
     .leftJoin(bookings, eq(bookings.id, orders.bookingId))
     .where(shopOrderWhere(shopId, { status, tripId, seats }));
   return counted?.total ?? 0;
@@ -276,7 +276,7 @@ export async function countShopOrders(
   const [counted] = await db
     .select({ total: count() })
     .from(orders)
-    .leftJoin(people, eq(people.id, orders.personId))
+    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
     .leftJoin(bookings, eq(bookings.id, orders.bookingId))
     .leftJoin(trips, eq(trips.id, bookings.tripId))
     .where(shopOrderWhere(shopId, filter));
@@ -310,7 +310,7 @@ export async function getOrder(db: DbExecutor, shopId: string, orderId: string) 
   const [row] = await db
     .select({
       order: orders,
-      person: people,
+      person: peopleWithRemoved,
       // **No `referralSource` here**.
       // This order page used to carry "Sent by <slug>" on its quiet meta line,
       // on the assumption — written into the comment that stood here — that
@@ -323,7 +323,7 @@ export async function getOrder(db: DbExecutor, shopId: string, orderId: string) 
       // booking left join went with it — it existed only to carry that column.
     })
     .from(orders)
-    .leftJoin(people, eq(people.id, orders.personId))
+    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
     .where(and(eq(orders.id, orderId), eq(orders.shopId, shopId)))
     .limit(1);
   if (!row) return null;
@@ -337,10 +337,14 @@ export async function getOrder(db: DbExecutor, shopId: string, orderId: string) 
   // Shop-scoped as well as id-matched: `created_by_person_id` is a foreign key,
   // not a claim, but this query is never the place to widen a tenant boundary.
   const [createdBy] = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
-    // diveday:allow-deleted-people: who raised the order, removed staff included.
-    .where(and(eq(people.id, row.order.createdByPersonId), eq(people.shopId, shopId)))
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(
+      and(
+        eq(peopleWithRemoved.id, row.order.createdByPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
+    )
     .limit(1);
   // Recorded at insert, never inferred from whoever holds which role today: a
   // diver's own purchase stands as its own creator, and "by <their name>"

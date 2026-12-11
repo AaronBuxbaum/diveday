@@ -7,7 +7,13 @@ import {
 } from "@/db/bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
-import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  notificationDeliveries,
+  peopleWithRemoved,
+  shops,
+  trips,
+} from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import type { DiverLocale } from "@/i18n/settings";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
@@ -153,11 +159,11 @@ export async function planReadinessLinkRescue(
   // by the shop the capability itself named, never by anything the caller sent.
   const [context] = await db
     .select({
-      personId: people.id,
+      personId: peopleWithRemoved.id,
       tripId: trips.id,
-      email: bookingAddress,
-      diverName: people.fullName,
-      personLocale: people.locale,
+      email: bookingAddress(peopleWithRemoved),
+      diverName: peopleWithRemoved.fullName,
+      personLocale: peopleWithRemoved.locale,
       shopName: shops.name,
       shopLocale: shops.defaultLocale,
       timezone: shops.timezone,
@@ -165,7 +171,7 @@ export async function planReadinessLinkRescue(
       courseId: trips.courseId,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(

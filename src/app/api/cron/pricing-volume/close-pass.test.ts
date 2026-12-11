@@ -7,7 +7,7 @@ import {
   collectionEntries,
   orderLineItems,
   orders,
-  people,
+  peopleWithRemoved,
   pricingVolumeStatements,
   shopSubscriptions,
   shops,
@@ -46,7 +46,10 @@ async function percentShop(
     })
     .returning();
   if (!row) throw new Error("shop insert failed");
-  const [owner] = await db.insert(people).values({ shopId: row.id, fullName: "Owner" }).returning();
+  const [owner] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId: row.id, fullName: "Owner" })
+    .returning();
   if (!owner) throw new Error("person insert failed");
   await db
     .insert(userAccounts)

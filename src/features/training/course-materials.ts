@@ -1,6 +1,6 @@
 import { aliasedTable, and, asc, eq, gte, inArray, isNotNull, lte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, people, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 import { nowDate } from "@/lib/time/clock";
@@ -38,7 +38,7 @@ export async function courseMaterialsDoneByPerson(
 ): Promise<Map<string, CourseMaterialsDone>> {
   const done = new Map<string, CourseMaterialsDone>();
   if (input.personIds.length === 0) return done;
-  const marker = aliasedTable(people, "materials_marker");
+  const marker = aliasedTable(peopleWithRemoved, "materials_marker");
   const rows = await db
     .select({
       personId: bookings.personId,

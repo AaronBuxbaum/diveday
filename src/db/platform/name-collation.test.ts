@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, diveSites, gearItems, people } from "@/db/schema";
+import { courses, diveSites, gearItems, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 
 /**
@@ -45,20 +45,20 @@ const ICU_ORDER = ["Ana", "Ángel", "Bea", "Ñuria", "Zoe"];
 describe("people.full_name ordering (PGlite, the engine the suite runs on)", () => {
   it("returns ICU order from a query that names no collation", async () => {
     const inserted = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values(NAMES.map((fullName) => ({ shopId: ctx.shop.id, fullName })))
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
 
     const rows = await ctx.db
-      .select({ fullName: people.fullName })
-      .from(people)
+      .select({ fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
       .where(
         inArray(
-          people.id,
+          peopleWithRemoved.id,
           inserted.map((row) => row.id),
         ),
       )
-      .orderBy(asc(people.fullName));
+      .orderBy(asc(peopleWithRemoved.fullName));
 
     expect(rows.map((row) => row.fullName)).toEqual(ICU_ORDER);
   });
@@ -188,17 +188,22 @@ describe("people.full_name matching, not ordering", () => {
 
   it("folds case but never accents, so a search says what it means", async () => {
     const [inserted] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: ctx.shop.id, fullName: "ÁNGEL RUIZ" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!inserted) throw new Error("person insert returned no row");
 
     const matches = async (query: string) =>
       (
         await ctx.db
-          .select({ id: people.id })
-          .from(people)
-          .where(and(eq(people.id, inserted.id), ilike(people.fullName, `%${query}%`)))
+          .select({ id: peopleWithRemoved.id })
+          .from(peopleWithRemoved)
+          .where(
+            and(
+              eq(peopleWithRemoved.id, inserted.id),
+              ilike(peopleWithRemoved.fullName, `%${query}%`),
+            ),
+          )
       ).length === 1;
 
     expect(await matches("ángel")).toBe(true);

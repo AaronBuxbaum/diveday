@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookings, people } from "@/db/schema";
+import { bookings, peopleWithRemoved } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { fileScopedShopContext } from "@/test/db";
 import { createTrip, editTripSection, listStaff, listTripScheduleDays } from "./trips";
@@ -33,7 +33,7 @@ async function course(windows = SATS.slice(0, 2)) {
   });
   if (!trip) throw new Error("course not created");
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Ana Ruiz" })
     .returning();
   const [staff] = await listStaff(db, shop.id);

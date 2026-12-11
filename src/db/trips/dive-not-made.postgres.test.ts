@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
 import {
   diveNotMadeEvents,
-  people,
+  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
   shops,
@@ -35,7 +35,7 @@ describePostgres("a dive not made raced against its first count", () => {
       .returning();
     if (!shop) throw new Error("shop insert returned no row");
     const [crew] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Sal Moretti" })
       .returning();
     if (!crew) throw new Error("person insert returned no row");

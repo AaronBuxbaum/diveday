@@ -6,7 +6,7 @@ import type { AppDb } from "@/db/client";
 import { standingReleaseByBooking } from "@/db/safety/medical-alerts";
 import {
   activityEventsAllAudiences,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
   trips,
@@ -52,7 +52,7 @@ let seq = 0;
 async function makeStaff(db: AppDb, shopId: string, roles: Role[]): Promise<string> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Alert Saver ${seq}` })
     .returning();
   if (!person) throw new Error("failed to insert staff");

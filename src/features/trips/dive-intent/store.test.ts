@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, notInArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, shops, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { diveIntentTally } from "@/lib/trips/dive-intent.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -12,9 +12,9 @@ let seq = 0;
 async function makeDiver(db: AppDb, shopId: string) {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Diver ${seq}`, email: `intent.${seq}@bluemantis.dive` })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!person) throw new Error("failed to insert diver");
   return person.id;
 }

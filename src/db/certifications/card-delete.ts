@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, people, trips } from "@/db/schema";
+import { bookings, cards, peopleWithRemoved, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import { nowDate } from "@/lib/time/clock";
 
@@ -52,10 +52,11 @@ export async function softDeleteCard(
     if (!card) return false;
     personId = card.personId;
     await tx
-      .select({ id: people.id })
-      .from(people)
-      // diveday:allow-deleted-people: the card's own holder, locked before the card is touched; a removed record keeps its cards.
-      .where(and(eq(people.id, card.personId), eq(people.shopId, input.shopId)))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.id, card.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
       .for("no key update");
     const seats = tx
       .select({ tripId: bookings.tripId })

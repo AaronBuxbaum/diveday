@@ -1,5 +1,5 @@
 /** Historical receipt evidence after a local disconnect; no credentials or provider calls. */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { recordCounterOrder } from "@/db/money/orders";
 import { integrationSyncRecords, people, personRoles, userAccounts } from "@/db/schema";
 import type { FactContext } from "./index";
@@ -15,7 +15,6 @@ export async function seedDisconnectedSquareReceipt({ db, shop, actorId, now }: 
     .where(
       and(
         eq(people.shopId, shop.id),
-        isNull(people.deletedAt),
         eq(personRoles.role, "owner"),
         eq(userAccounts.status, "active"),
       ),

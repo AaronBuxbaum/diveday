@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema/index";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
@@ -365,7 +365,7 @@ describe("isLiveShopStaff", () => {
       .returning();
     if (!otherShop) throw new Error("failed to insert other shop");
     const [otherPerson] = await context.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Other Owner", email: "other-owner@example.com" })
       .returning();
     if (!otherPerson) throw new Error("failed to insert other shop’s staff person");

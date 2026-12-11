@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cards, interests, people, tripHelpRequests, tripRequirements } from "@/db/schema/index";
+import {
+  cards,
+  interests,
+  peopleWithRemoved,
+  tripHelpRequests,
+  tripRequirements,
+} from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { getTripGuests } from "./store";
@@ -104,7 +110,7 @@ describe("getTripGuests", () => {
         });
       const joiner = async (fullName: string, night: boolean) => {
         const [person] = await db
-          .insert(people)
+          .insert(peopleWithRemoved)
           .values({ shopId: shop.id, fullName, email: `${fullName.split(" ")[0]}@example.com` })
           .returning();
         if (!person) throw new Error("setup: person missing");

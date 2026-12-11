@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
-import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { bindSignInToken } from "@/lib/accounts/magic-sign-in";
 import { totpCode } from "@/lib/accounts/totp";
@@ -20,7 +20,10 @@ async function fixture() {
     .select()
     .from(userAccounts)
     .where(eq(userAccounts.email, DEV_STAFF_LOGINS.owner.email));
-  const [person] = await db.select().from(people).where(eq(people.id, account.personId));
+  const [person] = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, account.personId));
   const email = "verified-owner@example.com";
   await db.update(shops).set({ isDemo: false }).where(eq(shops.id, person.shopId));
   await db
@@ -88,7 +91,10 @@ describe("magic email sign-in", () => {
           .set({ status: "disabled" })
           .where(eq(userAccounts.id, h.account.id));
       if (reason === "deleted")
-        await h.db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, h.person.id));
+        await h.db
+          .update(peopleWithRemoved)
+          .set({ deletedAt: nowDate() })
+          .where(eq(peopleWithRemoved.id, h.person.id));
       if (reason === "demo")
         await h.db.update(shops).set({ isDemo: true }).where(eq(shops.id, h.person.shopId));
       if (reason === "namespace")

@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { calledOffColumns } from "@/test/called-off";
@@ -128,9 +128,9 @@ describe("listFeedTrips", () => {
     const { db, shop, personId } = await context();
     // Every booked diver on the shop's upcoming trips.
     const divers = await db
-      .select({ name: people.fullName })
+      .select({ name: peopleWithRemoved.fullName })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.shopId, shop.id), ne(bookings.status, "cancelled")));
     expect(divers.length).toBeGreaterThan(0);
 

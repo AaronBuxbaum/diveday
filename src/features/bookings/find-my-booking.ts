@@ -89,7 +89,6 @@ export async function sendFindMyBookingLinks(
       and(
         eq(bookings.shopId, input.shopId),
         eq(people.email, email),
-        isNull(people.deletedAt),
         seatNotCancelled,
         eq(trips.status, "scheduled"),
         // Not yet departed, buffer included. The one place the rule is applied as a
@@ -238,7 +237,6 @@ async function sendLatestLogEntry(
       and(
         eq(people.shopId, input.shopId),
         eq(people.email, input.email),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
       ),
     )

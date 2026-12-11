@@ -25,7 +25,7 @@ import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
   tripAssignments,
@@ -133,14 +133,17 @@ async function currentRollCallCrew(
     .select({
       personId: tripAssignments.personId,
       incarnation: tripAssignments.offlineIncarnation,
-      anonymizedAt: people.anonymizedAt,
+      anonymizedAt: peopleWithRemoved.anonymizedAt,
     })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(people, eq(people.id, tripAssignments.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
     .leftJoin(
       personRoles,
-      and(eq(personRoles.personId, people.id), inArray(personRoles.role, [...STAFF_ROLES])),
+      and(
+        eq(personRoles.personId, peopleWithRemoved.id),
+        inArray(personRoles.role, [...STAFF_ROLES]),
+      ),
     )
     .where(
       and(
@@ -148,7 +151,7 @@ async function currentRollCallCrew(
         eq(tripAssignments.tripId, tripId),
         eq(tripAssignments.personId, personId),
         eq(trips.shopId, shopId),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         isOnTripCrew(tx, shopId, tripId),
       ),
     )

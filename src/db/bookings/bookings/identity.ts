@@ -13,6 +13,7 @@ import {
   lostItems,
   notificationSendQueue,
   people,
+  peopleWithRemoved,
   trips,
   waiverRecords,
 } from "@/db/schema";
@@ -90,11 +91,17 @@ export async function confirmBookingIdentity(
         personId: bookings.personId,
         heldName: bookings.heldEmergencyContactName,
         heldPhone: bookings.heldEmergencyContactPhone,
-        recordName: people.emergencyContactName,
-        recordPhone: people.emergencyContactPhone,
+        recordName: peopleWithRemoved.emergencyContactName,
+        recordPhone: peopleWithRemoved.emergencyContactPhone,
       })
       .from(bookings)
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
+      .innerJoin(
+        peopleWithRemoved,
+        and(
+          eq(peopleWithRemoved.id, bookings.personId),
+          eq(peopleWithRemoved.shopId, bookings.shopId),
+        ),
+      )
       .where(
         and(
           eq(bookings.id, input.bookingId),
@@ -126,9 +133,11 @@ export async function confirmBookingIdentity(
     if (!row) return null;
     if (carry) {
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ emergencyContactName: carry.name, emergencyContactPhone: carry.phone })
-        .where(and(eq(people.id, row.personId), eq(people.shopId, input.shopId)));
+        .where(
+          and(eq(peopleWithRemoved.id, row.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+        );
     }
     await settleConfirmedPackageCoverage(tx, {
       shopId: input.shopId,
@@ -563,9 +572,7 @@ export async function splitBookingIdentity(
         const [taken] = await tx
           .select({ id: people.id })
           .from(people)
-          .where(
-            and(eq(people.shopId, input.shopId), eq(people.email, email), isNull(people.deletedAt)),
-          )
+          .where(and(eq(people.shopId, input.shopId), eq(people.email, email)))
           .limit(1);
         if (taken) return { refused: "email_in_use" as const };
       }

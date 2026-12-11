@@ -5,7 +5,7 @@ import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
 import { listChecklistItems } from "@/db/boarding/pre-departure-check";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   preDepartureCheckEvents,
   rollCallEventsBothSubjects,
   shops,
@@ -769,7 +769,7 @@ it("opens only the witnessed original person for authorized review, and stops af
     sameAssignment: true,
   });
   const [replacement] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Synthetic replacement" })
     .returning();
   await db.update(bookings).set({ personId: replacement.id }).where(eq(bookings.id, booking.id));
@@ -800,22 +800,25 @@ it("opens only the witnessed original person for authorized review, and stops af
     name: null,
     sameAssignment: false,
   });
-  await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, original.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ deletedAt: nowDate() })
+    .where(eq(peopleWithRemoved.id, original.personId));
   expect(await (await identify(request())).json()).toEqual({ name: null, sameAssignment: false });
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({
       deletedAt: nowDate(),
       mergedIntoPersonId: replacement.id,
       mergedAt: nowDate(),
       mergedByPersonId: staffPersonId,
     })
-    .where(eq(people.id, original.personId));
+    .where(eq(peopleWithRemoved.id, original.personId));
   expect(await (await identify(request())).json()).toEqual({ name: null, sameAssignment: false });
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ deletedAt: null, mergedIntoPersonId: null, mergedAt: null, mergedByPersonId: null })
-    .where(eq(people.id, original.personId));
+    .where(eq(peopleWithRemoved.id, original.personId));
   expect(
     (
       await anonymizeDiver(db, {

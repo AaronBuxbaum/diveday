@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { recordFlySafeTold, sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
-import { bookings, people, personRoles, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, personRoles, trips } from "@/db/schema/index";
 import type { NotificationProvider } from "@/lib/messages/notifications/index";
 import { HOUR_MS } from "@/lib/time/clock";
 
@@ -44,7 +44,7 @@ export async function failTheFlySafeCorrections(db: AppDb, shop: { id: string },
     ["Contact Diver", "contact-diver@example.com"],
   ] as const) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: name, email })
       .returning();
     if (!person) throw new Error("flying guidance fixture person missing");

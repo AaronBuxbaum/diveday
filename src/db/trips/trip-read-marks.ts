@@ -17,7 +17,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import {
   activityEventsAllAudiences,
   bookings,
-  people,
+  peopleWithRemoved,
   tripHelpRequests,
   tripReadMarks,
   trips,
@@ -169,13 +169,16 @@ export async function listCatchUpSince(
       params: activityEventsAllAudiences.params,
       seq: activityEventsAllAudiences.seq,
       occurredAt: activityEventsAllAudiences.occurredAt,
-      subjectName: people.fullName,
+      subjectName: peopleWithRemoved.fullName,
     })
     .from(activityEventsAllAudiences)
     .innerJoin(trips, eq(trips.id, activityEventsAllAudiences.tripId))
     .leftJoin(
-      people,
-      and(eq(people.id, activityEventsAllAudiences.subjectPersonId), eq(people.shopId, shopId)),
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, activityEventsAllAudiences.subjectPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .leftJoin(
       bookings,

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { people, personRoles } from "@/db/schema";
+import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -33,8 +33,8 @@ async function heldPayment() {
   const [owner] = await db
     .select({ personId: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(eq(people.shopId, shop.id))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   if (!owner) throw new Error("fixture needs staff");
   const row = await insertHeldRow(db, {

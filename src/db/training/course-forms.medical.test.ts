@@ -4,7 +4,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   courseFormVersions,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
 } from "@/db/schema";
@@ -31,14 +31,14 @@ async function courseContext() {
   const [seat] = await db
     .select({
       bookingId: bookings.id,
-      personId: people.id,
-      fullName: people.fullName,
+      personId: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
       tripId: trips.id,
       courseId: trips.courseId,
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
@@ -51,7 +51,10 @@ async function courseContext() {
     .limit(1);
   if (!seat?.courseId) throw new Error("seed has no upcoming course seat");
   // An adult on file, so the guardian rule is a choice each test makes.
-  await db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, seat.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: "1990-04-02" })
+    .where(eq(peopleWithRemoved.id, seat.personId));
   await db
     .update(bookings)
     .set({ identityUnconfirmedAt: null })

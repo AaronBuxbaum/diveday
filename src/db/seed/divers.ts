@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@/db/client";
-import { cards, type DiveSpecialty, people, personRoles } from "@/db/schema";
+import { cards, type DiveSpecialty, peopleWithRemoved, personRoles } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { buildCast, type Cast, customerDefs } from "./cast";
 import { birthDateTurning, dateAt, nextCreatedAt } from "./clock";
@@ -24,9 +24,9 @@ export async function seedDivers(
   shopId: string,
   /** The staffer every verified card here was checked by — see `reviewedBy`. */
   reviewerId: string,
-): Promise<Cast<typeof people.$inferSelect>> {
+): Promise<Cast<typeof peopleWithRemoved.$inferSelect>> {
   const inserted = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values(
       customerDefs.map((customer, i) => ({
         shopId,

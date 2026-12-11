@@ -8,7 +8,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   crewMarks,
-  people,
+  peopleWithRemoved,
   rollCallEventsBothSubjects,
   seatMarks,
   shops,
@@ -147,17 +147,17 @@ async function offlineNoteSubjectErased(
   const [row] =
     "bookingId" in subject
       ? await tx
-          .select({ anonymizedAt: people.anonymizedAt })
+          .select({ anonymizedAt: peopleWithRemoved.anonymizedAt })
           .from(bookings)
-          .innerJoin(people, eq(people.id, bookings.personId))
-          // diveday:allow-deleted-people: an erased person is removed; that is the question.
+          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
           .where(and(eq(bookings.id, subject.bookingId), eq(bookings.shopId, shopId)))
           .limit(1)
       : await tx
-          .select({ anonymizedAt: people.anonymizedAt })
-          .from(people)
-          // diveday:allow-deleted-people: an erased person is removed; that is the question.
-          .where(and(eq(people.id, subject.personId), eq(people.shopId, shopId)))
+          .select({ anonymizedAt: peopleWithRemoved.anonymizedAt })
+          .from(peopleWithRemoved)
+          .where(
+            and(eq(peopleWithRemoved.id, subject.personId), eq(peopleWithRemoved.shopId, shopId)),
+          )
           .limit(1);
   return !row || row.anonymizedAt !== null;
 }
@@ -337,13 +337,12 @@ export async function reclaimReleasedSeat(
   // Both names in one read, and only on this rare branch — a roll-call tap must
   // not pay for the trail of the case it almost never hits.
   const named = await tx
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
-    // diveday:allow-deleted-people: names for the trail line about this seat.
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
     .where(
       and(
-        eq(people.shopId, input.shopId),
-        inArray(people.id, [input.recordedByPersonId, input.personId]),
+        eq(peopleWithRemoved.shopId, input.shopId),
+        inArray(peopleWithRemoved.id, [input.recordedByPersonId, input.personId]),
       ),
     );
   const names = new Map(named.map((row) => [row.id, row.fullName] as const));

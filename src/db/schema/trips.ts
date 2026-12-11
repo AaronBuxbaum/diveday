@@ -17,7 +17,7 @@ import {
 import { PLAN_CHANGE_REASONS } from "@/lib/trips/plan-change";
 import type { TripDefaultField } from "@/lib/trips/trip-defaults";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
 import { diveSites } from "./dive-sites";
 import { requirementColumns } from "./requirement";
@@ -552,7 +552,7 @@ export const trips = pgTable(
     }),
     courseTeachingNoteAt: timestamp("course_teaching_note_at", { withTimezone: true }),
     courseTeachingNoteByPersonId: uuid("course_teaching_note_by_person_id").references(
-      () => people.id,
+      () => peopleWithRemoved.id,
     ),
     /** Staff pause on automatic recap delivery for this departure. */
     recapAutoSendPaused: boolean("recap_auto_send_paused").notNull().default(false),
@@ -883,9 +883,9 @@ export const executedDives = pgTable(
      * staff chat", and a note box with no code above it is exactly that.
      */
     planChangeNote: text("plan_change_note"),
-    recordedByPersonId: uuid("recorded_by_person_id").references(() => people.id),
+    recordedByPersonId: uuid("recorded_by_person_id").references(() => peopleWithRemoved.id),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
@@ -995,11 +995,11 @@ export const tripSightings = pgTable(
     count: integer("count").notNull().default(1),
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /** When the first tap landed; `updated_at` moves with every later one. */
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
   (table) => [

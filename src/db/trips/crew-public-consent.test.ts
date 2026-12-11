@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles, shops, tripAssignments } from "@/db/schema";
+import { peopleWithRemoved, personRoles, shops, tripAssignments } from "@/db/schema";
 import {
   listShopStaff,
   setCrewPublicConsent,
@@ -50,9 +50,12 @@ describe("tripPublicCrew", () => {
     // not is absent. The seed deliberately leaves some of the cast silent
     // (`staffDefs.namedToDivers`), so both halves have members.
     const assigned = await db
-      .select({ personId: tripAssignments.personId, consentAt: people.crewPublicConsentAt })
+      .select({
+        personId: tripAssignments.personId,
+        consentAt: peopleWithRemoved.crewPublicConsentAt,
+      })
       .from(tripAssignments)
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
       .where(eq(tripAssignments.tripId, tripId));
     const consented = assigned.filter((row) => row.consentAt !== null).map((row) => row.personId);
     const silent = assigned.filter((row) => row.consentAt === null).map((row) => row.personId);
@@ -132,7 +135,10 @@ describe("tripPublicCrew", () => {
     const [member] = crew;
     if (!member) throw new Error("expected a consented crew member on the seeded departure");
 
-    await db.update(people).set({ fullName: shape.fullName }).where(eq(people.id, member.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: shape.fullName })
+      .where(eq(peopleWithRemoved.id, member.personId));
     expect(
       await setCrewPublicConsent(db, {
         shopId: shop.id,
@@ -158,7 +164,10 @@ describe("tripPublicCrew", () => {
     const { db, shop, tripId, crew } = await aCrewedDeparture();
     const [member] = crew;
     if (!member) throw new Error("expected a consented crew member on the seeded departure");
-    await db.update(people).set({ fullName: "Prince" }).where(eq(people.id, member.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Prince" })
+      .where(eq(peopleWithRemoved.id, member.personId));
     await setCrewPublicConsent(db, {
       shopId: shop.id,
       personId: member.personId,
@@ -185,7 +194,10 @@ describe("tripPublicCrew", () => {
     // pairing, and it is the worse of the two: it renders a bullet with the
     // role and languages after it and no name in front of them.
     await expect(
-      db.update(people).set({ crewPublicName: name }).where(eq(people.id, member.personId)),
+      db
+        .update(peopleWithRemoved)
+        .set({ crewPublicName: name })
+        .where(eq(peopleWithRemoved.id, member.personId)),
     ).rejects.toThrow();
   });
 
@@ -202,9 +214,9 @@ describe("tripPublicCrew", () => {
     const [member] = crew;
     if (!member) throw new Error("expected a consented crew member on the seeded departure");
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ fullName: "Okonkwo, Talia" })
-      .where(eq(people.id, member.personId));
+      .where(eq(peopleWithRemoved.id, member.personId));
     // No `publicName`: exactly what the form posts when the box is untouched.
     await setCrewPublicConsent(db, {
       shopId: shop.id,
@@ -244,9 +256,9 @@ describe("tripPublicCrew", () => {
     ).toBe(false);
 
     const [row] = await db
-      .select({ name: people.crewPublicName, at: people.crewPublicConsentAt })
-      .from(people)
-      .where(eq(people.id, silent.person.id));
+      .select({ name: peopleWithRemoved.crewPublicName, at: peopleWithRemoved.crewPublicConsentAt })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, silent.person.id));
     expect(row).toEqual({ name: null, at: null });
     expect(await tripPublicCrew(db, shop.id, tripId)).not.toContainEqual(
       expect.objectContaining({ personId: silent.person.id }),
@@ -270,9 +282,9 @@ describe("tripPublicCrew", () => {
       consented: false,
     });
     const [row] = await db
-      .select({ name: people.crewPublicName, at: people.crewPublicConsentAt })
-      .from(people)
-      .where(eq(people.id, member.personId));
+      .select({ name: peopleWithRemoved.crewPublicName, at: peopleWithRemoved.crewPublicConsentAt })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, member.personId));
     expect(row).toEqual({ name: null, at: null });
   });
 
@@ -293,7 +305,7 @@ describe("setCrewPublicConsent", () => {
   it("refuses a person who is not this shop's staff", async () => {
     const { db, shop } = ctx;
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Priya Raman" })
       .returning();
     if (!diver) throw new Error("diver insert failed");
@@ -333,10 +345,10 @@ describe("setCrewPublicConsent", () => {
   it("records when they agreed, and clears it rather than dating a withdrawal", async () => {
     const { db, shop } = ctx;
     const [staff] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, STAFF_ROLES[0])))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, STAFF_ROLES[0])))
       .limit(1);
     if (!staff) throw new Error("seeded shop has no staff");
     const at = new Date("2030-08-05T13:00:00Z");
@@ -349,9 +361,9 @@ describe("setCrewPublicConsent", () => {
       now: at,
     });
     const [agreed] = await db
-      .select({ consentAt: people.crewPublicConsentAt })
-      .from(people)
-      .where(eq(people.id, staff.id));
+      .select({ consentAt: peopleWithRemoved.crewPublicConsentAt })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, staff.id));
     // A timestamp rather than a boolean: for a consent, *when* is half of what
     // makes it a record.
     expect(agreed?.consentAt).toEqual(at);
@@ -363,9 +375,9 @@ describe("setCrewPublicConsent", () => {
       consented: false,
     });
     const [withdrawn] = await db
-      .select({ consentAt: people.crewPublicConsentAt })
-      .from(people)
-      .where(eq(people.id, staff.id));
+      .select({ consentAt: peopleWithRemoved.crewPublicConsentAt })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, staff.id));
     // Null, not a second timestamp: the standing answer is the fact worth
     // keeping, and a shop holding a former employee's revoked consent date
     // serves nobody.
@@ -459,9 +471,9 @@ describe("listShopStaff and the name a diver reads", () => {
     // row, which is the whole reason the roster cannot read the name alone.
     expect(await named()).not.toContain("Mar");
     const [stored] = await db
-      .select({ name: people.crewPublicName, at: people.crewPublicConsentAt })
-      .from(people)
-      .where(eq(people.id, member.personId));
+      .select({ name: peopleWithRemoved.crewPublicName, at: peopleWithRemoved.crewPublicConsentAt })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, member.personId));
     expect(stored?.name).toBe("Mar");
     expect(stored?.at).not.toBeNull();
 

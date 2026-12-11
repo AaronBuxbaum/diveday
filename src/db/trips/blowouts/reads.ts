@@ -9,7 +9,7 @@ import {
   bookingPayments,
   bookings,
   disruptionRecoveryEvents,
-  people,
+  peopleWithRemoved,
   tripAssignments,
   tripBlowoutDivers,
   tripBlowouts,
@@ -106,19 +106,19 @@ export async function listDayBlowoutDepartures(
     .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   if (rows.length === 0) return [];
   const crewRows = await db
-    .select({ tripId: tripAssignments.tripId, fullName: people.fullName })
+    .select({ tripId: tripAssignments.tripId, fullName: peopleWithRemoved.fullName })
     .from(tripAssignments)
-    .innerJoin(people, eq(people.id, tripAssignments.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
     .where(
       and(
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         inArray(
           tripAssignments.tripId,
           rows.map((row) => row.id),
         ),
       ),
     )
-    .orderBy(asc(people.fullName), asc(people.id));
+    .orderBy(asc(peopleWithRemoved.fullName), asc(peopleWithRemoved.id));
   return rows.map((row) => ({
     ...row,
     crew: crewRows.filter((crew) => crew.tripId === row.id).map((crew) => crew.fullName),
@@ -169,17 +169,23 @@ export async function getTripBlowout(
   now = nowDate(),
 ): Promise<TripBlowoutRecord | null> {
   const [blowout] = await db
-    .select({ blowout: tripBlowouts, calledBy: people })
+    .select({ blowout: tripBlowouts, calledBy: peopleWithRemoved })
     .from(tripBlowouts)
-    .leftJoin(people, eq(people.id, tripBlowouts.calledByPersonId))
+    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripBlowouts.calledByPersonId))
     .where(and(eq(tripBlowouts.tripId, tripId), eq(tripBlowouts.shopId, shopId)))
     .limit(1);
   if (!blowout) return null;
 
   const rows = await db
-    .select({ diver: tripBlowoutDivers, person: people, source: bookings })
+    .select({ diver: tripBlowoutDivers, person: peopleWithRemoved, source: bookings })
     .from(tripBlowoutDivers)
-    .innerJoin(people, and(eq(people.id, tripBlowoutDivers.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, tripBlowoutDivers.personId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
+    )
     .innerJoin(
       bookings,
       and(eq(bookings.id, tripBlowoutDivers.bookingId), eq(bookings.shopId, shopId)),
@@ -190,7 +196,7 @@ export async function getTripBlowout(
         eq(tripBlowoutDivers.shopId, shopId),
       ),
     )
-    .orderBy(people.fullName);
+    .orderBy(peopleWithRemoved.fullName);
 
   const offeredIds = [...new Set(rows.flatMap((row) => row.diver.offeredTripIds))];
   const offeredTrips = offeredIds.length
@@ -251,10 +257,9 @@ export async function getTripBlowout(
   const actorIds = [...new Set(recoveryEvents.map((event) => event.actorPersonId))];
   const actors = actorIds.length
     ? await db
-        .select({ id: people.id, name: people.fullName })
-        .from(people)
-        // diveday:allow-deleted-people: audit actors resolve live, including the anonymized name after erasure.
-        .where(and(eq(people.shopId, shopId), inArray(people.id, actorIds)))
+        .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+        .from(peopleWithRemoved)
+        .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, actorIds)))
     : [];
   const recoveryActors = Object.fromEntries(actors.map((actor) => [actor.id, actor.name]));
   const payments = await paymentsByBooking(

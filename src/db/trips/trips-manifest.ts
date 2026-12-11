@@ -1,8 +1,8 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookings, people } from "@/db/schema";
+import { bookings, people, peopleWithRemoved } from "@/db/schema";
 import { seatNotCancelled } from "./trips-queries";
 
 /**
@@ -20,20 +20,13 @@ export async function listTripDiverContacts(db: AppDb, shopId: string, tripId: s
     .select({
       bookingId: bookings.id,
       fullName: people.fullName,
-      email: bookingAddress,
+      email: bookingAddress(people),
       phone: people.phone,
       locale: people.locale,
     })
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
-    .where(
-      and(
-        eq(bookings.shopId, shopId),
-        eq(bookings.tripId, tripId),
-        seatNotCancelled,
-        isNull(people.deletedAt),
-      ),
-    );
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatNotCancelled));
 }
 
 /**
@@ -122,9 +115,9 @@ export async function listTripDiverContacts(db: AppDb, shopId: string, tripId: s
  */
 export async function getTripRoster(db: DbExecutor, shopId: string, tripId: string) {
   return db
-    .select({ booking: bookings, person: people, checkedIn: seatCheckedIn })
+    .select({ booking: bookings, person: peopleWithRemoved, checkedIn: seatCheckedIn })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(tripRosterWhere(shopId, tripId))
     .orderBy(...tripRosterOrder);
 }
@@ -141,10 +134,14 @@ export function tripRosterWhere(shopId: string, tripId: string) {
     // The person's own shop too, not only the booking's: a held seat
     // prints the matched person's email and phone, so a booking whose
     // person_id ever pointed across tenants must not carry them here.
-    eq(people.shopId, shopId),
+    eq(peopleWithRemoved.shopId, shopId),
     seatNotCancelled,
   );
 }
 
 /** The roster's order, stated in full above `getTripRoster`. */
-export const tripRosterOrder = [asc(bookings.createdAt), asc(people.fullName), asc(bookings.id)];
+export const tripRosterOrder = [
+  asc(bookings.createdAt),
+  asc(peopleWithRemoved.fullName),
+  asc(bookings.id),
+];

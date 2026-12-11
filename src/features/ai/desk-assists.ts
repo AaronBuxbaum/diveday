@@ -63,7 +63,6 @@ export async function readUnsurePair(
       and(
         eq(people.shopId, shopId),
         inArray(people.id, [sourceId, survivorId]),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
       ),

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, notificationDeliveries, people, trips } from "@/db/schema";
+import { bookings, notificationDeliveries, peopleWithRemoved, trips } from "@/db/schema";
 import type { CourtesyProvider } from "@/lib/messages/notifications/courtesy";
 import type { SmsProvider } from "@/lib/messages/notifications/sms";
 import { fileScopedShopContext } from "@/test/db";
@@ -33,7 +33,10 @@ it("forwards bounded timeout signals through the WhatsApp fallback and SMS provi
   if (!party.ok) throw new Error("booking failed");
   const bookingId = party.bookings[0].bookingId;
   const personId = party.bookings[0].personId;
-  await db.update(people).set({ phone: "+13055550142" }).where(eq(people.id, personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ phone: "+13055550142" })
+    .where(eq(peopleWithRemoved.id, personId));
   await db
     .update(trips)
     .set({ meetingPointLabel: "North Pier", meetingPointAddress: "1 Dock St" })

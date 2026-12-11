@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   courses,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
@@ -41,12 +41,12 @@ describe("seeded crew — every shop role × trip role combination", () => {
     const { db, shop } = await seededShopContext();
 
     const staff = await db
-      .select({ id: people.id, fullName: people.fullName })
-      .from(people)
+      .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.shopId, shop.id),
-          inArray(people.fullName, [LEAD_INSTRUCTOR_NAME, RELIEF_INSTRUCTOR_NAME]),
+          eq(peopleWithRemoved.shopId, shop.id),
+          inArray(peopleWithRemoved.fullName, [LEAD_INSTRUCTOR_NAME, RELIEF_INSTRUCTOR_NAME]),
         ),
       );
     const relief = staff.find((row) => row.fullName === RELIEF_INSTRUCTOR_NAME);
@@ -99,10 +99,10 @@ describe("seeded crew — every shop role × trip role combination", () => {
     // too, and this is where that gets noticed.
     const { db, shop } = await seededShopContext();
     const instructors = await db
-      .select({ fullName: people.fullName })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "instructor")));
+      .select({ fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "instructor")));
     expect(instructors.map((row) => row.fullName).sort()).toEqual(
       [LEAD_INSTRUCTOR_NAME, RELIEF_INSTRUCTOR_NAME].sort(),
     );

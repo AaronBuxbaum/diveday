@@ -8,7 +8,7 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
-  people,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema/index";
 import { setShopTimezone } from "@/db/shop-setup/shops";
@@ -203,9 +203,9 @@ describe("sendDueCheckoutRecoveries", () => {
   it("writes in the language the diver booked in, not the shop's", async () => {
     const { db } = await pendingCheckoutContext(3);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ locale: "es-ES" })
-      .where(eq(people.email, "casey-cart@example.com"));
+      .where(eq(peopleWithRemoved.email, "casey-cart@example.com"));
     const email = fakeEmail();
     await sendDueCheckoutRecoveries(db, {
       now: NOW,
@@ -397,9 +397,14 @@ describe("sendDueCheckoutRecoveries", () => {
     it("never nudges someone who has opted out of courtesy email", async () => {
       const { db, shop } = await pendingCheckoutContext(3);
       await db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ courtesyEmailOptOutAt: new Date(NOW.getTime() - 24 * HOUR_MS) })
-        .where(and(eq(people.shopId, shop.id), eq(people.email, "casey-cart@example.com")));
+        .where(
+          and(
+            eq(peopleWithRemoved.shopId, shop.id),
+            eq(peopleWithRemoved.email, "casey-cart@example.com"),
+          ),
+        );
 
       const email = fakeEmail();
       const summary = await sendDueCheckoutRecoveries(db, {
@@ -877,13 +882,17 @@ describe("sendDueCheckoutRecoveries", () => {
   it("never emails a diver whose record has been erased", async () => {
     const { db, shop, checkoutId } = await pendingCheckoutContext(3);
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+      );
     const [casey] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Casey Cart")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Casey Cart")),
+      );
     if (!owner || !casey) throw new Error("fixture people missing");
 
     const erased = await anonymizeDiver(db, {

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import {
   type IssuedCapability,
@@ -16,6 +16,7 @@ import {
   lostItems,
   notificationSendQueue,
   people,
+  peopleWithRemoved,
   shops,
   tripScheduleDays,
   trips,
@@ -85,14 +86,7 @@ export async function departureNoteAudience(
     .select({ n: count(bookings.id) })
     .from(bookings)
     .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
-    .where(
-      and(
-        eq(bookings.shopId, shopId),
-        eq(bookings.tripId, tripId),
-        seatHeld,
-        isNull(people.deletedAt),
-      ),
-    );
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatHeld));
   return row?.n ?? 0;
 }
 
@@ -221,17 +215,10 @@ async function claimDepartureNote(
     if (block) return { ok: false as const, reason: block };
     const body = foldDepartureNote(input.body);
     const seats = await tx
-      .select({ booking: bookings, person: bookingRecipient })
+      .select({ booking: bookings, person: bookingRecipient(people) })
       .from(bookings)
       .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
-      .where(
-        and(
-          eq(bookings.shopId, input.shopId),
-          eq(bookings.tripId, trip.id),
-          seatHeld,
-          isNull(people.deletedAt),
-        ),
-      );
+      .where(and(eq(bookings.shopId, input.shopId), eq(bookings.tripId, trip.id), seatHeld));
     const inserted = await tx.execute(sql`
       insert into departure_notes (shop_id, trip_id, body, sent_by_person_id, recipients, sent_at)
       select ${input.shopId}::uuid, ${trip.id}::uuid, ${body}, ${input.actorPersonId}::uuid,
@@ -386,10 +373,10 @@ export async function listDepartureNotes(db: DbExecutor, shopId: string, tripId:
       recipients: departureNotes.recipients,
       delivered: departureNotes.delivered,
       sentAt: departureNotes.sentAt,
-      sentByName: people.fullName,
+      sentByName: peopleWithRemoved.fullName,
     })
     .from(departureNotes)
-    .leftJoin(people, eq(people.id, departureNotes.sentByPersonId))
+    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, departureNotes.sentByPersonId))
     .where(and(eq(departureNotes.shopId, shopId), eq(departureNotes.tripId, tripId)))
     .orderBy(asc(departureNotes.sentAt));
 }

@@ -6,7 +6,7 @@ import type { AppDb } from "@/db/client";
 import {
   bookings,
   checkoutsOfEitherPurpose,
-  people,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   trips,
@@ -35,7 +35,7 @@ async function setup(db: AppDb) {
     .returning();
   if (!shop) throw new Error("shop insert failed");
   const [ana, ben, diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: "Ana Reyes" },
       { shopId: shop.id, fullName: "Ben Okafor" },

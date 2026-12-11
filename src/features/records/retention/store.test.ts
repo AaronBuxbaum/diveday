@@ -887,9 +887,9 @@ describe("every retention window deletes", () => {
         .where(eq(schema.waiverRecords.shopId, shop.id))
         .limit(1);
       const staff = await db
-        .select({ id: schema.people.id })
-        .from(schema.people)
-        .where(eq(schema.people.shopId, shop.id))
+        .select({ id: schema.peopleWithRemoved.id })
+        .from(schema.peopleWithRemoved)
+        .where(eq(schema.peopleWithRemoved.shopId, shop.id))
         .limit(2);
       if (!record || staff.length < 2) throw new Error("seeded fixtures missing");
       // Clear the seat's own one-per-kind rows so the two written here are the only ones.

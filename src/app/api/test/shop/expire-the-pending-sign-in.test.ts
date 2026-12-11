@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
-import { accountSignInChallenges, people, shops, userAccounts } from "@/db/schema";
+import { accountSignInChallenges, peopleWithRemoved, shops, userAccounts } from "@/db/schema";
 import {
   createPendingHandle,
   hashPendingHandle,
@@ -31,7 +31,7 @@ async function fixture() {
     })
     .returning();
   const [person] = await ctx.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Auth fixture" })
     .returning();
   const [account] = await ctx.db

@@ -16,6 +16,7 @@ import {
   diveSites,
   executedDives,
   people,
+  peopleWithRemoved,
   personRoles,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
@@ -272,13 +273,13 @@ async function atSeaCrew(
   shopId: string,
 ): Promise<{ personId: string; tripRole: TripAssignmentRole }[]> {
   const rows = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
     .where(
       and(
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         inArray(
-          people.fullName,
+          peopleWithRemoved.fullName,
           AT_SEA_CREW.map((member) => member.fullName),
         ),
       ),
@@ -330,7 +331,6 @@ async function seatTheDivers(
       and(
         eq(people.shopId, shopId),
         eq(personRoles.role, "diver"),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         notInArray(people.id, seated),
         inArray(people.id, carded),
@@ -495,9 +495,9 @@ async function writeTheRecord(
 
   // The guides pair the boat at the dock, ten minutes before she sails.
   const [guide] = await db
-    .select({ fullName: people.fullName })
-    .from(people)
-    .where(eq(people.id, guideId))
+    .select({ fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, guideId))
     .limit(1);
   for (const [index, seats] of TEAMS.entries()) {
     const members = seats.flatMap((seat) => (divers[seat] ? [divers[seat]] : []));

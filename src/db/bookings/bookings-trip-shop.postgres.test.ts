@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { sqlStateOf } from "@/db/platform/query-helpers";
-import { bookings, people, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
@@ -51,7 +51,7 @@ async function shopWithTrip(db: AppDb, label: string) {
     .returning();
   if (!trip) throw new Error("trip insert returned no row");
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: `${label} Diver`, email: `${suffix}@example.com` })
     .returning();
   if (!person) throw new Error("person insert returned no row");

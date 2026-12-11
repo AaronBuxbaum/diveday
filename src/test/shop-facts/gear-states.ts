@@ -1,7 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { gearItems, gearReservations, people } from "@/db/schema/index";
-import { livePerson } from "@/db/trips/trips-live";
+import { gearItems, gearReservations, people, peopleWithRemoved } from "@/db/schema/index";
 import { createCounterRental } from "@/features/gear/gear-counter-rentals";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -38,7 +37,7 @@ export async function leaveTwoUnitsUncollected(
   const [holder] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma"), livePerson()))
+    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma")))
     .limit(1);
   if (units.length !== labels.length || !holder) return null;
   for (const unit of units) {
@@ -91,7 +90,7 @@ export async function returnTheBenchedUnitWithAConcern(
   const [holder] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, CONCERN_HOLDER), livePerson()))
+    .where(and(eq(people.shopId, shopId), eq(people.fullName, CONCERN_HOLDER)))
     .limit(1);
   if (!unit || !holder) return null;
   const [already] = await db
@@ -144,13 +143,13 @@ export async function lendAMaskToSomeoneWithNoWaiver(
   const [existing] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, RENTER), livePerson()))
+    .where(and(eq(people.shopId, shopId), eq(people.fullName, RENTER)))
     .limit(1);
   if (existing) return { personId: existing.id, label: mask.label };
   const [renter] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: RENTER })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!renter) return null;
   const today = calendarDateInTimezone(now, timezone);
   const rental = await createCounterRental(db, {

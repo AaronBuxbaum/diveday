@@ -14,7 +14,7 @@ import {
   gearItems,
   gearReservations,
   orders,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   trips,
@@ -420,10 +420,10 @@ async function rehearsalWithASeat(
 ) {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const startsAt = at.startsAt ?? new Date(NOW.getTime() + 48 * HOUR_MS);
   const trip = await createTrip(db, {
@@ -662,7 +662,7 @@ describe("rehearsal coverage: a real rehearsal", () => {
   it("spends none of a seated diver's prepaid dives", async () => {
     const { db, shop } = ctx;
     const [holder] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Pack Holder", email: "pack-holder@example.com" })
       .returning();
     if (!holder) throw new Error("person insert failed");

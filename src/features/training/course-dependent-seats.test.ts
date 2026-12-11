@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, courses, people, tripAssignments } from "@/db/schema/index";
+import { bookings, cards, courses, peopleWithRemoved, tripAssignments } from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -28,9 +28,9 @@ let seq = 0;
 async function verifiedOpenWaterDiver(db: AppDb, shopId: string) {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Student ${seq}`, email: `carried-${seq}@example.com` })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!person) throw new Error("person insert failed");
   await db.insert(cards).values({
     kind: "level",

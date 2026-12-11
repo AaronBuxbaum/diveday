@@ -1,7 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
-import { people, personRoles, staffCredentials, tripAssignments, trips } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  personRoles,
+  staffCredentials,
+  tripAssignments,
+  trips,
+} from "@/db/schema";
 import { getSafetyMonth, getSafetyYear } from "@/features/safety/safety-report/store";
 import { lapsedRungs, lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
@@ -118,7 +124,7 @@ describe("renewing annual professional status", () => {
   it("accepts the same original issue date or no new issue date", async () => {
     const { db, shop } = await setup();
     const [member] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Renewed instructor" })
       .returning();
     if (!member) throw new Error("staff member missing");
@@ -157,7 +163,7 @@ describe("future-dated renewals", () => {
   it("refuses renewal or correction issued after today and keeps the current crew warning", async () => {
     const { db, shop } = await setup();
     const [member] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Lapsed instructor" })
       .returning();
     if (!member) throw new Error("staff member missing");
@@ -201,7 +207,7 @@ describe("renewing a staff credential", () => {
       .limit(1);
     if (!sailing) throw new Error("expected a sailed history boat");
     const [member] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Renewal test" })
       .returning();
     if (!member) throw new Error("expected a staff member");

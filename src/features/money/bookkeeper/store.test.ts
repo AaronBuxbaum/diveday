@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
   activityEventsAllAudiences,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   userAccounts,
@@ -79,7 +79,7 @@ async function staffer(
   input: { name: string; email: string; role: "owner" | "manager"; status?: "active" | "disabled" },
 ) {
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: input.name, email: input.email })
     .returning();
   if (!person) throw new Error("person insert failed");

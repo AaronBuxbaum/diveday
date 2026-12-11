@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, inArray, isNotNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookings, courseFormVersions, people, trips } from "@/db/schema";
+import { bookings, courseFormVersions, peopleWithRemoved, trips } from "@/db/schema";
 import {
   listCourseForms,
   recordPaperCourseForm,
@@ -115,13 +115,13 @@ export async function seedCourseFormWording(
     .select({
       bookingId: bookings.id,
       tripId: bookings.tripId,
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.shopId, shopId), inArray(bookings.tripId, tripIds), seatNotCancelled))
     // A fixed order, so each student's signing time is a function of the seed.
-    .orderBy(asc(people.fullName), asc(bookings.id));
+    .orderBy(asc(peopleWithRemoved.fullName), asc(bookings.id));
   let signing = 0;
   for (const student of students) {
     for (const form of required.get(student.tripId) ?? []) {

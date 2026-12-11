@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { eq, sql } from "drizzle-orm";
 import { expect, it, onTestFinished } from "vitest";
 import type { DbExecutor } from "@/db/client";
-import { computerDiveProfiles, computerDives, computerImportBatches, people } from "@/db/schema";
+import {
+  computerDiveProfiles,
+  computerDives,
+  computerImportBatches,
+  peopleWithRemoved,
+} from "@/db/schema";
 import { clearDemoSchedule, deleteDemoShopCascade } from "@/db/seed";
 import { commitComputerFiles } from "@/features/after-the-dive/computer-dives";
 import {
@@ -113,7 +118,12 @@ describePostgres("computer imports and shop lifecycle ordering", () => {
         await releaseOnce();
       }
       expect(await importing).toMatchObject({ message: "not_found" });
-      expect(await pg.db.select().from(people).where(eq(people.id, scope.personId))).toEqual([]);
+      expect(
+        await pg.db
+          .select()
+          .from(peopleWithRemoved)
+          .where(eq(peopleWithRemoved.id, scope.personId)),
+      ).toEqual([]);
       await expectNoGraph(pg.db, scope.shopId);
     },
   );

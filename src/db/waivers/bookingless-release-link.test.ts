@@ -5,7 +5,7 @@ import { revokeLinksSentToOldContact } from "@/db/people/contact-change";
 import {
   activityEventsAllAudiences,
   capabilities,
-  people,
+  peopleWithRemoved,
   personRoles,
   waiverDrafts,
   waiverRecords,
@@ -56,7 +56,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 async function diver(email: string | null = "unscheduled@dive.day") {
   const [person] = await ctx.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId: ctx.shop.id,
       fullName: "Unscheduled Diver",
@@ -620,8 +620,8 @@ describe("a corrected contact and an erasure", () => {
     const [owner] = await ctx.db
       .select({ personId: personRoles.personId })
       .from(personRoles)
-      .innerJoin(people, eq(people.id, personRoles.personId))
-      .where(and(eq(people.shopId, ctx.shop.id), eq(personRoles.role, "owner")))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+      .where(and(eq(peopleWithRemoved.shopId, ctx.shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("owner missing");
     const erased = await anonymizeDiver(ctx.db, {

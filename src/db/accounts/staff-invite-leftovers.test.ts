@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { people, personRoles, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
 import { removeStaffMember, restoreStaffMember } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
 import { consumeAccountToken, issueAccountToken } from "./account-tokens";
@@ -18,7 +18,7 @@ async function makeStaff(db: AppDb, shopId: string, status: "invited" | "active"
   seq += 1;
   const email = `leftover.${seq}@example.com`;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Leftover ${seq}`, email })
     .returning();
   if (!person) throw new Error("failed to insert staff");

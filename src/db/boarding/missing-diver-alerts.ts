@@ -4,7 +4,7 @@ import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
 import { incidentReports, people, shops, trips, userAccounts } from "@/db/schema";
-import { livePerson, liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import {
   missingDiverPush,
   type NotificationProvider,
@@ -709,7 +709,6 @@ async function reachedLogins(db: AppDb, shopId: string, personIds: readonly stri
       and(
         eq(people.shopId, shopId),
         inArray(people.id, [...personIds]),
-        livePerson(),
         isNull(people.anonymizedAt),
         eq(userAccounts.status, "active"),
       ),

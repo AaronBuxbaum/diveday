@@ -2,7 +2,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
-import { bookings, people, personRoles, trips as tripsTable } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, personRoles, trips as tripsTable } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { matchPastedPeople, PASTE_NEW_PERSON, seatPastedList } from "./store";
@@ -17,10 +17,12 @@ async function context() {
   const open = trips.find((trip) => trip.title === "Two-Tank Reef — Christ of the Abyss");
   if (!open) throw new Error("expected seeded trip missing");
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])),
+    )
     .limit(1);
   if (!staff) throw new Error("seed has no staff actor");
   /** Leave exactly `free` seats on the open departure. */
@@ -147,9 +149,9 @@ describe("seatPastedList", () => {
     const leo = outcomes[1];
     if (!leo?.ok) throw new Error("Leo was not seated");
     const [seat] = await db
-      .select({ deliveryEmail: bookings.deliveryEmail, email: people.email })
+      .select({ deliveryEmail: bookings.deliveryEmail, email: peopleWithRemoved.email })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(eq(bookings.id, leo.bookingId));
     // Leo's record holds no address; the roster reads the seat's, which is the inbox.
     expect(seat).toEqual({ deliveryEmail: "a@x.test", email: null });

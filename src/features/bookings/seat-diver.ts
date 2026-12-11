@@ -19,7 +19,7 @@ import {
   correctFlySafeForPerson,
   type FlySafeCorrectionOutcome,
 } from "@/db/safety/fly-safe-correction";
-import { people, trips } from "@/db/schema/index";
+import { peopleWithRemoved, trips } from "@/db/schema/index";
 import { type SendRescheduleNoticesOptions, sendSeatMoveNotice } from "@/db/trips/trip-rescheduled";
 import { liveTrip } from "@/db/trips/trips";
 import {
@@ -378,13 +378,13 @@ export async function seatParty(
     // A record the name match left in doubt may be someone else; nothing typed lands on it.
     if (!dateOfBirth || booking.identityUnconfirmed) continue;
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth })
       .where(
         and(
-          eq(people.id, booking.personId),
-          eq(people.shopId, input.shopId),
-          isNull(people.dateOfBirth),
+          eq(peopleWithRemoved.id, booking.personId),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          isNull(peopleWithRemoved.dateOfBirth),
         ),
       );
   }

@@ -8,7 +8,7 @@ import {
   bookings,
   cards,
   courses,
-  people,
+  peopleWithRemoved,
   tripAssignments,
 } from "@/db/schema";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
@@ -77,7 +77,7 @@ async function session(db: AppDb, shopId: string, courseTitle: string) {
 async function seatCardedStudent(db: AppDb, shopId: string, tripId: string) {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Undo Student ${seq}`, email: `undo-student-${seq}@example.com` })
     .returning();
   if (!person) throw new Error("student not inserted");
@@ -156,9 +156,9 @@ describe("restoreBooking on a course session", () => {
     const student = await seatCardedStudent(db, shop.id, trip.id);
     await cancelBooking(db, shop.id, student.bookingId);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: bornYearsBefore(trip.startsAt, minimumAge) })
-      .where(eq(people.id, student.personId));
+      .where(eq(peopleWithRemoved.id, student.personId));
 
     expect(await restoreBooking(db, shop.id, student.bookingId)).toBe("course_min_age");
     expect(await statusOf(db, student.bookingId)).toBe("cancelled");
@@ -293,9 +293,9 @@ describe("undoBookingNoShow on a course session", () => {
       await db.update(courses).set({ minimumAge }).where(eq(courses.id, course.id));
     }
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: bornYearsBefore(trip.startsAt, minimumAge) })
-      .where(eq(people.id, student.personId));
+      .where(eq(peopleWithRemoved.id, student.personId));
 
     expect(await undo()).toMatchObject({ ok: true, state: "conflict", conflict: "course_min_age" });
     expect(await statusOf(db, student.bookingId)).toBe("no_show");

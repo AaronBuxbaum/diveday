@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, people, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import type { DiveIntent } from "@/lib/trips/dive-intent";
 import { demoTodayDepartureStart } from "./clock";
@@ -62,9 +62,9 @@ export async function seedDiveIntents(db: DbExecutor, shopId: string) {
   // client (`scripts/check-db-concurrency.mjs`).
   for (const answer of ANSWERS) {
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shopId), eq(people.email, answer.email)))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, answer.email)))
       .limit(1);
     if (!person) continue;
     await db

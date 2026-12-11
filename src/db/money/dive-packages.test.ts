@@ -13,7 +13,7 @@ import {
   courses,
   divePackageEntitlements,
   orders,
-  people,
+  peopleWithRemoved,
   shops,
   trips as tripsTable,
 } from "@/db/schema";
@@ -46,9 +46,9 @@ const fileCtx = fileScopedShopContext();
 async function packageContext() {
   const { db, shop } = fileCtx;
   const [person] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(eq(people.shopId, shop.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   const [booking] = await db
     .select({ id: bookings.id })

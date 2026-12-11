@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, priorVisits, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, priorVisits, trips } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -195,9 +195,9 @@ describe("welcomeCueInputsByBooking", () => {
     );
     if (!earlier || !later) throw new Error("welcome fixture needs two departures");
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Noor Haddad" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!person) throw new Error("fixture insert failed");
     const seat = async (
       tripId: string,
@@ -313,9 +313,9 @@ describe("welcomeCueInputsByBooking", () => {
     async function regular() {
       const { db, shop } = ctx;
       const [person] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: shop.id, fullName: "Ines Ortega" })
-        .returning({ id: people.id });
+        .returning({ id: peopleWithRemoved.id });
       if (!person) throw new Error("fixture insert failed");
       const departure = async (startsAt: Date) => {
         const trip = await createTrip(db, {

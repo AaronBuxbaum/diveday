@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { issueAccountToken } from "./account-tokens";
@@ -30,7 +30,7 @@ describePostgres("accepting an invite while the invitee is removed", () => {
     if (!shop) throw new Error("shop insert returned no row");
     const email = `invitee-${suffix}@example.com`;
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Invitee", email })
       .returning();
     if (!person) throw new Error("person insert returned no row");

@@ -8,7 +8,7 @@ import {
   cards,
   courses,
   diveSites,
-  people,
+  peopleWithRemoved,
   shops,
   tripDives,
   tripRequirements,
@@ -239,13 +239,13 @@ export async function getBookingReadinessDetail(
       tripTitle: trips.title,
       startsAt: trips.startsAt,
       endsAt: trips.endsAt,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       shopName: shops.name,
       timezone: shops.timezone,
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(eq(bookings.id, bookingId))
     .limit(1);

@@ -5,7 +5,14 @@ import { recordOrderCollection } from "@/db/money/collection-ledger";
 import type { NewOrderLineItem } from "@/db/money/orders";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
-import { activityEventsAllAudiences, orderLineItems, orders, people, shops } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  orderLineItems,
+  orders,
+  people,
+  peopleWithRemoved,
+  shops,
+} from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { isStaff } from "@/lib/accounts/authz";
 import {
@@ -22,9 +29,15 @@ class AttemptConflict extends Error {}
 async function activePayer(tx: DbExecutor, shopId: string, personId: string) {
   await boundLockWaits(tx);
   const [payer] = await tx
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), isNull(people.deletedAt)))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(
+      and(
+        eq(peopleWithRemoved.id, personId),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
+      ),
+    )
     .for("no key update");
   return payer;
 }
@@ -148,13 +161,7 @@ export async function createLocalOrder(
       const [actor] = await tx
         .select({ name: people.fullName })
         .from(people)
-        .where(
-          and(
-            eq(people.id, input.actorPersonId),
-            eq(people.shopId, input.shopId),
-            isNull(people.deletedAt),
-          ),
-        );
+        .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)));
       const event = await tx
         .insert(activityEventsAllAudiences)
         .values({
@@ -263,13 +270,7 @@ export async function recordLocalOrderReceipt(
       const [actor] = await tx
         .select({ name: people.fullName })
         .from(people)
-        .where(
-          and(
-            eq(people.id, input.actorPersonId),
-            eq(people.shopId, input.shopId),
-            isNull(people.deletedAt),
-          ),
-        );
+        .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)));
       const event = await tx
         .insert(activityEventsAllAudiences)
         .values({
@@ -358,13 +359,7 @@ export async function voidLocalOrder(
       const [actor] = await tx
         .select({ name: people.fullName })
         .from(people)
-        .where(
-          and(
-            eq(people.id, input.actorPersonId),
-            eq(people.shopId, input.shopId),
-            isNull(people.deletedAt),
-          ),
-        );
+        .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)));
       await tx.insert(activityEventsAllAudiences).values({
         shopId: input.shopId,
         orderId: order.id,

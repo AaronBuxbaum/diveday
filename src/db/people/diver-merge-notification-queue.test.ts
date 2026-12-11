@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { notificationSendQueue, people, personRoles, trips } from "@/db/schema";
+import { notificationSendQueue, peopleWithRemoved, personRoles, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { mergeDiverRecords } from "./diver-merge";
@@ -11,13 +11,13 @@ describe("diver merge and subject-bound notification retries", () => {
   it("discards source-bound sealed retries without touching the survivor's retries", async () => {
     const { db, shop } = ctx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     const [source, survivor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
         { shopId: shop.id, fullName: "Maya Rivera", email: "survivor-merge@example.com" },

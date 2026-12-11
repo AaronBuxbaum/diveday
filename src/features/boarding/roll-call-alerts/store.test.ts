@@ -26,7 +26,7 @@ afterEach(() => {
 
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
@@ -82,7 +82,7 @@ async function departure(endedAgo: number, opts: { rehearsal?: boolean; title?: 
   }
   const [staff] = await listStaff(db, shop.id);
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Ana Ruiz" })
     .returning();
   if (!staff || !person) throw new Error("fixture people missing");
@@ -108,10 +108,10 @@ async function departure(endedAgo: number, opts: { rehearsal?: boolean; title?: 
 async function ownerEmails() {
   const { db, shop } = ctx;
   const owners = await db
-    .select({ personId: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner"])));
+    .select({ personId: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, ["owner"])));
   return new Set(owners.map((owner) => owner.personId));
 }
 
@@ -166,7 +166,7 @@ describe("sendStaleRollCallAlerts", () => {
     const { db, shop, trip, mark } = await departure(2 * HOUR);
     await mark("after_dive_1", "not_boarded");
     const [second] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Bea Soto" })
       .returning();
     const [staff, crewMember] = await listStaff(db, shop.id);

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { crewNotices, people, shops, trips, userAccounts } from "@/db/schema";
+import { crewNotices, peopleWithRemoved, shops, trips, userAccounts } from "@/db/schema";
 import { createTrip, editTrip } from "@/db/trips/trips";
 import { changeTripCrew, listStaff, setTripCrew } from "@/db/trips/trips-crew";
 import { moveTrip } from "@/db/trips/trips-schedule";
@@ -51,7 +51,7 @@ async function context() {
   if (!owner || !crew) throw new Error("demo staff missing an owner or a crew member");
   // An address the assertions can pick out, on the person and on any login.
   const email = `crew-${randomUUID()}@diveday.example`;
-  await db.update(people).set({ email }).where(eq(people.id, crew.id));
+  await db.update(peopleWithRemoved).set({ email }).where(eq(peopleWithRemoved.id, crew.id));
   await db.update(userAccounts).set({ email }).where(eq(userAccounts.personId, crew.id));
   return { db, shop, owner, crew };
 }
@@ -183,7 +183,10 @@ describe("the hourly pass", () => {
 
   it("sends one message for a departure the person was put on, in their language", async () => {
     const { db, shop, owner, crew } = await context();
-    await db.update(people).set({ locale: "es-ES" }).where(eq(people.id, crew.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ locale: "es-ES" })
+      .where(eq(peopleWithRemoved.id, crew.id));
     const trip = await departure(3, "Two-Tank Reef");
     await changeTripCrew(
       db,

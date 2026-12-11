@@ -4,7 +4,7 @@ import {
   type courses,
   type DiveSpecialty,
   type diveSites,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   type TripAssignmentRole,
@@ -32,13 +32,13 @@ async function crewIdsByRole(db: DbExecutor, shopId: string): Promise<Map<string
   return new Map(
     (
       await db
-        .select({ id: people.id, role: personRoles.role })
-        .from(people)
-        .innerJoin(personRoles, eq(personRoles.personId, people.id))
+        .select({ id: peopleWithRemoved.id, role: personRoles.role })
+        .from(peopleWithRemoved)
+        .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
         .where(
           and(
-            eq(people.shopId, shopId),
-            or(ne(personRoles.role, "captain"), eq(people.fullName, CAPTAIN_NAME)),
+            eq(peopleWithRemoved.shopId, shopId),
+            or(ne(personRoles.role, "captain"), eq(peopleWithRemoved.fullName, CAPTAIN_NAME)),
           ),
         )
     ).map((row) => [row.role, row.id]),

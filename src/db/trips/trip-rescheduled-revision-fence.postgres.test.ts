@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { cancelDeparture } from "@/db/boarding/aboard-at-sea";
 import { confirmBookingIdentity, createBooking } from "@/db/bookings/bookings";
 import { claimDueHeldSends } from "@/db/messages/held-sends.test-support";
-import { bookings, people, shops, tripScheduleDays, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, tripScheduleDays, trips } from "@/db/schema";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
@@ -105,9 +105,9 @@ describePostgres("initial held reschedule revision fence", () => {
 
     const { provider, sent } = fakeEmail();
     const [resolvedPerson] = await pg.db
-      .select({ email: people.email })
-      .from(people)
-      .where(eq(people.id, booking.personId));
+      .select({ email: peopleWithRemoved.email })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, booking.personId));
     await confirmBookingIdentity(
       pg.db,
       {
@@ -787,9 +787,9 @@ describePostgres("initial held reschedule revision fence", () => {
       // before person/booking locks at the shop material fence.
       await waitForLockWaiters(pg.db, 1, 2_000);
       await pg.db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ email: `changed-${booking.personId}@example.com` })
-        .where(eq(people.id, booking.personId));
+        .where(eq(peopleWithRemoved.id, booking.personId));
     } finally {
       releaseShopUpdate.resolve();
       await updateShop;

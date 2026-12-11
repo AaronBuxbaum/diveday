@@ -7,7 +7,7 @@ import {
   bookings,
   checkoutsOfEitherPurpose,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   personRoles,
   trips,
 } from "@/db/schema";
@@ -196,10 +196,10 @@ describe("a seat the desk turned away", () => {
       .set({ status: "no_show", turnedAwayAt: at, turnedAwayReason: "medical" })
       .where(eq(bookings.id, bookingId));
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     const [row] = await db
       .select({ personId: bookings.personId })

@@ -5,7 +5,7 @@ import {
   cards,
   diveSites,
   incidentReports,
-  people,
+  peopleWithRemoved,
   shops,
   tripReviews,
   tripSightings,
@@ -412,9 +412,9 @@ describe("the recap highlight", () => {
       .where(eq(diveSites.shopId, ctx.shop.id))
       .limit(1);
     const [person] = await ctx.db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, ctx.shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, ctx.shop.id))
       .limit(1);
     if (!trip || !site || !person) throw new Error("seed is missing a trip, a site or a person");
     await ctx.db
@@ -610,12 +610,12 @@ describe("the recap highlight", () => {
 describe("the same-person read", () => {
   it("sends only a pair's live, verified cards", async () => {
     const [a, b] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: ctx.shop.id, fullName: "Rosa Quintero Assist", email: "rosa.a@example.test" },
         { shopId: ctx.shop.id, fullName: "Rosa Quintero Assist", email: "rq.b@example.test" },
       ])
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!a || !b) throw new Error("people were not inserted");
     await ctx.db.insert(cards).values([
       // A card removed as wrong, and a claim nobody checked: neither is a level held.

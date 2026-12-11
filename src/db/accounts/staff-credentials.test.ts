@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { people, personRoles, staffCredentialKind } from "@/db/schema";
+import { peopleWithRemoved, personRoles, staffCredentialKind } from "@/db/schema";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import {
@@ -24,7 +24,7 @@ async function makePerson(
 ): Promise<string> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId,
       fullName: opts.name ?? `Staff ${seq}`,
@@ -194,9 +194,9 @@ describe("listStaffCredentials", () => {
     // A staffer who leaves is deleted, not scrubbed: their card must not go on
     // being listed. A credential deleted by hand must not either.
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: new Date("2026-06-01T00:00:00Z") })
-      .where(eq(people.id, departed));
+      .where(eq(peopleWithRemoved.id, departed));
     expect(await deleteStaffCredential(db, shop.id, removed.id, staff)).toBe(true);
 
     const listed = (await listStaffCredentials(db, shop.id)).filter((row) =>

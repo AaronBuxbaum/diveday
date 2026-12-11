@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { interests, people, personRoles, shops, trips } from "@/db/schema/index";
+import { interests, peopleWithRemoved, personRoles, shops, trips } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { createInvitationUnderCooldown } from "./store";
@@ -26,7 +26,7 @@ describePostgres("createInvitationUnderCooldown under real concurrency", () => {
       .values({ name: `Cooldown ${suffix}`, slug: `cooldown-${suffix}`, timezone: "UTC" })
       .returning();
     const [author, diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Desk Author", email: `author-${suffix}@example.com` },
         { shopId: shop.id, fullName: "Asked Twice", email: `diver-${suffix}@example.com` },

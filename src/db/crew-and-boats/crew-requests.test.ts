@@ -8,7 +8,7 @@ import {
   courses,
   crewAssignmentRequests,
   crewAvailabilityBlocks,
-  people,
+  peopleWithRemoved,
   personRoles,
   staffCredentials,
 } from "@/db/schema";
@@ -46,7 +46,7 @@ async function context() {
 /** A live person of this shop who is not staff — the classic wrong actor. */
 async function diverPerson(db: Awaited<ReturnType<typeof context>>["db"], shopId: string) {
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Just A Diver", email: `diver-${randomUUID()}@x.test` })
     .returning();
   await db.insert(personRoles).values({ personId: person.id, role: "diver" });
@@ -634,7 +634,7 @@ describe("tripRatioGapNeedsInstructor", () => {
     }
     for (let i = withinRatio; i < withinRatio + overBy; i++) {
       const [extraDiver] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({
           shopId: shop.id,
           fullName: `Ratio Diver ${i}`,

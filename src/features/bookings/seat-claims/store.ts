@@ -1,4 +1,15 @@
-import { and, asc, desc, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getViewSelectedFields,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { type AboardHold, heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
@@ -24,13 +35,14 @@ import {
   courses,
   lostItems,
   people,
+  peopleWithRemoved,
   type Shop,
   shops,
   trips,
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 import { confirmClaimedSeat } from "@/db/waivers/waiver-issue";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
@@ -108,11 +120,11 @@ export async function getClaimPageData(
   });
   if (!capability) return null;
   const [row] = await db
-    .select({ booking: bookings, trip: trips, shop: shops, person: people })
+    .select({ booking: bookings, trip: trips, shop: shops, person: peopleWithRemoved })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, capability.bookingId), eq(bookings.shopId, capability.shopId)))
     .limit(1);
   if (!row) return null;
@@ -327,9 +339,7 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
   const [atAddress] = await tx
     .select()
     .from(people)
-    .where(
-      and(eq(people.shopId, capability.shopId), eq(people.email, email), isNull(people.deletedAt)),
-    )
+    .where(and(eq(people.shopId, capability.shopId), eq(people.email, email)))
     .limit(1);
   // Another name on this address is somebody else on a shared inbox: they get
   // their own record below, and nothing of this one's is read for them.
@@ -448,9 +458,11 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
   // The claimant's own number onto the record they matched, if it has none.
   if (existing && input.phone?.trim() && !person.phone) {
     await tx
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ phone: await storedPhone(tx, capability.shopId, input.phone) })
-      .where(and(eq(people.id, person.id), eq(people.shopId, capability.shopId)));
+      .where(
+        and(eq(peopleWithRemoved.id, person.id), eq(peopleWithRemoved.shopId, capability.shopId)),
+      );
   }
 
   // Supersede any current waiver record on this booking that isn't the
@@ -715,11 +727,11 @@ export async function issuePartySeatClaims(
         checkedIn: seatCheckedIn,
       },
       person: {
-        fullName: people.fullName,
-        email: people.email,
-        dateOfBirth: people.dateOfBirth,
-        deletedAt: people.deletedAt,
-        anonymizedAt: people.anonymizedAt,
+        fullName: peopleWithRemoved.fullName,
+        email: peopleWithRemoved.email,
+        dateOfBirth: peopleWithRemoved.dateOfBirth,
+        deletedAt: peopleWithRemoved.deletedAt,
+        anonymizedAt: peopleWithRemoved.anonymizedAt,
       },
       trip: {
         status: trips.status,
@@ -745,7 +757,7 @@ export async function issuePartySeatClaims(
       paymentStatus: bookingPayments.status,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .leftJoin(courses, eq(courses.id, trips.courseId))
     .leftJoin(
@@ -774,7 +786,7 @@ export async function issuePartySeatClaims(
         or(seatNotCancelled, isNotNull(bookings.groupHoldExpiredAt)),
       ),
     )
-    .orderBy(asc(bookings.createdAt), asc(people.fullName), asc(bookings.id));
+    .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id));
   // A seat counted aboard a boat past its time stays with the crew, as
   // `cancelUnclaimedPartySeats` keeps it (H-20261015-aboard-diver-removal-at).
   const onLeadTrip = rows.filter((row) => row.booking.tripId === row.leadTripId);
@@ -887,7 +899,10 @@ function minorSeatSignable(
     typeof bookings.$inferSelect,
     "claimedAt" | "minorDeclaredAt" | "identityUnconfirmedAt"
   >,
-  person: Pick<typeof people.$inferSelect, "email" | "dateOfBirth" | "deletedAt" | "anonymizedAt">,
+  person: Pick<
+    typeof peopleWithRemoved.$inferSelect,
+    "email" | "dateOfBirth" | "deletedAt" | "anonymizedAt"
+  >,
   context: { leadEmail: string | null; timezone: string; now: Date; claimable: boolean },
 ): boolean {
   const ownEmail = person.email?.trim().toLowerCase() || null;
@@ -913,10 +928,7 @@ async function leadSigningContext(
   const [row] = await db
     .select({ email: people.email, timezone: shops.timezone })
     .from(bookings)
-    .innerJoin(
-      people,
-      and(eq(people.id, bookings.personId), isNull(people.deletedAt), isNull(people.anonymizedAt)),
-    )
+    .innerJoin(people, and(eq(people.id, bookings.personId), isNull(people.anonymizedAt)))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(and(eq(bookings.id, leadBookingId), eq(bookings.shopId, shopId)))
     .limit(1);
@@ -947,7 +959,6 @@ async function seatPersonIsThisBookings(
         eq(people.id, booking.personId),
         eq(people.shopId, shopId),
         eq(people.createdByBookingId, booking.id),
-        livePerson(),
       ),
     )
     .limit(1);
@@ -1008,7 +1019,7 @@ async function minorSeatDoor(
       "id" | "personId" | "claimedAt" | "minorDeclaredAt" | "identityUnconfirmedAt"
     >;
     person: Pick<
-      typeof people.$inferSelect,
+      typeof peopleWithRemoved.$inferSelect,
       "email" | "dateOfBirth" | "deletedAt" | "anonymizedAt"
     >;
   },
@@ -1045,7 +1056,7 @@ async function minorSeatForLead(
   input: { shopId: string; leadBookingId: string; seatBookingId: string; now: Date },
 ) {
   const [row] = await db
-    .select({ booking: bookings, trip: trips, person: people })
+    .select({ booking: bookings, trip: trips, person: getViewSelectedFields(people) })
     .from(bookings)
     .innerJoin(
       trips,
@@ -1056,7 +1067,6 @@ async function minorSeatForLead(
       and(
         eq(people.id, bookings.personId),
         eq(people.shopId, input.shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
       ),
     )
@@ -1159,12 +1169,12 @@ export async function partySeatsKeptAfterLeadCancel(
   if (!lead) return [];
   const rows = await db
     .select({
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
       identityBookedAs: bookings.identityBookedAs,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, input.shopId),
@@ -1173,6 +1183,6 @@ export async function partySeatsKeptAfterLeadCancel(
         seatNotCancelled,
       ),
     )
-    .orderBy(asc(bookings.createdAt), asc(people.fullName), asc(bookings.id));
+    .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id));
   return rows.map((row) => seatName(row.fullName, row));
 }

@@ -31,7 +31,7 @@ import {
 } from "@/db/schema/index";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { tripPrimarySiteId, tripVisitsSite } from "@/db/trips/trip-primary-site";
-import { livePerson, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
+import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
@@ -188,7 +188,6 @@ export async function pastDiversOfSite(
         notRehearsal(),
         notInArray(bookings.status, ["cancelled", "no_show"]),
         eq(people.shopId, input.shopId),
-        livePerson(),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
         isNull(people.courtesyEmailOptOutAt),

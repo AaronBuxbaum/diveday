@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, cards, people, shopTextTranslations } from "@/db/schema";
+import { bookings, cards, peopleWithRemoved, shopTextTranslations } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import {
   buildExportTables,
@@ -24,10 +24,10 @@ describe("the export read list", () => {
     expect(rows.length).toBeGreaterThan(5);
     expect(rows.every((row) => row.shopId === shop.id)).toBe(true);
     const expected = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
-      .orderBy(asc(people.createdAt), asc(people.id));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .orderBy(asc(peopleWithRemoved.createdAt), asc(peopleWithRemoved.id));
     expect(rows.map((row) => row.id)).toEqual(expected.map((row) => row.id));
     expect(await countShopScoped(db, "people", shop.id)).toBe(rows.length);
 

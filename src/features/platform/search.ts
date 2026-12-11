@@ -21,6 +21,7 @@ import {
   gearItems,
   orders,
   people,
+  peopleWithRemoved,
   trips,
   workOrders,
 } from "@/db/schema/index";
@@ -103,11 +104,10 @@ export async function searchShop(
         .where(
           and(
             eq(people.shopId, shopId),
-            isNull(people.deletedAt),
             // Name, email and phone through the one shared predicate
             // (`src/db/people/person-search.ts`), which is where the digits-to-digits
             // phone comparison and its index coupling are argued.
-            personSearchMatch(query),
+            personSearchMatch(people, query),
           ),
         )
         .orderBy(people.fullName)
@@ -147,18 +147,18 @@ export async function searchShop(
       db
         .select({
           id: orders.id,
-          personName: sql<string>`coalesce(${people.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`,
+          personName: sql<string>`coalesce(${peopleWithRemoved.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`,
           description: orders.description,
           totalCents: orders.totalCents,
           currency: orders.currency,
           createdAt: orders.createdAt,
         })
         .from(orders)
-        .leftJoin(people, eq(people.id, orders.personId))
+        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
         .where(
           and(
             eq(orders.shopId, shopId),
-            or(personNameMatch(query), ilike(orders.description, like)),
+            or(personNameMatch(peopleWithRemoved, query), ilike(orders.description, like)),
           ),
         )
         .orderBy(desc(orders.createdAt))
@@ -190,12 +190,15 @@ export async function searchShop(
         .select({
           id: workOrders.id,
           number: workOrders.number,
-          personName: people.fullName,
+          personName: peopleWithRemoved.fullName,
           unitLabel: gearItems.label,
           reportedProblem: workOrders.reportedProblem,
         })
         .from(workOrders)
-        .leftJoin(people, and(eq(people.id, workOrders.personId), eq(people.shopId, shopId)))
+        .leftJoin(
+          peopleWithRemoved,
+          and(eq(peopleWithRemoved.id, workOrders.personId), eq(peopleWithRemoved.shopId, shopId)),
+        )
         .leftJoin(
           gearItems,
           and(eq(gearItems.id, workOrders.gearItemId), eq(gearItems.shopId, shopId)),
@@ -206,7 +209,7 @@ export async function searchShop(
             isNull(workOrders.deletedAt),
             or(
               ticketNumber === null ? undefined : eq(workOrders.number, ticketNumber),
-              personNameMatch(query),
+              personNameMatch(peopleWithRemoved, query),
               gearUnitSearchMatch(query),
             ),
           ),
@@ -330,9 +333,7 @@ export async function resolveRecentRecords(
             phone: people.phone,
           })
           .from(people)
-          .where(
-            and(eq(people.shopId, shopId), isNull(people.deletedAt), inArray(people.id, diverIds)),
-          ),
+          .where(and(eq(people.shopId, shopId), inArray(people.id, diverIds))),
     tripIds.length === 0
       ? none
       : db
@@ -350,13 +351,13 @@ export async function resolveRecentRecords(
       : db
           .select({
             id: orders.id,
-            personName: sql<string>`coalesce(${people.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`,
+            personName: sql<string>`coalesce(${peopleWithRemoved.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`,
             totalCents: orders.totalCents,
             currency: orders.currency,
             createdAt: orders.createdAt,
           })
           .from(orders)
-          .leftJoin(people, eq(people.id, orders.personId))
+          .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
           .where(and(eq(orders.shopId, shopId), inArray(orders.id, orderIds))),
     gearIds.length === 0
       ? none

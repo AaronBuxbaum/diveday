@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, lt, max, ne, notInArray, type SQL, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, people, priorVisits, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, priorVisits, shops, trips } from "@/db/schema";
 import { numberedDiveDay } from "@/db/trips/dive-days";
 import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
@@ -250,7 +250,7 @@ export async function sharedWelcomeSeatsByTrip(
       tripId: bookings.tripId,
       bookingId: bookings.id,
       personId: bookings.personId,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       sharedAt: bookings.welcomeSharedAt,
       participantType: bookings.participantType,
       lastDiveAt: prior.lastDiveAt,
@@ -261,7 +261,7 @@ export async function sharedWelcomeSeatsByTrip(
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .leftJoin(prior, eq(prior.personId, bookings.personId))
     .where(
       and(
@@ -273,7 +273,7 @@ export async function sharedWelcomeSeatsByTrip(
         liveTrip(),
       ),
     )
-    .orderBy(people.fullName, bookings.id);
+    .orderBy(peopleWithRemoved.fullName, bookings.id);
 
   const counts = await diveDayCountsForSeats(db, shopId, rows);
   for (const row of rows) {

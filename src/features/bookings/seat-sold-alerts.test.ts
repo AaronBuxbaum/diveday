@@ -1,7 +1,7 @@
 import { and, eq, max } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { activityEventsAllAudiences, bookings, people, shops } from "@/db/schema/index";
+import { activityEventsAllAudiences, bookings, peopleWithRemoved, shops } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { staffLogins } from "@/features/messages/desk-pings";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
@@ -112,9 +112,11 @@ describe("sendSeatSoldAlerts", () => {
     await realShop(true);
     const { trip, bookingId } = await sellOneSeat("walkin@example.com");
     const [staffer] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+      )
       .limit(1);
     await db.insert(activityEventsAllAudiences).values({
       shopId: shop.id,

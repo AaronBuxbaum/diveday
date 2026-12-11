@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { strToU8, zipSync } from "fflate";
 import { expect, it } from "vitest";
-import { computerDives, people, personRoles, userAccounts } from "@/db/schema";
+import { computerDives, peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import {
   commitComputerFiles,
@@ -107,12 +107,12 @@ describePostgres("computer import commit ordering", () => {
     });
     const removal = pg.db.transaction(async (tx) => {
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({
           deletedAt: new Date("2026-01-02T00:00:00Z"),
           anonymizedAt: new Date("2026-01-02T00:00:00Z"),
         })
-        .where(eq(people.id, scope.personId));
+        .where(eq(peopleWithRemoved.id, scope.personId));
       locked();
       await proceed;
     });
@@ -184,9 +184,9 @@ describePostgres("computer import commit ordering", () => {
       locked();
       await proceed;
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ deletedAt: new Date("2026-01-02T00:00:00Z") })
-        .where(eq(people.id, scope.actorPersonId));
+        .where(eq(peopleWithRemoved.id, scope.actorPersonId));
     });
     await ready;
     const pending = commitComputerFiles(pg.connect(), scope, input).then(

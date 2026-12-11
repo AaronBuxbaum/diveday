@@ -2,8 +2,7 @@ import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
-import { activityEventsAllAudiences, cards, people } from "@/db/schema/index";
-import { livePerson } from "@/db/trips/trips";
+import { activityEventsAllAudiences, cards, people, peopleWithRemoved } from "@/db/schema/index";
 import {
   type CardUndoRefusal,
   cardUndoCutoff,
@@ -67,22 +66,20 @@ export async function restoreCard(
   try {
     const outcome = await db.transaction(async (tx): Promise<CardRestoreOutcome> => {
       const [diver] = await tx
-        .select({ id: people.id, fullName: people.fullName })
-        .from(people)
-        // diveday:allow-deleted-people: deleted divers retain their cards for restoration.
-        .where(and(eq(people.id, archived.personId), eq(people.shopId, input.shopId)))
+        .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+        .from(peopleWithRemoved)
+        .where(
+          and(
+            eq(peopleWithRemoved.id, archived.personId),
+            eq(peopleWithRemoved.shopId, input.shopId),
+          ),
+        )
         .for("no key update");
       if (!diver) return "not_found";
       const [actor] = await tx
         .select({ fullName: people.fullName })
         .from(people)
-        .where(
-          and(
-            eq(people.id, input.restoredByPersonId),
-            eq(people.shopId, input.shopId),
-            livePerson(),
-          ),
-        )
+        .where(and(eq(people.id, input.restoredByPersonId), eq(people.shopId, input.shopId)))
         .limit(1);
       if (!actor) return "not_found";
       const [current] = await tx

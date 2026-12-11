@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cards, internalNotes, people, userAccounts, waiverRecords } from "@/db/schema";
 import { prepareContactImport as prepareManual } from "@/lib/records/import";
@@ -13,7 +13,7 @@ async function personByEmail(shopId: string, email: string) {
   const [row] = await ctx.db
     .select()
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, email), isNull(people.deletedAt)))
+    .where(and(eq(people.shopId, shopId), eq(people.email, email)))
     .limit(1);
   return row ?? null;
 }

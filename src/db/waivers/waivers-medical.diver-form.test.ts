@@ -5,7 +5,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   mediaDeletionAttempts,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
   waiverRecords,
@@ -180,9 +180,9 @@ describe("the doctor's form a diver sends", () => {
 
     const removed = await signed();
     await removed.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: later })
-      .where(eq(people.id, removed.person.id));
+      .where(eq(peopleWithRemoved.id, removed.person.id));
     expect(
       await attachDiverMedicalForm(
         removed.db,
@@ -193,9 +193,9 @@ describe("the doctor's form a diver sends", () => {
       ),
     ).toBe("closed");
     await removed.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: null })
-      .where(eq(people.id, removed.person.id));
+      .where(eq(peopleWithRemoved.id, removed.person.id));
     await setAside(removed.db, removed.record.id);
 
     const { db, booking, record } = await signed();
@@ -460,9 +460,9 @@ describe("the doctor's form a diver sends", () => {
     const { db, shop, person, staff, token, record } = await signed();
     // Somebody else's held release at this shop, with a form on it.
     const [stranger] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), ne(people.id, person.id)))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), ne(peopleWithRemoved.id, person.id)))
       .limit(1);
     if (!stranger) throw new Error("expected a second person at the demo shop");
     const [foreign] = await db

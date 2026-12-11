@@ -8,7 +8,6 @@ import {
 import { seedArrivals } from "@/db/seed/arrivals";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
-import { livePerson } from "@/db/trips/trips-live";
 import { nowMs } from "@/lib/time/clock";
 import type { fileScopedShopContext } from "@/test/db";
 
@@ -56,7 +55,6 @@ export async function returnedTrip(
     .where(
       and(
         eq(people.shopId, shopId),
-        livePerson(),
         // Not the demo's diver who is waiting on a physician: this fixture is
         // about the log a boat leaves, and an unordered pick that landed on
         // them put a medical blocker into every Today read.

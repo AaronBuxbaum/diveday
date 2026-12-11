@@ -8,7 +8,7 @@ import {
 } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { cards, people, personRoles, shops } from "@/db/schema/index";
+import { cards, peopleWithRemoved, personRoles, shops } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { readinessFixturesFor } from "@/test/substrate-fixtures/db/readiness-test-fixtures";
 import { restoreCard } from "./card-restore";
@@ -174,14 +174,14 @@ describe("restoreCard", () => {
   it("refuses a card a merge moved onto another record since its delete", async () => {
     const { db, shop, staffId } = await readinessContext();
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
     const [source, survivor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Merge Source", phone: "+1 305 555 0199" },
         { shopId: shop.id, fullName: "Merge Source", email: "merge-survivor@example.com" },

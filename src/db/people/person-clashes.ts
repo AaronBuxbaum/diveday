@@ -105,7 +105,6 @@ export async function personClashesByTrip(
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         // Crew on both is `crewClashes`'; every other pairing is this read's.
         or(eq(here.role, "diver"), eq(there.role, "diver")),
         windowsOverlap(legWindow(tripScheduleDays, trips), legWindow(subjectDay, subject)),

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDepartureInterestForTrip, listDepartureInterests } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
-import { bookings, interests, people, trips } from "@/db/schema";
+import { bookings, interests, peopleWithRemoved, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
@@ -29,14 +29,18 @@ async function makeDiver(
 ) {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId,
       fullName: opts.name ?? `Diver ${seq}`,
       email: `diver.${seq}@bluemantis.dive`,
       deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
     })
-    .returning({ id: people.id, fullName: people.fullName, email: people.email });
+    .returning({
+      id: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
+      email: peopleWithRemoved.email,
+    });
   if (!person) throw new Error("failed to insert diver");
   return person;
 }
@@ -269,7 +273,10 @@ describe("getTripRoster", () => {
     // The desk puts the real name on the walk-up after the sheet is printed.
     const walkUp = ids.get("Unnamed diver");
     if (!walkUp) throw new Error("walk-up not seated");
-    await db.update(people).set({ fullName: "Ana Ruiz" }).where(eq(people.id, walkUp));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Ana Ruiz" })
+      .where(eq(peopleWithRemoved.id, walkUp));
 
     expect(await namesOnBoard()).toEqual(["Ana Ruiz", "Chidi Okafor", "Zoe Adler"]);
   });
@@ -292,9 +299,9 @@ describe("listTripDiverContacts", () => {
     const holder = await makeDiver(db, shop.id);
     // A text goes to the seat's phone in the diver's own language.
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ phone: "+13055550199", locale: "es-ES" })
-      .where(eq(people.id, holder.id));
+      .where(eq(peopleWithRemoved.id, holder.id));
     const cancelled = await makeDiver(db, shop.id);
     const deleted = await makeDiver(db, shop.id, { deleted: true });
     const [held] = await db

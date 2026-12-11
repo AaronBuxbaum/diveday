@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { interests, people, shops } from "@/db/schema";
+import { interests, people, peopleWithRemoved, shops } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -50,11 +50,7 @@ export async function findCourtesyEmailRecipientByAddress(
     .select({ id: people.id, optOutAt: people.courtesyEmailOptOutAt, locale: people.locale })
     .from(people)
     .where(
-      and(
-        eq(people.shopId, input.shopId),
-        sql`lower(${people.email}) = lower(${input.email})`,
-        isNull(people.deletedAt),
-      ),
+      and(eq(people.shopId, input.shopId), sql`lower(${people.email}) = lower(${input.email})`),
     )
     .limit(1);
   return row ? { personId: row.id, optedOut: row.optOutAt !== null, locale: row.locale } : null;
@@ -83,15 +79,14 @@ export async function resolveCourtesyEmailUnsubscribeToken(
   if (!capability) return null;
   const [row] = await db
     .select({
-      personShopId: people.shopId,
+      personShopId: peopleWithRemoved.shopId,
       shopName: shops.name,
-      personId: people.id,
-      courtesyEmailOptOutAt: people.courtesyEmailOptOutAt,
+      personId: peopleWithRemoved.id,
+      courtesyEmailOptOutAt: peopleWithRemoved.courtesyEmailOptOutAt,
     })
-    .from(people)
-    .innerJoin(shops, eq(shops.id, people.shopId))
-    // diveday:allow-deleted-people: a by-id read of the person the link was minted for; a removed record can still be opted out, which only stops mail.
-    .where(eq(people.id, capability.subjectId))
+    .from(peopleWithRemoved)
+    .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
+    .where(eq(peopleWithRemoved.id, capability.subjectId))
     .limit(1);
   if (!row) return null;
   // Defense in depth, mirroring `resolveInterestUnsubscribeToken`: nothing
@@ -118,9 +113,14 @@ export async function optOutPersonFromCourtesyEmailByToken(
   const context = await resolveCourtesyEmailUnsubscribeToken(db, input.token);
   if (!context) return null;
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ courtesyEmailOptOutAt: input.now ?? nowDate() })
-    .where(and(eq(people.id, context.personId), isNull(people.courtesyEmailOptOutAt)));
+    .where(
+      and(
+        eq(peopleWithRemoved.id, context.personId),
+        isNull(peopleWithRemoved.courtesyEmailOptOutAt),
+      ),
+    );
   return context;
 }
 
@@ -151,26 +151,22 @@ export async function optOutAddressAfterComplaint(
     .select({ id: people.id })
     .from(people)
     .where(
-      and(
-        eq(people.shopId, input.shopId),
-        sql`lower(${people.email}) = lower(${input.email})`,
-        isNull(people.deletedAt),
-      ),
+      and(eq(people.shopId, input.shopId), sql`lower(${people.email}) = lower(${input.email})`),
     );
   if (matching.length === 0) return { people: 0, listEntries: 0 };
   const ids = matching.map((row) => row.id);
 
   const optedOut = await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ courtesyEmailOptOutAt: at })
     .where(
       and(
-        eq(people.shopId, input.shopId),
-        inArray(people.id, ids),
-        isNull(people.courtesyEmailOptOutAt),
+        eq(peopleWithRemoved.shopId, input.shopId),
+        inArray(peopleWithRemoved.id, ids),
+        isNull(peopleWithRemoved.courtesyEmailOptOutAt),
       ),
     )
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   const unsubscribed = await db
     .update(interests)
     .set({ closedAt: at, closedAs: "unsubscribed" })

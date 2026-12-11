@@ -12,7 +12,7 @@ import type { AppDb } from "@/db/client";
 import {
   cards,
   courses,
-  people,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   tripRequirements,
@@ -355,7 +355,7 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
     /** A diver already on file, so the booking reuses the row carrying the DOB. */
     async function diverWithDob(db: AppDb, shopId: string, dob: string | null, email: string) {
       const [person] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId, fullName: `Age Diver ${email}`, email, dateOfBirth: dob })
         .returning();
       if (!person) throw new Error("failed to insert age-test diver");
@@ -809,7 +809,7 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
       card: Partial<typeof cards.$inferInsert> = {},
     ) {
       const [person] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId, fullName: `Card Diver ${slug}`, email: `card-${slug}@example.com` })
         .returning();
       if (!person) throw new Error("failed to insert card-state diver");

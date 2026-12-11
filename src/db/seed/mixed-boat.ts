@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   rentalFitProfiles,
   trips,
@@ -73,7 +73,7 @@ export async function seedMixedBoat(
 
   for (const guest of NOT_DIVING) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId,
         fullName: guest.fullName,

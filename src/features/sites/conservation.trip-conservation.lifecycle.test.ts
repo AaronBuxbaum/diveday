@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles, tripStageEvents } from "@/db/schema/index";
+import { peopleWithRemoved, personRoles, tripStageEvents } from "@/db/schema/index";
 import { tripDetailsAreEditable } from "@/db/trips/trip-editability";
 import { createTrip } from "@/db/trips/trips";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
@@ -16,10 +16,10 @@ async function departure(dayCount = 1) {
   const { db, shop } = ctx;
   const now = nowDate();
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("owner missing");
   const windows = Array.from({ length: dayCount }, (_, index) => ({

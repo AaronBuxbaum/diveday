@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   crewAvailabilityBlocks,
@@ -37,13 +37,7 @@ export async function seedStaffRoster(db: DbExecutor, shopId: string): Promise<v
     .selectDistinct({ id: people.id, fullName: people.fullName })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        inArray(personRoles.role, [...STAFF_ROLES]),
-      ),
-    )
+    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])))
     .orderBy(people.fullName);
   const assignments = await db
     .select({

@@ -7,7 +7,7 @@ import { getBookingReadiness } from "@/db/boarding/readiness";
 import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
-import { activityEventsAllAudiences, bookings, people, trips } from "@/db/schema/index";
+import { activityEventsAllAudiences, bookings, peopleWithRemoved, trips } from "@/db/schema/index";
 import { liveTrip, seatHeld, seatNotCancelled } from "@/db/trips/trips";
 import { activeStaffRecorderId } from "@/features/boarding/no-show";
 import { isCheckedIn } from "@/lib/boarding/presence";
@@ -89,13 +89,13 @@ export async function turnBookingAway(
         tripStatus: trips.status,
         startsAt: trips.startsAt,
         personId: bookings.personId,
-        fullName: people.fullName,
+        fullName: peopleWithRemoved.fullName,
         identityUnconfirmedAt: bookings.identityUnconfirmedAt,
         identityBookedAs: bookings.identityBookedAs,
       })
       .from(bookings)
       .innerJoin(trips, and(eq(trips.id, bookings.tripId), liveTrip()))
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
@@ -104,7 +104,7 @@ export async function turnBookingAway(
         ),
       )
       .limit(1)
-      .for("update", { of: [bookings, people] });
+      .for("update", { of: [bookings, peopleWithRemoved] });
     // Another shop's booking is simply not found: a staff surface must never
     // learn that a row it may not see exists.
     if (!seat) return { ok: false, reason: "not_found" };

@@ -5,7 +5,7 @@ import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import {
   bookings,
   disruptionRecoveryEvents,
-  people,
+  peopleWithRemoved,
   tripBlowoutDivers,
   tripBlowouts,
   trips,
@@ -58,8 +58,11 @@ export async function recordRecoveryFollowUp(db: AppDb, input: Input) {
         )
         .innerJoin(trips, and(eq(trips.id, tripBlowouts.tripId), eq(trips.shopId, input.shopId)))
         .innerJoin(
-          people,
-          and(eq(people.id, tripBlowoutDivers.personId), eq(people.shopId, input.shopId)),
+          peopleWithRemoved,
+          and(
+            eq(peopleWithRemoved.id, tripBlowoutDivers.personId),
+            eq(peopleWithRemoved.shopId, input.shopId),
+          ),
         )
         .where(
           and(
@@ -67,7 +70,7 @@ export async function recordRecoveryFollowUp(db: AppDb, input: Input) {
             eq(tripBlowoutDivers.shopId, input.shopId),
             eq(trips.id, input.tripId),
             eq(trips.status, "cancelled"),
-            isNull(people.deletedAt),
+            isNull(peopleWithRemoved.deletedAt),
             isNull(trips.deletedAt),
           ),
         )

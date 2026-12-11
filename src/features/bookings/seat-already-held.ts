@@ -1,8 +1,8 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import { bookings, people, shops, trips } from "@/db/schema/index";
+import { bookings, people, peopleWithRemoved, shops, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
 import type { DiverLocale } from "@/i18n/settings";
@@ -34,9 +34,20 @@ export async function tellSeatAlreadyHeld(
 ): Promise<SeatAlreadyHeldOutcome> {
   try {
     const [row] = await db
-      .select({ booking: bookings, person: bookingRecipient, trip: trips, shop: shops })
+      .select({
+        booking: bookings,
+        person: bookingRecipient(peopleWithRemoved),
+        trip: trips,
+        shop: shops,
+      })
       .from(bookings)
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
+      .innerJoin(
+        peopleWithRemoved,
+        and(
+          eq(peopleWithRemoved.id, bookings.personId),
+          eq(peopleWithRemoved.shopId, bookings.shopId),
+        ),
+      )
       .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
       .innerJoin(shops, eq(shops.id, bookings.shopId))
       .where(
@@ -98,7 +109,6 @@ export async function heldSeatOnTrip(
         eq(bookings.shopId, input.shopId),
         eq(bookings.tripId, input.tripId),
         eq(people.email, address),
-        isNull(people.deletedAt),
         seatNotCancelled,
       ),
     )

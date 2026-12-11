@@ -1,6 +1,12 @@
 import { aliasedTable, and, asc, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, courseSessionProgress, courses, people, trips } from "@/db/schema/index";
+import {
+  bookings,
+  courseSessionProgress,
+  courses,
+  peopleWithRemoved,
+  trips,
+} from "@/db/schema/index";
 import { liveTrip } from "@/db/trips/trips";
 
 export type CourseStepOutcome =
@@ -21,7 +27,7 @@ export async function courseProgressByPerson(
 ): Promise<Map<string, Map<string, CourseStepDone>>> {
   const progress = new Map<string, Map<string, CourseStepDone>>();
   if (input.personIds.length === 0) return progress;
-  const marker = aliasedTable(people, "progress_marker");
+  const marker = aliasedTable(peopleWithRemoved, "progress_marker");
   const rows = await db
     .select({
       personId: courseSessionProgress.personId,

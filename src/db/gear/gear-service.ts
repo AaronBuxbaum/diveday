@@ -9,7 +9,7 @@ import {
   gearItems,
   gearReservations,
   gearServiceEvents,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
 } from "@/db/schema";
@@ -279,13 +279,16 @@ export async function listGearServiceEvents(
       servicedOn: gearServiceEvents.servicedOn,
       nextDueOn: gearServiceEvents.nextDueOn,
       note: gearServiceEvents.note,
-      recordedByName: people.fullName,
+      recordedByName: peopleWithRemoved.fullName,
       createdAt: gearServiceEvents.createdAt,
     })
     .from(gearServiceEvents)
     .leftJoin(
-      people,
-      and(eq(people.id, gearServiceEvents.recordedByPersonId), eq(people.shopId, shopId)),
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, gearServiceEvents.recordedByPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .where(and(eq(gearServiceEvents.shopId, shopId), eq(gearServiceEvents.gearItemId, gearItemId)))
     .orderBy(desc(gearServiceEvents.servicedOn), desc(gearServiceEvents.createdAt));

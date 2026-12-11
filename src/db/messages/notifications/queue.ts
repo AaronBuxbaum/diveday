@@ -3,8 +3,7 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certif
 import type { DbExecutor } from "@/db/client";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-correction";
-import { bookings, notificationSendQueue, people, waiverRecords } from "@/db/schema";
-import { livePerson } from "@/db/trips/trips-live";
+import { bookings, notificationSendQueue, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import {
   type Notification,
   type NotificationDelivery,
@@ -337,9 +336,19 @@ async function queueRetry(
         .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, input.shopId)));
       if (!snapshot) return "stale_recipient";
       const [subject] = await tx
-        .select({ id: people.id, email: people.email, anonymizedAt: people.anonymizedAt })
-        .from(people)
-        .where(and(eq(people.id, snapshot.personId), eq(people.shopId, input.shopId), livePerson()))
+        .select({
+          id: peopleWithRemoved.id,
+          email: peopleWithRemoved.email,
+          anonymizedAt: peopleWithRemoved.anonymizedAt,
+        })
+        .from(peopleWithRemoved)
+        .where(
+          and(
+            eq(peopleWithRemoved.id, snapshot.personId),
+            eq(peopleWithRemoved.shopId, input.shopId),
+            isNull(peopleWithRemoved.deletedAt),
+          ),
+        )
         .for("no key update");
       const [seat] = await tx
         .select({ personId: bookings.personId, tripId: bookings.tripId, status: bookings.status })
@@ -391,14 +400,20 @@ async function queueRetry(
       if (!waiver) return "stale_recipient";
       const [subject] = await tx
         .select({
-          id: people.id,
-          email: people.email,
-          deletedAt: people.deletedAt,
-          anonymizedAt: people.anonymizedAt,
-          mergedIntoPersonId: people.mergedIntoPersonId,
+          id: peopleWithRemoved.id,
+          email: peopleWithRemoved.email,
+          deletedAt: peopleWithRemoved.deletedAt,
+          anonymizedAt: peopleWithRemoved.anonymizedAt,
+          mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
         })
-        .from(people)
-        .where(and(eq(people.id, waiver.personId), eq(people.shopId, input.shopId), livePerson()))
+        .from(peopleWithRemoved)
+        .where(
+          and(
+            eq(peopleWithRemoved.id, waiver.personId),
+            eq(peopleWithRemoved.shopId, input.shopId),
+            isNull(peopleWithRemoved.deletedAt),
+          ),
+        )
         .for("no key update")
         .limit(1);
       if (

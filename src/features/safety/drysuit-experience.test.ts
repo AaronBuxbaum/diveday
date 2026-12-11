@@ -4,7 +4,7 @@ import { mergeDiverRecords } from "@/db/people/diver-merge";
 import {
   activityEventsAllAudiences,
   cards,
-  people,
+  peopleWithRemoved,
   personRoles,
   rentalFitProfiles,
   userAccounts,
@@ -22,9 +22,9 @@ const NOTE = "Own DUI shell, three Breakwater shore dives in October";
 async function ownerId() {
   const { db, shop } = ctx;
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")))
     .limit(1);
   if (!staff) throw new Error("seed staff missing");
   return staff.id;
@@ -33,7 +33,10 @@ async function ownerId() {
 /** A live staff account holding exactly these roles. */
 async function staffWith(name: string, role: "crew" | "captain" | "divemaster" | "instructor") {
   const { db, shop } = ctx;
-  const [row] = await db.insert(people).values({ shopId: shop.id, fullName: name }).returning();
+  const [row] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId: shop.id, fullName: name })
+    .returning();
   if (!row) throw new Error("staff insert failed");
   await db.insert(personRoles).values({ personId: row.id, role });
   await db.insert(userAccounts).values({
@@ -260,12 +263,12 @@ describe("drysuit experience seen (issue #2136)", () => {
     await anonymizeDiver(db, { shopId: shop.id, personId: diver.id, actorPersonId: by });
     const [row] = await db
       .select({
-        at: people.drysuitExperienceSeenAt,
-        by: people.drysuitExperienceSeenByPersonId,
-        note: people.drysuitExperienceSeenNote,
+        at: peopleWithRemoved.drysuitExperienceSeenAt,
+        by: peopleWithRemoved.drysuitExperienceSeenByPersonId,
+        note: peopleWithRemoved.drysuitExperienceSeenNote,
       })
-      .from(people)
-      .where(eq(people.id, diver.id));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
     expect(row).toEqual({ at: null, by: null, note: null });
   });
 
@@ -295,12 +298,12 @@ describe("drysuit experience seen (issue #2136)", () => {
     await anonymizeDiver(db, { shopId: shop.id, personId: survivor.id, actorPersonId: by });
     const rows = await db
       .select({
-        at: people.drysuitExperienceSeenAt,
-        by: people.drysuitExperienceSeenByPersonId,
-        note: people.drysuitExperienceSeenNote,
+        at: peopleWithRemoved.drysuitExperienceSeenAt,
+        by: peopleWithRemoved.drysuitExperienceSeenByPersonId,
+        note: peopleWithRemoved.drysuitExperienceSeenNote,
       })
-      .from(people)
-      .where(eq(people.id, source.id));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, source.id));
     expect(rows).toEqual([{ at: null, by: null, note: null }]);
   });
 });

@@ -1,6 +1,6 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, people, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
 import { markBookingRunningLate } from "@/features/boarding/running-late";
 
 /**
@@ -17,11 +17,11 @@ export async function sayPriyaIsRunningLate(
     .select({ bookingId: bookings.id, tripId: trips.id })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(people.fullName, "Priya Sharma"),
+        eq(peopleWithRemoved.fullName, "Priya Sharma"),
         eq(bookings.status, "booked"),
         eq(trips.status, "scheduled"),
         isNull(trips.deletedAt),

@@ -2,7 +2,13 @@ import { and, eq, exists, gte, inArray, isNull, sql } from "drizzle-orm";
 import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import { people, rollCallEventsBothSubjects, shops, trips, userAccounts } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  rollCallEventsBothSubjects,
+  shops,
+  trips,
+  userAccounts,
+} from "@/db/schema";
 import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import {
   type NotificationProvider,
@@ -216,7 +222,7 @@ export async function setHowItWentEmailChoice(
     .where(
       and(
         eq(userAccounts.personId, input.personId),
-        sql`exists (select 1 from ${people} where ${people.id} = ${userAccounts.personId} and ${people.shopId} = ${input.shopId})`,
+        sql`exists (select 1 from ${peopleWithRemoved} where ${peopleWithRemoved.id} = ${userAccounts.personId} and ${peopleWithRemoved.shopId} = ${input.shopId})`,
       ),
     )
     .returning({ id: userAccounts.id });

@@ -13,7 +13,7 @@ import {
   cards,
   executedDives,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   priorVisits,
   recapPhotos,
   tripAssignments,
@@ -275,7 +275,10 @@ describe("getRecapPageData", () => {
     });
     const [booking] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     if (!booking) throw new Error("test setup: booking missing");
-    await db.update(people).set({ email: null }).where(eq(people.id, booking.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.id, booking.personId));
 
     const data = await getRecapPageData(db, bookingId);
     expect(data?.canTip).toBe(false);
@@ -1123,9 +1126,9 @@ describe("a departure with somebody not back aboard", () => {
   it("ignores a crew word about somebody no longer on the roster", async () => {
     const { db, shop, reef, boatmate, recordCrew, afterTrip } = await missingContext();
     const [outsider] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!outsider) throw new Error("seed people missing");
     const rostered = await db
@@ -1970,12 +1973,12 @@ describe("sendDueRecaps", () => {
     const { db, bookingId, afterTrip } = await recapContext();
     const [person] = await db
       .select()
-      .from(people)
-      .where(eq(people.email, "recap-rae@example.com"));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "recap-rae@example.com"));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ courtesyEmailOptOutAt: new Date("2026-07-20T00:00:00.000Z"), phone: "+13055557777" })
-      .where(eq(people.id, person.id));
+      .where(eq(peopleWithRemoved.id, person.id));
     const email = fakeEmail();
     const sms = fakeSms({ status: "sent", providerMessageId: "SM_recap_optout" });
     const summary = await sendDueRecaps(db, {
@@ -1993,12 +1996,12 @@ describe("sendDueRecaps", () => {
     const { db, bookingId, afterTrip } = await recapContext();
     const [person] = await db
       .select()
-      .from(people)
-      .where(eq(people.email, "recap-rae@example.com"));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "recap-rae@example.com"));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ courtesyEmailOptOutAt: new Date("2026-07-20T00:00:00.000Z") })
-      .where(eq(people.id, person.id));
+      .where(eq(peopleWithRemoved.id, person.id));
     const email = fakeEmail();
     const summary = await sendDueRecaps(db, {
       now: afterTrip,
@@ -2016,12 +2019,12 @@ describe("sendDueRecaps", () => {
     const { db, bookingId, afterTrip } = await recapContext();
     const [person] = await db
       .select()
-      .from(people)
-      .where(eq(people.email, "recap-rae@example.com"));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "recap-rae@example.com"));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: null, phone: "+13055557777" })
-      .where(eq(people.id, person.id));
+      .where(eq(peopleWithRemoved.id, person.id));
     const sms = fakeSms({ status: "sent", providerMessageId: "SM_recap" });
     await sendDueRecaps(db, {
       now: afterTrip,
@@ -2040,12 +2043,12 @@ describe("sendDueRecaps", () => {
     const { db, shop, bookingId, afterTrip } = await recapContext();
     const [person] = await db
       .select()
-      .from(people)
-      .where(eq(people.email, "recap-rae@example.com"));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "recap-rae@example.com"));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: null, phone: "+13055557777" })
-      .where(eq(people.id, person.id));
+      .where(eq(peopleWithRemoved.id, person.id));
 
     const sms = fakeSms();
     const { sent, provider: whatsapp } = fakeCourtesy({

@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { people, personRoles, trips } from "@/db/schema";
+import { peopleWithRemoved, personRoles, trips } from "@/db/schema";
 import { createStaffShift } from "@/features/crew-and-boats/staffing/store";
 
 export const standingCrewShiftsArgs = z.object({ title: z.string().min(1).max(120) }).strict();
@@ -20,7 +20,7 @@ export async function standingCrewShifts(db: AppDb, shopId: string, title: strin
   )
     throw new Error("standing crew fixture needs one materialized series of at least three dates");
   for (const fullName of ["Alex Series", "Sam Series"]) {
-    const [person] = await db.insert(people).values({ shopId, fullName }).returning();
+    const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
     if (!person) throw new Error("standing crew fixture person missing");
     await db.insert(personRoles).values({ personId: person.id, role: "divemaster" });
     for (const day of dates) {

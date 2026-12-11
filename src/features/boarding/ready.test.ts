@@ -20,7 +20,7 @@ import {
   bookings,
   cards,
   courses,
-  people,
+  peopleWithRemoved,
   priorVisits,
   shops,
   trips as tripTable,
@@ -445,9 +445,9 @@ describe("a held seat's ready page", () => {
   it("withholds the matched person's contact and sizes until staff confirm who it is", async () => {
     const { db, shop, booking } = await seededBooking();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Held Contact", emergencyContactPhone: "555-0101" })
-      .where(eq(people.id, booking.personId));
+      .where(eq(peopleWithRemoved.id, booking.personId));
     const onFile = toDiverRentalFit(await getRentalFit(db, shop.id, booking.personId));
 
     await db
@@ -517,7 +517,7 @@ describe("carriedPreparationForDiver", () => {
   it("claims nothing for a person the shop holds nothing for", async () => {
     const { db, shop } = ctx;
     const [stranger] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Never Prepared" })
       .returning();
     if (!stranger) throw new Error("person insert failed");

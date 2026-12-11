@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { people, shops, tripAssignments } from "@/db/schema";
+import { peopleWithRemoved, shops, tripAssignments } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats";
 import { fileScopedShopContext } from "@/test/db";
@@ -37,7 +37,10 @@ describe("getBoatDay (in-memory PGlite)", () => {
     const morning = await depart("Morning reef", "08:00", "12:00", one.id);
     const late = await depart("Late reef", "10:00", "14:00", two.id);
     await depart("Next day", "08:00", "12:00", one.id, 22);
-    const [ana] = await db.insert(people).values({ shopId: shop.id, fullName: "Ana" }).returning();
+    const [ana] = await db
+      .insert(peopleWithRemoved)
+      .values({ shopId: shop.id, fullName: "Ana" })
+      .returning();
     if (!ana) throw new Error("crew fixture missing");
     // Direct inserts: `setTripCrew` would refuse the overlap, which is what this reader reports.
     await db.insert(tripAssignments).values([

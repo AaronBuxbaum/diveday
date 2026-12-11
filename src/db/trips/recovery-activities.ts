@@ -2,6 +2,7 @@ import { and, asc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   people,
+  peopleWithRemoved,
   recoveryActivities,
   recoveryActivityOffers,
   recoveryActivityParticipants,
@@ -38,12 +39,15 @@ export async function readRecoveryActivities(db: DbExecutor, shopId: string, blo
     const participants = await db
       .select({
         participant: recoveryActivityParticipants,
-        available: sql<boolean>`${people.deletedAt} is null and ${people.anonymizedAt} is null`,
+        available: sql<boolean>`${peopleWithRemoved.deletedAt} is null and ${peopleWithRemoved.anonymizedAt} is null`,
       })
       .from(recoveryActivityParticipants)
       .innerJoin(
-        people,
-        and(eq(people.id, recoveryActivityParticipants.personId), eq(people.shopId, shopId)),
+        peopleWithRemoved,
+        and(
+          eq(peopleWithRemoved.id, recoveryActivityParticipants.personId),
+          eq(peopleWithRemoved.shopId, shopId),
+        ),
       )
       .where(
         and(
@@ -58,7 +62,6 @@ export async function readRecoveryActivities(db: DbExecutor, shopId: string, blo
         and(
           eq(people.shopId, shopId),
           eq(people.id, activity.coordinatorPersonId),
-          isNull(people.deletedAt),
           isNull(people.anonymizedAt),
         ),
       );

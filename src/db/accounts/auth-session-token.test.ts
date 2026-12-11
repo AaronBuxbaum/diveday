@@ -4,7 +4,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createAuth, DIGEST_BLIND_SESSION_PATHS } from "@/db/accounts/auth";
-import { accountSessions, people, personRoles, shops, userAccounts } from "@/db/schema";
+import { accountSessions, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { authSecret } from "@/lib/accounts/auth-secret";
 import { fileScopedShopContext } from "@/test/db";
 
@@ -30,15 +30,15 @@ async function harness() {
   const [account] = await db
     .select({
       id: userAccounts.id,
-      personId: people.id,
-      name: people.fullName,
+      personId: peopleWithRemoved.id,
+      name: peopleWithRemoved.fullName,
       shopId: shops.id,
       shopSlug: shops.slug,
     })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .innerJoin(shops, eq(shops.id, people.shopId))
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(eq(personRoles.role, "owner"))
     .limit(1);
   if (!account) throw new Error("seed has no owner with an account");
@@ -75,7 +75,10 @@ describe("a session token at rest", () => {
     const db = ctx.db;
     const [account] = await db.select().from(userAccounts).limit(1);
     if (!account) throw new Error("seed has no account");
-    const [person] = await db.select().from(people).where(eq(people.id, account.personId));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, account.personId));
     const [shop] = await db.select().from(shops).where(eq(shops.id, person.shopId));
     let sessionId = "";
     const rollback = new Error("prove provider rollback");

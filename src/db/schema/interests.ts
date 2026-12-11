@@ -16,7 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
 import { deals } from "./payments";
 import { trips } from "./trips";
@@ -95,7 +95,7 @@ export const interests = pgTable(
      * Null only for a date interest (deliberately person-less, H-20260724-one-person-per-email: no person row
      * is made for a stranger's form) or a departure row copied from one.
      */
-    personId: uuid("person_id").references(() => people.id),
+    personId: uuid("person_id").references(() => peopleWithRemoved.id),
     /** The contact snapshot a person-less interest keeps. */
     name: text("name"),
     email: text("email"),
@@ -126,7 +126,7 @@ export const interests = pgTable(
     partySize: integer("party_size"),
     askedAt: appNowTimestamp("asked_at").notNull(),
     /** Null is the diver's own form. */
-    createdByPersonId: uuid("created_by_person_id").references(() => people.id),
+    createdByPersonId: uuid("created_by_person_id").references(() => peopleWithRemoved.id),
 
     // the offer (departure rows only)
     offeredAt: timestamp("offered_at", { withTimezone: true }),
@@ -152,7 +152,9 @@ export const interests = pgTable(
     charterQuoteCents: integer("charter_quote_cents"),
     charterQuoteCurrency: text("charter_quote_currency"),
     charterQuotedAt: timestamp("charter_quoted_at", { withTimezone: true }),
-    charterQuotedByPersonId: uuid("charter_quoted_by_person_id").references(() => people.id),
+    charterQuotedByPersonId: uuid("charter_quoted_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
 
     // the end
     closedAt: timestamp("closed_at", { withTimezone: true }),
@@ -347,7 +349,7 @@ export const interestReplies = pgTable(
     /** The staffer who sent it. */
     sentByPersonId: uuid("sent_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     status: interestReplyStatus("status").notNull(),
     providerMessageId: text("provider_message_id"),
     sendErrorCode: text("send_error_code"),

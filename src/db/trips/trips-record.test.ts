@@ -2,7 +2,14 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
-import { bookings, people, shops, tripChangeEvents, trips, userAccounts } from "@/db/schema";
+import {
+  bookings,
+  peopleWithRemoved,
+  shops,
+  tripChangeEvents,
+  trips,
+  userAccounts,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import { createBoat, deleteBoat } from "@/features/crew-and-boats/boats/store";
@@ -45,13 +52,13 @@ describe("trip records (in-memory PGlite)", () => {
     if (!firstCrew || !secondCrew) throw new Error("expected seeded crew");
 
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ spokenLanguages: ["de", "ja"] })
-      .where(eq(people.id, firstCrew.person.id));
+      .where(eq(peopleWithRemoved.id, firstCrew.person.id));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ spokenLanguages: ["de", "es"] })
-      .where(eq(people.id, secondCrew.person.id));
+      .where(eq(peopleWithRemoved.id, secondCrew.person.id));
     expect(
       await setTripCrew(db, shop.id, reef.id, [firstCrew.person.id, secondCrew.person.id]),
     ).toBe(true);
@@ -64,9 +71,11 @@ describe("trip records (in-memory PGlite)", () => {
       .set({ status: "disabled" })
       .where(eq(userAccounts.personId, firstCrew.person.id));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: nowDate() })
-      .where(and(eq(people.id, secondCrew.person.id), eq(people.shopId, shop.id)));
+      .where(
+        and(eq(peopleWithRemoved.id, secondCrew.person.id), eq(peopleWithRemoved.shopId, shop.id)),
+      );
     expect(await tripCrewSpokenLanguages(db, shop.id, reef.id)).toEqual([]);
   });
 

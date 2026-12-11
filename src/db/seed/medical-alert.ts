@@ -1,6 +1,14 @@
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, people, personRoles, tripAssignments, trips, waiverRecords } from "@/db/schema";
+import {
+  bookings,
+  people,
+  peopleWithRemoved,
+  personRoles,
+  tripAssignments,
+  trips,
+  waiverRecords,
+} from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
@@ -50,10 +58,14 @@ export async function seedMedicalAlert(db: DbExecutor, shopId: string): Promise<
   const template = await getCurrentWaiverTemplate(db, shopId);
   if (!template) return;
   const [seat] = await db
-    .select({ personId: people.id, fullName: people.fullName, tripId: trips.id })
+    .select({
+      personId: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
+      tripId: trips.id,
+    })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shopId),
@@ -61,8 +73,8 @@ export async function seedMedicalAlert(db: DbExecutor, shopId: string): Promise<
         eq(trips.status, "scheduled"),
         isNull(trips.deletedAt),
         gt(trips.startsAt, nowDate()),
-        eq(people.fullName, DEMO_MEDICAL_ALERT_DIVER),
-        isNull(people.anonymizedAt),
+        eq(peopleWithRemoved.fullName, DEMO_MEDICAL_ALERT_DIVER),
+        isNull(peopleWithRemoved.anonymizedAt),
       ),
     )
     .orderBy(asc(trips.startsAt))
@@ -120,7 +132,7 @@ export async function seedMedicalAlert(db: DbExecutor, shopId: string): Promise<
     .select({ id: people.id })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner"), isNull(people.deletedAt)))
+    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) return;
   await db

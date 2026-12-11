@@ -1,7 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
-import { bookings, people, tripCreditEntries } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripCreditEntries } from "@/db/schema";
 import { safeTripCreditBalance } from "@/lib/money/trip-credit";
 import { isUuid } from "@/lib/platform/uuid";
 import { getBookingPayment } from "./payments";
@@ -9,15 +9,15 @@ import { getBookingPayment } from "./payments";
 /** NOWAIT avoids inversion against identity merge, which locks people before their bookings. */
 export async function lockTripCreditPerson(tx: DbExecutor, shopId: string, personId: string) {
   const [person] = await tx
-    .select({ id: people.id })
-    .from(people)
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
     .where(
       and(
-        eq(people.id, personId),
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        isNull(people.anonymizedAt),
-        isNull(people.mergedIntoPersonId),
+        eq(peopleWithRemoved.id, personId),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
+        isNull(peopleWithRemoved.anonymizedAt),
+        isNull(peopleWithRemoved.mergedIntoPersonId),
       ),
     )
     .for("no key update", { noWait: true });

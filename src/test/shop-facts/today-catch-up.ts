@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { recordSeatChange } from "@/db/platform/operations";
 import { bookings, people, personRoles, trips } from "@/db/schema/index";
@@ -26,7 +26,6 @@ export async function takeASeatSinceTheOwnerLooked(
     .where(
       and(
         eq(people.shopId, shop.id),
-        isNull(people.deletedAt),
         inArray(personRoles.role, ["owner", "instructor", "captain", "divemaster"]),
       ),
     );
@@ -53,7 +52,6 @@ export async function takeASeatSinceTheOwnerLooked(
         eq(people.shopId, shop.id),
         eq(trips.status, "scheduled"),
         liveTrip(),
-        isNull(people.deletedAt),
         seatNotCancelled,
         gte(trips.startsAt, day.from),
         lt(trips.startsAt, day.to),

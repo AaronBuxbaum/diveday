@@ -3,7 +3,13 @@ import { and, eq, like } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { drainNotificationRetries, sendNotification } from "@/db/messages/notifications";
-import { bookings, notificationSendQueue, people, personRoles, trips } from "@/db/schema";
+import {
+  bookings,
+  notificationSendQueue,
+  peopleWithRemoved,
+  personRoles,
+  trips,
+} from "@/db/schema";
 import { createTrip, listTripDiverContacts } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
@@ -104,10 +110,10 @@ async function holdRows(db: AppDb, shopId: string) {
 
 async function ownerOf(db: AppDb, shopId: string): Promise<string> {
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("expected the seeded owner");
   return owner.id;

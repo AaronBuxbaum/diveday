@@ -2,7 +2,7 @@
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { boats, bookings, courses, diveSites, people, trips } from "@/db/schema";
+import { boats, bookings, courses, diveSites, peopleWithRemoved, trips } from "@/db/schema";
 import { listUpcomingDeparturesForSite } from "@/db/sites/dive-sites";
 import {
   applyDetailsToFutureSeries,
@@ -471,9 +471,9 @@ describe("every reader counts seats against the certificate", () => {
       .limit(1);
     if (!booked) throw new Error("booked passenger missing");
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Recap candidate" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("recap candidate missing");
     const input = {
       shopId: shop.id,

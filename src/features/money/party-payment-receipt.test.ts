@@ -12,7 +12,7 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
-  people,
+  peopleWithRemoved,
 } from "@/db/schema/index";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -249,7 +249,10 @@ describe("sendPartyPaymentReceipt", () => {
 
   it("sends nothing to a lead with no address", async () => {
     const g = await group(["Pat Party", "Sam Second"]);
-    await g.db.update(people).set({ email: null }).where(eq(people.fullName, "Pat Party"));
+    await g.db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.fullName, "Pat Party"));
     const email = fakeEmail();
     expect((await deliverPaid(g, email)).result).toBe("no_address");
     expect(email.sent).toHaveLength(0);
@@ -257,7 +260,10 @@ describe("sendPartyPaymentReceipt", () => {
 
   it("sends a lead who booked from a shared inbox the receipt there", async () => {
     const g = await group(["Pat Party", "Sam Second"]);
-    await g.db.update(people).set({ email: null }).where(eq(people.fullName, "Pat Party"));
+    await g.db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.fullName, "Pat Party"));
     const [lead] = g.bookingIds;
     await g.db
       .update(bookings)

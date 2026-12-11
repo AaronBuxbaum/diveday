@@ -4,7 +4,7 @@ import {
   bookings,
   dateRequestOfferBookings,
   interests,
-  people,
+  peopleWithRemoved,
   personRoles,
   trips,
 } from "@/db/schema";
@@ -17,10 +17,10 @@ const ctx = fileScopedShopContext({ history: true });
 it("keeps the id-only offer booking link after erasure scrubs its date request", async () => {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [trip] = await db
     .select({ id: trips.id })
@@ -30,9 +30,9 @@ it("keeps the id-only offer booking link after erasure scrubs its date request",
   if (!owner || !trip) throw new Error("setup: owner or trip missing");
 
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Diver to erase", email: "erase-offer@example.com" })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!diver) throw new Error("setup: diver missing");
   await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
 
@@ -98,9 +98,13 @@ it("keeps the id-only offer booking link after erasure scrubs its date request",
   expect(link).toEqual({ interestId: offer.id, bookingId: booking.id });
 
   const [erasedPerson] = await db
-    .select({ fullName: people.fullName, email: people.email, anonymizedAt: people.anonymizedAt })
-    .from(people)
-    .where(eq(people.id, diver.id));
+    .select({
+      fullName: peopleWithRemoved.fullName,
+      email: peopleWithRemoved.email,
+      anonymizedAt: peopleWithRemoved.anonymizedAt,
+    })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, diver.id));
   expect(erasedPerson).toMatchObject({ fullName: "[anonymized]", email: null });
   expect(erasedPerson?.anonymizedAt).not.toBeNull();
 });

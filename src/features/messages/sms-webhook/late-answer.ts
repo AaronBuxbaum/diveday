@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
-import { bookings, people, shops } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops } from "@/db/schema";
 import type { RunningLateOutcome } from "@/features/boarding/running-late";
 import {
   recipientLocale,
@@ -28,11 +28,17 @@ export async function answerLateByText(
       shopName: shops.name,
       timezone: shops.timezone,
       shopLocale: shops.defaultLocale,
-      personLocale: people.locale,
+      personLocale: peopleWithRemoved.locale,
     })
     .from(bookings)
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, bookings.personId),
+        eq(peopleWithRemoved.shopId, bookings.shopId),
+      ),
+    )
     .where(eq(bookings.id, input.outcome.bookingId))
     .limit(1);
   if (!seat) return "silent";

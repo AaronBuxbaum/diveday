@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { people, tripAssignments, tripDives, tripStageEvents, trips } from "@/db/schema";
+import { peopleWithRemoved, tripAssignments, tripDives, tripStageEvents, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
@@ -95,9 +95,9 @@ export async function seedTripStage(
     const crew = await db
       .select({ personId: tripAssignments.personId, tripRole: tripAssignments.tripRole })
       .from(tripAssignments)
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
       .where(eq(tripAssignments.tripId, departure.id))
-      .orderBy(asc(people.fullName), asc(tripAssignments.personId));
+      .orderBy(asc(peopleWithRemoved.fullName), asc(tripAssignments.personId));
     const recordedByPersonId =
       crew.find((member) => member.tripRole === "captain")?.personId ??
       crew[0]?.personId ??

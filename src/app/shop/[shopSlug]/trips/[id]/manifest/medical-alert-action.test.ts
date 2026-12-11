@@ -2,7 +2,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import {
   activityEventsAllAudiences,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
@@ -126,7 +126,7 @@ async function otherShopOwner(db: Awaited<ReturnType<typeof alerted>>["db"]) {
     .returning();
   if (!shop) throw new Error("expected a second shop");
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Synthetic Shop B Owner" })
     .returning();
   if (!person) throw new Error("expected a second-shop owner");

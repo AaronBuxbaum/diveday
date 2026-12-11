@@ -4,7 +4,7 @@ import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import {
   diveSites,
   executedDives,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripSightings,
@@ -30,10 +30,10 @@ const NOW = new Date("2031-03-15T15:00:00Z");
 async function fixture() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [site] = await db
     .select({ id: diveSites.id, name: diveSites.name })

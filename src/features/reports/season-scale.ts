@@ -1,7 +1,7 @@
 import { and, asc, countDistinct, eq, gte, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, people, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
 import { liveTrip, notRehearsal, seatHeld } from "@/db/trips/trips";
 
 import { shopDayBounds } from "@/lib/time/zoned";
@@ -70,7 +70,7 @@ export async function seasonScale(
       db
         .select({
           personId: bookings.personId,
-          diverName: people.fullName,
+          diverName: peopleWithRemoved.fullName,
           departureAt: trips.startsAt,
           // Answered per seat in SQL rather than by handing the domain layer a
           // set of every person who has dived this season: the shop day is
@@ -90,7 +90,7 @@ export async function seasonScale(
         .from(bookings)
         // diveday:allow-rehearsal: `seatIsLive` carries the filter.
         .innerJoin(trips, eq(bookings.tripId, trips.id))
-        .innerJoin(people, eq(bookings.personId, people.id))
+        .innerJoin(peopleWithRemoved, eq(bookings.personId, peopleWithRemoved.id))
         .where(and(seatIsLive, gte(trips.startsAt, from), lt(trips.startsAt, to)))
         // **Total, and predictable — not merely total.** This order picks the
         // person the home *names*: `factOfScaleFor` walks these seats in
@@ -113,7 +113,7 @@ export async function seasonScale(
         .orderBy(
           asc(trips.startsAt),
           asc(bookings.createdAt),
-          asc(people.fullName),
+          asc(peopleWithRemoved.fullName),
           asc(bookings.id),
         ),
     () =>

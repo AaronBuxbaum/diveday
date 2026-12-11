@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { people, pushSubscriptions, shops, tripAssignments } from "@/db/schema";
+import { peopleWithRemoved, pushSubscriptions, shops, tripAssignments } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
@@ -140,7 +140,7 @@ describe("deletePushDevice", () => {
       .returning();
     if (!second) throw new Error("missing second shop");
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: second.id, fullName: "Two-shop captain" })
       .returning();
     if (!person) throw new Error("missing second person");

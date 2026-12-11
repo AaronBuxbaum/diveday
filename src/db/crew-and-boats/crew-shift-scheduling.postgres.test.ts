@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { people, personRoles, shops, staffShifts, tripAssignments } from "@/db/schema";
+import { peopleWithRemoved, personRoles, shops, staffShifts, tripAssignments } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips-create";
 import { changeTripCrewOutcome } from "@/db/trips/trips-crew";
 import { nowDate } from "@/lib/time/clock";
@@ -22,7 +22,7 @@ async function fixture() {
     .returning();
   if (!shop) throw new Error("shop missing");
   const [person] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Crew" })
     .returning();
   if (!person) throw new Error("person missing");

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, count, eq, ne, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, personRoles, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, shops, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { createBooking, createBookingParty } from "./bookings";
@@ -222,7 +222,10 @@ async function anotherTripIn(db: AppDb, shopId: string, capacity: number): Promi
 
 /** A diver this shop already holds, so a party naming them takes a lock rather than an insert. */
 async function existingDiver(db: AppDb, shopId: string, fullName: string, email: string) {
-  const [person] = await db.insert(people).values({ shopId, fullName, email }).returning();
+  const [person] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId, fullName, email })
+    .returning();
   if (!person) throw new Error("person insert returned no row");
   await db.insert(personRoles).values({ personId: person.id, role: "diver" });
   return person;

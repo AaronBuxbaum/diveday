@@ -7,7 +7,7 @@ import {
   accountSecurity,
   accountSessions,
   accountSignInChallenges,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   userAccounts,
@@ -39,7 +39,7 @@ async function fixture() {
     .values({ name: "Challenge contention", slug: "challenge-contention", timezone: "UTC" })
     .returning();
   const [person] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Challenge staff" })
     .returning();
   const [account] = await pg.db
@@ -109,7 +109,7 @@ describePostgres("pending sign-in across independent Postgres backends", () => {
   it("serializes actual Remove and live-person erasure against an already-resolved completion", async () => {
     const h = await fixture();
     const [actor] = await h.pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: h.person.shopId, fullName: "Erasure owner" })
       .returning();
     await h.pg.db.insert(userAccounts).values({ personId: actor.id, email: "eraser@example.com" });
@@ -135,7 +135,10 @@ describePostgres("pending sign-in across independent Postgres backends", () => {
     ).toBe(true);
     // Remove really deleted the proof; only the in-flight request retains its earlier resolution.
     expect(await h.pg.db.select().from(accountSignInChallenges)).toEqual([]);
-    const [live] = await h.pg.db.select().from(people).where(eq(people.id, h.person.id));
+    const [live] = await h.pg.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, h.person.id));
     expect(live.deletedAt).toBeNull();
     const personGate = await holdRowLock(
       h.pg,
@@ -163,7 +166,10 @@ describePostgres("pending sign-in across independent Postgres backends", () => {
     expect(erased.value.ok).toBe(true);
     expect(completed.value.status).toBe("restart");
     expect(await h.sessions()).toBe(0);
-    const [after] = await h.pg.db.select().from(people).where(eq(people.id, h.person.id));
+    const [after] = await h.pg.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, h.person.id));
     expect(after.anonymizedAt).not.toBeNull();
   });
 
@@ -217,7 +223,7 @@ describePostgres("pending sign-in across independent Postgres backends", () => {
       .values({ name: "Other shop", slug: "other-shop", timezone: "UTC" })
       .returning();
     const [otherPerson] = await h.pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Other staff" })
       .returning();
     const gate = await h.gate();
@@ -363,9 +369,9 @@ describePostgres("pending sign-in across independent Postgres backends", () => {
                     .where(eq(userAccounts.id, h.account.id));
                 else
                   await tx
-                    .update(people)
+                    .update(peopleWithRemoved)
                     .set({ deletedAt: nowDate() })
-                    .where(eq(people.id, h.person.id));
+                    .where(eq(peopleWithRemoved.id, h.person.id));
               });
       try {
         await waitForLockWaiters(h.pg.db, 1);

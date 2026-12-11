@@ -12,7 +12,7 @@ import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credi
 import type { CreatePersonInput } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
-import { bookings, people, personRoles, trips } from "@/db/schema";
+import { bookings, people, peopleWithRemoved, personRoles, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { rowCanBeReactivated } from "@/lib/boarding/no-show";
@@ -86,7 +86,6 @@ async function nameMatchLeavesIdentityInDoubt(
       and(
         eq(people.shopId, shopId),
         eq(personRoles.role, "diver"),
-        isNull(people.deletedAt),
         ne(people.id, matched.id),
         // The prompt's exact-match branch, restated: a namesake is another row
         // the staffer was offered under the same spelling.
@@ -429,13 +428,13 @@ export async function createBookingRecord(
   }
   if (madeByThisSeat && outcome.ok) {
     await tx
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ createdByBookingId: outcome.bookingId })
       .where(
         and(
-          eq(people.id, person.id),
-          eq(people.shopId, req.shopId),
-          isNull(people.createdByBookingId),
+          eq(peopleWithRemoved.id, person.id),
+          eq(peopleWithRemoved.shopId, req.shopId),
+          isNull(peopleWithRemoved.createdByBookingId),
         ),
       );
   }
@@ -455,7 +454,7 @@ async function writeSeat(
   input: {
     req: BookingRequest;
     trip: typeof trips.$inferSelect;
-    person: typeof people.$inferSelect;
+    person: typeof peopleWithRemoved.$inferSelect;
     participantType: ParticipantType;
     identityUnconfirmed: boolean;
     identityClaim: IdentityClaim | null;
@@ -690,7 +689,7 @@ async function resolveBookingPerson(
   | { ok: false; reason: "person_not_found" }
   | {
       ok: true;
-      person: typeof people.$inferSelect | undefined;
+      person: typeof peopleWithRemoved.$inferSelect | undefined;
       pendingInsert: PendingWalkIn | null;
       identityUnconfirmed: boolean;
       identityClaim: IdentityClaim | null;
@@ -703,7 +702,7 @@ async function resolveBookingPerson(
   // diver whose record staff removed gets a fresh person row, not a booking
   // attached to a record that's invisible on the roster. Any new walk-in row is
   // only written after the capacity gate passes (`pendingInsert`).
-  let person: typeof people.$inferSelect | undefined;
+  let person: typeof peopleWithRemoved.$inferSelect | undefined;
   let pendingInsert: PendingWalkIn | null = null;
   // Set when this booking attached itself to an existing person on something
   // short of proof, and must not silently inherit that person's evidence
@@ -726,9 +725,13 @@ async function resolveBookingPerson(
   if ("personId" in req) {
     [person] = await tx
       .select()
-      .from(people)
+      .from(peopleWithRemoved)
       .where(
-        and(eq(people.id, req.personId), eq(people.shopId, req.shopId), isNull(people.deletedAt)),
+        and(
+          eq(peopleWithRemoved.id, req.personId),
+          eq(peopleWithRemoved.shopId, req.shopId),
+          isNull(peopleWithRemoved.deletedAt),
+        ),
       )
       .limit(1)
       // Waits on a merge holding this row `for update`, then re-reads it: a
@@ -755,9 +758,13 @@ async function resolveBookingPerson(
     if (email) {
       [person] = await tx
         .select()
-        .from(people)
+        .from(peopleWithRemoved)
         .where(
-          and(eq(people.shopId, req.shopId), eq(people.email, email), isNull(people.deletedAt)),
+          and(
+            eq(peopleWithRemoved.shopId, req.shopId),
+            eq(peopleWithRemoved.email, email),
+            isNull(peopleWithRemoved.deletedAt),
+          ),
         )
         .limit(1)
         // As above: a record a merge is moving away is re-read once it lands.

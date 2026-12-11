@@ -3,7 +3,7 @@ import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { gearReservations, people, shops, trips } from "@/db/schema";
+import { gearReservations, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import {
@@ -117,9 +117,9 @@ describePostgres("a released hold on real Postgres (issue #2258)", () => {
     });
     if (!held.ok) throw new Error("first hold refused");
     const [staff] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, fullName: "Kai Desk" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!staff) throw new Error("staff insert failed");
 
     expect(

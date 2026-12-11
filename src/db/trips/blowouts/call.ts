@@ -14,7 +14,14 @@ import {
 } from "@/db/money/refunds";
 import { queryAll } from "@/db/platform/query-helpers";
 import type { BlowoutCause, BlowoutMessageStatus } from "@/db/schema";
-import { bookings, people, shops, tripBlowoutDivers, tripBlowouts, trips } from "@/db/schema";
+import {
+  bookings,
+  peopleWithRemoved,
+  shops,
+  tripBlowoutDivers,
+  tripBlowouts,
+  trips,
+} from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import {
   currentBlowoutOffers,
@@ -464,9 +471,13 @@ async function sendPendingBlowoutMessages(
 ): Promise<SendSummary> {
   const summary: SendSummary = { sent: 0, queued: 0, failed: 0, noEmail: 0, texted: 0 };
   const pending = await db
-    .select({ diver: tripBlowoutDivers, person: bookingRecipient, booking: bookings })
+    .select({
+      diver: tripBlowoutDivers,
+      person: bookingRecipient(peopleWithRemoved),
+      booking: bookings,
+    })
     .from(tripBlowoutDivers)
-    .innerJoin(people, eq(people.id, tripBlowoutDivers.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripBlowoutDivers.personId))
     .innerJoin(bookings, eq(bookings.id, tripBlowoutDivers.bookingId))
     .where(
       and(

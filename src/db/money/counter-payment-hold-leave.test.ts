@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { drainHeldQueueRows } from "@/db/messages/held-sends";
-import { activityEventsAllAudiences, orders, people, shops } from "@/db/schema";
+import { activityEventsAllAudiences, orders, peopleWithRemoved, shops } from "@/db/schema";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
@@ -47,7 +47,7 @@ async function fixture(options: { demo?: boolean } = {}) {
     .where(eq(shops.id, shop.id));
   const staff = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   const [guest] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Felix Leave", email: "felix-leave@example.com" })
     .returning();
   const [order] = await db

@@ -53,14 +53,7 @@ export async function rememberUnnotifiedTripStart(
     .select({ count: count() })
     .from(bookings)
     .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
-    .where(
-      and(
-        eq(bookings.shopId, input.shopId),
-        eq(bookings.tripId, input.tripId),
-        seatHeld,
-        isNull(people.deletedAt),
-      ),
-    );
+    .where(and(eq(bookings.shopId, input.shopId), eq(bookings.tripId, input.tripId), seatHeld));
   if ((audience?.count ?? 0) === 0) return;
 
   await tx

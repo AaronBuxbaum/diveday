@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { bookings, people } from "@/db/schema/index";
+import { bookings, peopleWithRemoved } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import {
   type SeatDiverRefusal,
@@ -103,13 +103,16 @@ export async function addDockRider(db: AppDb, input: DockRiderInput): Promise<Do
   const [namesake] = await db
     .select({ id: bookings.id })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .where(
       and(
         eq(bookings.shopId, input.shopId),
         eq(bookings.tripId, input.tripId),
         seatNotCancelled,
-        sql`lower(trim(${people.fullName})) = lower(${fullName})`,
+        sql`lower(trim(${peopleWithRemoved.fullName})) = lower(${fullName})`,
       ),
     )
     .limit(1);

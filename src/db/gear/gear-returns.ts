@@ -8,7 +8,7 @@ import {
   bookings,
   gearItems,
   gearReservations,
-  people,
+  peopleWithRemoved,
   rentalFitProfiles,
   trips,
 } from "@/db/schema";
@@ -97,7 +97,7 @@ export async function listFitAdjustedReturns(
     .select({
       reservationId: gearReservations.id,
       personId: bookings.personId,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       gearKind: gearItems.kind,
       unitLabel: gearItems.label,
       size: gearItems.size,
@@ -108,7 +108,10 @@ export async function listFitAdjustedReturns(
     .from(gearReservations)
     .innerJoin(gearItems, eq(gearItems.id, gearReservations.gearItemId))
     .innerJoin(bookings, eq(bookings.id, gearReservations.bookingId))
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .leftJoin(trips, eq(trips.id, bookings.tripId))
     .leftJoin(
       rentalFitProfiles,
@@ -125,7 +128,7 @@ export async function listFitAdjustedReturns(
         liveGearItem(),
       ),
     )
-    .orderBy(asc(people.fullName), asc(gearItems.label));
+    .orderBy(asc(peopleWithRemoved.fullName), asc(gearItems.label));
 
   return rows.flatMap((row): FitAdjustedReturn[] => {
     const kind = sizedRentalKindOfGearKind(row.gearKind);
@@ -188,7 +191,10 @@ export async function fitAdjustedReturnTeaching(
     .from(gearReservations)
     .innerJoin(gearItems, eq(gearItems.id, gearReservations.gearItemId))
     .innerJoin(bookings, eq(bookings.id, gearReservations.bookingId))
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .where(
       and(
         eq(gearReservations.id, input.reservationId),
@@ -231,8 +237,8 @@ async function listReturnRows(
         reservedFrom: gearReservations.reservedFrom,
         reservedUntil: gearReservations.reservedUntil,
         checkedOutAt: gearReservations.checkedOutAt,
-        personId: people.id,
-        personName: people.fullName,
+        personId: peopleWithRemoved.id,
+        personName: peopleWithRemoved.fullName,
         tripTitle: trips.title,
       })
       .from(gearReservations)
@@ -249,7 +255,10 @@ async function listReturnRows(
         bookings,
         and(eq(bookings.id, gearReservations.bookingId), eq(bookings.shopId, shopId)),
       )
-      .innerJoin(people, and(eq(people.id, reservationHolder()), eq(people.shopId, shopId)))
+      .innerJoin(
+        peopleWithRemoved,
+        and(eq(peopleWithRemoved.id, reservationHolder()), eq(peopleWithRemoved.shopId, shopId)),
+      )
       .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
       .where(
         and(
@@ -300,7 +309,7 @@ export async function listTripUnitsToCheckIn(
       label: gearItems.label,
       size: gearItems.size,
       bookingId: bookings.id,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
     })
     .from(gearReservations)
     .innerJoin(
@@ -312,7 +321,10 @@ export async function listTripUnitsToCheckIn(
       gearItems,
       and(eq(gearItems.id, gearReservations.gearItemId), eq(gearItems.shopId, shopId)),
     )
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(
       and(
         eq(gearReservations.shopId, shopId),
@@ -323,7 +335,7 @@ export async function listTripUnitsToCheckIn(
         liveTrip(),
       ),
     )
-    .orderBy(asc(people.fullName), asc(gearItems.kind), asc(gearItems.label));
+    .orderBy(asc(peopleWithRemoved.fullName), asc(gearItems.kind), asc(gearItems.label));
 }
 
 /** The two answers a unit coming off the boat takes, one at a time. */

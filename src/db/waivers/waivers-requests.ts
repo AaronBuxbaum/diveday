@@ -11,7 +11,14 @@ import { mintCapability } from "@/db/accounts/capabilities";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { DbExecutor } from "@/db/client";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
-import { bookings, capabilities, people, trips, waiverRecords } from "@/db/schema";
+import {
+  bookings,
+  capabilities,
+  people,
+  peopleWithRemoved,
+  trips,
+  waiverRecords,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import { type GuardianSigner, guardianSignatureMissing } from "@/lib/people/guardian";
@@ -196,14 +203,13 @@ async function openRelease(
     if (!personId) return { ok: false, reason: "person_not_found" };
     const [lockedPerson] = await tx
       .select({
-        id: people.id,
-        dateOfBirth: people.dateOfBirth,
-        anonymizedAt: people.anonymizedAt,
-        mergedIntoPersonId: people.mergedIntoPersonId,
+        id: peopleWithRemoved.id,
+        dateOfBirth: peopleWithRemoved.dateOfBirth,
+        anonymizedAt: peopleWithRemoved.anonymizedAt,
+        mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
       })
-      .from(people)
-      // diveday:allow-deleted-people: an existing booking may belong to a removed person; erasure is refused below.
-      .where(and(eq(people.id, personId), eq(people.shopId, input.shopId)))
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, input.shopId)))
       // diveday:allow-update-lock: issuance and signing use the same person-before-waiver order.
       .for("update")
       .limit(1);
@@ -255,9 +261,7 @@ async function openRelease(
       const [person] = await tx
         .select({ id: people.id, dateOfBirth: people.dateOfBirth })
         .from(people)
-        .where(
-          and(eq(people.id, personId), eq(people.shopId, input.shopId), isNull(people.deletedAt)),
-        )
+        .where(and(eq(people.id, personId), eq(people.shopId, input.shopId)))
         .limit(1);
       if (!person) return { ok: false, reason: "person_not_found" };
       dateOfBirth = person.dateOfBirth;

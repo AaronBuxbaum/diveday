@@ -7,7 +7,12 @@ import { setBookingPayment } from "@/db/money/payments";
 import { refundBookingsForShopCancelledTrip } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { crewNotices, notificationSendQueue, people, trips as tripsTable } from "@/db/schema";
+import {
+  crewNotices,
+  notificationSendQueue,
+  peopleWithRemoved,
+  trips as tripsTable,
+} from "@/db/schema";
 import type { Notification } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
@@ -76,9 +81,9 @@ async function context(
     bookingIds.push(...party.bookings.map((b) => b.bookingId));
   }
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")))
     .limit(1);
   if (!owner) throw new Error("seeded owner missing");
   return { db, shop, trip, bookingIds, now, ownerId: owner.id };
@@ -232,13 +237,18 @@ describe("callTripBlowout — the text (notifications-01)", () => {
       { fullName: "Ben Gale", email: "ben.gale@example.com" },
     ]);
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ phone: "+13055550101" })
-      .where(and(eq(people.shopId, ctx.shop.id), eq(people.fullName, "Walk-In Wanda")));
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, ctx.shop.id),
+          eq(peopleWithRemoved.fullName, "Walk-In Wanda"),
+        ),
+      );
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ phone: "+13055550102" })
-      .where(eq(people.email, "ben.gale@example.com"));
+      .where(eq(peopleWithRemoved.email, "ben.gale@example.com"));
     const sms = fakeSms();
     const input = {
       ...callInput(ctx, fakeEmail().provider),
@@ -369,9 +379,11 @@ describe("callTripBlowout — what the message says", () => {
     ]);
     if (!party.ok) throw new Error(`Diego could not be booked: ${party.reason}`);
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+      )
       .limit(1);
 
     const gated = await db

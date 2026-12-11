@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookings, people } from "@/db/schema";
+import { bookings, peopleWithRemoved } from "@/db/schema";
 import { createTrip, getTripRoster } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { listTripWaiverStatuses } from "./waivers-trip-status";
@@ -36,7 +36,10 @@ describe("listTripWaiverStatuses row order (issue #1753)", () => {
     if (!trip) throw new Error("test trip insert failed");
     const together = new Date("2026-07-21T13:30:00.000Z");
     const seat = async (fullName: string, id: string) => {
-      const [person] = await db.insert(people).values({ shopId: shop.id, fullName }).returning();
+      const [person] = await db
+        .insert(peopleWithRemoved)
+        .values({ shopId: shop.id, fullName })
+        .returning();
       if (!person) throw new Error("test person insert failed");
       await db.insert(bookings).values({
         bookedAs: "diver",

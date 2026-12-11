@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { people, personRoles, waiverRecords } from "@/db/schema";
+import { peopleWithRemoved, personRoles, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
@@ -58,7 +58,7 @@ describe("the door a release was signed through", () => {
     vi.stubEnv("APP_HOST", "https://diveday.example");
     const { db, shop } = await waiverContext();
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Mailed Diver", email: "mailed@dive.day" })
       .returning();
     if (!person) throw new Error("person insert failed");
@@ -133,12 +133,12 @@ describe("the door a release was signed through", () => {
     const [owner] = await db
       .select({ personId: personRoles.personId })
       .from(personRoles)
-      .innerJoin(people, eq(people.id, personRoles.personId))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("owner missing");
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Erased Diver", email: "erased@dive.day" })
       .returning();
     if (!person) throw new Error("person insert failed");

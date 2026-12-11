@@ -1,6 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, divePackageEntitlements, divePackages, orders, people } from "@/db/schema";
+import {
+  bookings,
+  divePackageEntitlements,
+  divePackages,
+  orders,
+  peopleWithRemoved,
+} from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { upsertShopStripeAccount } from "./stripe-accounts";
@@ -20,9 +26,9 @@ describe("the dive package tables", () => {
   async function context() {
     const { db, shop } = ctx;
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!person) throw new Error("seed has no people");
     const [pkg] = await db

@@ -3,7 +3,12 @@ import { canPersonManageSafetyChecklist, requireActiveStaffId } from "@/db/accou
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
-import { people, preDepartureCheckEvents, preDepartureChecklistItems, trips } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  preDepartureCheckEvents,
+  preDepartureChecklistItems,
+  trips,
+} from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import { offlineEventInstant, offlineEventOutOfBounds } from "@/lib/boarding/offline-events";
@@ -243,9 +248,12 @@ export async function latestPreDepartureChecksForTrip(
   asOf?: Date,
 ): Promise<Map<string, PreDepartureCheckState>> {
   const rows = await db
-    .select({ event: preDepartureCheckEvents, recorder: people })
+    .select({ event: preDepartureCheckEvents, recorder: peopleWithRemoved })
     .from(preDepartureCheckEvents)
-    .innerJoin(people, eq(people.id, preDepartureCheckEvents.recordedByPersonId))
+    .innerJoin(
+      peopleWithRemoved,
+      eq(peopleWithRemoved.id, preDepartureCheckEvents.recordedByPersonId),
+    )
     .where(
       and(
         eq(preDepartureCheckEvents.shopId, shopId),

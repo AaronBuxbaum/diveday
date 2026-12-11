@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   tripScheduleDays,
@@ -41,7 +41,7 @@ async function bareShop(db: AppDb) {
 }
 
 async function crewMember(db: AppDb, shopId: string, fullName: string) {
-  const [person] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!person) throw new Error("person insert failed");
   return person;
 }

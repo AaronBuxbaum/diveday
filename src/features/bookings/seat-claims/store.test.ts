@@ -14,7 +14,7 @@ import {
   bookings,
   cards,
   courses,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripRequirements,
@@ -219,9 +219,9 @@ describe("issuePartySeatClaims", () => {
       .from(bookings)
       .where(eq(bookings.id, memberOne.bookingId));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ fullName: "Victim Matched-Record" })
-      .where(eq(people.id, person?.id ?? ""));
+      .where(eq(peopleWithRemoved.id, person?.id ?? ""));
 
     const seats = await issuePartySeatClaims(db, {
       shopId: shop.id,
@@ -472,7 +472,10 @@ describe("claimPartySeat", () => {
     expect(row?.identityUnconfirmedAt).toBeNull();
 
     // A fresh person with the diver role and the claimant's own contact.
-    const [claimant] = await db.select().from(people).where(eq(people.id, outcome.personId));
+    const [claimant] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, outcome.personId));
     expect(claimant).toMatchObject({
       fullName: "Milo Actual",
       email: "milo@example.com",
@@ -540,10 +543,16 @@ describe("claimPartySeat", () => {
     if (!other.ok || other.personId === second.id) throw new Error("claim not its own record");
     const [row] = await db.select().from(bookings).where(eq(bookings.id, memberTwo.bookingId));
     expect(row).toMatchObject({ personId: other.personId, deliveryEmail: "tomas@example.com" });
-    const [own] = await db.select().from(people).where(eq(people.id, other.personId));
+    const [own] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, other.personId));
     expect(own).toMatchObject({ fullName: "Somebody Else", email: null });
     // Nothing is written onto the record that holds the address.
-    const [tomas] = await db.select().from(people).where(eq(people.id, second.id));
+    const [tomas] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, second.id));
     expect(tomas?.phone).toBeNull();
   });
 
@@ -570,7 +579,10 @@ describe("claimPartySeat", () => {
     // Not the bare national number the claimant typed. A public form is exactly
     // where an unnormalised row comes from, and a bare row's meaning follows
     // the shop's address field rather than the row (src/db/people/person-phone.ts).
-    const [sasha] = await db.select().from(people).where(eq(people.id, existing.id));
+    const [sasha] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, existing.id));
     expect(sasha?.phone).toBe("+13055550142");
   });
 
@@ -1298,7 +1310,10 @@ describe("a parent signs a minor seat's release", () => {
       .from(bookings)
       .where(eq(bookings.id, mia.bookingId));
     if (!seat) throw new Error("seat missing");
-    await db.update(people).set({ dateOfBirth: "1990-01-01" }).where(eq(people.id, seat.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: "1990-01-01" })
+      .where(eq(peopleWithRemoved.id, seat.personId));
     expect(
       await openMinorSeatWaiver(db, {
         shopId: shop.id,
@@ -1316,13 +1331,13 @@ describe("a parent signs a minor seat's release", () => {
     const { db, shop, lead, mia } = await familyParty();
     const personId = await personOfSeat(db, mia.bookingId);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set(
         state === "removed"
           ? { deletedAt: new Date(nowMs()) }
           : { deletedAt: new Date(nowMs()), anonymizedAt: new Date(nowMs()) },
       )
-      .where(eq(people.id, personId));
+      .where(eq(peopleWithRemoved.id, personId));
     const seats = await issuePartySeatClaims(db, {
       shopId: shop.id,
       leadBookingId: lead.bookingId,
@@ -1340,9 +1355,9 @@ describe("a parent signs a minor seat's release", () => {
   it("never opens one when the lead's own record is removed", async () => {
     const { db, shop, lead, mia } = await familyParty();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: new Date(nowMs()) })
-      .where(eq(people.id, await personOfSeat(db, lead.bookingId)));
+      .where(eq(peopleWithRemoved.id, await personOfSeat(db, lead.bookingId)));
     expect(
       await openMinorSeatWaiver(db, {
         shopId: shop.id,
@@ -1378,10 +1393,10 @@ describe("a parent signs a minor seat's release", () => {
     if (!knownSeat) throw new Error("earlier party incomplete");
     const known = await personOfSeat(db, knownSeat.bookingId);
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
     const merged = await mergeDiverRecords({

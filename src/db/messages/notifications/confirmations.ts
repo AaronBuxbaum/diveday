@@ -4,7 +4,7 @@ import { bookingRecipient } from "@/db/bookings/booking-address";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { settledPartyPayment } from "@/db/money/checkouts";
-import { bookingPayments, bookings, courses, people, shops, trips } from "@/db/schema";
+import { bookingPayments, bookings, courses, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { codeForConfirmation } from "@/db/training/course-codes";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
@@ -123,7 +123,7 @@ async function sendStoredBookingConfirmation(
     executor
       .select({
         booking: bookings,
-        person: bookingRecipient,
+        person: bookingRecipient(peopleWithRemoved),
         trip: trips,
         shop: shops,
         course: courses,
@@ -131,7 +131,13 @@ async function sendStoredBookingConfirmation(
         paymentProvider: bookingPayments.provider,
       })
       .from(bookings)
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
+      .innerJoin(
+        peopleWithRemoved,
+        and(
+          eq(peopleWithRemoved.id, bookings.personId),
+          eq(peopleWithRemoved.shopId, bookings.shopId),
+        ),
+      )
       .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
       .innerJoin(shops, eq(shops.id, bookings.shopId))
       .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, bookings.shopId)))

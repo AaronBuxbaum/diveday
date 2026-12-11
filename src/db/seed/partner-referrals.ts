@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, people } from "@/db/schema";
+import { bookings, peopleWithRemoved } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { demoEmail } from "@/lib/messages/simulator-email";
 
@@ -46,9 +46,9 @@ export async function seedPartnerReferrals(db: DbExecutor, shopId: string) {
   // client (`scripts/check-db-concurrency.mjs`).
   for (const referral of REFERRALS) {
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shopId), eq(people.email, referral.email)))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, referral.email)))
       .limit(1);
     if (!person) continue;
     await db

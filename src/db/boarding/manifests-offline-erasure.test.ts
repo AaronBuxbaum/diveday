@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, rollCallEventsBothSubjects, shops } from "@/db/schema";
+import { peopleWithRemoved, rollCallEventsBothSubjects, shops } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -153,9 +153,9 @@ describe("offline roll-call notes after erasure", () => {
     const f = await fixture();
     const snapshot = f.staleSnapshot();
     await f.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: nowDate(), deletedAt: nowDate() })
-      .where(eq(people.id, f.crew.id));
+      .where(eq(peopleWithRemoved.id, f.crew.id));
     await f.db
       .update(shops)
       .set({ offlineErasureEpoch: f.shop.offlineErasureEpoch + 1 })
@@ -252,9 +252,9 @@ describe("offline roll-call notes after erasure", () => {
     // committed erasure of this person leaves behind: the record marked and
     // the shop's epoch advanced in the same commit.
     await f.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: nowDate(), deletedAt: nowDate() })
-      .where(eq(people.id, f.crew.id));
+      .where(eq(peopleWithRemoved.id, f.crew.id));
     await f.db
       .update(shops)
       .set({ offlineErasureEpoch: f.shop.offlineErasureEpoch + 1 })

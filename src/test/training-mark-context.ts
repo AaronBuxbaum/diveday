@@ -3,7 +3,7 @@ import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
   tripRequirements,
@@ -36,8 +36,8 @@ export async function charterContext(fileCtx: { db: AppDb; shop: { id: string } 
   const candidates = await db
     .select({
       bookingId: bookings.id,
-      personId: people.id,
-      fullName: people.fullName,
+      personId: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
       tripId: trips.id,
       courseId: trips.courseId,
       startsAt: trips.startsAt,
@@ -45,7 +45,7 @@ export async function charterContext(fileCtx: { db: AppDb; shop: { id: string } 
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
@@ -71,7 +71,10 @@ export async function charterContext(fileCtx: { db: AppDb; shop: { id: string } 
     (row) => seatsPerPerson.get(row.personId) === 1 && (seatsPerTrip.get(row.tripId) ?? 0) > 1,
   );
   if (!course?.courseId) throw new Error("seed has no upcoming course seat to share");
-  await db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, course.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: "1990-04-02" })
+    .where(eq(peopleWithRemoved.id, course.personId));
   await db
     .update(bookings)
     .set({ identityUnconfirmedAt: null })
@@ -117,15 +120,15 @@ export async function charterContext(fileCtx: { db: AppDb; shop: { id: string } 
     .from(personRoles)
     .where(notInArray(personRoles.role, ["instructor", "diver", "crew", "captain"]));
   const [instructor] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .innerJoin(userAccounts, eq(userAccounts.personId, people.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .innerJoin(userAccounts, eq(userAccounts.personId, peopleWithRemoved.id))
     .where(
       and(
-        eq(people.shopId, shop.id),
+        eq(peopleWithRemoved.shopId, shop.id),
         eq(personRoles.role, "instructor"),
-        notInArray(people.id, managers),
+        notInArray(peopleWithRemoved.id, managers),
         eq(userAccounts.status, "active"),
       ),
     )

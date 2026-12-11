@@ -4,7 +4,7 @@ import { createPerson } from "@/db/people/people";
 import {
   activityEventsAllAudiences,
   bookings,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
   userAccounts,
@@ -79,7 +79,10 @@ describe("course preparation follow-up ownership", () => {
       ownerId: input.personId,
       canRelease: true,
     });
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, input.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, input.personId));
     pulse = await getCoursePulse(db, shop.id, course.id, manager.person.id);
     expect(pulse?.followupByBooking.get(input.bookingId)).toMatchObject({
       ownerId: input.personId,

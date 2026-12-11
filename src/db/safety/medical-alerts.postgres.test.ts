@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { activityEventsAllAudiences, people, shops } from "@/db/schema";
+import { activityEventsAllAudiences, peopleWithRemoved, shops } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { recordMedicalAlertTrailLine } from "./medical-alerts";
 
@@ -24,7 +24,7 @@ describePostgres("recordMedicalAlertTrailLine under real concurrency", () => {
       .returning();
     if (!shop) throw new Error("shop insert failed");
     const [reader, diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Rail Reader" },
         { shopId: shop.id, fullName: "Alerted Diver" },

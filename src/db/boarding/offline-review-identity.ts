@@ -12,7 +12,6 @@ async function liveReviewPerson(db: DbExecutor, shopId: string, personId: string
       and(
         eq(people.shopId, shopId),
         eq(people.id, personId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
       ),

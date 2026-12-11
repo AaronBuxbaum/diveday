@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { acknowledgeCrewAway } from "@/db/crew-and-boats/crew-away-acknowledgements";
-import { crewAvailabilityBlocks, people, personRoles } from "@/db/schema/index";
+import { crewAvailabilityBlocks, peopleWithRemoved, personRoles } from "@/db/schema/index";
 import { tripPublicCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -64,10 +64,10 @@ describe("diverCrewWithAway", () => {
     await away(first.personId, day, day);
     // Said by someone else: never the person about themself (security review).
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("seeded owner missing");
     expect(

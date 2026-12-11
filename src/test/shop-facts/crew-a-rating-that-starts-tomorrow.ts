@@ -1,7 +1,13 @@
 import { eq } from "drizzle-orm";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { courses, people, personRoles, staffCredentials, tripAssignments } from "@/db/schema/index";
+import {
+  courses,
+  peopleWithRemoved,
+  personRoles,
+  staffCredentials,
+  tripAssignments,
+} from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -24,7 +30,7 @@ export async function crewARatingThatStartsTomorrow(
   );
   if (!course) throw new Error("future crew fixture needs an entry course");
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Alex Future" })
     .returning();
   if (!person) throw new Error("future crew fixture needs a person");

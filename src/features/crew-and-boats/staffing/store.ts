@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, inArray, isNull, lt } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
   listCrewAssignmentRequests,
@@ -9,6 +9,7 @@ import {
   bookings,
   courses,
   people,
+  peopleWithRemoved,
   personRoles,
   shops,
   staffShifts,
@@ -20,7 +21,6 @@ import { courseCrewCountsByTrip, NO_SUPERVISION } from "@/db/training/course-cre
 import {
   bookedDiversCount,
   listStaff,
-  livePerson,
   liveTrip,
   type StaffPerson,
   seatNotCancelled,
@@ -202,7 +202,7 @@ export async function getStaffingView(
     db
       .select({ shift: staffShifts })
       .from(staffShifts)
-      .innerJoin(people, eq(people.id, staffShifts.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, staffShifts.personId))
       .where(
         and(
           eq(staffShifts.shopId, shopId),
@@ -273,7 +273,6 @@ export async function getStaffingView(
           eq(trips.status, "scheduled"),
           lt(trips.startsAt, to),
           gt(trips.endsAt, from),
-          isNull(people.deletedAt),
         ),
       )
       // An explicit order rather than the server's row order: the
@@ -526,7 +525,6 @@ export async function createStaffShift(
           eq(people.id, input.personId),
           eq(people.shopId, input.shopId),
           inArray(personRoles.role, [...STAFF_ROLES]),
-          livePerson(),
         ),
       )
       .limit(1);

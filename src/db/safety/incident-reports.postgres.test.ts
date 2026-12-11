@@ -5,7 +5,7 @@ import { crewSubject } from "@/db/boarding/roll-call-subject";
 import type { AppDb } from "@/db/client";
 import {
   incidentReports,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
@@ -54,9 +54,9 @@ async function departureWithCrew(db: AppDb) {
     .returning();
   if (!trip) throw new Error("trip insert returned no row");
   const [crew] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Sal Rivera" })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!crew) throw new Error("person insert returned no row");
   await db.insert(personRoles).values({ personId: crew.id, role: "divemaster" });
   await db.insert(userAccounts).values({ personId: crew.id, email: `sal-${suffix}@example.com` });
@@ -72,9 +72,9 @@ async function twoMoreCrew(
   const ids: string[] = [];
   for (const name of ["Ana Ortiz", "Dev Patel"]) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: at.shopId, fullName: name })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!person) throw new Error("person insert returned no row");
     await db.insert(personRoles).values({ personId: person.id, role: "divemaster" });
     await db.insert(userAccounts).values({

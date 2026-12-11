@@ -4,7 +4,7 @@ import { createCertification, createSpecialtyCertification } from "@/db/boarding
 import type { AppDb } from "@/db/client";
 import { createNitroxCertification } from "@/db/gear/nitrox";
 import { addDiverNote, listDiverRecordNotes } from "@/db/platform/operations";
-import { activityEventsAllAudiences, cards, internalNotes, people } from "@/db/schema";
+import { activityEventsAllAudiences, cards, internalNotes, peopleWithRemoved } from "@/db/schema";
 import { readUndoOffer } from "@/features/platform/undo";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -68,7 +68,7 @@ async function context() {
   const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
   signIn(shop, owner);
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Undo Ula", email: "ula@example.com" })
     .returning();
   if (!person) throw new Error("failed to insert a diver");
@@ -216,14 +216,20 @@ describe("an Undo puts back exactly what was removed", () => {
 
   it("a removed diver: back on the roster, the toast's Undo landing on the roster", async () => {
     const { db, shop, personId } = await context();
-    const [before] = await db.select().from(people).where(eq(people.id, personId));
+    const [before] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
 
     const removed = await redirectedTo(() => deletePersonAction(personId, form({})));
     const offer = offerFrom(removed);
     expect(offer).toEqual({ undo: "diver-removal", undoPerson: personId, undoFrom: "roster" });
 
     expect(await undo(offer)).toBe(`/shop/${shop.slug}/divers?notice=restored`);
-    const [after] = await db.select().from(people).where(eq(people.id, personId));
+    const [after] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(after).toEqual(before);
   });
 
@@ -238,7 +244,10 @@ describe("an Undo puts back exactly what was removed", () => {
     });
 
     expect(landed).toBe(`/shop/${shop.slug}/divers/${personId}?notice=restored`);
-    const [after] = await db.select().from(people).where(eq(people.id, personId));
+    const [after] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(after?.deletedAt).toBeNull();
   });
 });
@@ -297,14 +306,17 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
 
     expect(fromRoster).toBe(`/shop/${shop.slug}/divers?notice=not-authorized`);
     expect(fromRecord).toContain("notice=not-authorized-delete");
-    const [after] = await db.select().from(people).where(eq(people.id, personId));
+    const [after] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(after?.deletedAt).not.toBeNull();
   });
 
   it("refuses a card offer that names one diver's record and another diver's card", async () => {
     const { db, shop, personId } = await context();
     const [other] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Other Otto", email: "otto@example.com" })
       .returning();
     if (!other) throw new Error("failed to insert a diver");
@@ -355,9 +367,9 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
     );
     const erasedAt = new Date();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: erasedAt, anonymizedAt: erasedAt })
-      .where(eq(people.id, personId));
+      .where(eq(peopleWithRemoved.id, personId));
 
     const card_ = await undo({
       undo: "diver-card",
@@ -544,7 +556,7 @@ describe("a note's Undo names a note of this record, by id", () => {
   it("refuses a note id from another diver's record, and leaves it deleted", async () => {
     const { db, shop, owner, personId } = await context();
     const [other] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Other Olga", email: "olga@example.com" })
       .returning();
     if (!other) throw new Error("failed to insert a diver");

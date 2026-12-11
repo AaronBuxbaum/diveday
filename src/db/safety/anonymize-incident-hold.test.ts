@@ -5,7 +5,7 @@ import {
   incidentReportAddenda,
   incidentReportPeople,
   incidentReports,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
   trips,
@@ -29,10 +29,10 @@ const ctx = fileScopedShopContext();
 async function setting() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("expected the seeded owner");
   const [seat] = await db
@@ -43,7 +43,10 @@ async function setting() {
     .limit(1);
   if (!seat) throw new Error("expected a seeded booking");
   const elsewhere = await unrelatedDeparture(seat.personId);
-  await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, seat.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ deletedAt: nowDate() })
+    .where(eq(peopleWithRemoved.id, seat.personId));
   return { db, shop, owner: owner.id, diver: seat.personId, tripId: seat.tripId, elsewhere };
 }
 
@@ -101,9 +104,9 @@ async function erase(db: typeof ctx.db, shopId: string, personId: string, actor:
 
 async function isErased(db: typeof ctx.db, personId: string) {
   const [row] = await db
-    .select({ anonymizedAt: people.anonymizedAt })
-    .from(people)
-    .where(eq(people.id, personId));
+    .select({ anonymizedAt: peopleWithRemoved.anonymizedAt })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, personId));
   return row?.anonymizedAt != null;
 }
 
@@ -116,9 +119,9 @@ describe("erasure and an incident's legal hold", () => {
       .where(and(eq(trips.shopId, shop.id), liveTrip()));
     expect(departures.length).toBeGreaterThan(3);
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Fixture diver" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     const unrelated = departures.at(-1);
     const crewOnly = departures.at(-2);
     if (!person || !unrelated || !crewOnly) throw new Error("expected fixture rows");
@@ -181,9 +184,9 @@ describe("erasure and an incident's legal hold", () => {
   it("refuses while a held report lists them by typed name, and leaves that row as written", async () => {
     const { db, shop, owner, diver, elsewhere } = await setting();
     const [person] = await db
-      .select({ fullName: people.fullName })
-      .from(people)
-      .where(eq(people.id, diver));
+      .select({ fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver));
     if (!person) throw new Error("diver missing");
     const reportId = await report(db, {
       shopId: shop.id,

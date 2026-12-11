@@ -4,13 +4,20 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certif
 import type { AppDb, DbExecutor } from "@/db/client";
 import { lockCrewSchedule } from "@/db/crew-and-boats/crew-schedule-lock";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, people, personRoles, tripAssignments, trips } from "@/db/schema/index";
+import {
+  bookings,
+  people,
+  peopleWithRemoved,
+  personRoles,
+  tripAssignments,
+  trips,
+} from "@/db/schema/index";
 import {
   readTrainingEnrollments,
   teachesSessionAsRostered,
   trustedCrewOfTrips,
 } from "@/db/training/training-mark-resolve";
-import { livePerson, liveTrip } from "@/db/trips/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { canConfigureTrips } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
@@ -97,7 +104,6 @@ export async function setTrainingPlanAssignment(
         and(
           eq(tripAssignments.tripId, input.tripId),
           eq(people.shopId, input.shopId),
-          livePerson(),
           isNull(people.anonymizedAt),
         ),
       );
@@ -158,15 +164,15 @@ export async function setTrainingPlanAssignment(
           identityUnconfirmedAt: bookings.identityUnconfirmedAt,
         })
         .from(bookings)
-        .innerJoin(people, eq(people.id, bookings.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
         .where(
           and(
             eq(bookings.id, input.subject.bookingId),
             eq(bookings.tripId, input.tripId),
             eq(bookings.shopId, input.shopId),
-            eq(people.shopId, input.shopId),
-            livePerson(),
-            isNull(people.anonymizedAt),
+            eq(peopleWithRemoved.shopId, input.shopId),
+            isNull(peopleWithRemoved.deletedAt),
+            isNull(peopleWithRemoved.anonymizedAt),
           ),
         )
         .limit(1)

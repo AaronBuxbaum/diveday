@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
@@ -7,6 +7,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   people,
+  peopleWithRemoved,
   personRoles,
   trips,
   userAccounts,
@@ -29,7 +30,7 @@ async function personByEmail(db: AppDb, shopId: string, email: string) {
   const [row] = await db
     .select()
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, email), isNull(people.deletedAt)))
+    .where(and(eq(people.shopId, shopId), eq(people.email, email)))
     .limit(1);
   return row ?? null;
 }
@@ -231,9 +232,9 @@ describe("a superseded hold (issue #3780)", () => {
       "Claimed Cleo",
     );
     const [other] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Seat Holder", email: "seat.holder@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!other) throw new Error("fixture insert failed");
     const bookingId = await seatFor(db, shop.id, tripId, other.id);
     await db.insert(waiverRecords).values(
@@ -326,7 +327,7 @@ describe("merging a duplicate over a medical hold (issue #3815)", () => {
       .where(eq(waiverTemplates.shopId, shop.id));
     if (!template) throw new Error("no template");
     const [rhea] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Rhea Held", email: `rhea.${email}` })
       .returning();
     if (!rhea) throw new Error("fixture insert failed");

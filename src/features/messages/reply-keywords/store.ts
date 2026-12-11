@@ -335,7 +335,6 @@ export async function handleInboundReplyKeyword(
       and(
         eq(people.id, message.personId),
         eq(people.shopId, input.shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
       ),
     )

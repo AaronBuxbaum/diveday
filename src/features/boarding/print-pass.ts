@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { boats, bookings, people, trips } from "@/db/schema/index";
 import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
@@ -74,7 +74,6 @@ export async function getPassBooking(
         // soft), and printing one would hand a diver paper for a boat they are
         // not on.
         seatNotCancelled,
-        isNull(people.deletedAt),
         liveTrip(),
       ),
     );

@@ -67,8 +67,8 @@ async function countEveryone(
 }
 
 async function recorderId(f: Fixture) {
-  const { people } = await import("@/db/schema");
-  const [person] = await f.db.select({ id: people.id }).from(people).limit(1);
+  const { peopleWithRemoved } = await import("@/db/schema");
+  const [person] = await f.db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved).limit(1);
   if (!person) throw new Error("fixture missing a person");
   return person.id;
 }

@@ -14,7 +14,14 @@ import {
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
-import { bookings, people, recapPhotos, shops, tripRecapPhotos, trips } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  recapPhotos,
+  shops,
+  tripRecapPhotos,
+  trips,
+} from "@/db/schema/index";
 import { liveTrip } from "@/db/trips/trips";
 import { isStaff } from "@/lib/accounts/authz";
 import { firstNameOf } from "@/lib/people/person-name";
@@ -58,14 +65,17 @@ export async function listRecapPhotosForBooking(
         caption: recapPhotos.caption,
         sharedWithBoatAt: recapPhotos.sharedWithBoatAt,
         createdAt: recapPhotos.createdAt,
-        sharerName: people.fullName,
+        sharerName: peopleWithRemoved.fullName,
       })
       .from(recapPhotos)
       .innerJoin(
         bookings,
         and(eq(bookings.id, recapPhotos.bookingId), eq(bookings.shopId, recapPhotos.shopId)),
       )
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+      .innerJoin(
+        peopleWithRemoved,
+        and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+      )
       .where(
         and(
           eq(recapPhotos.shopId, shopId),
@@ -141,8 +151,8 @@ function boatShares(tripId: string, bookingId: string): SQL {
     isNotNull(recapPhotos.sharedWithBoatAt),
     notInArray(bookings.status, ["cancelled", "no_show"]),
     isNull(bookings.identityUnconfirmedAt),
-    isNull(people.deletedAt),
-    isNull(people.anonymizedAt),
+    isNull(peopleWithRemoved.deletedAt),
+    isNull(peopleWithRemoved.anonymizedAt),
   ) as SQL;
 }
 
@@ -295,14 +305,14 @@ export async function listRecapPhotosForTrips(
       id: recapPhotos.id,
       imageUrl: recapPhotos.imageUrl,
       caption: recapPhotos.caption,
-      diverName: people.fullName,
+      diverName: peopleWithRemoved.fullName,
       bookingId: recapPhotos.bookingId,
       tripId: recapPhotos.tripId,
       sharedWithBoat: sql<boolean>`${recapPhotos.sharedWithBoatAt} is not null`,
     })
     .from(recapPhotos)
     .innerJoin(bookings, eq(bookings.id, recapPhotos.bookingId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(recapPhotos.shopId, shopId), inArray(recapPhotos.tripId, [...tripIds])))
     .orderBy(desc(recapPhotos.createdAt));
 }

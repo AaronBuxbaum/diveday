@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { capabilities, people, personRoles, userAccounts } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
 import { removeStaffMember, setStaffAccountStatus } from "@/features/accounts/staff-accounts";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
@@ -23,7 +23,7 @@ async function makeStaff(
   seq += 1;
   const email = `removal.links.${seq}@example.com`;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Leaver ${seq}`, email })
     .returning();
   if (!person) throw new Error("failed to insert staff");
@@ -39,11 +39,15 @@ async function makeStaff(
 /** The seeded shop has its own owner; a last-owner case must strip it first. */
 async function stripOtherOwners(db: AppDb, shopId: string, keepPersonId: string): Promise<void> {
   const others = await db
-    .select({ personId: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .select({ personId: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(
-      and(eq(people.shopId, shopId), eq(personRoles.role, "owner"), ne(people.id, keepPersonId)),
+      and(
+        eq(peopleWithRemoved.shopId, shopId),
+        eq(personRoles.role, "owner"),
+        ne(peopleWithRemoved.id, keepPersonId),
+      ),
     );
   for (const other of others) {
     await db

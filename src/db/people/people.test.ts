@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
-import { bookings, people, personRoles, shops } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { firstHandLocale } from "@/i18n/negotiate";
 import type { DiverLocale } from "@/i18n/settings";
@@ -28,7 +28,7 @@ describe("selectActivePersonByEmail", () => {
   it("matches an address whatever the case of the argument and of the stored value", async () => {
     const { db, shop } = ctx;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Ines Duarte", email: "Ines.Duarte@Example.com" })
       .returning();
     if (!person) throw new Error("failed to insert person");
@@ -49,7 +49,7 @@ describe("selectActivePersonByEmail", () => {
       .values({ name: "Third Shop", slug: "third-shop-people-test", timezone: "UTC" })
       .returning();
     if (!otherShop) throw new Error("other shop insert failed");
-    await db.insert(people).values([
+    await db.insert(peopleWithRemoved).values([
       { shopId: shop.id, fullName: "Gone", email: "gone@example.com", deletedAt: nowDate() },
       { shopId: otherShop.id, fullName: "Elsewhere", email: "elsewhere@example.com" },
     ]);
@@ -144,7 +144,7 @@ describe("createPerson (issue #2726)", () => {
     // production row that says so is the bypass the guard exists to stop.
     const { db, shop } = ctx;
     const [row] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Around The Door" })
       .returning();
     expect(row?.origin).toBe("seed");
@@ -183,8 +183,10 @@ describe("findOrCreatePerson (CR-008)", () => {
 
     const rows = await db
       .select()
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, "nora@example.com")));
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, "nora@example.com")),
+      );
     expect(rows).toHaveLength(1);
   });
 
@@ -270,13 +272,13 @@ describe("people_shop_email_unique (CR-008)", () => {
   it("the database itself rejects a second active person with the same email in different casing", async () => {
     const { db, shop } = ctx;
     await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Nora Quinn", email: "nora@example.com" });
 
     let caught: unknown;
     try {
       await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: shop.id, fullName: "Nora Q.", email: "NORA@Example.com" });
     } catch (error) {
       caught = error;
@@ -288,24 +290,31 @@ describe("people_shop_email_unique (CR-008)", () => {
   it("frees the email once the holder is soft-deleted, so a genuinely new person can take it", async () => {
     const { db, shop } = ctx;
     const [original] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Nora Quinn", email: "nora@example.com" })
       .returning();
     if (!original) throw new Error("insert failed");
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, original.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, original.id));
 
     await expect(
       db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: shop.id, fullName: "Nora Quinn II", email: "nora@example.com" }),
     ).resolves.toBeDefined();
   });
 
   it("does not constrain people with no email on file", async () => {
     const { db, shop } = ctx;
-    await db.insert(people).values({ shopId: shop.id, fullName: "Walk-up One", email: null });
+    await db
+      .insert(peopleWithRemoved)
+      .values({ shopId: shop.id, fullName: "Walk-up One", email: null });
     await expect(
-      db.insert(people).values({ shopId: shop.id, fullName: "Walk-up Two", email: null }),
+      db
+        .insert(peopleWithRemoved)
+        .values({ shopId: shop.id, fullName: "Walk-up Two", email: null }),
     ).resolves.toBeDefined();
   });
 });
@@ -329,9 +338,9 @@ describe("recordDiverOwnLocale (docs ADR 20260731-per-person-notification-locale
     personId: string,
   ) {
     const [row] = await db
-      .select({ locale: people.locale })
-      .from(people)
-      .where(eq(people.id, personId));
+      .select({ locale: peopleWithRemoved.locale })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     return row?.locale ?? null;
   }
 
@@ -469,7 +478,10 @@ describe("recordDiverOwnLocale (docs ADR 20260731-per-person-notification-locale
       locale: firstHandLocale("es-ES'; UPDATE people SET locale='xx"),
     });
     expect(await storedLocale(db, person.id)).toBe("es-ES");
-    await db.update(people).set({ locale: null }).where(eq(people.id, person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ locale: null })
+      .where(eq(peopleWithRemoved.id, person.id));
 
     // Belt and braces: even a caller that bypasses `firstHandLocale` and hands
     // over a raw string can't write one DiveDay carries no bundle for.
@@ -500,7 +512,10 @@ describe("recordDiverOwnLocale (docs ADR 20260731-per-person-notification-locale
   it("leaves a soft-deleted person alone", async () => {
     const { db, shop } = ctx;
     const person = await newPerson(db, shop.id);
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, person.id));
     await recordDiverOwnLocale(db, { shopId: shop.id, personId: person.id, locale: "es-ES" });
     expect(await storedLocale(db, person.id)).toBeNull();
   });
@@ -525,7 +540,10 @@ describe("recordDiverOwnLocale (docs ADR 20260731-per-person-notification-locale
       },
     ]);
     if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
-    const [row] = await db.select().from(people).where(eq(people.email, email));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, email));
     expect(row?.locale ?? null).toBeNull();
   });
 });

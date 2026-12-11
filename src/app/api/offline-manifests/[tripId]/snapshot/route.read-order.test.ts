@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifests } from "@/db/boarding/manifests";
-import { bookings, people, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import {
   appendOfflineRollCall,
@@ -106,9 +106,9 @@ describe("a page save that lands after a newer copy (dock-operator review, issue
 
     // Another phone seats the walk-up diver.
     const [walkUp] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: WALK_UP })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!walkUp) throw new Error("walk-up diver missing");
     const [seat] = await db
       .insert(bookings)

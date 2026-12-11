@@ -7,7 +7,7 @@ import type { AppDb } from "@/db/client";
 import {
   bookingArrivalEvents,
   bookings as bookingsTable,
-  people,
+  peopleWithRemoved,
   rollCallEventsBothSubjects,
   tripAssignments,
   trips as tripsTable,
@@ -126,9 +126,9 @@ describe("day close-out (in-memory PGlite)", () => {
       .returning();
     if (!trip) throw new Error("fixture trip insert returned no row");
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!diver) throw new Error("seed has no people");
     const [booking] = await db
@@ -513,9 +513,9 @@ describe("day close-out (in-memory PGlite)", () => {
         .returning();
       if (!trip) throw new Error("fixture trip insert returned no row");
       const divers = await db
-        .select({ id: people.id })
-        .from(people)
-        .where(eq(people.shopId, shop.id))
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.shopId, shop.id))
         .limit(3);
       if (divers.length < 3) throw new Error("seed has too few people");
       return { db, shop, staff, now, trip, divers };

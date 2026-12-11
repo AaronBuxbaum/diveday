@@ -1,7 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { activityEventsAllAudiences, bookings, people, reviewReplies } from "@/db/schema/index";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  peopleWithRemoved,
+  reviewReplies,
+} from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { MAX_REVIEW_REPLY_LENGTH } from "@/lib/after-the-dive/reviews";
@@ -43,9 +48,9 @@ async function publishedReview(comment: string | null = "The crew found us a tur
   const submitted = await submitTripReview(db, { bookingId, rating: 5, comment });
   if (!submitted.ok) throw new Error("review refused");
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")))
     .limit(1);
   if (!owner) throw new Error("seeded owner missing");
   const [row] = await db

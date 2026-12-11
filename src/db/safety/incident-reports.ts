@@ -37,6 +37,7 @@ import {
   incidentReportPeople,
   incidentReports,
   people,
+  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
   tripAssignments,
@@ -89,7 +90,7 @@ import { nowDate } from "@/lib/time/clock";
 const liveReport = isNull(incidentReports.deletedAt);
 
 /** Who started a report, read by name beside it. */
-const creators = alias(people, "incident_creators");
+const creators = alias(peopleWithRemoved, "incident_creators");
 
 /** The live roles and crew flag the rules in `src/lib/safety/incident-reports.ts` read. */
 async function loadIncidentViewer(
@@ -336,7 +337,7 @@ async function openMissingReport(
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtext('incident_report_missing'), hashtext(${`${input.tripId}:${subjectId}`}))`,
   );
-  const filers = alias(people, "incident_missing_filers");
+  const filers = alias(peopleWithRemoved, "incident_missing_filers");
   const [open] = await tx
     .select({
       id: incidentReports.id,
@@ -1127,8 +1128,8 @@ export async function getIncidentReport(
   reportId: string,
   viewerPersonId: string,
 ): Promise<IncidentReportView | null> {
-  const filers = alias(people, "incident_filers");
-  const finders = alias(people, "incident_finders");
+  const filers = alias(peopleWithRemoved, "incident_filers");
+  const finders = alias(peopleWithRemoved, "incident_finders");
   const [row] = await db
     .select({
       report: incidentReports,
@@ -1152,8 +1153,8 @@ export async function getIncidentReport(
   const viewer = await loadIncidentViewer(db, shopId, row.report.tripId, viewerPersonId);
   if (!mayReadIncidentReport(viewer, row.report)) return null;
 
-  const seatPeople = alias(people, "incident_seat_people");
-  const authors = alias(people, "incident_addendum_authors");
+  const seatPeople = alias(peopleWithRemoved, "incident_seat_people");
+  const authors = alias(peopleWithRemoved, "incident_addendum_authors");
   const [personRows, addendumRows] = await queryAll(db, [
     () =>
       db
@@ -1166,12 +1167,12 @@ export async function getIncidentReport(
           seatName: seatPeople.fullName,
           identityUnconfirmedAt: bookings.identityUnconfirmedAt,
           identityBookedAs: bookings.identityBookedAs,
-          staffName: people.fullName,
+          staffName: peopleWithRemoved.fullName,
         })
         .from(incidentReportPeople)
         .leftJoin(bookings, eq(bookings.id, incidentReportPeople.bookingId))
         .leftJoin(seatPeople, eq(seatPeople.id, bookings.personId))
-        .leftJoin(people, eq(people.id, incidentReportPeople.personId))
+        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, incidentReportPeople.personId))
         .where(
           and(eq(incidentReportPeople.reportId, reportId), eq(incidentReportPeople.shopId, shopId)),
         )
@@ -1179,7 +1180,7 @@ export async function getIncidentReport(
         // name within each: the order an insurer reads a list of people in.
         .orderBy(
           asc(incidentReportPeople.involvement),
-          sql`coalesce(${heldSeatName(seatPeople.fullName)}, ${people.fullName}, ${incidentReportPeople.outsiderName})`,
+          sql`coalesce(${heldSeatName(seatPeople.fullName)}, ${peopleWithRemoved.fullName}, ${incidentReportPeople.outsiderName})`,
           asc(incidentReportPeople.id),
         ),
     () =>
@@ -1404,9 +1405,9 @@ export async function listUnfiledIncidentDrafts(
 }
 
 /** Who filed a report, read by name beside it on the departure log. */
-const filers = alias(people, "incident_filers");
+const filers = alias(peopleWithRemoved, "incident_filers");
 /** Who deleted an unfiled draft, read by name on the departure log. */
-const deleters = alias(people, "incident_deleters");
+const deleters = alias(peopleWithRemoved, "incident_deleters");
 
 /** One report as the departure log lists it: where it stands, never what it says. */
 export type DepartureLogIncidentReport = {
@@ -1523,11 +1524,11 @@ export async function listIncidentSeatChoices(
   shopId: string,
   tripId: string,
 ): Promise<{ bookingId: string; name: string }[]> {
-  const name = heldSeatName(people.fullName);
+  const name = heldSeatName(peopleWithRemoved.fullName);
   return db
     .select({ bookingId: bookings.id, name })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatNotCancelled))
     .orderBy(asc(name), asc(bookings.id));
 }
@@ -1539,11 +1540,11 @@ async function listIncidentCrewChoices(
   tripId: string,
 ): Promise<{ personId: string; name: string }[]> {
   return db
-    .select({ personId: people.id, name: people.fullName })
+    .select({ personId: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
     .from(tripAssignments)
-    .innerJoin(people, eq(people.id, tripAssignments.personId))
-    .where(and(eq(tripAssignments.tripId, tripId), eq(people.shopId, shopId)))
-    .orderBy(asc(people.fullName), asc(people.id));
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .where(and(eq(tripAssignments.tripId, tripId), eq(peopleWithRemoved.shopId, shopId)))
+    .orderBy(asc(peopleWithRemoved.fullName), asc(peopleWithRemoved.id));
 }
 
 /**
@@ -1581,7 +1582,6 @@ async function listIncidentShopStaffChoices(
     .where(
       and(
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         inArray(personRoles.role, [...STAFF_ROLES]),
         eq(userAccounts.status, "active"),
       ),

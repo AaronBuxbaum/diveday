@@ -6,11 +6,10 @@ import {
   type Card,
   type Certification,
   cards,
-  people,
+  peopleWithRemoved,
   type SpecialtyCertification,
   trips,
 } from "@/db/schema/index";
-import { livePerson } from "@/db/trips/trips";
 import { DAY_MS } from "@/lib/time/clock";
 
 /**
@@ -146,13 +145,13 @@ function waitingOn(kind: CardKind, shopId: string) {
     isNotNull(cards.issuedByShopAt),
     isNull(cards.processedWithAgencyAt),
     isNull(cards.deletedAt),
-    livePerson(),
-    isNull(people.anonymizedAt),
+    isNull(peopleWithRemoved.deletedAt),
+    isNull(peopleWithRemoved.anonymizedAt),
   );
 }
 
 const personJoin = (shopId: string) =>
-  and(eq(people.id, cards.personId), eq(people.shopId, shopId));
+  and(eq(peopleWithRemoved.id, cards.personId), eq(peopleWithRemoved.shopId, shopId));
 const sessionJoin = (shopId: string) =>
   and(eq(trips.id, cards.issuedFromTripId), eq(trips.shopId, shopId));
 
@@ -172,12 +171,12 @@ export async function listCardsToProcess(db: DbExecutor, shopId: string): Promis
           agency: cards.agency,
           issuedAt: cards.issuedByShopAt,
           level: levelCardLevel,
-          personId: people.id,
-          fullName: people.fullName,
+          personId: peopleWithRemoved.id,
+          fullName: peopleWithRemoved.fullName,
           courseId: trips.courseId,
         })
         .from(cards)
-        .innerJoin(people, personJoin(shopId))
+        .innerJoin(peopleWithRemoved, personJoin(shopId))
         // diveday:allow-deleted-trips: a card earned on a session since deleted is still the diver's to submit.
         .leftJoin(trips, sessionJoin(shopId))
         .where(waitingOn("level", shopId)),
@@ -187,12 +186,12 @@ export async function listCardsToProcess(db: DbExecutor, shopId: string): Promis
           certificationId: cards.id,
           agency: cards.agency,
           issuedAt: cards.issuedByShopAt,
-          personId: people.id,
-          fullName: people.fullName,
+          personId: peopleWithRemoved.id,
+          fullName: peopleWithRemoved.fullName,
           courseId: trips.courseId,
         })
         .from(cards)
-        .innerJoin(people, personJoin(shopId))
+        .innerJoin(peopleWithRemoved, personJoin(shopId))
         // diveday:allow-deleted-trips: a card earned on a session since deleted is still the diver's to submit.
         .leftJoin(trips, sessionJoin(shopId))
         .where(waitingOn("nitrox", shopId)),
@@ -203,12 +202,12 @@ export async function listCardsToProcess(db: DbExecutor, shopId: string): Promis
           agency: cards.agency,
           issuedAt: cards.issuedByShopAt,
           specialty: specialtyCardSpecialty,
-          personId: people.id,
-          fullName: people.fullName,
+          personId: peopleWithRemoved.id,
+          fullName: peopleWithRemoved.fullName,
           courseId: trips.courseId,
         })
         .from(cards)
-        .innerJoin(people, personJoin(shopId))
+        .innerJoin(peopleWithRemoved, personJoin(shopId))
         // diveday:allow-deleted-trips: a card earned on a session since deleted is still the diver's to submit.
         .leftJoin(trips, sessionJoin(shopId))
         .where(waitingOn("specialty", shopId)),
@@ -294,21 +293,21 @@ export async function listCardsToValidate(
       specialty: specialtyCardSpecialty,
       identifier: cards.identifier,
       addedAt: cards.createdAt,
-      personId: people.id,
-      fullName: people.fullName,
+      personId: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
     })
     .from(cards)
-    .innerJoin(people, personJoin(shopId))
+    .innerJoin(peopleWithRemoved, personJoin(shopId))
     .where(
       and(
         eq(cards.shopId, shopId),
         eq(cards.status, "pending"),
         isNull(cards.deletedAt),
-        livePerson(),
-        isNull(people.anonymizedAt),
+        isNull(peopleWithRemoved.deletedAt),
+        isNull(peopleWithRemoved.anonymizedAt),
       ),
     )
-    .orderBy(asc(cards.createdAt), asc(people.fullName), asc(cards.kind), asc(cards.id));
+    .orderBy(asc(cards.createdAt), asc(peopleWithRemoved.fullName), asc(cards.kind), asc(cards.id));
   return rows.flatMap((row): CardToValidate[] => {
     const what: CardWhat | null =
       row.kind === "level" && row.level

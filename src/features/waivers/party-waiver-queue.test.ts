@@ -9,7 +9,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   capabilities,
-  people,
+  peopleWithRemoved,
   personRoles,
   waiverRecords,
 } from "@/db/schema/index";
@@ -70,10 +70,12 @@ async function family() {
   const trips = await upcomingTripsWithCounts(db, shop.id);
   const trip = trips.find((item) => item.title === "Two-Tank Reef — Christ of the Abyss");
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])),
+    )
     .limit(1);
   if (!trip || !staff) throw new Error("seeded trip or staff missing");
   const stamp = crypto.randomUUID().slice(0, 8);
@@ -742,9 +744,9 @@ describe("party release QR handoff", () => {
         .where(eq(bookings.id, f.lead.bookingId));
       if (!booking) throw new Error("booking missing");
       await f.db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ dateOfBirth: "1985-04-02" })
-        .where(eq(people.id, booking.personId));
+        .where(eq(peopleWithRemoved.id, booking.personId));
       const input = {
         shopId: f.shop.id,
         tripId: f.trip.id,
@@ -785,12 +787,18 @@ describe("party release QR handoff", () => {
         locale: null,
         minor: false,
       });
-      await f.db.update(people).set({ locale: "es-ES" }).where(eq(people.id, booking.personId));
+      await f.db
+        .update(peopleWithRemoved)
+        .set({ locale: "es-ES" })
+        .where(eq(peopleWithRemoved.id, booking.personId));
       expect(await getCounterDoctorReferral(f.db, input)).toMatchObject({ locale: "es-ES" });
       // A date of birth under 18 puts the release back in the guardian's queue,
       // so read the doctor's page itself, as the diver's own link does.
       const born = shiftCalendarDate(calendarDateInTimezone(nowDate(), f.shop.timezone), -365 * 12);
-      await f.db.update(people).set({ dateOfBirth: born }).where(eq(people.id, booking.personId));
+      await f.db
+        .update(peopleWithRemoved)
+        .set({ dateOfBirth: born })
+        .where(eq(peopleWithRemoved.id, booking.personId));
       const [record] = await f.db
         .select()
         .from(waiverRecords)

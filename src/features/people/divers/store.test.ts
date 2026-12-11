@@ -29,7 +29,7 @@ import {
   notificationDeliveries,
   notificationSendQueue,
   orders,
-  people,
+  peopleWithRemoved,
   personRoles,
   priorVisits,
   recapPhotos,
@@ -222,9 +222,11 @@ describe("person-first diver records", () => {
     });
     if (!diver) throw new Error("diver insert failed");
     const [staff] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+      )
       .limit(1);
     if (!staff) throw new Error("seed staff missing");
 
@@ -333,9 +335,9 @@ describe("person-first diver records", () => {
     );
     if (!ashore || !pickedUp) throw new Error("seed diver has fewer than two live seats");
     const [crew] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!crew) throw new Error("seed shop has nobody");
     const event = standingSeatEvidence(shop.id, crew.id);
@@ -482,7 +484,10 @@ describe("person-first diver records", () => {
       });
       expect(result).toEqual({ ok: false, reason: "not_found" });
 
-      const [row] = await db.select().from(people).where(eq(people.id, diver.id));
+      const [row] = await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, diver.id));
       expect(row?.emergencyContactName).toBeNull();
       expect(row?.emergencyContactPhone).toBeNull();
     });
@@ -519,9 +524,11 @@ describe("person-first diver records", () => {
     /** The seeded shop owner — the only role allowed to erase (H-20260724-staff-role-reach). */
     async function ownerId(db: AppDb, shopId: string) {
       const [row] = await db
-        .select({ id: people.id })
-        .from(people)
-        .where(and(eq(people.shopId, shopId), eq(people.fullName, "Dana Reyes")));
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(
+          and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Dana Reyes")),
+        );
       if (!row) throw new Error("seed owner missing");
       return row.id;
     }
@@ -744,17 +751,17 @@ describe("roster search and pagination", () => {
     // Start the target with no contact so the baseline "missing contact" count
     // deterministically includes them, then measure it.
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: null, emergencyContactPhone: null })
-      .where(eq(people.id, target.id));
+      .where(eq(peopleWithRemoved.id, target.id));
     const baselineMissing = (await listDiverSummaries(db, shop.id, { filter: "missing_contact" }))
       .total;
     expect(baselineMissing).toBeGreaterThan(0);
 
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Kin Ono", emergencyContactPhone: "+1 305 555 0000" })
-      .where(eq(people.id, target.id));
+      .where(eq(peopleWithRemoved.id, target.id));
 
     // With a full contact now on file, the target leaves the "missing" view.
     const missing = await listDiverSummaries(db, shop.id, { filter: "missing_contact" });
@@ -1081,9 +1088,9 @@ describe("diver erasure", () => {
 
   async function personIdByName(db: AppDb, shopId: string, fullName: string) {
     const [row] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shopId), eq(people.fullName, fullName)));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, fullName)));
     if (!row) throw new Error(`seed person missing: ${fullName}`);
     return row.id;
   }
@@ -1112,7 +1119,10 @@ describe("diver erasure", () => {
       emergencyContactName: "Robin Elena",
       emergencyContactPhone: "+1 305 555 0143",
     });
-    await db.update(people).set({ locale: "es-ES" }).where(eq(people.id, diver.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ locale: "es-ES" })
+      .where(eq(peopleWithRemoved.id, diver.id));
 
     const [trip] = (await upcomingTripsWithCounts(db, shop.id)).filter(
       (t) => t.booked < t.capacity,
@@ -1505,7 +1515,10 @@ describe("diver erasure", () => {
     });
     expect(result).toMatchObject({ ok: true, alreadyAnonymized: false });
 
-    const [person] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
     expect(person).toMatchObject({
       fullName: ANONYMIZED_PERSON_NAME,
       email: null,
@@ -1773,7 +1786,10 @@ describe("diver erasure", () => {
       .select()
       .from(waiverRecords)
       .where(eq(waiverRecords.id, waiverId));
-    const [personAfterFirst] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [personAfterFirst] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
 
     const second = await anonymizeDiver(db, {
       shopId: shop.id,
@@ -1793,7 +1809,10 @@ describe("diver erasure", () => {
       .select()
       .from(waiverRecords)
       .where(eq(waiverRecords.id, waiverId));
-    const [personAfterSecond] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [personAfterSecond] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
     expect(afterSecond).toEqual(afterFirst);
     expect(personAfterSecond).toEqual(personAfterFirst);
     // No second round of blob deletions was queued.
@@ -1829,9 +1848,15 @@ describe("diver erasure", () => {
     // Structural, not conventional: the roster's undo affordance calls
     // restoreDiver, but a future caller that skips it is refused anyway.
     await expect(
-      db.update(people).set({ deletedAt: null }).where(eq(people.id, diver.id)),
+      db
+        .update(peopleWithRemoved)
+        .set({ deletedAt: null })
+        .where(eq(peopleWithRemoved.id, diver.id)),
     ).rejects.toThrow();
-    const [person] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
     expect(person?.deletedAt).toBeInstanceOf(Date);
   });
 
@@ -1858,7 +1883,10 @@ describe("diver erasure", () => {
       await anonymizeDiver(db, { shopId: shop.id, personId: diver.id, actorPersonId: captainId }),
     ).toEqual({ ok: false, reason: "not_authorized" });
 
-    const [untouched] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [untouched] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
     expect(untouched?.fullName).toBe("Erasure Elena");
     expect(untouched?.anonymizedAt).toBeNull();
   });
@@ -1901,7 +1929,10 @@ describe("diver erasure", () => {
       }),
     ).toEqual({ ok: false, reason: "not_authorized" });
 
-    const [rae] = await db.select().from(people).where(eq(people.id, rivalDiver.id));
+    const [rae] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, rivalDiver.id));
     expect(rae?.fullName).toBe("Rival Rae");
     expect(rae?.anonymizedAt).toBeNull();
   });
@@ -1931,7 +1962,10 @@ describe("diver erasure", () => {
     });
     if (!result.ok) throw new Error("erasure refused");
 
-    const [bea] = await db.select().from(people).where(eq(people.id, bystander.id));
+    const [bea] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, bystander.id));
     expect(bea).toMatchObject({ fullName: "Bystander Bea", email: "bea@example.com" });
     const [beaCard] = await db
       .select()
@@ -2458,7 +2492,10 @@ describe("diver erasure", () => {
       });
 
       // The erasure the diver asked for stands, whatever Stripe did.
-      const [person] = await db.select().from(people).where(eq(people.id, diver.id));
+      const [person] = await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, diver.id));
       expect(person).toMatchObject({ fullName: ANONYMIZED_PERSON_NAME, email: null });
       expect(person?.anonymizedAt).toBeInstanceOf(Date);
 
@@ -2742,7 +2779,10 @@ describe("findSimilarDivers name similarity and exact matching", () => {
     });
     if (!dated || !undated) throw new Error("createDiver refused a candidate");
     // Dated the way a record usually gets one: on the diver record, later.
-    await db.update(people).set({ dateOfBirth: "1984-03-09" }).where(eq(people.id, dated.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: "1984-03-09" })
+      .where(eq(peopleWithRemoved.id, dated.id));
 
     const matches = await findSimilarDivers(db, shop.id, "Wilhelmina Oyelaran");
     const birthDates = new Map(matches.map((match) => [match.id, match.dateOfBirth]));

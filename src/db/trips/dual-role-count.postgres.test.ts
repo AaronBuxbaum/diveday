@@ -6,7 +6,7 @@ import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boardi
 import { cancelBooking } from "@/db/bookings/bookings";
 import {
   boats,
-  people,
+  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
   tripAssignments,
@@ -225,9 +225,9 @@ describePostgres("#4308 supported dual-role writes on real Postgres", () => {
     expect(view.overTotalPersons).toBeNull();
     // A pre-existing erasure marker withholds identity from the historical seat.
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: nowDate(), deletedAt: nowDate() })
-      .where(eq(people.id, booking.person.id));
+      .where(eq(peopleWithRemoved.id, booking.person.id));
     const erased = await getTripManifest(db, shop.id, reef.id, "after_dive_1");
     const erasedSeat = erased?.divers.find((row) => row.bookingId === booking.booking.id);
     expect(erasedSeat).toBeDefined();

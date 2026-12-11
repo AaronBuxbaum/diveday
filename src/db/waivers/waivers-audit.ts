@@ -8,7 +8,7 @@ import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
-import { bookings, people, trips, waiverRecords } from "@/db/schema";
+import { bookings, peopleWithRemoved, trips, waiverRecords } from "@/db/schema";
 import { guardianSignatureOf } from "@/lib/people/guardian";
 import { isUuid } from "@/lib/platform/uuid";
 import { flaggedMedicalPrompts } from "@/lib/waivers/medical";
@@ -19,7 +19,7 @@ import {
   type WaiverStateRecord,
 } from "./waiver-record-columns";
 
-const recorder = alias(people, "waiver_recorder");
+const recorder = alias(peopleWithRemoved, "waiver_recorder");
 const recorderScope = and(
   eq(recorder.id, waiverRecords.recordedByPersonId),
   eq(recorder.shopId, waiverRecords.shopId),
@@ -160,7 +160,7 @@ export async function listWaiverIntegrityAudit(
   const scope = and(
     eq(waiverRecords.shopId, shopId),
     inArray(waiverRecords.status, ["completed", "medical_review"]),
-    personSearchMatch(options.query ?? ""),
+    personSearchMatch(peopleWithRemoved, options.query ?? ""),
     signedRecordViewWhere(options.view),
   );
 
@@ -172,8 +172,11 @@ export async function listWaiverIntegrityAudit(
         .select({ total: count() })
         .from(waiverRecords)
         .innerJoin(
-          people,
-          and(eq(people.id, waiverRecords.personId), eq(people.shopId, waiverRecords.shopId)),
+          peopleWithRemoved,
+          and(
+            eq(peopleWithRemoved.id, waiverRecords.personId),
+            eq(peopleWithRemoved.shopId, waiverRecords.shopId),
+          ),
         )
         .where(scope);
       return counted?.total ?? 0;
@@ -182,7 +185,7 @@ export async function listWaiverIntegrityAudit(
       db
         .select({
           record: WAIVER_SEALED_COLUMNS,
-          personName: people.fullName,
+          personName: peopleWithRemoved.fullName,
           signatureMethod: waiverRecords.signatureMethod,
           recorderName: recorder.fullName,
           recordedAt: waiverRecords.completedAt,
@@ -192,8 +195,11 @@ export async function listWaiverIntegrityAudit(
         })
         .from(waiverRecords)
         .innerJoin(
-          people,
-          and(eq(people.id, waiverRecords.personId), eq(people.shopId, waiverRecords.shopId)),
+          peopleWithRemoved,
+          and(
+            eq(peopleWithRemoved.id, waiverRecords.personId),
+            eq(peopleWithRemoved.shopId, waiverRecords.shopId),
+          ),
         )
         .leftJoin(recorder, recorderScope)
         .leftJoin(
@@ -209,7 +215,7 @@ export async function listWaiverIntegrityAudit(
             ? [sql`coalesce(${waiverRecords.integrityValid} = false, false) desc`]
             : []),
           desc(waiverRecords.signedAt),
-          asc(people.fullName),
+          asc(peopleWithRemoved.fullName),
           desc(waiverRecords.id),
         )
         .limit(limit)
@@ -242,7 +248,7 @@ export async function getSignedWaiverRecordForShop(
   const [row] = await db
     .select({
       record: WAIVER_SEALED_COLUMNS,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       signatureMethod: waiverRecords.signatureMethod,
       recorderName: recorder.fullName,
       recordedAt: waiverRecords.completedAt,
@@ -252,8 +258,11 @@ export async function getSignedWaiverRecordForShop(
     })
     .from(waiverRecords)
     .innerJoin(
-      people,
-      and(eq(people.id, waiverRecords.personId), eq(people.shopId, waiverRecords.shopId)),
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, waiverRecords.personId),
+        eq(peopleWithRemoved.shopId, waiverRecords.shopId),
+      ),
     )
     .leftJoin(recorder, recorderScope)
     .leftJoin(
@@ -307,7 +316,7 @@ export async function getSignedWaiverForDiver(
   const [row] = await db
     .select({
       record: waiverRecords,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       recorderName: recorder.fullName,
       tripId: trips.id,
       tripTitle: trips.title,
@@ -316,8 +325,11 @@ export async function getSignedWaiverForDiver(
     })
     .from(waiverRecords)
     .innerJoin(
-      people,
-      and(eq(people.id, waiverRecords.personId), eq(people.shopId, waiverRecords.shopId)),
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, waiverRecords.personId),
+        eq(peopleWithRemoved.shopId, waiverRecords.shopId),
+      ),
     )
     .leftJoin(recorder, recorderScope)
     .leftJoin(

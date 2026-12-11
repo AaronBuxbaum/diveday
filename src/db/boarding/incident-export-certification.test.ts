@@ -2,7 +2,13 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import { bookings, cards, people, personRoles, rollCallEventsBothSubjects } from "@/db/schema";
+import {
+  bookings,
+  cards,
+  peopleWithRemoved,
+  personRoles,
+  rollCallEventsBothSubjects,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -203,7 +209,7 @@ describe("departure-log certification captures", () => {
     const [first] = await getTripRoster(db, shop.id, reef.id);
     if (!first) throw new Error("demo booking missing");
     const [reviewer, shell, bystander] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Chain reviewer" },
         { shopId: shop.id, fullName: "Chain reviewer, merged away" },
@@ -212,14 +218,14 @@ describe("departure-log certification captures", () => {
       .returning();
     if (!reviewer || !shell || !bystander) throw new Error("reviewers missing");
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         mergedIntoPersonId: reviewer.id,
         mergedAt: nowDate(),
         mergedByPersonId: staff.id,
         deletedAt: nowDate(),
       })
-      .where(eq(people.id, shell.id));
+      .where(eq(peopleWithRemoved.id, shell.id));
     const card = (identifier: string, by: { id: string; fullName: string }) => ({
       kind: "level" as const,
       agency: "padi" as const,
@@ -274,7 +280,7 @@ describe("departure-log certification captures", () => {
     const [first] = await getTripRoster(db, shop.id, reef.id);
     if (!first) throw new Error("demo booking missing");
     const [reviewer] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Former reviewer" })
       .returning();
     if (!reviewer) throw new Error("reviewer missing");
@@ -356,7 +362,7 @@ describe("departure-log certification captures", () => {
     const [first] = await getTripRoster(db, shop.id, reef.id);
     if (!first) throw new Error("demo booking missing");
     const [source, survivor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Former reviewer", dateOfBirth: "1980-04-02" },
         { shopId: shop.id, fullName: "Former reviewer", dateOfBirth: "1980-04-02" },
@@ -441,11 +447,11 @@ describe("departure-log certification captures", () => {
     const [first] = await getTripRoster(db, shop.id, reef.id);
     if (!first) throw new Error("demo booking missing");
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "1980-04-02" })
-      .where(eq(people.id, first.person.id));
+      .where(eq(peopleWithRemoved.id, first.person.id));
     const [survivor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: first.person.fullName, dateOfBirth: "1980-04-02" })
       .returning();
     if (!survivor) throw new Error("survivor missing");

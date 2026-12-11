@@ -75,7 +75,7 @@ import {
   packageGifts,
   paymentDisputes,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   personRoles,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
@@ -195,9 +195,9 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
   const shopTrips = await db.select({ id: trips.id }).from(trips).where(eq(trips.shopId, shopId));
   const tripIds = shopTrips.map((t) => t.id);
   const shopPeople = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(eq(people.shopId, shopId));
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shopId));
   const personIds = shopPeople.map((p) => p.id);
 
   // Integration deliveries reference both the event and the connection, so
@@ -485,7 +485,7 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
     await db.delete(userAccounts).where(inArray(userAccounts.personId, personIds));
     await db.delete(personRoles).where(inArray(personRoles.personId, personIds));
   }
-  await db.delete(people).where(eq(people.shopId, shopId));
+  await db.delete(peopleWithRemoved).where(eq(peopleWithRemoved.shopId, shopId));
   await db.delete(shops).where(eq(shops.id, shopId));
 }
 

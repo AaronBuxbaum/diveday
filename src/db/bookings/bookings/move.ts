@@ -18,7 +18,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   inboundMessages,
-  people,
+  peopleWithRemoved,
   seatMarks,
   tripHelpRequests,
   trips,
@@ -460,10 +460,9 @@ async function moveBookingIn(
     );
 
   const [person] = await tx
-    .select({ fullName: people.fullName })
-    .from(people)
-    // diveday:allow-deleted-people: the seat's own diver, named on both trails.
-    .where(and(eq(people.id, booking.personId), eq(people.shopId, shopId)))
+    .select({ fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.id, booking.personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   // Each departure's trail says what happened to its own roster, committed
   // with the move so neither line can be missing from the log. The same two

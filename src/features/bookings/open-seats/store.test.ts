@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, shops, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
@@ -39,9 +39,9 @@ async function departure(
   if (!trip) throw new Error("trip not created");
   for (let seat = 0; seat < input.booked; seat += 1) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, fullName: `Open Seat Diver ${seat}` })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!person) throw new Error("person not created");
     await db
       .insert(bookings)

@@ -11,7 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { ConservationKind } from "@/lib/sites/conservation";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { trips } from "./trips";
 
 export const tripConservation = pgTable(
@@ -30,7 +30,7 @@ export const tripConservation = pgTable(
     note: text("note").notNull().default(""),
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
     revision: integer("revision").notNull().default(1),

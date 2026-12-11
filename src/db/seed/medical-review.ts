@@ -1,6 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, cards, people, personRoles, type trips, waiverRecords } from "@/db/schema";
+import {
+  bookings,
+  cards,
+  peopleWithRemoved,
+  personRoles,
+  type trips,
+  waiverRecords,
+} from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
@@ -142,13 +149,13 @@ async function seedHeldDiver(
   // person and booking lets a retry repair a run that stopped before its waiver.
   const [existingDiver] = await db
     .select()
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, diverSpec.email)))
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, diverSpec.email)))
     .limit(1);
   const [insertedDiver] = existingDiver
     ? [undefined]
     : await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({
           shopId,
           fullName: diverSpec.fullName,

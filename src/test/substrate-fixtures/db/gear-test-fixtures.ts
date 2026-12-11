@@ -4,7 +4,7 @@ import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { createGearItem } from "@/db/gear/gear-items";
 import { checkOutGearReservation, reserveGearUnit } from "@/db/gear/gear-reservations";
-import { gearReservations, people, shops } from "@/db/schema/index";
+import { gearReservations, peopleWithRemoved, shops } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips-create";
 
 /**
@@ -54,9 +54,9 @@ export async function rivalShop(db: AppDb) {
 /** A staffer to attribute a release to (`released_by_person_id`). */
 export async function deskStaffer(db: AppDb, shopId: string): Promise<string> {
   const [row] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Kai Desk" })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!row) throw new Error("staff insert failed");
   return row.id;
 }

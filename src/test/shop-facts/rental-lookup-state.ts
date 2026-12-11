@@ -1,7 +1,6 @@
 import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { gearItems, people } from "@/db/schema/index";
-import { livePerson } from "@/db/trips/trips-live";
 
 export type RentalLookupFleet = {
   personId: string;
@@ -24,7 +23,7 @@ export async function seedRentalLookupFleet(
   const [renter] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma"), livePerson()))
+    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Priya Sharma")))
     .limit(1);
   if (!renter) throw new Error("rental lookup fixture requires the seeded renter");
 

@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import {
   activityEventsAllAudiences,
   bookings,
-  people,
+  peopleWithRemoved,
   todayReadMarkEvents,
   todayReadMarks,
   tripHelpRequests,
@@ -50,7 +50,7 @@ export async function readTodayCatchUp(
       params: activityEventsAllAudiences.params,
       seq: activityEventsAllAudiences.seq,
       occurredAt: activityEventsAllAudiences.occurredAt,
-      subjectName: people.fullName,
+      subjectName: peopleWithRemoved.fullName,
       tripId: trips.id,
       tripTitle: trips.title,
       tripStartsAt: trips.startsAt,
@@ -59,10 +59,10 @@ export async function readTodayCatchUp(
 
     .innerJoin(trips, eq(trips.id, activityEventsAllAudiences.tripId))
     .leftJoin(
-      people,
+      peopleWithRemoved,
       and(
-        eq(people.id, activityEventsAllAudiences.subjectPersonId),
-        eq(people.shopId, input.shopId),
+        eq(peopleWithRemoved.id, activityEventsAllAudiences.subjectPersonId),
+        eq(peopleWithRemoved.shopId, input.shopId),
       ),
     )
     .leftJoin(

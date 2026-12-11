@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { askAnytime } from "@/db/bookings/interests";
 import { findOrCreatePerson } from "@/db/people/people";
-import { capabilities, interests, people, shops } from "@/db/schema";
+import { capabilities, interests, peopleWithRemoved, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   issuePersonCourtesyEmailUnsubscribeToken,
@@ -60,7 +60,10 @@ describe("self-serve courtesy-email unsubscribe token", () => {
 
     const context = await optOutPersonFromCourtesyEmailByToken(db, { token });
     expect(context?.alreadyOptedOut).toBe(false);
-    const [row] = await db.select().from(people).where(eq(people.id, person.id));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     expect(row?.courtesyEmailOptOutAt).not.toBeNull();
   });
 
@@ -149,17 +152,23 @@ describe("a complaint opts the address out", () => {
     });
 
     expect(outcome).toEqual({ people: 1, listEntries: 1 });
-    const [row] = await db.select().from(people).where(eq(people.id, person.id));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     expect(row?.courtesyEmailOptOutAt).toEqual(at);
     const [interest] = await db.select().from(interests).where(eq(interests.personId, person.id));
     expect(interest?.closedAt).toEqual(at);
     expect(interest?.closedAs).toBe("unsubscribed");
-    const [other] = await db.select().from(people).where(eq(people.id, neighbour.id));
+    const [other] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, neighbour.id));
     expect(other?.courtesyEmailOptOutAt).toBeNull();
     const [elsewhere] = await db
       .select()
-      .from(people)
-      .where(eq(people.id, sameAddressElsewhere.id));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, sameAddressElsewhere.id));
     expect(elsewhere?.courtesyEmailOptOutAt).toBeNull();
   });
 

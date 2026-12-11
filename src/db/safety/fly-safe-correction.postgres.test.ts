@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, people, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip } from "@/db/trips/trips";
@@ -170,9 +170,9 @@ describePostgres("fly-safe correction leases across connections", () => {
     });
     const erase = pg.connect().transaction(async (tx) => {
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ deletedAt: now, anonymizedAt: now })
-        .where(eq(people.id, party.bookings[0].personId));
+        .where(eq(peopleWithRemoved.id, party.bookings[0].personId));
       locked();
       await blockedErasure;
       await tx

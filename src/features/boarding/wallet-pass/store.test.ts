@@ -4,7 +4,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripStageEvents,
@@ -54,7 +54,7 @@ async function fixture(
   const db = ctx.db,
     shopId = ctx.shop.id;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Yara Wallet Test" })
     .returning();
   const [trip] = await db
@@ -368,8 +368,8 @@ describe("native departure pass lifecycle", () => {
     const [actor] = await db
       .select({ id: personRoles.personId })
       .from(personRoles)
-      .innerJoin(people, eq(people.id, personRoles.personId))
-      .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
       .limit(1);
     const erased = await anonymizeDiver(db, {
       shopId,

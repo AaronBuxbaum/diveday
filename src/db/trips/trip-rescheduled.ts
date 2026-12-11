@@ -11,7 +11,14 @@ import {
 } from "@/db/messages/notifications";
 import { isSmsOptedOut, stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
-import { bookings, notificationSendQueue, people, shops, trips } from "@/db/schema";
+import {
+  bookings,
+  notificationSendQueue,
+  people,
+  peopleWithRemoved,
+  shops,
+  trips,
+} from "@/db/schema";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import {
@@ -38,7 +45,7 @@ import { nowDate } from "@/lib/time/clock";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { lastDayStartsAt } from "./departure-notes";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
-import { livePerson, liveTrip, notRehearsal } from "./trips-live";
+import { liveTrip, notRehearsal } from "./trips-live";
 import { seatHeld } from "./trips-queries";
 
 /**
@@ -86,7 +93,6 @@ async function rescheduleAudienceCount(
         eq(bookings.tripId, tripId),
         seatHeld,
         isNull(bookings.identityUnconfirmedAt),
-        isNull(people.deletedAt),
       ),
     );
   return rows.length;
@@ -265,14 +271,20 @@ export async function holdRescheduleNotice(
       const heldSeats = await tx
         .select({ id: bookings.id })
         .from(bookings)
-        .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
+        .innerJoin(
+          peopleWithRemoved,
+          and(
+            eq(peopleWithRemoved.id, bookings.personId),
+            eq(peopleWithRemoved.shopId, input.shopId),
+          ),
+        )
         .where(
           and(
             eq(bookings.shopId, input.shopId),
             eq(bookings.tripId, input.tripId),
             seatHeld,
             isNotNull(bookings.identityUnconfirmedAt),
-            isNull(people.deletedAt),
+            isNull(peopleWithRemoved.deletedAt),
           ),
         )
         .for("update", { of: bookings });
@@ -374,19 +386,12 @@ export async function sendRescheduleNotices(
   if (!(await stillAhead(db, trip, now))) return outcome;
 
   const seats = await db
-    .select({ booking: bookings, person: bookingRecipient })
+    .select({ booking: bookings, person: bookingRecipient(people) })
     .from(bookings)
     // The seat's own person, and only within this shop: the one record whose
     // address this message may use.
     .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
-    .where(
-      and(
-        eq(bookings.shopId, shopId),
-        eq(bookings.tripId, trip.id),
-        seatHeld,
-        isNull(people.deletedAt),
-      ),
-    );
+    .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, trip.id), seatHeld));
   if (seats.length === 0) return outcome;
 
   const meetingPoint = payload.meetingPointMoved
@@ -467,7 +472,7 @@ async function tellSeat(
     shop: typeof shops.$inferSelect;
     trip: typeof trips.$inferSelect;
     booking: typeof bookings.$inferSelect;
-    person: typeof people.$inferSelect;
+    person: typeof peopleWithRemoved.$inferSelect;
     previousStartsAt: Date;
     meetingPoint: ReturnType<typeof meetingPointForMessage> | undefined;
     channels: SeatChannels;
@@ -555,13 +560,13 @@ async function activeSeatContactChanged(
     shop: typeof shops.$inferSelect;
     trip: typeof trips.$inferSelect;
     booking: typeof bookings.$inferSelect;
-    person: typeof people.$inferSelect;
+    person: typeof peopleWithRemoved.$inferSelect;
   },
 ): Promise<boolean> {
   const [current] = await db
     .select({
       personId: people.id,
-      email: bookingAddress,
+      email: bookingAddress(people),
       phone: people.phone,
       anonymizedAt: people.anonymizedAt,
       mergedIntoPersonId: people.mergedIntoPersonId,
@@ -570,7 +575,7 @@ async function activeSeatContactChanged(
     })
     .from(bookings)
     .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shop.id)))
-    .where(and(eq(bookings.id, input.booking.id), eq(bookings.shopId, input.shop.id), livePerson()))
+    .where(and(eq(bookings.id, input.booking.id), eq(bookings.shopId, input.shop.id)))
     .limit(1);
   return Boolean(
     current &&
@@ -589,7 +594,7 @@ async function tellSeatWithinFence(
     shop: typeof shops.$inferSelect;
     trip: typeof trips.$inferSelect;
     booking: typeof bookings.$inferSelect;
-    person: typeof people.$inferSelect;
+    person: typeof peopleWithRemoved.$inferSelect;
     previousStartsAt: Date;
     meetingPoint: ReturnType<typeof meetingPointForMessage> | undefined;
     channels: SeatChannels;
@@ -737,7 +742,7 @@ export async function sendSeatMoveNotice(
 ): Promise<"told" | "failed" | "skipped"> {
   const now = options.now ?? nowDate();
   const [row] = await db
-    .select({ trip: trips, shop: shops, booking: bookings, person: bookingRecipient })
+    .select({ trip: trips, shop: shops, booking: bookings, person: bookingRecipient(people) })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
     .innerJoin(shops, eq(shops.id, trips.shopId))
@@ -748,7 +753,6 @@ export async function sendSeatMoveNotice(
         eq(bookings.shopId, input.shopId),
         eq(bookings.status, "booked"),
         isNull(bookings.identityUnconfirmedAt),
-        isNull(people.deletedAt),
         liveTrip(),
         notRehearsal(),
       ),
@@ -828,7 +832,7 @@ export async function sendMissedRescheduleNotice(
   if (!owed) return "nothing";
 
   const [row] = await db
-    .select({ trip: trips, shop: shops, booking: bookings, person: bookingRecipient })
+    .select({ trip: trips, shop: shops, booking: bookings, person: bookingRecipient(people) })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
     .innerJoin(shops, eq(shops.id, trips.shopId))
@@ -838,7 +842,6 @@ export async function sendMissedRescheduleNotice(
         eq(bookings.id, input.bookingId),
         eq(bookings.shopId, input.shopId),
         seatHeld,
-        isNull(people.deletedAt),
         liveTrip(),
         notRehearsal(),
       ),

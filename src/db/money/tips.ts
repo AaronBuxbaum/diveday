@@ -8,7 +8,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   shops,
   tipCheckouts,
 } from "@/db/schema";
@@ -146,12 +146,12 @@ export async function startTipCheckout(
     .select({
       shopId: bookings.shopId,
       tripId: bookings.tripId,
-      email: bookingAddress,
+      email: bookingAddress(peopleWithRemoved),
       status: bookings.status,
       tipsEnabled: shops.tipsEnabled,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(eq(bookings.id, input.bookingId))
     .limit(1);

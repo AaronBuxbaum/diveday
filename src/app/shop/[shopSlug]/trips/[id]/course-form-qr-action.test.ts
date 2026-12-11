@@ -1,7 +1,7 @@
 import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
 import QRCode from "qrcode";
 import { describe, expect, it, vi } from "vitest";
-import { bookings, people, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema";
 import { createCourseForm, setCourseFormRequirements } from "@/db/training/course-forms";
 import { listStaff } from "@/db/trips/trips";
 import { issueCounterCourseForms } from "@/features/training/course-counter-qr";
@@ -54,7 +54,10 @@ describe("course form QR action", () => {
     if (!seat?.courseId) throw new Error("course seat missing");
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("staff missing");
-    await db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, seat.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: "1990-04-02" })
+      .where(eq(peopleWithRemoved.id, seat.personId));
     await db.update(bookings).set({ identityUnconfirmedAt: null }).where(eq(bookings.id, seat.id));
     const form = await createCourseForm(db, {
       shopId: shop.id,

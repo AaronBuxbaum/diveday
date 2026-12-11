@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import {
   observationStanding,
@@ -14,7 +14,13 @@ import { listDepartureInterests } from "@/db/bookings/interests";
 import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
-import { activityEventsAllAudiences, bookings, people, trips } from "@/db/schema/index";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  people,
+  peopleWithRemoved,
+  trips,
+} from "@/db/schema/index";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
@@ -102,7 +108,7 @@ export async function activeStaffRecorderId(
   const [row] = await tx
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), isNull(people.deletedAt)))
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
   return row ? { id: personId, name: row.name } : null;
 }
@@ -156,13 +162,13 @@ export async function markBookingNoShow(
         tripId: trips.id,
         tripStatus: trips.status,
         startsAt: trips.startsAt,
-        fullName: people.fullName,
+        fullName: peopleWithRemoved.fullName,
         identityUnconfirmedAt: bookings.identityUnconfirmedAt,
         identityBookedAs: bookings.identityBookedAs,
       })
       .from(bookings)
       .innerJoin(trips, and(eq(trips.id, bookings.tripId), liveTrip()))
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
@@ -171,7 +177,7 @@ export async function markBookingNoShow(
         ),
       )
       .limit(1)
-      .for("update", { of: [bookings, people] });
+      .for("update", { of: [bookings, peopleWithRemoved] });
     // Another shop's booking id, or one whose departure has been taken off the
     // board, is simply not found — a staff surface must never learn that a row
     // it may not see exists.

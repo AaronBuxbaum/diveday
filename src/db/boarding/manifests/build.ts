@@ -13,7 +13,7 @@ import { verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import { rentalFitByBooking } from "@/db/gear/rental-fit";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookingsWithMedicalAlert, standingReleaseByBooking } from "@/db/safety/medical-alerts";
-import { people } from "@/db/schema";
+import { peopleWithRemoved } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { resolveTrainingMarks } from "@/db/training/training-mark-resolve";
 import { crewClashes } from "@/db/trips/trips-crew";
@@ -156,10 +156,14 @@ export async function getTripManifests(
       ? []
       : (
           await db
-            .select({ id: people.id, name: people.fullName })
-            .from(people)
-            // diveday:allow-deleted-people: who cleared the mark, kept as history.
-            .where(and(eq(people.shopId, shopId), inArray(people.id, clearedByIds)))
+            .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+            .from(peopleWithRemoved)
+            .where(
+              and(
+                eq(peopleWithRemoved.shopId, shopId),
+                inArray(peopleWithRemoved.id, clearedByIds),
+              ),
+            )
         ).map((row) => [row.id, row.name] as const),
   );
   // The training marks that stand on this departure, through the

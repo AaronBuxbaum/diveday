@@ -5,7 +5,7 @@ import {
   type courses,
   type DiveSpecialty,
   type diveSites,
-  people,
+  peopleWithRemoved,
   personRoles,
   type TripAssignmentRole,
   tripAssignments,
@@ -106,7 +106,7 @@ export async function seedCertGates(
    * cannot flip any seeded trip's readiness, manifest, or Today queue.
    */
   const [instructorDiver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId,
       fullName: "Odile Marchand",

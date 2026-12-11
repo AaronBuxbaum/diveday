@@ -2,7 +2,12 @@ import { and, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { changeStaffCredential, createStaffCredential } from "@/db/accounts/staff-credentials";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
-import { people, personRoles, rollCallEventsBothSubjects, tripAssignments } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  personRoles,
+  rollCallEventsBothSubjects,
+  tripAssignments,
+} from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -177,7 +182,7 @@ describe("crew credential evidence on live boarding marks", () => {
     const trip = trips.find((row) => row.title.startsWith("Two-Tank Reef"));
     if (!owner || !trip) throw new Error("owner or trip missing");
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Former crew" })
       .returning();
     if (!person) throw new Error("person missing");

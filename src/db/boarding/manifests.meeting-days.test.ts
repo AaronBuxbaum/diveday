@@ -1,9 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bookings, people, tripScheduleDays, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
-import { livePerson } from "@/db/trips/trips-live";
 import { departureCounts } from "@/features/trips/departure-counts";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -54,7 +53,7 @@ async function course() {
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shop.id), livePerson()))
+    .where(eq(people.shopId, shop.id))
     .limit(1);
   const [staff] = await listStaff(db, shop.id);
   if (!person || !staff) throw new Error("seed people missing");

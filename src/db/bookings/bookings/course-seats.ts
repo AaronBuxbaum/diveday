@@ -3,7 +3,15 @@ import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readi
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { cards, courses, people, personRoles, shops, tripAssignments, trips } from "@/db/schema";
+import {
+  cards,
+  courses,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  tripAssignments,
+  trips,
+} from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training/training-mark-resolve";
 import { liveTrip } from "@/db/trips/trips-live";
@@ -365,11 +373,10 @@ async function readCourseDiver(
     return { diver: { cards: levelCards, dateOfBirth: null }, courseDate: null };
   }
   const [row] = await tx
-    .select({ dateOfBirth: people.dateOfBirth, timezone: shops.timezone })
-    .from(people)
-    .innerJoin(shops, eq(shops.id, people.shopId))
-    // diveday:allow-deleted-people: the seat's own diver, whose age the session measures.
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
+    .select({ dateOfBirth: peopleWithRemoved.dateOfBirth, timezone: shops.timezone })
+    .from(peopleWithRemoved)
+    .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return {
     diver: { cards: levelCards, dateOfBirth: row?.dateOfBirth ?? null },

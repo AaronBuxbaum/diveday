@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cards, people } from "@/db/schema";
+import { cards, peopleWithRemoved } from "@/db/schema";
 import { restoreCard } from "@/features/certifications/card-restore";
 import { fileScopedShopContext } from "@/test/db";
 
@@ -29,13 +29,13 @@ beforeEach(() => {
 async function diverWithCard(kind: "level" | "specialty" | "nitrox") {
   const { db, shop } = ctx;
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: `Refresh ${kind}`, email: `refresh-${kind}@example.com` })
     .returning();
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(eq(people.shopId, shop.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   if (!diver || !staff) throw new Error("fixture failed");
   const [card] = await db

@@ -22,7 +22,7 @@ import {
   mediaDeletionAttempts,
   orderLineItems,
   orders,
-  people,
+  peopleWithRemoved,
   personRoles,
   priorGearAssignments,
   processorErasureObligations,
@@ -54,10 +54,10 @@ const MANAGED_BLOB_HOST = "https://diveday-media.s3.us-east-1.amazonaws.com";
 async function erasureFixtures() {
   const { db, shop } = fileCtx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("expected the seeded owner");
   return { db, shop, owner };
@@ -352,7 +352,11 @@ describe("anonymizeDiver — the integration outbox (issue #1016)", () => {
       .where(eq(orders.shopId, shop.id));
     const order = orderRows.find((row) => row.personId && !staff.has(row.personId));
     if (!order?.personId) throw new Error("expected a seeded order belonging to a diver");
-    const [diver] = await db.select().from(people).where(eq(people.id, order.personId)).limit(1);
+    const [diver] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, order.personId))
+      .limit(1);
     if (!diver) throw new Error("expected the order's diver");
 
     await enqueueOrderIntegrationEvent(db, {
@@ -397,13 +401,13 @@ describe("anonymizeDiver — a provider login (issue #1594)", () => {
   it("destroys the tokens a provider sign-in would have left behind", async () => {
     const { db, shop, owner } = await erasureFixtures();
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Rafaela Costa",
         email: "rafaela@example.com",
       })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("fixture insert failed");
     const [account] = await db
       .insert(userAccounts)
@@ -473,9 +477,9 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
   it("takes the imported money trail, the rental words, and the bounce text", async () => {
     const { db, shop, owner } = await erasureFixtures();
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Kwame Mensah", email: "kwame@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
 
@@ -816,9 +820,9 @@ describe("anonymizeDiver — a wait-listed diver who was also invited (issue #16
   it("erases through, rather than rolling the whole transaction back", async () => {
     const { db, shop, owner } = await erasureFixtures();
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Lucia Ferreira", email: "lucia@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
 
@@ -849,7 +853,10 @@ describe("anonymizeDiver — a wait-listed diver who was also invited (issue #16
     });
     expect(erased.ok).toBe(true);
 
-    const [row] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
     expect(row?.anonymizedAt).not.toBeNull();
     expect(row?.email).toBeNull();
     expect(await db.select().from(interests).where(eq(interests.personId, diver.id))).toEqual([]);
@@ -874,9 +881,9 @@ describe("anonymizeDiver — an unfinished form about the erased diver (issue #1
   it("drops the draft that names them and leaves the one that does not", async () => {
     const { db, shop, owner } = await erasureFixtures();
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Tomás Herrera", email: "tomas@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
 
@@ -933,19 +940,22 @@ describe("anonymizeDiver — a draft about a diver with no address (issue #1620)
   it("reaches it by phone, and by name when there is no phone either", async () => {
     const { db, shop, owner } = await erasureFixtures();
     const [byPhone] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Ingrid Solberg", phone: "+47 900 55 019" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     const [byName] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Kwabena Osei-Bonsu" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!byPhone || !byName) throw new Error("fixture insert failed");
     await db.insert(personRoles).values([
       { personId: byPhone.id, role: "diver" },
       { personId: byName.id, role: "diver" },
     ]);
-    expect((await db.select().from(people).where(eq(people.id, byPhone.id)))[0]?.email).toBeNull();
+    expect(
+      (await db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.id, byPhone.id)))[0]
+        ?.email,
+    ).toBeNull();
 
     await db.insert(formDrafts).values([
       {
@@ -994,13 +1004,13 @@ describe("anonymizeDiver — the address sweeps stop at the shop boundary", () =
       .returning({ id: shops.id });
     if (!other) throw new Error("fixture insert failed");
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Nadia Haddad", email: shared })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     const [elsewhere] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: other.id, fullName: "Nadia Haddad", email: shared })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver || !elsewhere) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
 
@@ -1071,9 +1081,9 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Tipping Tomás", email: "tomas@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
     const [booking] = await db
@@ -1125,9 +1135,9 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Abandoned Ama", email: "ama@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
     const [booking] = await db
@@ -1173,9 +1183,9 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Settled Sanne", email: "sanne@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
     const tripId = await seededTripId(db, shop.id);
@@ -1228,13 +1238,13 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
     const [payer] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Paying Priya", email: "priya@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     const [traveller] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Traveling Tom", email: "tom@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!payer || !traveller) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: payer.id, role: "diver" });
     const tripId = await seededTripId(db, shop.id);
@@ -1283,13 +1293,13 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
     const [payer] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Paying Pilar", email: "pilar@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     const [traveller] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Traveling Theo", email: "theo@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!payer || !traveller) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: payer.id, role: "diver" });
     const tripId = await seededTripId(db, shop.id);
@@ -1341,7 +1351,10 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     // row itself, which is the shop's evidence that money was asked for. What
     // he loses is the link, which is the cost the sweep's comment promises.
     expect(erased?.status).toBe("pending");
-    const [bystander] = await db.select().from(people).where(eq(people.id, traveller.id));
+    const [bystander] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, traveller.id));
     expect(bystander?.email).toBe("theo@example.com");
     expect(bystander?.anonymizedAt).toBeNull();
   });
@@ -1350,9 +1363,9 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Repeat Rina", email: "rina@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
     const tripId = await seededTripId(db, shop.id);
@@ -1427,9 +1440,9 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Solo Sofia", email: "sofia@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
     const tripId = await seededTripId(db, shop.id);
@@ -1485,9 +1498,9 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     const { db, shop, owner } = await erasureFixtures();
     await upsertShopStripeAccount(db, shop.id, "acct_test");
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Nameless Noor", email: "noor@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
     const tripId = await seededTripId(db, shop.id);

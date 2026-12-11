@@ -12,7 +12,7 @@ import {
   executedDives,
   interests,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   personRoles,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
@@ -602,10 +602,10 @@ export async function seedMoreTrips(
   // eight divers to one divemaster is under the shop's default 6:1 target, and
   // every boat read "Under target".
   const [assistant] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "assistant_instructor")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "assistant_instructor")))
     .limit(1);
   let scenarioCharterIndex = 0;
   await db.insert(tripAssignments).values(

@@ -1,6 +1,6 @@
 import { inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { activityEventsAllAudiences, type bookings, people } from "@/db/schema";
+import { activityEventsAllAudiences, type bookings, peopleWithRemoved } from "@/db/schema";
 import type { ActivityCode } from "@/lib/records/activity";
 import { at } from "./clock";
 
@@ -83,7 +83,7 @@ export async function seedDiverTrail(
     /** Every seat the seed has sold, in the order the trip scenarios booked them. */
     roster: (typeof bookings.$inferSelect)[];
     /** The cast, in `customerDefs` order — `TRAIL_PLANS` indexes into this. */
-    divers: (typeof people.$inferSelect)[];
+    divers: (typeof peopleWithRemoved.$inferSelect)[];
     /**
      * The staff whose names the trail carries, in the order lines rotate
      * through them. Looked up here rather than passed as names: the canonical
@@ -96,9 +96,9 @@ export async function seedDiverTrail(
   const actorIds = ctx.actorPersonIds.filter(Boolean);
   if (actorIds.length === 0) return;
   const actors = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
-    .where(inArray(people.id, actorIds));
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(inArray(peopleWithRemoved.id, actorIds));
   // Back into the caller's order: `inArray` answers in whatever order the plan
   // returns, and the trail should rotate through the crew the same way on every
   // seed or the visual baselines move for no reason.

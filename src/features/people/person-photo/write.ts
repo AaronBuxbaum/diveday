@@ -9,7 +9,7 @@ import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import {
   bookingCapabilities,
   bookings,
-  people,
+  peopleWithRemoved,
   privatePersonPhotoUploads,
   trips,
   userAccounts,
@@ -61,27 +61,27 @@ async function lockedSubject(tx: DbExecutor, actor: Actor, subject: Subject): Pr
       .where(eq(userAccounts.personId, actor.staffPersonId))
       .for("share");
     await tx
-      .select({ id: people.id })
-      .from(people)
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.shopId, subject.shopId),
-          eq(people.id, actor.staffPersonId),
-          isNull(people.deletedAt),
+          eq(peopleWithRemoved.shopId, subject.shopId),
+          eq(peopleWithRemoved.id, actor.staffPersonId),
+          isNull(peopleWithRemoved.deletedAt),
         ),
       )
       .for("share", { noWait: true });
   }
   const [person] = await tx
-    .select({ id: people.id })
-    .from(people)
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
     .where(
       and(
-        eq(people.shopId, subject.shopId),
-        eq(people.id, subject.personId),
-        isNull(people.deletedAt),
-        isNull(people.anonymizedAt),
-        isNull(people.mergedIntoPersonId),
+        eq(peopleWithRemoved.shopId, subject.shopId),
+        eq(peopleWithRemoved.id, subject.personId),
+        isNull(peopleWithRemoved.deletedAt),
+        isNull(peopleWithRemoved.anonymizedAt),
+        isNull(peopleWithRemoved.mergedIntoPersonId),
       ),
     )
     // diveday:allow-update-lock: serialize publication with erasure and identity changes.
@@ -191,10 +191,14 @@ async function changePhoto(
       if (!staged) return "failed";
     }
     const [person] = await tx
-      .select({ privatePath: people.diverPhotoPath })
-      .from(people)
-      // diveday:allow-deleted-people: the live subject was checked and locked by lockedSubject above.
-      .where(and(eq(people.shopId, subject.shopId), eq(people.id, subject.personId)));
+      .select({ privatePath: peopleWithRemoved.diverPhotoPath })
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, subject.shopId),
+          eq(peopleWithRemoved.id, subject.personId),
+        ),
+      );
     if (!person) throw new Error("person disappeared under lock");
     if (person.privatePath && person.privatePath !== url) {
       await tx
@@ -215,12 +219,17 @@ async function changePhoto(
       });
     }
     await tx
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         diverPhotoPath: url,
         diverPhotoSuppressed: !url,
       })
-      .where(and(eq(people.shopId, subject.shopId), eq(people.id, subject.personId)));
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, subject.shopId),
+          eq(peopleWithRemoved.id, subject.personId),
+        ),
+      );
     return "saved";
   });
 }

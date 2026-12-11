@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { findOrCreatePerson } from "@/db/people/people";
-import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
@@ -433,9 +433,9 @@ describe("capabilities_scope_by_purpose", () => {
     const { db, shop } = ctx;
     const ids = await subjects();
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Second Login", email: "second-login@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!person) throw new Error("fixture insert failed");
     const [other] = await db
       .insert(userAccounts)
@@ -485,10 +485,10 @@ describe("capabilities_scope_by_purpose", () => {
 async function owner() {
   const { db, shop } = ctx;
   const [row] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!row) throw new Error("expected the seeded owner");
   return row.id;
@@ -534,7 +534,7 @@ describe("a capability and the person it opens", () => {
   it("a staff calendar feed on either record refuses the merge, and stays on its own record", async () => {
     const { db, shop } = ctx;
     const [source, survivor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Rita Feed", email: "rita-old@example.com" },
         { shopId: shop.id, fullName: "Rita Feed", email: "rita-new@example.com" },
@@ -566,7 +566,7 @@ describe("a capability and the person it opens", () => {
   it("follows a merge: the link mailed to the merged-away record opts the kept one out", async () => {
     const { db, shop } = ctx;
     const [source, survivor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Tomas Ruiz", email: "tomas-old@example.com" },
         { shopId: shop.id, fullName: "Tomas Ruiz", email: "tomas-new@example.com" },
@@ -699,9 +699,9 @@ describe("a reusable purpose", () => {
     const { db, shop } = ctx;
     const ids = await subjects();
     const [other] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Other Feed", email: "other-feed@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!other) throw new Error("fixture insert failed");
     const mint = (purpose: "calendar_assignments" | "calendar_shop_trips", subjectId: string) =>
       issueCapability(db, { purpose, shopId: shop.id, subjectId, now: at });

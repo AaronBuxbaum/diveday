@@ -6,7 +6,7 @@ import { createPerson } from "@/db/people/people";
 import {
   bookings,
   disruptionRecoveryEvents,
-  people,
+  peopleWithRemoved,
   personRoles,
   trips,
   userAccounts,
@@ -203,7 +203,10 @@ describe("explicit disruption recovery", () => {
         replacementBookingId: replacement.bookingId,
       }),
     ).toEqual({ ok: false, reason: "replacement_unavailable" });
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, seat.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, seat.personId));
     expect(await recordRecoveryFollowUp(db, input)).toEqual({ ok: false, reason: "not_found" });
   });
   it("retains recovery evidence after the replacement departs and through requested erasure", async () => {
@@ -278,7 +281,10 @@ describe("explicit disruption recovery", () => {
         .from(disruptionRecoveryEvents)
         .where(eq(disruptionRecoveryEvents.blowoutDiverId, input.blowoutDiverId)),
     ).toEqual(before);
-    const [erasedActor] = await db.select().from(people).where(eq(people.id, actor.id));
+    const [erasedActor] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, actor.id));
     expect(erasedActor.anonymizedAt).not.toBeNull();
     const record = await getTripBlowout(db, shop.id, source.id);
     expect(record?.divers[0].recoveryActors[actor.id]).toBe(erasedActor.fullName);

@@ -10,7 +10,7 @@ import {
   bookingPayments,
   bookings,
   orders,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
 } from "@/db/schema/index";
@@ -868,7 +868,7 @@ async function otherTenant(db: Ctx["db"], now: Date, slug: string) {
     .returning();
   if (!shop) throw new Error("other shop insert failed");
   const [stranger] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Someone Else" })
     .returning();
   const [trip] = await db

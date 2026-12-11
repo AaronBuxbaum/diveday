@@ -307,9 +307,9 @@ describe("a lock on a shops or people row", () => {
     const findings = findParentUpdateLocks(`
       await tx.select({ id: shops.id }).from(shops).where(eq(shops.id, id)).for("update");
       const [person] = await tx
-        .select({ id: people.id })
-        .from(people)
-        .where(eq(people.id, personId))
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, personId))
         .limit(1)
         .for("update");
     `);

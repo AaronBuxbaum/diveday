@@ -17,7 +17,7 @@ import {
   certificationLevel,
   certificationStatus,
   diveSpecialty,
-  people,
+  peopleWithRemoved,
   shops,
 } from "./core";
 import { trips } from "./trips";
@@ -88,7 +88,7 @@ export const cards = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     kind: cardKind("kind").notNull(),
     agency: certificationAgency("agency").notNull(),
     /** The rung. Set exactly when `kind = 'level'`. */
@@ -156,7 +156,7 @@ export const cards = pgTable(
      * The live staff member who made the review that marked this card
      * certified. Null on a card nobody at this shop has reviewed.
      */
-    reviewedByPersonId: uuid("reviewed_by_person_id").references(() => people.id),
+    reviewedByPersonId: uuid("reviewed_by_person_id").references(() => peopleWithRemoved.id),
     /**
      * **The agency's own page said so** (H-20261008-cert-check-extension, ADR
      * 20261008-cert-check-extension). Set when the review that certified this
@@ -179,7 +179,7 @@ export const cards = pgTable(
     agencyCheckVerdict: agencyCheckVerdict("agency_check_verdict"),
     agencyCheckVerdictAt: timestamp("agency_check_verdict_at", { withTimezone: true }),
     agencyCheckVerdictByPersonId: uuid("agency_check_verdict_by_person_id").references(
-      () => people.id,
+      () => peopleWithRemoved.id,
     ),
     /**
      * Provenance for a card brought in by the contact importer
@@ -234,7 +234,7 @@ export const cards = pgTable(
       onDelete: "set null",
     }),
     /** The live staff member whose tap issued this card. Set only alongside `issuedByShopAt`. */
-    issuedByPersonId: uuid("issued_by_person_id").references(() => people.id),
+    issuedByPersonId: uuid("issued_by_person_id").references(() => peopleWithRemoved.id),
     /**
      * **When the shop told the agency about this card**: the instructor's
      * "Processed with PADI" after Certify. It
@@ -243,7 +243,7 @@ export const cards = pgTable(
      */
     processedWithAgencyAt: timestamp("processed_with_agency_at", { withTimezone: true }),
     /** The staff member who ticked it; set only alongside `processedWithAgencyAt`. */
-    processedByPersonId: uuid("processed_by_person_id").references(() => people.id),
+    processedByPersonId: uuid("processed_by_person_id").references(() => peopleWithRemoved.id),
     /**
      * **The agency check that listed this card** (layer 3 of ADR
      * 20261008-cert-check-extension): the level card whose match found this
@@ -264,13 +264,13 @@ export const cards = pgTable(
     juniorStatus: text("junior_status").$type<"junior" | "full">(),
     juniorStatusVerifiedAt: timestamp("junior_status_verified_at", { withTimezone: true }),
     juniorStatusVerifiedByPersonId: uuid("junior_status_verified_by_person_id").references(
-      () => people.id,
+      () => peopleWithRemoved.id,
     ),
     /** Soft-archive: a deleted card keeps its row for safety history but drops
      * out of every readiness/roster read (ADR 20260719-crud-archive-semantics). */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     /** Staff member who removed the card, when the removal was accountable. */
-    deletedByPersonId: uuid("deleted_by_person_id").references(() => people.id),
+    deletedByPersonId: uuid("deleted_by_person_id").references(() => peopleWithRemoved.id),
     /** Whether a staffer deleted it by hand or DiveDay archived it ({@link cardDeletionKind}). */
     deletionKind: cardDeletionKind("deletion_kind"),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -371,10 +371,10 @@ export const certificationJuniorReviews = pgTable(
       .references(() => cards.id, { onDelete: "cascade" }),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     recordedByPersonId: uuid("recorded_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     juniorStatus: text("junior_status").$type<"junior" | "full">().notNull(),
     recordedAt: appNowTimestamp("recorded_at").notNull(),
   },
@@ -432,7 +432,7 @@ export const priorVisits = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /**
      * Date-only and shop-local, like certification expiry (CR-009). A prior
      * system's export gives a calendar day, not an instant with a zone, and

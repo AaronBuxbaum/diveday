@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { people, processorErasureObligations, userAccounts } from "@/db/schema";
@@ -56,7 +56,7 @@ async function anyPersonId(db: AppDb, shopId: string): Promise<string> {
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), isNull(people.deletedAt)))
+    .where(eq(people.shopId, shopId))
     .limit(1);
   if (!person) throw new Error("seeded shop has no people");
   return person.id;

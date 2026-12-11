@@ -22,7 +22,7 @@ import type {
 } from "@/lib/training/courses";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { certificationLevel, people, shops } from "./core";
+import { certificationLevel, peopleWithRemoved, shops } from "./core";
 
 /**
  * Courses (the date requests divers send about them are `interests`, `./interests.ts`).
@@ -290,7 +290,7 @@ export const courseSessionProgress = pgTable(
       .references(() => shops.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
+      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
     courseId: uuid("course_id")
       .notNull()
       .references(() => courses.id),
@@ -298,7 +298,7 @@ export const courseSessionProgress = pgTable(
     doneAt: appNowTimestamp("done_at").notNull(),
     doneByPersonId: uuid("done_by_person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
   },
   (t) => [
     uniqueIndex("course_session_progress_step_unique").on(
@@ -335,7 +335,7 @@ export const courseElearningCodes = pgTable(
     bookingId: uuid("booking_id").references(() => bookings.id),
     assignedAt: timestamp("assigned_at", { withTimezone: true }),
     /** The staffer who handed it out; null when the confirmation did it. */
-    assignedByPersonId: uuid("assigned_by_person_id").references(() => people.id),
+    assignedByPersonId: uuid("assigned_by_person_id").references(() => peopleWithRemoved.id),
     /** Set when the shop removes an unused code; a handed-out code is never removed. */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },

@@ -11,7 +11,7 @@ import {
   activityEventsAllAudiences,
   bookingCapabilities,
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   rentalFitProfiles,
   shops,
@@ -42,10 +42,10 @@ async function fixtures({ fresh = false }: { fresh?: boolean } = {}) {
   // the fixture twice.
   const { db, shop } = fresh ? await seededShopContext() : ctx;
   const [owner] = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [trip] = await db
     .select({ id: trips.id, title: trips.title })
@@ -62,7 +62,7 @@ async function fixtures({ fresh = false }: { fresh?: boolean } = {}) {
     .limit(1);
   if (!owner || !trip) throw new Error("fixture needs the seeded owner and a trip");
   const [source, survivor] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       {
         shopId: shop.id,
@@ -166,9 +166,14 @@ describe("likely duplicates", () => {
     // candidates on one record, every roster row badged.
     const f = await fixtures();
     const [priya] = await f.db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, f.shop.id), eq(people.fullName, "Priya Sharma")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, f.shop.id),
+          eq(peopleWithRemoved.fullName, "Priya Sharma"),
+        ),
+      )
       .limit(1);
     if (!priya) throw new Error("expected seeded Priya");
     const candidates = await listDiverMergeCandidates(f.db, f.shop.id, priya.id);
@@ -178,11 +183,14 @@ describe("likely duplicates", () => {
 
   it("offers a shared phone, strongest candidates first", async () => {
     const f = await fixtures();
-    await f.db.update(people).set({ phone: "+1 305 555 0142" }).where(eq(people.id, f.survivor.id));
+    await f.db
+      .update(peopleWithRemoved)
+      .set({ phone: "+1 305 555 0142" })
+      .where(eq(peopleWithRemoved.id, f.survivor.id));
     const [namesake] = await f.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: f.shop.id, fullName: "Maya Rivera", phone: "+1 305 555 0142" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!namesake) throw new Error("insert failed");
     await f.db.insert(personRoles).values({ personId: namesake.id, role: "diver" });
     const candidates = await listDiverMergeCandidates(f.db, f.shop.id, f.source.id);
@@ -196,13 +204,13 @@ describe("likely duplicates", () => {
   it("offers the same name and birth date, and never a namesake born on another day", async () => {
     const { db, shop } = ctx;
     const rows = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Tomás Okafor", dateOfBirth: "1988-03-14" },
         { shopId: shop.id, fullName: "tomas okafor", dateOfBirth: "1988-03-14" },
         { shopId: shop.id, fullName: "Tomás Okafor", dateOfBirth: "2014-07-01" },
       ])
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     const [father, again, son] = rows;
     if (!father || !again || !son) throw new Error("insert failed");
     await db
@@ -305,11 +313,14 @@ describe("the merge preview", () => {
 
   it("warns when the birth dates differ or releases were signed under different names", async () => {
     const f = await fixtures();
-    await f.db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, f.source.id));
     await f.db
-      .update(people)
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: "1990-04-02" })
+      .where(eq(peopleWithRemoved.id, f.source.id));
+    await f.db
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "1992-11-20" })
-      .where(eq(people.id, f.survivor.id));
+      .where(eq(peopleWithRemoved.id, f.survivor.id));
     await signedRelease(f.db, f.shop.id, f.source.id, "Maya Rivera");
     await signedRelease(f.db, f.shop.id, f.survivor.id, "Carmen Diaz", true);
 
@@ -324,7 +335,10 @@ describe("the merge preview", () => {
 
   it("warns when one person's release would land on a record under another name", async () => {
     const f = await fixtures();
-    await f.db.update(people).set({ fullName: "Carmen Diaz" }).where(eq(people.id, f.survivor.id));
+    await f.db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Carmen Diaz" })
+      .where(eq(peopleWithRemoved.id, f.survivor.id));
     // One release, on the record merged away; the kept record has none.
     await signedRelease(f.db, f.shop.id, f.source.id, "Maya Rivera", true);
     const preview = await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id);
@@ -334,7 +348,10 @@ describe("the merge preview", () => {
 
   it("asks nothing when two spellings of a name have no release behind them", async () => {
     const f = await fixtures();
-    await f.db.update(people).set({ fullName: "Carmen Diaz" }).where(eq(people.id, f.survivor.id));
+    await f.db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Carmen Diaz" })
+      .where(eq(peopleWithRemoved.id, f.survivor.id));
     const preview = await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id);
     expect(preview?.warnings).toEqual([]);
   });
@@ -389,9 +406,9 @@ describe("the merge preview", () => {
     expect(await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id)).toBeNull();
     expect(await getDiverMergePreview(f.db, f.shop.id, f.survivor.id, f.source.id)).toBeNull();
     const [roleless] = await f.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: f.shop.id, fullName: "Maya Rivera" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!roleless) throw new Error("insert failed");
     expect(await getDiverMergePreview(f.db, f.shop.id, f.source.id, roleless.id)).toBeNull();
   });
@@ -405,9 +422,9 @@ describe("the merge preview", () => {
       .returning({ id: shops.id });
     if (!otherShop) throw new Error("shop insert failed");
     const [stranger] = await f.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Maya Rivera" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!stranger) throw new Error("insert failed");
     await f.db.insert(personRoles).values({ personId: stranger.id, role: "diver" });
     expect(await getDiverMergePreview(f.db, f.shop.id, f.source.id, stranger.id)).toBeNull();
@@ -457,7 +474,10 @@ describe("choosing which value wins", () => {
   it("keeps the kept record's values when the staffer chose nothing", async () => {
     const f = await fixtures();
     expect((await merge(f)).ok).toBe(true);
-    const [kept] = await f.db.select().from(people).where(eq(people.id, f.survivor.id));
+    const [kept] = await f.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.survivor.id));
     expect(kept).toMatchObject({
       fullName: "Maya R. Rivera",
       email: "mayarivera@gmail.com",
@@ -469,7 +489,10 @@ describe("choosing which value wins", () => {
 
   it("takes each chosen field from the record merged away, the contact as one pair", async () => {
     const f = await fixtures();
-    await f.db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, f.source.id));
+    await f.db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: "1990-04-02" })
+      .where(eq(peopleWithRemoved.id, f.source.id));
     const result = await merge(f, {
       choices: {
         fullName: "source",
@@ -480,7 +503,10 @@ describe("choosing which value wins", () => {
       },
     });
     expect(result.ok).toBe(true);
-    const [kept] = await f.db.select().from(people).where(eq(people.id, f.survivor.id));
+    const [kept] = await f.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.survivor.id));
     expect(kept).toMatchObject({
       fullName: "Maya Rivera",
       // The merged-away record's address, taken over although that record
@@ -541,7 +567,10 @@ describe("two people's legal records", () => {
     const theirs = await signedRelease(f.db, f.shop.id, f.survivor.id, "Carmen Diaz", true);
 
     expect(await merge(f)).toEqual({ ok: false, reason: "different_people_unacknowledged" });
-    const [untouched] = await f.db.select().from(people).where(eq(people.id, f.source.id));
+    const [untouched] = await f.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.source.id));
     expect(untouched?.mergedIntoPersonId).toBeNull();
 
     expect((await merge(f, { acknowledged: await acknowledgement(f) })).ok).toBe(true);
@@ -555,11 +584,14 @@ describe("two people's legal records", () => {
 
   it("refuses two different birth dates without the acknowledgement", async () => {
     const f = await fixtures();
-    await f.db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, f.source.id));
     await f.db
-      .update(people)
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: "1990-04-02" })
+      .where(eq(peopleWithRemoved.id, f.source.id));
+    await f.db
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "1992-11-20" })
-      .where(eq(people.id, f.survivor.id));
+      .where(eq(peopleWithRemoved.id, f.survivor.id));
     expect(await merge(f)).toEqual({ ok: false, reason: "different_people_unacknowledged" });
   });
 
@@ -568,7 +600,7 @@ describe("two people's legal records", () => {
     // A parent and a child under one name, nothing else in common, and only
     // the parent's record carries a date: the case B1 of the domain review.
     const [parent, child] = await f.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         {
           shopId: f.shop.id,
@@ -631,11 +663,14 @@ describe("two people's legal records", () => {
 
   it("refuses an acknowledgement given for a different set of warnings", async () => {
     const f = await fixtures();
-    await f.db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, f.source.id));
     await f.db
-      .update(people)
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: "1990-04-02" })
+      .where(eq(peopleWithRemoved.id, f.source.id));
+    await f.db
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "1992-11-20" })
-      .where(eq(people.id, f.survivor.id));
+      .where(eq(peopleWithRemoved.id, f.survivor.id));
     const read = await acknowledgement(f);
     // A release lands on each record after the staffer read the comparison.
     await signedRelease(f.db, f.shop.id, f.source.id, "Maya Rivera");
@@ -648,7 +683,10 @@ describe("two people's legal records", () => {
       ok: false,
       reason: "assessment_changed",
     });
-    const [untouched] = await f.db.select().from(people).where(eq(people.id, f.source.id));
+    const [untouched] = await f.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.source.id));
     expect(untouched?.mergedIntoPersonId).toBeNull();
   });
 
@@ -661,20 +699,23 @@ describe("two people's legal records", () => {
       // each takes a database of its own.
       const f = await fixtures({ fresh: true });
       await f.db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ dateOfBirth: "2012-05-01" })
-        .where(eq(people.id, f.source.id));
+        .where(eq(peopleWithRemoved.id, f.source.id));
       await f.db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ dateOfBirth: "1985-01-01" })
-        .where(eq(people.id, f.survivor.id));
+        .where(eq(peopleWithRemoved.id, f.survivor.id));
       const release = await signedRelease(f.db, f.shop.id, f.source.id, "Maya Rivera");
       const result = await merge(f, {
         choices: { dateOfBirth: choice },
         acknowledged: await acknowledgement(f),
       });
       expect(result.ok).toBe(true);
-      const [kept] = await f.db.select().from(people).where(eq(people.id, f.survivor.id));
+      const [kept] = await f.db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, f.survivor.id));
       const [record] = await f.db.select().from(waiverRecords).where(eq(waiverRecords.id, release));
       if (!kept || !record) throw new Error("expected the kept record and its release");
       expect(
@@ -711,9 +752,9 @@ describe("adversarial merges", () => {
     const f = await fixtures();
     expect((await merge(f)).ok).toBe(true);
     const [third] = await f.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: f.shop.id, fullName: "Maya Rivera" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!third) throw new Error("insert failed");
     await f.db.insert(personRoles).values({ personId: third.id, role: "diver" });
     // Merging the merged-away record again, into anyone.
@@ -739,9 +780,9 @@ describe("adversarial merges", () => {
     expect(outcomes.filter((o) => o.ok)).toHaveLength(1);
     expect(outcomes.filter((o) => !o.ok)).toEqual([{ ok: false, reason: "already_merged" }]);
     const both = await f.db
-      .select({ id: people.id, into: people.mergedIntoPersonId })
-      .from(people)
-      .where(eq(people.shopId, f.shop.id));
+      .select({ id: peopleWithRemoved.id, into: peopleWithRemoved.mergedIntoPersonId })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, f.shop.id));
     const pointers = both.filter((row) => row.id === f.source.id || row.id === f.survivor.id);
     // Never a cycle: exactly one of the two points at the other.
     expect(pointers.filter((row) => row.into !== null)).toHaveLength(1);

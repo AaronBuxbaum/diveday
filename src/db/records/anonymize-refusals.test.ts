@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, personRoles } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -17,10 +17,10 @@ async function setting() {
   const { db, shop } = ctx;
   const roleOf = async (role: "owner" | "instructor" | "divemaster" | "captain") => {
     const [row] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, role)))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, role)))
       .limit(1);
     return row?.id;
   };
@@ -38,9 +38,9 @@ async function setting() {
 
 async function nameOf(db: typeof ctx.db, personId: string) {
   const [row] = await db
-    .select({ fullName: people.fullName, anonymizedAt: people.anonymizedAt })
-    .from(people)
-    .where(eq(people.id, personId));
+    .select({ fullName: peopleWithRemoved.fullName, anonymizedAt: peopleWithRemoved.anonymizedAt })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, personId));
   return row;
 }
 
@@ -76,7 +76,10 @@ describe("anonymizeDiver refusals", () => {
         confirmation: { name: before?.fullName ?? "", requireDeleted: true },
       }),
     ).toEqual({ ok: false, reason: "requires_delete" });
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, diver));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, diver));
     expect(
       await anonymizeDiver(db, {
         shopId: shop.id,
@@ -85,7 +88,10 @@ describe("anonymizeDiver refusals", () => {
         confirmation: { name: "Somebody Else", requireDeleted: true },
       }),
     ).toEqual({ ok: false, reason: "name_mismatch" });
-    await db.update(people).set({ deletedAt: null }).where(eq(people.id, diver));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: null })
+      .where(eq(peopleWithRemoved.id, diver));
     expect(await nameOf(db, diver)).toEqual(before);
   });
 

@@ -4,7 +4,15 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
-import { bookings, type LostItem, lostItems, people, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  type LostItem,
+  lostItems,
+  people,
+  peopleWithRemoved,
+  shops,
+  trips,
+} from "@/db/schema/index";
 import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import {
   type CourtesyProvider,
@@ -181,7 +189,7 @@ export async function tellLostItemOwner(
   const [person] = await db
     .select()
     .from(people)
-    .where(and(eq(people.id, item.personId), eq(people.shopId, shop.id), isNull(people.deletedAt)))
+    .where(and(eq(people.id, item.personId), eq(people.shopId, shop.id)))
     .limit(1);
   if (!person) return { ok: false, reason: "no_owner" };
 
@@ -272,7 +280,7 @@ export async function tellLostItemOwner(
   return { ok: true, channel };
 }
 
-const owner = alias(people, "lost_item_owner");
+const owner = alias(peopleWithRemoved, "lost_item_owner");
 
 const itemColumns = {
   id: lostItems.id,

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { orders, people, personRoles, shops } from "@/db/schema";
+import { orders, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -76,7 +76,7 @@ async function as({ demo }: { demo: boolean }) {
     staffSession({ shopId: shop.id, shopSlug: shop.slug, personId }),
   );
   const [guest] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Counter Guest", email: "counter-hold@example.com" })
     .returning();
   const [order] = await db
@@ -286,7 +286,7 @@ describe("countdown reconciliation after a hold is gone", () => {
       .values({ name: "Other counter", slug: "other-counter-reconcile", timezone: "UTC" })
       .returning();
     const [guest] = await ctx.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: other.id, fullName: "Other Guest" })
       .returning();
     await ctx.db

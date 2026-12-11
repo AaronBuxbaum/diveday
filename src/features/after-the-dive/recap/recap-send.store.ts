@@ -11,7 +11,13 @@ import {
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { queryAll, queryBatches } from "@/db/platform/query-helpers";
-import { bookings, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  notificationDeliveries,
+  peopleWithRemoved,
+  shops,
+  trips,
+} from "@/db/schema/index";
 import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import { tripsWithSomebodyMissing } from "@/features/boarding/roll-call-gaps";
 import { shopClock } from "@/features/day/shop-clock";
@@ -250,9 +256,14 @@ async function sendRecaps(
   const eligibleBefore = new Date(now.getTime() - rungOffsetMs("recap_due"));
 
   const candidates = await db
-    .select({ booking: bookings, person: bookingRecipient, trip: trips, shop: shops })
+    .select({
+      booking: bookings,
+      person: bookingRecipient(peopleWithRemoved),
+      trip: trips,
+      shop: shops,
+    })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(

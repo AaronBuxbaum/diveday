@@ -1,7 +1,7 @@
 import { and, eq, gte } from "drizzle-orm";
 import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, people, trips } from "@/db/schema/index";
+import { bookings, cards, peopleWithRemoved, trips } from "@/db/schema/index";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -54,9 +54,9 @@ export async function boardEveryDiverAndNoCrew(
   if (!next) return;
 
   const roster = await db
-    .select({ id: bookings.id, personId: bookings.personId, fullName: people.fullName })
+    .select({ id: bookings.id, personId: bookings.personId, fullName: peopleWithRemoved.fullName })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shopId),
@@ -67,7 +67,7 @@ export async function boardEveryDiverAndNoCrew(
         seatHeld,
       ),
     )
-    .orderBy(people.fullName);
+    .orderBy(peopleWithRemoved.fullName);
 
   for (const seat of roster) {
     // A diver the seed already had sign is refused a second link, which is the

@@ -3,7 +3,7 @@ import {
   bookings,
   type DiveSpecialty,
   type diveSites,
-  people,
+  peopleWithRemoved,
   personRoles,
   type TripAssignmentRole,
   tripAssignments,
@@ -71,7 +71,7 @@ export async function seedCounterBlockers(
   },
 ): Promise<void> {
   const [diver] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId,
       fullName: DEMO_COUNTER_BLOCKED_DIVER,

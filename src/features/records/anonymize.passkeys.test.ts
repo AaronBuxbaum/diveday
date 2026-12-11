@@ -5,7 +5,7 @@ import {
   accountPasskeyChallenges,
   accountPasskeys,
   accountSessions,
-  people,
+  peopleWithRemoved,
   personRoles,
   userAccounts,
 } from "@/db/schema";
@@ -67,10 +67,10 @@ async function loginRows(personId: string, email: string) {
 async function ownerId() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")));
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")));
   return owner.id;
 }
 
@@ -78,7 +78,7 @@ describe("passkeys when a former staff member is erased", () => {
   it("destroys live and deleted keys and account-bound ceremonies without touching other accounts or anonymous machinery", async () => {
     const { db, shop } = ctx;
     const [former, other] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Rafaela Costa" },
         { shopId: shop.id, fullName: "A different staff member" },
@@ -155,7 +155,7 @@ describe("passkeys when a former staff member is erased", () => {
   it("still refuses a current staff erasure and leaves their keys and ceremonies intact", async () => {
     const { db, shop } = ctx;
     const [staff] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Current captain" })
       .returning();
     await db.insert(personRoles).values({ personId: staff.id, role: "captain" });

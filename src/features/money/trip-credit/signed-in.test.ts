@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { endDiverSession, issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import { createPerson } from "@/db/people/people";
-import { bookings, people } from "@/db/schema";
+import { bookings, peopleWithRemoved } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
@@ -16,7 +16,10 @@ import { grantTripCredit, readTripCredit, redeemSignedInTripCredit } from "./sto
 const ctx = fileScopedShopContext();
 
 async function sessionFor(db: typeof ctx.db, shopId: string, personId: string) {
-  const [person] = await db.select().from(people).where(eq(people.id, personId));
+  const [person] = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, personId));
   const issued = await issueDiverSignIn(db, { shopId, email: person?.email ?? "" });
   const session = await startDiverSession(db, { token: issued?.token ?? "" });
   if (!session) throw new Error("expected a session");

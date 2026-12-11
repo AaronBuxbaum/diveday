@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { boats, bookings, people, shops, trips } from "@/db/schema";
+import { boats, bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import { listTripDives, tripPublicCrew } from "@/db/trips/trips";
 import { latestTripStage } from "@/features/trips/trip-stages";
@@ -20,17 +20,25 @@ export async function readPassContent(
   now = nowDate(),
 ) {
   // diveday:allow-deleted-trips: a removed departure must void its issued passes.
-  // diveday:allow-deleted-people: erased people produce a nameless void snapshot.
   const [row] = await db
-    .select({ booking: bookings, person: people, trip: trips, shop: shops, boatName: boats.name })
+    .select({
+      booking: bookings,
+      person: peopleWithRemoved,
+      trip: trips,
+      shop: shops,
+      boatName: boats.name,
+    })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .leftJoin(boats, and(eq(boats.id, trips.boatId), eq(boats.shopId, shopId)))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     // Same person-first lock order as erasure. No refresh can restore an erased name.
-    .for("share", { of: people });
+    .for("share", { of: peopleWithRemoved });
   if (!row) return null;
   const { booking, person, trip, shop } = row;
   const t = diverTranslator(locale);

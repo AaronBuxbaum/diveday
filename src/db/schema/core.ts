@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { isNull, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
@@ -10,6 +10,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  pgView,
   primaryKey,
   text,
   timestamp,
@@ -634,7 +635,7 @@ export const PERSON_ORIGINS = [
 export type PersonOrigin = (typeof PERSON_ORIGINS)[number];
 export const personOrigin = pgEnum("person_origin", PERSON_ORIGINS);
 
-export const people = pgTable(
+export const peopleWithRemoved = pgTable(
   "people",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -780,15 +781,21 @@ export const people = pgTable(
      */
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
     /** The owner who ordered the erasure: a one-way act is never anonymous. */
-    anonymizedByPersonId: uuid("anonymized_by_person_id").references((): AnyPgColumn => people.id),
+    anonymizedByPersonId: uuid("anonymized_by_person_id").references(
+      (): AnyPgColumn => peopleWithRemoved.id,
+    ),
     /**
      * The surviving person record after an explicit staff merge. The source
      * row remains as a soft-deleted, auditable shell so old activity trails and
      * exported identifiers never silently change owners.
      */
-    mergedIntoPersonId: uuid("merged_into_person_id").references((): AnyPgColumn => people.id),
+    mergedIntoPersonId: uuid("merged_into_person_id").references(
+      (): AnyPgColumn => peopleWithRemoved.id,
+    ),
     mergedAt: timestamp("merged_at", { withTimezone: true }),
-    mergedByPersonId: uuid("merged_by_person_id").references((): AnyPgColumn => people.id),
+    mergedByPersonId: uuid("merged_by_person_id").references(
+      (): AnyPgColumn => peopleWithRemoved.id,
+    ),
     /**
      * **The booking whose name-only seat made this person.** The parent's door
      * (ADR 20261014-parent-signs-minor-release) opens only where this equals
@@ -852,12 +859,16 @@ export const people = pgTable(
   ],
 );
 
+export const people = pgView("live_people").as((qb) =>
+  qb.select().from(peopleWithRemoved).where(isNull(peopleWithRemoved.deletedAt)),
+);
+
 export const personRoles = pgTable(
   "person_roles",
   {
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     role: personRole("role").notNull(),
   },
   (table) => [primaryKey({ columns: [table.personId, table.role] })],
@@ -905,7 +916,7 @@ export const userAccounts = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     email: text("email").notNull(),
     /**
      * Ours, not better-auth's, and nullable because its adapter refuses a
@@ -977,6 +988,6 @@ export const userAccounts = pgTable(
 
 export type Shop = typeof shops.$inferSelect;
 
-export type Person = typeof people.$inferSelect;
+export type Person = typeof peopleWithRemoved.$inferSelect;
 
 export type DiveSpecialty = (typeof diveSpecialty.enumValues)[number];

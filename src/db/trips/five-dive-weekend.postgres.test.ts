@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
-import { courses, people, trips } from "@/db/schema";
+import { courses, peopleWithRemoved, trips } from "@/db/schema";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
@@ -45,7 +45,7 @@ describePostgres("five-dive course constraint", () => {
       .values({ shopId: shop.id, title: "Course", slug: "course" })
       .returning();
     const [recorder] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Recorder" })
       .returning();
     if (!course || !recorder) throw new Error("course or recorder missing");
@@ -85,7 +85,7 @@ describePostgres("five-dive course constraint", () => {
       .values({ shopId: shop.id, title: "Course", slug: "course" })
       .returning();
     const [recorder] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Recorder" })
       .returning();
     if (!course || !recorder) throw new Error("course or recorder missing");

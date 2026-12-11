@@ -9,7 +9,7 @@ import {
 import type { AppDb } from "@/db/client";
 import { createNitroxCertification, reviewNitroxCertification } from "@/db/gear/nitrox";
 import { findOrCreatePerson } from "@/db/people/people";
-import { cards, people, shops } from "@/db/schema";
+import { cards, peopleWithRemoved, shops } from "@/db/schema";
 import { calculateReadiness, isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";
 import { asLevelCard, asNitroxCard } from "@/lib/certifications/card-ledger";
@@ -340,9 +340,9 @@ describe("recordSelfDeclaredCards", () => {
       personId: string,
     ) {
       const [row] = await db
-        .select({ at: people.noCertificationDeclaredAt })
-        .from(people)
-        .where(and(eq(people.id, personId), eq(people.shopId, shopId)));
+        .select({ at: peopleWithRemoved.noCertificationDeclaredAt })
+        .from(peopleWithRemoved)
+        .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)));
       return row?.at ?? null;
     }
 
@@ -1551,7 +1551,10 @@ describe("clearNoCertificationDeclaration", () => {
     });
 
     expect(cleared).toBe(true);
-    const [row] = await db.select().from(people).where(eq(people.id, person.id));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     // Superseded, never deleted: where a record began is history, exactly as
     // `cards.self_declared_at` is kept after a sighting. A shop has to
     // be able to answer "did this diver ever tell us that?".
@@ -1610,7 +1613,10 @@ describe("clearNoCertificationDeclaration", () => {
     });
 
     expect(cleared).toBe(false);
-    const [row] = await db.select().from(people).where(eq(people.id, person.id));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     expect(row?.noCertificationClearedAt).toBeNull();
     const profiles = await listCertificationSummaries(db, shop.id, [person.id]);
     expect(profiles.get(person.id)?.noCertificationDeclared).toBe(true);
@@ -1627,7 +1633,10 @@ describe("clearNoCertificationDeclaration", () => {
     });
 
     expect(cleared).toBe(false);
-    const [row] = await db.select().from(people).where(eq(people.id, person.id));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     expect(row?.noCertificationClearedAt).toBeNull();
   });
 
@@ -1639,7 +1648,10 @@ describe("clearNoCertificationDeclaration", () => {
       personId: person.id,
       byPersonId: first.id,
     });
-    const [after] = await db.select().from(people).where(eq(people.id, person.id));
+    const [after] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     const { person: second } = await bornAtCounter(db, shop.id, "Sam Ortiz", "sam@example.com");
 
     const again = await clearNoCertificationDeclaration(db, {
@@ -1649,7 +1661,10 @@ describe("clearNoCertificationDeclaration", () => {
     });
 
     expect(again).toBe(false);
-    const [row] = await db.select().from(people).where(eq(people.id, person.id));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     expect(row?.noCertificationClearedByPersonId).toBe(first.id);
     expect(row?.noCertificationClearedAt).toEqual(after?.noCertificationClearedAt);
   });
@@ -1674,7 +1689,10 @@ describe("clearNoCertificationDeclaration", () => {
       noCertification: true,
     });
 
-    const [row] = await db.select().from(people).where(eq(people.id, person.id));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     expect(row?.noCertificationClearedAt).toBeNull();
     const profiles = await listCertificationSummaries(db, shop.id, [person.id]);
     expect(profiles.get(person.id)?.noCertificationDeclared).toBe(true);
@@ -1704,7 +1722,10 @@ describe("clearNoCertificationDeclaration", () => {
       noCertification: true,
     });
 
-    const [row] = await db.select().from(people).where(eq(people.id, person.id));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     // Set, with a null `clearedAt` beside it: *corrected once, and stated again
     // since*. Both facts survive, and the reader still needs only the null test.
     expect(row?.noCertificationClearedByPersonId).toBe(staff.id);
@@ -1732,7 +1753,10 @@ describe("clearNoCertificationDeclaration", () => {
     });
 
     expect(again).toBe(true);
-    const [row] = await db.select().from(people).where(eq(people.id, person.id));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, person.id));
     expect(row?.noCertificationClearedByPersonId).toBe(second.id);
     const profiles = await listCertificationSummaries(db, shop.id, [person.id]);
     expect(profiles.get(person.id)).toBeUndefined();

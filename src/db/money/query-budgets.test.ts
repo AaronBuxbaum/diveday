@@ -2,7 +2,7 @@ import { and, asc, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripsReadiness } from "@/db/boarding/readiness";
 import { pagedOrdersByDay } from "@/db/money/orders";
-import { bookings, people, personRoles, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, shops, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import { getDiverRecord } from "@/features/people/diver-record";
 import { getTripDetails, getTripManifest } from "@/features/trips/trip-page";
@@ -12,10 +12,10 @@ import { countingShopContext } from "@/test/query-count";
 /** The seeded shop's owner: the reader whose gates open every door on these pages. */
 async function seededOwner(ctx: Awaited<ReturnType<typeof countingShopContext>>) {
   const [owner] = await ctx.uncounted
-    .select({ personId: people.id })
+    .select({ personId: peopleWithRemoved.id })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, ctx.shop.id), eq(personRoles.role, "owner")))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, ctx.shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("the seeded shop has no owner");
   return owner.personId;

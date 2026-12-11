@@ -6,7 +6,7 @@ import {
   incidentReportAddenda,
   incidentReportPeople,
   incidentReports,
-  people,
+  peopleWithRemoved,
   personRoles,
   retentionPruneState,
   shops,
@@ -187,7 +187,7 @@ describePostgres("retention eligibility at mutation time", () => {
       .returning();
     if (!shop) throw new Error("shop missing");
     const [owner] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Owner",

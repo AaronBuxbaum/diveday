@@ -17,7 +17,6 @@ import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, cards, courses, people, trips } from "@/db/schema/index";
 import {
   liveBookingJoin,
-  livePerson,
   liveTrip,
   notRehearsal,
   tripAssignedCrewCount,
@@ -118,7 +117,6 @@ export async function getCourseLadder(
                 liveTrip(),
                 notRehearsal(),
                 notInArray(bookings.status, ["cancelled", "no_show"]),
-                livePerson(),
                 isNull(people.mergedIntoPersonId),
               ),
             )
@@ -136,7 +134,6 @@ export async function getCourseLadder(
                 isNull(cards.deletedAt),
                 isNotNull(cards.issuedByShopAt),
                 gte(cards.issuedByShopAt, since),
-                livePerson(),
                 isNull(people.mergedIntoPersonId),
               ),
             );
@@ -183,7 +180,6 @@ export async function getCourseLadder(
                 isNotNull(people.email),
                 isNull(people.courtesyEmailOptOutAt),
                 isNull(people.anonymizedAt),
-                livePerson(),
               ),
             )
         : [],
@@ -259,7 +255,7 @@ async function ladderFacts(
       db
         .select({ id: people.id, dateOfBirth: people.dateOfBirth })
         .from(people)
-        .where(and(eq(people.shopId, shopId), inArray(people.id, personIds), livePerson())),
+        .where(and(eq(people.shopId, shopId), inArray(people.id, personIds))),
   ]);
   for (const row of births) facts.set(row.id, { heldLevels: [], dateOfBirth: row.dateOfBirth });
   for (const card of levelRows) {
@@ -395,7 +391,7 @@ export async function nextCourseForDiver(
             isNull(cards.deletedAt),
           ),
         )
-        .where(and(eq(people.id, personId), eq(people.shopId, shopId), livePerson())),
+        .where(and(eq(people.id, personId), eq(people.shopId, shopId))),
     () =>
       db
         .selectDistinct({ courseId: trips.courseId })

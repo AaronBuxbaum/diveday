@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, lt, ne } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, people, recapPhotos, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, recapPhotos, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import { nowDate } from "@/lib/time/clock";
 import { HISTORY_DIVER_NAMES } from "./history";
@@ -17,20 +17,28 @@ export async function seedSharedDemoRecapPhoto(
     .select({ bookingId: bookings.id, tripId: trips.id })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(
       and(
         eq(bookings.shopId, shopId),
         eq(bookings.status, "booked"),
         isNull(bookings.identityUnconfirmedAt),
-        inArray(people.fullName, [...HISTORY_DIVER_NAMES]),
+        inArray(peopleWithRemoved.fullName, [...HISTORY_DIVER_NAMES]),
         ne(trips.id, primaryTripId),
         eq(trips.status, "scheduled"),
         lt(trips.endsAt, now),
         liveTrip(),
       ),
     )
-    .orderBy(desc(trips.endsAt), asc(trips.title), asc(people.fullName), asc(bookings.id))
+    .orderBy(
+      desc(trips.endsAt),
+      asc(trips.title),
+      asc(peopleWithRemoved.fullName),
+      asc(bookings.id),
+    )
     .limit(1);
   if (!seat) throw new Error("seed: no completed secondary recap booking");
   await db.insert(recapPhotos).values({

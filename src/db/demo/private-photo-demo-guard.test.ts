@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { people, privatePersonPhotoUploads } from "@/db/schema";
+import { peopleWithRemoved, privatePersonPhotoUploads } from "@/db/schema";
 import { clearDemoSchedule, deleteDemoShopCascade } from "@/db/seed";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -15,9 +15,9 @@ it.each(["staged", "active", "retired"] as const)(
   async (state) => {
     const { db, shop } = ctx;
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!person) throw new Error("seeded person missing");
     const url = `https://media.example.com/private-person-photos/${state}.jpg`;
@@ -36,16 +36,18 @@ it.each(["staged", "active", "retired"] as const)(
         .from(privatePersonPhotoUploads)
         .where(eq(privatePersonPhotoUploads.url, url)),
     ).toHaveLength(1);
-    expect(await db.select().from(people).where(eq(people.id, person.id))).toHaveLength(1);
+    expect(
+      await db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.id, person.id)),
+    ).toHaveLength(1);
   },
 );
 
 it("clears a tombstone only after its PUT finished and the subsequent purge succeeded", async () => {
   const { db, shop } = ctx;
   const [person] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(eq(people.shopId, shop.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   if (!person) throw new Error("seeded person missing");
   const url = "https://media.example.com/private-person-photos/complete.jpg";

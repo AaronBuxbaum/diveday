@@ -3,7 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import { findCourtesyEmailRecipientByAddress } from "@/db/messages/courtesy-email";
 import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-correction";
-import { fareCheckouts, interests, notificationSendQueue, people } from "@/db/schema";
+import { fareCheckouts, interests, notificationSendQueue, peopleWithRemoved } from "@/db/schema";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { type Notification, notificationSchema, reviveDates } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
@@ -105,9 +105,12 @@ export async function courtesyRecipientOptedOut(
     // list's link, and a click on it after this was queued must still hold.
     case "seat_offer_commercial": {
       const [row] = await db
-        .select({ at: people.courtesyEmailOptOutAt, listLeftAt: offerListInterest.closedAt })
+        .select({
+          at: peopleWithRemoved.courtesyEmailOptOutAt,
+          listLeftAt: offerListInterest.closedAt,
+        })
         .from(interests)
-        .innerJoin(people, eq(people.id, interests.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, interests.personId))
         .leftJoin(
           offerListInterest,
           and(

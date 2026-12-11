@@ -2,7 +2,7 @@ import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { cache } from "react";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, shops, tripAssignments, trips, userAccounts } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import {
   canAddDiver,
   canBackfillIntegrations,
@@ -97,7 +97,7 @@ export async function readActiveStaffRoles(
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), livePerson()))
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
   if (!person) return null;
   return activeStaffRolesFor(db, personId);
@@ -122,7 +122,7 @@ async function readActiveStaffRolesByPerson(
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.id, personId), livePerson()))
+    .where(eq(people.id, personId))
     .limit(1);
   if (!person) return null;
   return activeStaffRolesFor(db, personId);

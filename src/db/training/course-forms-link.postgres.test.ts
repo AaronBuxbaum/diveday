@@ -13,7 +13,7 @@ import {
   courseForms,
   courseFormVersions,
   courses,
-  people,
+  peopleWithRemoved,
   tripAssignments,
   trips,
 } from "@/db/schema";
@@ -35,7 +35,7 @@ async function fixture() {
   const start = new Date(now.getTime() + 86_400_000);
   const end = new Date(start.getTime() + 7_200_000);
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Casey Diver", dateOfBirth: "1990-01-01" })
     .returning();
   const [course] = await db
@@ -150,7 +150,7 @@ describePostgres("course forms signing races", () => {
   it("refuses a roster change after the displayed words were authenticated", async () => {
     const { pg, shop, session, input } = await fixture();
     const [instructor] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "New Instructor" })
       .returning();
     if (!instructor) throw new Error("instructor missing");
@@ -380,9 +380,9 @@ describePostgres("course forms signing races", () => {
     });
     const correction = pg.connect().transaction(async (tx) => {
       await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ dateOfBirth: "2014-01-01" })
-        .where(and(eq(people.shopId, shop.id), eq(people.id, person.id)));
+        .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.id, person.id)));
       changed();
       await wait;
     });

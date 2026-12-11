@@ -5,8 +5,15 @@ import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordin
 import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import { isTransactionExecutor, queryAll } from "@/db/platform/query-helpers";
-import { bookings, notificationSendQueue, people, shops, trips } from "@/db/schema";
-import { livePerson, liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import {
+  bookings,
+  notificationSendQueue,
+  people,
+  peopleWithRemoved,
+  shops,
+  trips,
+} from "@/db/schema";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import {
@@ -51,14 +58,14 @@ async function lockLiveFlySafeBooking(tx: DbExecutor, shopId: string, bookingId:
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)));
   if (!snapshot) return null;
   const [person] = await tx
-    .select({ id: people.id })
-    .from(people)
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
     .where(
       and(
-        eq(people.id, snapshot.personId),
-        eq(people.shopId, shopId),
-        livePerson(),
-        isNull(people.anonymizedAt),
+        eq(peopleWithRemoved.id, snapshot.personId),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
+        isNull(peopleWithRemoved.anonymizedAt),
       ),
     )
     .for("no key update");
@@ -423,7 +430,6 @@ export async function queuedFlySafeCorrectionState(
         eq(bookings.id, notification.seatId),
         eq(bookings.shopId, notification.shopId),
         seatHeld,
-        livePerson(),
         isNull(people.anonymizedAt),
       ),
     )
@@ -547,7 +553,6 @@ async function readFlySafeFollowUps(
         eq(bookings.shopId, input.shopId),
         eq(bookings.tripId, input.tripId),
         isNotNull(bookings.flySafeHoursTold),
-        livePerson(),
         isNull(people.anonymizedAt),
       ),
     );
@@ -644,14 +649,14 @@ export async function acknowledgeFlySafeFollowUp(
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [actor] = await tx
-      .select({ id: people.id })
-      .from(people)
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.id, input.actorPersonId),
-          eq(people.shopId, input.shopId),
-          livePerson(),
-          isNull(people.anonymizedAt),
+          eq(peopleWithRemoved.id, input.actorPersonId),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          isNull(peopleWithRemoved.deletedAt),
+          isNull(peopleWithRemoved.anonymizedAt),
         ),
       )
       .limit(1)
@@ -917,7 +922,6 @@ export async function sendFlySafeCorrections(
           isNull(bookings.flySafeCorrectionLeaseUntil),
           lte(bookings.flySafeCorrectionLeaseUntil, now),
         ),
-        livePerson(),
       ),
     );
   const plans = new Map<string, number | null>();
@@ -1005,7 +1009,6 @@ export async function sendFlySafeCorrections(
           people.id,
           claimed.map((seat) => seat.personId),
         ),
-        livePerson(),
       ),
     );
   const personById = new Map(recipients.map((person) => [person.id, person]));

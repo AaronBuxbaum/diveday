@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
-import { accountSessions, people, userAccounts } from "@/db/schema";
+import { accountSessions, peopleWithRemoved, userAccounts } from "@/db/schema";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -34,10 +34,10 @@ const request = (origin = "https://diveday.example", sessionId = "") =>
 async function signedIn() {
   const { db, shop } = ctx;
   const [account] = await db
-    .select({ id: userAccounts.id, personId: people.id })
+    .select({ id: userAccounts.id, personId: peopleWithRemoved.id })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .where(eq(people.shopId, shop.id))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   if (!account) throw new Error("staff account missing");
   const [row] = await db

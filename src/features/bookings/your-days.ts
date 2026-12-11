@@ -5,7 +5,7 @@ import { bookingAddress } from "@/db/bookings/booking-address";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
-import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
+import { bookings, people, peopleWithRemoved, priorVisits, shops, trips } from "@/db/schema/index";
 import { diveDay, numberedDiveDay } from "@/db/trips/dive-days";
 import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 
@@ -62,7 +62,11 @@ export async function listYourDays(
 ): Promise<YourDays> {
   const now = input.now ?? nowDate();
   const [own] = await db
-    .select({ personId: bookings.personId, email: bookingAddress, timezone: shops.timezone })
+    .select({
+      personId: bookings.personId,
+      email: bookingAddress(people),
+      timezone: shops.timezone,
+    })
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
@@ -70,7 +74,6 @@ export async function listYourDays(
       and(
         eq(bookings.id, input.bookingId),
         eq(bookings.shopId, input.shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
       ),
     )
@@ -211,17 +214,17 @@ async function planForDay(
 ): Promise<YourDayLinkPlan> {
   const [context] = await db
     .select({
-      personId: people.id,
+      personId: peopleWithRemoved.id,
       tripId: bookings.tripId,
-      email: bookingAddress,
-      diverName: people.fullName,
-      personLocale: people.locale,
+      email: bookingAddress(peopleWithRemoved),
+      diverName: peopleWithRemoved.fullName,
+      personLocale: peopleWithRemoved.locale,
       shopName: shops.name,
       shopLocale: shops.defaultLocale,
       timezone: shops.timezone,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(and(eq(bookings.id, day.bookingId), eq(bookings.shopId, shopId)))
     .limit(1);

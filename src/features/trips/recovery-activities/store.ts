@@ -6,7 +6,7 @@ import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   recoveryActivities,
   recoveryActivityEvents,
   recoveryActivityOffers,
@@ -51,21 +51,21 @@ async function liveStaff(tx: DbExecutor, shopId: string, personId: string) {
 /** Activity first; NOWAIT people locks prevent inversion with merge/erasure's person-first order. */
 async function lockPeople(tx: DbExecutor, shopId: string, ids: string[]) {
   const locked = await tx
-    .select({ id: people.id })
-    .from(people)
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
     .where(
       and(
-        eq(people.shopId, shopId),
-        sql`${people.id} in (${sql.join(
+        eq(peopleWithRemoved.shopId, shopId),
+        sql`${peopleWithRemoved.id} in (${sql.join(
           [...new Set(ids)].sort().map((id) => sql`${id}::uuid`),
           sql`, `,
         )})`,
-        isNull(people.deletedAt),
-        isNull(people.anonymizedAt),
-        isNull(people.mergedIntoPersonId),
+        isNull(peopleWithRemoved.deletedAt),
+        isNull(peopleWithRemoved.anonymizedAt),
+        isNull(peopleWithRemoved.mergedIntoPersonId),
       ),
     )
-    .orderBy(asc(people.id))
+    .orderBy(asc(peopleWithRemoved.id))
     .for("share", { noWait: true });
   return locked.length === new Set(ids).size;
 }
@@ -277,16 +277,19 @@ export async function transitionRecoveryActivity(
           )
           .for("share", { of: bookings, noWait: true });
         // An erased identity still holds its promised place until staff explicitly cancel it.
-        // diveday:allow-deleted-people: cancellation releases an existing allocation, never identifies or confirms someone.
         const subjectAvailable =
           diver &&
           (input.kind === "cancel_place"
             ? (
                 await tx
-                  .select({ id: people.id })
-                  .from(people)
-                  // diveday:allow-deleted-people: explicit cancellation releases an existing promised place without re-identifying its erased subject.
-                  .where(and(eq(people.shopId, input.shopId), eq(people.id, diver.personId)))
+                  .select({ id: peopleWithRemoved.id })
+                  .from(peopleWithRemoved)
+                  .where(
+                    and(
+                      eq(peopleWithRemoved.shopId, input.shopId),
+                      eq(peopleWithRemoved.id, diver.personId),
+                    ),
+                  )
                   .for("share", { noWait: true })
               ).length === 1
             : await lockPeople(tx, input.shopId, [diver.personId]));

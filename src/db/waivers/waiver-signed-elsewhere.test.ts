@@ -1,6 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { activityEventsAllAudiences, capabilities, people, waiverRecords } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  capabilities,
+  peopleWithRemoved,
+  waiverRecords,
+} from "@/db/schema";
 import { MINUTE_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -64,7 +69,7 @@ async function lateAnswerLines(db: typeof fileCtx.db, personId: string) {
 async function twoDoors(db: typeof fileCtx.db, shopId: string) {
   vi.stubEnv("APP_HOST", "https://diveday.example");
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Two Door Diver", email: "two.doors@dive.day" })
     .returning();
   if (!person) throw new Error("person insert failed");

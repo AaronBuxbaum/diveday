@@ -10,7 +10,7 @@ import {
   checkoutsOfEitherPurpose,
   orders,
   paymentDisputes,
-  people,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema/index";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
@@ -212,7 +212,7 @@ export async function listOpenPaymentDisputes(
   const rows = await db
     .select({
       dispute: paymentDisputes,
-      orderPersonName: people.fullName,
+      orderPersonName: peopleWithRemoved.fullName,
       checkoutTripId: checkoutsOfEitherPurpose.tripId,
     })
     .from(paymentDisputes)
@@ -220,7 +220,10 @@ export async function listOpenPaymentDisputes(
       orders,
       and(eq(orders.id, paymentDisputes.orderId), eq(orders.shopId, paymentDisputes.shopId)),
     )
-    .leftJoin(people, and(eq(people.id, orders.personId), eq(people.shopId, shopId)))
+    .leftJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, orders.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .leftJoin(
       checkoutsOfEitherPurpose,
       and(
@@ -250,7 +253,7 @@ export async function listOpenPaymentDisputes(
       : db
           .select({
             checkoutId: checkoutBookingsOfEitherPurpose.checkoutId,
-            fullName: people.fullName,
+            fullName: peopleWithRemoved.fullName,
           })
           .from(checkoutBookingsOfEitherPurpose)
           .innerJoin(
@@ -260,7 +263,10 @@ export async function listOpenPaymentDisputes(
               eq(bookings.shopId, shopId),
             ),
           )
-          .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+          .innerJoin(
+            peopleWithRemoved,
+            and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+          )
           .where(
             and(
               eq(checkoutBookingsOfEitherPurpose.shopId, shopId),

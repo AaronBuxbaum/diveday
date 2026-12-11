@@ -4,7 +4,7 @@ import { recordSeedTips, type SeedTip } from "@/db/money/tips";
 import {
   bookings,
   checkoutBookingsOfEitherPurpose,
-  people,
+  peopleWithRemoved,
   shops,
   tipCheckouts,
   tripReviews,
@@ -113,7 +113,7 @@ export async function seedRecentRecaps(
     })
     .from(trips)
     .innerJoin(bookings, and(eq(bookings.tripId, trips.id), eq(bookings.shopId, shopId), seatHeld))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(trips.shopId, shopId),
@@ -126,7 +126,12 @@ export async function seedRecentRecaps(
     // every decision below keys off is the same on every run. The booking id
     // alone was a random uuid per seeded database, since every seat on one
     // departure shares its `startsAt`.
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(people.fullName), asc(bookings.id));
+    .orderBy(
+      asc(trips.startsAt),
+      asc(trips.title),
+      asc(peopleWithRemoved.fullName),
+      asc(bookings.id),
+    );
   if (candidates.length === 0) return { tips: 0, reviews: 0 };
 
   const bookingIds = candidates.map((row) => row.bookingId);

@@ -1,7 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { executedDives, people, personRoles, shops, trips, userAccounts } from "@/db/schema";
+import {
+  executedDives,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  trips,
+  userAccounts,
+} from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { AT_SEA_DAY_TITLE } from "@/db/seed/boat-at-sea";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -19,11 +26,15 @@ describePostgres("the canonical demo refresh identity lock", () => {
       .limit(1);
     if (!shop) throw new Error("canonical demo shop missing");
     const [owner] = await pg.db
-      .select({ personId: people.id, accountId: userAccounts.id, role: personRoles.role })
+      .select({
+        personId: peopleWithRemoved.id,
+        accountId: userAccounts.id,
+        role: personRoles.role,
+      })
       .from(userAccounts)
-      .innerJoin(people, eq(people.id, userAccounts.personId))
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("canonical demo owner account missing");
 

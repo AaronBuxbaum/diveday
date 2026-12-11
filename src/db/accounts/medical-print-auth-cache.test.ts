@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { people, personRoles, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { canPersonPrintMedicalAlerts } from "./authz";
 
@@ -30,7 +30,7 @@ describe("medical packet authorization during a server render", () => {
   it("rechecks account status after a prior authorization in the same request", async () => {
     const { db, shop } = ctx;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Packet printer" })
       .returning();
     if (!person) throw new Error("expected printer");

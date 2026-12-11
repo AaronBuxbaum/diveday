@@ -1,7 +1,7 @@
 import { and, eq, gte, isNotNull } from "drizzle-orm";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { boats, bookings, cards, people, trips } from "@/db/schema/index";
+import { boats, bookings, cards, peopleWithRemoved, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips/trips-live";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
@@ -40,11 +40,15 @@ export async function seedManifestOverCapacityState(
     const manifest = await getTripManifest(db, shopId, candidate.id);
     if (!manifest || manifest.crew.length === 0) continue;
     const roster = await db
-      .select({ id: bookings.id, personId: bookings.personId, fullName: people.fullName })
+      .select({
+        id: bookings.id,
+        personId: bookings.personId,
+        fullName: peopleWithRemoved.fullName,
+      })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, candidate.id), seatHeld))
-      .orderBy(people.fullName);
+      .orderBy(peopleWithRemoved.fullName);
     if (roster.length < 2) continue;
 
     // Keep the example deterministic by releasing the first name-sorted seat.

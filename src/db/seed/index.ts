@@ -70,7 +70,7 @@ import {
   packageGifts,
   paymentDisputes,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   personRoles,
   platformBackupProgress,
   preDepartureCheckEvents,
@@ -495,7 +495,7 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
   });
 
   const staff = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values(
       staffDefs.map((s) => ({
         shopId: shop.id,
@@ -796,7 +796,7 @@ export async function createDemoShop(
   });
 
   const staff = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values(
       staffDefs.map((s) => ({
         shopId: shop.id,
@@ -1245,18 +1245,18 @@ export async function clearDemoSchedule(
 
   const STABLE_STAFF_NAMES = new Set<string>(staffDefs.map((s) => s.fullName));
   const staffRows = await db
-    .select({ personId: personRoles.personId, fullName: people.fullName })
+    .select({ personId: personRoles.personId, fullName: peopleWithRemoved.fullName })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
   const stableStaffIds = new Set(
     staffRows.filter((r) => STABLE_STAFF_NAMES.has(r.fullName)).map((r) => r.personId),
   );
 
   const shopPeople = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(eq(people.shopId, shopId));
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shopId));
   const purgeIds = shopPeople.map((p) => p.id).filter((id) => !stableStaffIds.has(id));
   if (purgeIds.length > 0) {
     await db.delete(personRoles).where(inArray(personRoles.personId, purgeIds));
@@ -1334,7 +1334,7 @@ export async function clearDemoSchedule(
           inArray(processorErasureObligations.dischargedByPersonId, purgeIds),
         ),
       );
-    await db.delete(people).where(inArray(people.id, purgeIds));
+    await db.delete(peopleWithRemoved).where(inArray(peopleWithRemoved.id, purgeIds));
   }
 
   // Shop-level fixtures a test can mutate directly (not just schedule data)
@@ -1498,10 +1498,10 @@ async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promis
   // holds a staff role — see the note above on why a matching name, or even a
   // matching local part, is not enough on its own.
   const onStaff = await db
-    .select({ email: people.email })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
+    .select({ email: peopleWithRemoved.email })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
   const domain = onStaff
     .map((person) => (castLocals.has(localPartOf(person.email)) ? domainOf(person.email) : ""))
     .find(Boolean);
@@ -1513,9 +1513,9 @@ async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promis
   const idByAddress = new Map(
     (
       await db
-        .select({ id: people.id, email: people.email })
-        .from(people)
-        .where(eq(people.shopId, shopId))
+        .select({ id: peopleWithRemoved.id, email: peopleWithRemoved.email })
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.shopId, shopId))
     )
       .filter((person) => person.email)
       .map((person) => [person.email as string, person.id]),
@@ -1524,7 +1524,7 @@ async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promis
   const missing = staffDefs.filter((s) => !idByAddress.has(addressFor(s.local)));
   if (missing.length > 0) {
     const restored = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values(
         missing.map((s) => ({
           shopId,
@@ -1534,7 +1534,7 @@ async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promis
           emergencyContactPhone: s.emergencyContact?.[1] ?? null,
         })),
       )
-      .returning({ id: people.id, email: people.email });
+      .returning({ id: peopleWithRemoved.id, email: peopleWithRemoved.email });
     for (const person of restored) idByAddress.set(person.email as string, person.id);
     // The same shift the stable seed gives every one of them. Without it the
     // repair leaves a person on the roster and off the rostering surface, which

@@ -2,6 +2,7 @@ import { and, desc, eq, exists, inArray, isNull, lt, ne, or, sql } from "drizzle
 import type { AppDb } from "@/db/client";
 import {
   people,
+  peopleWithRemoved,
   personRoles,
   pushSubscriptions,
   shops,
@@ -10,7 +11,7 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { livePerson, liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import {
   manifestChangedPush,
@@ -193,9 +194,7 @@ function followersOf(db: AppDb, shopId: string, tripId: string) {
       db
         .select({ one: sql`1` })
         .from(people)
-        .where(
-          and(eq(people.id, pushSubscriptions.personId), eq(people.shopId, shopId), livePerson()),
-        ),
+        .where(and(eq(people.id, pushSubscriptions.personId), eq(people.shopId, shopId))),
     ),
     exists(
       db
@@ -382,17 +381,16 @@ export async function pushManifestChanged(
       .limit(1);
     if (!shop) return;
     const localeRows = await db
-      .select({ id: people.id, locale: people.locale })
-      .from(people)
-      // diveday:allow-deleted-people: locales for recipients the fan-out already chose.
+      .select({ id: peopleWithRemoved.id, locale: peopleWithRemoved.locale })
+      .from(peopleWithRemoved)
       // Shop-scoped like every other query here, though the ids come from rows
       // already claimed under this shop: this is the one read in the fan-out
       // whose `where` would otherwise not name the tenant.
       .where(
         and(
-          eq(people.shopId, shopId),
+          eq(peopleWithRemoved.shopId, shopId),
           inArray(
-            people.id,
+            peopleWithRemoved.id,
             targets.map((target) => target.personId),
           ),
         ),
@@ -469,14 +467,13 @@ export async function pushTripAlert(
       .limit(1);
     if (!shop) return 0;
     const localeRows = await db
-      .select({ id: people.id, locale: people.locale })
-      .from(people)
-      // diveday:allow-deleted-people: locales for recipients the subscriptions already name.
+      .select({ id: peopleWithRemoved.id, locale: peopleWithRemoved.locale })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.shopId, shopId),
+          eq(peopleWithRemoved.shopId, shopId),
           inArray(
-            people.id,
+            peopleWithRemoved.id,
             targets.map((target) => target.personId),
           ),
         ),

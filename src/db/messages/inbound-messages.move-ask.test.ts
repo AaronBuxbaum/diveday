@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, ne, notExists } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, inboundMessages, people, shops, trips } from "@/db/schema";
+import { bookings, inboundMessages, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
 import { MOVE_ASK_NOTE_MAX_LENGTH } from "@/lib/messages/inbox";
 import { calledOffColumns } from "@/test/called-off";
@@ -325,12 +325,15 @@ describe("an Ask to move", () => {
         .set({ identityUnconfirmedAt: NOW })
         .where(eq(bookings.id, bookingId));
     if (state === "deleted person")
-      await db.update(people).set({ deletedAt: NOW }).where(eq(people.id, personId));
+      await db
+        .update(peopleWithRemoved)
+        .set({ deletedAt: NOW })
+        .where(eq(peopleWithRemoved.id, personId));
     if (state === "erased person")
       await db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ anonymizedAt: NOW, deletedAt: NOW })
-        .where(eq(people.id, personId));
+        .where(eq(peopleWithRemoved.id, personId));
     expect(await getPendingMoveAsk(db, shop.id, bookingId, tripId)).toBeNull();
     expect(
       await recordMoveAsk(db, { shopId: shop.id, bookingId, expectedTripId: tripId, now: NOW }),

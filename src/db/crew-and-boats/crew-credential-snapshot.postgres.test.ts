@@ -2,7 +2,12 @@ import { asc, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { changeStaffCredential, createStaffCredential } from "@/db/accounts/staff-credentials";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
-import { people, personRoles, rollCallEventsBothSubjects, tripAssignments } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  personRoles,
+  rollCallEventsBothSubjects,
+  tripAssignments,
+} from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips/trips";
@@ -94,7 +99,7 @@ describePostgres("crew boarding credential observation", () => {
     );
     if (!owner || !trip) throw new Error("owner or trip missing");
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Former crew" })
       .returning();
     if (!person) throw new Error("person missing");

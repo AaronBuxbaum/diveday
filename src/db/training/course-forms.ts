@@ -19,12 +19,13 @@ import {
   courseFormVersions,
   courses,
   people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
   trips,
 } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { authSecret } from "@/lib/accounts/auth-secret";
 import { canManageWaiverTemplates, isStaff } from "@/lib/accounts/authz";
@@ -241,9 +242,7 @@ export async function recordCourseFormVersion(
       const [actor] = await tx
         .select({ name: people.fullName })
         .from(people)
-        .where(
-          and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId), livePerson()),
-        )
+        .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
         .limit(1);
       await tx.insert(activityEventsAllAudiences).values({
         shopId: input.shopId,
@@ -907,23 +906,27 @@ async function sessionInstructorNames(
   tripId: string,
 ): Promise<string> {
   const rows = await db
-    .select({ name: people.fullName, tripRole: tripAssignments.tripRole, role: personRoles.role })
+    .select({
+      name: peopleWithRemoved.fullName,
+      tripRole: tripAssignments.tripRole,
+      role: personRoles.role,
+    })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(people, eq(people.id, tripAssignments.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
     .leftJoin(
       personRoles,
-      and(eq(personRoles.personId, people.id), eq(personRoles.role, "instructor")),
+      and(eq(personRoles.personId, peopleWithRemoved.id), eq(personRoles.role, "instructor")),
     )
     .where(
       and(
         eq(trips.shopId, shopId),
         eq(tripAssignments.tripId, tripId),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         liveTrip(),
       ),
     )
-    .orderBy(asc(people.fullName));
+    .orderBy(asc(peopleWithRemoved.fullName));
   const names = rows
     .filter((row) =>
       row.tripRole === null ? row.role === "instructor" : row.tripRole === "instructor",
@@ -937,9 +940,9 @@ async function enrollmentRow(db: DbExecutor, shopId: string, bookingId: string) 
   const [row] = await db
     .select({
       bookingId: bookings.id,
-      personId: people.id,
-      fullName: people.fullName,
-      dateOfBirth: people.dateOfBirth,
+      personId: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
+      dateOfBirth: peopleWithRemoved.dateOfBirth,
       minorDeclaredAt: bookings.minorDeclaredAt,
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
       participantType: bookings.participantType,
@@ -955,7 +958,7 @@ async function enrollmentRow(db: DbExecutor, shopId: string, bookingId: string) 
       courseTitle: courses.title,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
@@ -967,7 +970,7 @@ async function enrollmentRow(db: DbExecutor, shopId: string, bookingId: string) 
         // A snorkeler or a rider on a course session is not enrolled, and owes
         // none of its forms.
         eq(bookings.participantType, "diver"),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         eq(trips.shopId, shopId),
         ne(trips.status, "cancelled"),
         liveTrip(),
@@ -1429,10 +1432,16 @@ export async function lockCourseFormSeatRows(
     ...new Set([snapshot.personId, ...(enrollmentPersonId ? [enrollmentPersonId] : [])]),
   ].sort();
   const subjectRows = await tx
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), inArray(people.id, subjectIds), livePerson()))
-    .orderBy(people.id)
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, shopId),
+        inArray(peopleWithRemoved.id, subjectIds),
+        isNull(peopleWithRemoved.deletedAt),
+      ),
+    )
+    .orderBy(peopleWithRemoved.id)
     .for("no key update");
   if (subjectRows.length !== subjectIds.length) return null;
   const tripIds = [
@@ -1519,9 +1528,15 @@ async function lockFormsLinkRows(
   // Name and birth date decide whose consent this is and whether a guardian
   // must sign, so their live row cannot change before this signature commits.
   const [person] = await tx
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.id, seat.personId), eq(people.shopId, shopId), livePerson()))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(
+      and(
+        eq(peopleWithRemoved.id, seat.personId),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
+      ),
+    )
     .limit(1)
     .for("share");
   if (!person) return false;

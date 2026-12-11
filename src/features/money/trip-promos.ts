@@ -21,7 +21,7 @@ import {
   type DealStatus,
   deals,
   interests,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
 } from "@/db/schema/index";
@@ -82,13 +82,16 @@ export async function listTripLastMinutePromoRecipients(
     .select({
       promoId: interests.promoId,
       personId: interests.personId,
-      fullName: people.fullName,
-      email: people.email,
+      fullName: peopleWithRemoved.fullName,
+      email: peopleWithRemoved.email,
       offeredAt: interests.offeredAt,
     })
     .from(interests)
     .innerJoin(deals, eq(deals.id, interests.promoId))
-    .innerJoin(people, and(eq(people.id, interests.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, interests.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(
       and(
         eq(interests.shopId, shopId),
@@ -99,7 +102,7 @@ export async function listTripLastMinutePromoRecipients(
         isNotNull(interests.offeredAt),
       ),
     )
-    .orderBy(asc(interests.offeredAt), asc(people.fullName));
+    .orderBy(asc(interests.offeredAt), asc(peopleWithRemoved.fullName));
   return rows.flatMap((row) =>
     row.promoId && row.personId && row.email && row.offeredAt
       ? [

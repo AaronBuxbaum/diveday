@@ -78,7 +78,7 @@ async function matchedDiver(
   const [person] = await db
     .select({ id: people.id, name: people.fullName })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.id, personId), isNull(people.deletedAt)))
+    .where(and(eq(people.shopId, shopId), eq(people.id, personId)))
     .limit(1);
   return person ?? null;
 }

@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { people, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, userAccounts } from "@/db/schema";
 import { PRUNE_ARMS, pruneExpiredRecords } from "@/features/records/retention/store";
 import { fileScopedShopContext } from "@/test/db";
 import { pendingSignInForRetention } from "@/test/retention-pending-sign-in";
@@ -12,8 +12,8 @@ it("prunes pending proof one millisecond past expiry while keeping the boundary 
   const [owner] = await db
     .select({ id: userAccounts.id })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .where(eq(people.shopId, shop.id))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   if (!owner) throw new Error("seeded account missing");
   const fixture = { db, shop, owner };

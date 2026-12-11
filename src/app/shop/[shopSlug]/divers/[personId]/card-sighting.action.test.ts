@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
-import { cards, people } from "@/db/schema";
+import { cards, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -65,7 +65,7 @@ async function context() {
     staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
   );
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Declared Della", email: "della@example.com" })
     .returning();
   if (!person) throw new Error("failed to insert a diver");
@@ -288,7 +288,10 @@ describe("clearing a wrong 'not certified yet'", () => {
     // Page-level, deliberately: the panel holding the control renders only
     // while the stamp is set, so a successful clear unmounts it.
     expect(to).toBe(`/shop/${shop.slug}/divers/${personId}?notice=no-certification-cleared`);
-    const [row] = await db.select().from(people).where(eq(people.id, personId));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(row?.noCertificationClearedAt).not.toBeNull();
     // Superseded rather than deleted — where a record began is history.
     expect(row?.noCertificationDeclaredAt).not.toBeNull();
@@ -330,7 +333,7 @@ describe("clearing a wrong 'not certified yet'", () => {
     await recordSelfDeclaredCards(db, { shopId: shop.id, personId, noCertification: true });
     // A valid-looking session for somebody holding no live role here at all.
     const [stranger] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "No Longer Staff Nate", email: "nate@example.com" })
       .returning();
     if (!stranger) throw new Error("failed to insert a person");
@@ -341,7 +344,10 @@ describe("clearing a wrong 'not certified yet'", () => {
     const to = await redirectedTo(() => clearNoCertificationAction(personId, new FormData()));
 
     expect(to).toBe(`/shop/${shop.slug}/divers/${personId}?notice=not-authorized-cards`);
-    const [row] = await db.select().from(people).where(eq(people.id, personId));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, personId));
     expect(row?.noCertificationClearedAt).toBeNull();
   });
 
@@ -357,7 +363,7 @@ describe("clearing a wrong 'not certified yet'", () => {
     const { db, shop, personId } = await context();
     const card = await claimedLevel(db, shop.id, personId);
     const [stranger] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Revoked Rae", email: "rae@example.com" })
       .returning();
     if (!stranger) throw new Error("failed to insert a person");

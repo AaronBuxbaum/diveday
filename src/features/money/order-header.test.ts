@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { orders, paymentDisputes, people } from "@/db/schema/index";
+import { orders, paymentDisputes, peopleWithRemoved } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,
@@ -14,7 +14,11 @@ const ctx = fileScopedShopContext();
 /** A seeded paid order with an undecided dispute on it. */
 async function disputedOrder() {
   const { db, shop } = ctx;
-  const [person] = await db.select().from(people).where(eq(people.shopId, shop.id)).limit(1);
+  const [person] = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shop.id))
+    .limit(1);
   if (!person) throw new Error("seeded person missing");
   const [order] = await db
     .insert(orders)

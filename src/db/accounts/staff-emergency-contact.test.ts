@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { people, personRoles, shops, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { listShopStaff, setStaffEmergencyContact } from "@/features/accounts/staff-accounts";
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
@@ -20,7 +20,7 @@ async function makeStaff(
 ): Promise<{ personId: string; userAccountId: string }> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Staff ${seq}`, email: `staff.${seq}@example.com` })
     .returning();
   if (!person) throw new Error("failed to insert staff");
@@ -142,7 +142,7 @@ describe("setStaffEmergencyContact", () => {
     // record included — reachable by editing one hidden field.
     const { db, shop } = ctx;
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Ana Diaz", email: "ana.diaz@example.com" })
       .returning();
     if (!diver) throw new Error("failed to insert diver");
@@ -155,14 +155,20 @@ describe("setStaffEmergencyContact", () => {
     });
 
     expect(result).toEqual({ ok: false, reason: "not_found" });
-    const [row] = await db.select().from(people).where(eq(people.id, diver.id));
+    const [row] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, diver.id));
     expect(row?.emergencyContactName).toBeNull();
   });
 
   it("refuses a deleted person", async () => {
     const { db, shop } = ctx;
     const { personId } = await makeStaff(db, shop.id, ["captain"]);
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, personId));
 
     expect(
       await setStaffEmergencyContact(db, {

@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
@@ -37,7 +37,7 @@ async function fixture() {
     .returning();
   if (!shop) throw new Error("shop insert returned no row");
   const [owner, diver] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: "Owner Person" },
       { shopId: shop.id, fullName: "Maya Rivera", email: `maya-${suffix}@example.test` },
@@ -318,9 +318,9 @@ describePostgres("crew note writes ordered with erasure", () => {
     expect(await noteWrite).toMatchObject({ ok: true });
     expect(await f.notes()).toEqual([{ note: "Maya Rivera returned safely after dive one." }]);
     const [erased] = await f.pg.db
-      .select({ name: people.fullName, email: people.email })
-      .from(people)
-      .where(eq(people.id, f.diver.id));
+      .select({ name: peopleWithRemoved.fullName, email: peopleWithRemoved.email })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.diver.id));
     expect(erased).toEqual({ name: "[anonymized]", email: null });
   });
 

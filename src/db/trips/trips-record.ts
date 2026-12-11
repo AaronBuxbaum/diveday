@@ -45,6 +45,7 @@ import {
   diveSites,
   executedDives,
   people,
+  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
   shops,
@@ -258,9 +259,9 @@ export async function bookedDiverLanguages(
   tripId: string,
 ): Promise<{ name: string; language: string }[]> {
   const rows = await db
-    .selectDistinct({ name: people.fullName, locale: people.locale })
+    .selectDistinct({ name: peopleWithRemoved.fullName, locale: peopleWithRemoved.locale })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.tripId, tripId),
@@ -271,7 +272,7 @@ export async function bookedDiverLanguages(
         isNull(bookings.identityUnconfirmedAt),
       ),
     )
-    .orderBy(asc(people.fullName));
+    .orderBy(asc(peopleWithRemoved.fullName));
   // Each diver with the language they read, so the crew note can name them
   //. The codes alone are `[...new Set(languages)]`.
   return rows.flatMap((row) =>
@@ -305,7 +306,6 @@ export async function tripCrewSpokenLanguages(
         eq(trips.shopId, shopId),
         eq(people.shopId, shopId),
         liveTrip(),
-        isNull(people.deletedAt),
         eq(userAccounts.status, "active"),
         inArray(personRoles.role, [...STAFF_ROLES]),
       ),
@@ -383,7 +383,6 @@ export async function tripPublicCrew(
         eq(trips.shopId, shopId),
         eq(people.shopId, shopId),
         liveTrip(),
-        isNull(people.deletedAt),
         isNotNull(people.crewPublicConsentAt),
         eq(userAccounts.status, "active"),
         inArray(personRoles.role, [...STAFF_ROLES]),

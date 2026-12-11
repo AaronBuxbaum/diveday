@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, people, recapPulses, shops, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, recapPulses, shops, trips } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -69,9 +69,9 @@ async function pulseContext(divers = ["Pulse Diver"]) {
   );
   if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")))
     .limit(1);
   if (!owner) throw new Error("seeded owner missing");
   return {

@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import {
   executedDives,
-  people,
+  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
   shops,
@@ -52,7 +52,7 @@ describePostgres("the demo boat at sea under a doubled pass", () => {
       .returning();
     if (!trip) throw new Error("trip missing");
     const [captain, guide] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Race Captain" },
         { shopId: shop.id, fullName: "Race Guide" },

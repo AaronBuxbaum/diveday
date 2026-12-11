@@ -21,7 +21,14 @@ import {
 } from "@/db/safety/fly-safe-correction";
 import { readReminderFlySafeHours } from "@/db/safety/fly-safe-plan";
 import type { TripRequirement } from "@/db/schema/index";
-import { bookings, courses, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  courses,
+  notificationDeliveries,
+  peopleWithRemoved,
+  shops,
+  trips,
+} from "@/db/schema/index";
 import { notRehearsal, seatHeld } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import { type ReminderLink, ReminderLinks } from "@/features/messages/reminder-links";
@@ -629,7 +636,7 @@ export async function sendDueReminders(
   const rows = await db
     .select({
       booking: bookings,
-      person: bookingRecipient,
+      person: bookingRecipient(peopleWithRemoved),
       trip: trips,
       shop: shops,
       // A course session's learning materials (ADR
@@ -639,7 +646,7 @@ export async function sendDueReminders(
       courseMaterials: courses.learningMaterials,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, trips.shopId)))
@@ -648,7 +655,7 @@ export async function sendDueReminders(
         // Only a seat the diver still holds: a released one (turned away at
         // the desk) is not a "see you tomorrow" (layer 3 review, dde-1 F2).
         seatHeld,
-        isNull(people.anonymizedAt),
+        isNull(peopleWithRemoved.anonymizedAt),
         and(eq(trips.status, "scheduled"), notRehearsal()),
         gt(trips.startsAt, now),
         lte(trips.startsAt, horizon),

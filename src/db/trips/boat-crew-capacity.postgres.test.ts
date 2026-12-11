@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, count, eq, ne, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, people, personRoles, shops, tripAssignments } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, shops, tripAssignments } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -44,7 +44,7 @@ describePostgres("assigned crew reserves boat capacity against concurrent bookin
     expect(existing.ok).toBe(true);
 
     const [crew] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "New assigned crew" })
       .returning();
     if (!crew) throw new Error("crew insert returned no row");

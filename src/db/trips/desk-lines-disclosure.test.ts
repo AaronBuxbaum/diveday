@@ -9,7 +9,13 @@ import {
   recordActivityRow,
   recordDeskLine,
 } from "@/db/platform/operations";
-import { activityEventsAllAudiences, bookings, people, personRoles, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  peopleWithRemoved,
+  personRoles,
+  trips,
+} from "@/db/schema";
 import { DESK_ONLY_CODES, type DeskOnlyCode } from "@/lib/records/activity";
 import { fileScopedShopContext } from "@/test/db";
 import { listTripChangeEvents } from "./trip-change-events";
@@ -32,10 +38,10 @@ const ctx = fileScopedShopContext();
 async function deskLinesAboutOneDiver() {
   const { db, shop } = ctx;
   const [desk] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "instructor")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "instructor")))
     .limit(1);
   const [seat] = await db
     .select({ id: bookings.id, personId: bookings.personId, tripId: bookings.tripId })

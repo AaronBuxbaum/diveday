@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, lt, max, ne } from "drizzle-orm";
+import { and, eq, inArray, lt, max, ne } from "drizzle-orm";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { recordActivityRow, recordDeskLine } from "@/db/platform/operations";
@@ -7,6 +7,7 @@ import {
   bookingArrivalEvents,
   bookings as bookingsTable,
   people,
+  peopleWithRemoved,
   personRoles,
   tripHelpRequests,
   tripReadMarks,
@@ -105,7 +106,7 @@ export async function seedDeskHandoff(
     .select({ id: people.id })
     .from(people)
     .innerJoin(personRoles, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner"), isNull(people.deletedAt)))
+    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
     .limit(1);
   if (!reader || reader.id === ctx.actorPersonId) return;
 
@@ -158,10 +159,13 @@ export async function seedDeskHandoff(
     }
     // A seat taken is the line seating writes (`seatDiver`), which the strip reads.
     const names = await db
-      .select({ id: people.id, fullName: people.fullName })
-      .from(people)
+      .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
       .where(
-        and(eq(people.shopId, shopId), inArray(people.id, [ctx.actorPersonId, booking.personId])),
+        and(
+          eq(peopleWithRemoved.shopId, shopId),
+          inArray(peopleWithRemoved.id, [ctx.actorPersonId, booking.personId]),
+        ),
       );
     const nameOf = (id: string) => names.find((row) => row.id === id)?.fullName ?? "";
     await recordActivityRow(db, {
@@ -247,9 +251,9 @@ async function checkIn(
   const readiness = await getBookingReadiness(db, shopId, booking.id);
   if (readiness?.status !== "ready") return;
   const [diver] = await db
-    .select({ fullName: people.fullName })
-    .from(people)
-    .where(eq(people.id, booking.personId))
+    .select({ fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, booking.personId))
     .limit(1);
   if (!diver) return;
   await db

@@ -5,7 +5,7 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { standingReleaseByBooking } from "@/db/safety/medical-alerts";
 import {
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
@@ -95,7 +95,7 @@ async function makeStaff(
 ): Promise<string> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId,
       fullName: `Upcoming Staff ${seq}`,

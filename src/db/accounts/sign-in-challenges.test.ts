@@ -8,7 +8,7 @@ import {
   accountSecurity,
   accountSessions,
   accountSignInChallenges,
-  people,
+  peopleWithRemoved,
   personRoles,
   userAccounts,
 } from "@/db/schema";
@@ -173,17 +173,17 @@ describe("pending second-factor sign-in", () => {
           .where(eq(userAccounts.id, h.account.id));
       if (change === "deleted")
         await h.db
-          .update(people)
+          .update(peopleWithRemoved)
           .set({ deletedAt: (await h.rows())[0].createdAt })
-          .where(eq(people.id, h.account.personId));
+          .where(eq(peopleWithRemoved.id, h.account.personId));
       if (change === "erased")
         await h.db
-          .update(people)
+          .update(peopleWithRemoved)
           .set({
             anonymizedAt: (await h.rows())[0].createdAt,
             deletedAt: (await h.rows())[0].createdAt,
           })
-          .where(eq(people.id, h.account.personId));
+          .where(eq(peopleWithRemoved.id, h.account.personId));
       expect((await h.finish()).status).toBe("restart");
       expect(await h.sessions()).toBe(0);
     },
@@ -215,9 +215,9 @@ describe("pending second-factor sign-in", () => {
       .where(eq(userAccounts.email, DEV_STAFF_LOGINS.owner.email));
     await h.db.delete(personRoles).where(eq(personRoles.personId, h.account.personId));
     await h.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: (await h.rows())[0].createdAt })
-      .where(eq(people.id, h.account.personId));
+      .where(eq(peopleWithRemoved.id, h.account.personId));
     expect(
       (
         await anonymizeDiver(h.db, {

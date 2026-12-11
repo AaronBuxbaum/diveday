@@ -1,6 +1,6 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { people, waiverRecords, waiverTemplates } from "@/db/schema";
+import { peopleWithRemoved, waiverRecords, waiverTemplates } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import {
@@ -88,9 +88,9 @@ export async function seedWaiverQuestions(db: DbExecutor, shopId: string): Promi
   // The earliest clean release on a seat, so the choice is a pure function of
   // the seed. Its diver is an adult (no guardian) with nothing held.
   const [standing] = await db
-    .select({ personId: waiverRecords.personId, fullName: people.fullName })
+    .select({ personId: waiverRecords.personId, fullName: peopleWithRemoved.fullName })
     .from(waiverRecords)
-    .innerJoin(people, eq(people.id, waiverRecords.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, waiverRecords.personId))
     .where(
       and(
         eq(waiverRecords.shopId, shopId),
@@ -99,7 +99,7 @@ export async function seedWaiverQuestions(db: DbExecutor, shopId: string): Promi
         isNull(waiverRecords.supersededAt),
         isNull(waiverRecords.guardianSignedAt),
         isNotNull(waiverRecords.bookingId),
-        isNull(people.anonymizedAt),
+        isNull(peopleWithRemoved.anonymizedAt),
       ),
     )
     // diveday:allow-time-id-order: `createdAt` is unique per seeded row, so the id never decides.

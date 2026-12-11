@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { notificationSendQueue, people, personRoles, trips } from "@/db/schema";
+import { notificationSendQueue, peopleWithRemoved, personRoles, trips } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";
 import {
@@ -44,8 +44,8 @@ async function hold() {
   const [owner] = await db
     .select({ personId: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!trip || !owner) throw new Error("fixture needs a trip and an owner");
   const held = await holdSend(db, {

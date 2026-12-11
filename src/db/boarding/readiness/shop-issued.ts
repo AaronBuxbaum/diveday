@@ -8,7 +8,14 @@ import type {
   NitroxCertification,
   SpecialtyCertification,
 } from "@/db/schema";
-import { bookings, cards, certificationAgency, courses, people, trips } from "@/db/schema";
+import {
+  bookings,
+  cards,
+  certificationAgency,
+  courses,
+  peopleWithRemoved,
+  trips,
+} from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
@@ -194,10 +201,11 @@ export async function issueShopCertification(
     // `no key update`, as `recordSelfDeclaredCards` takes it: a booking insert
     // naming this diver holds a `KEY SHARE` here, and `update` would conflict.
     const [person] = await tx
-      .select({ id: people.id })
-      .from(people)
-      // diveday:allow-deleted-people: tenant proof for a card write; a removed record keeps its cards and may be restored.
-      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
       .limit(1)
       .for("no key update");
     if (!person) return null;
@@ -447,10 +455,11 @@ async function shopIssuedCourseContext(
   input: { shopId: string; personId: string; tripId: string },
 ): Promise<{ courseAgency: string | null } | null> {
   const [person] = await tx
-    .select({ id: people.id })
-    .from(people)
-    // diveday:allow-deleted-people: tenant proof for a card write; a removed record keeps its cards and may be restored.
-    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(
+      and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .limit(1)
     .for("no key update");
   if (!person) return null;

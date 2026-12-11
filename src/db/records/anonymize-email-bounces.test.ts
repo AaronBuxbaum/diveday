@@ -5,7 +5,7 @@ import {
   emailBounces,
   notificationDeliveries,
   notificationSendQueue,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   waiverRecords,
@@ -25,10 +25,10 @@ describe("anonymizeDiver — bounce records", () => {
   it("deletes the diver's bounces here and leaves another shop's and DiveDay's own", async () => {
     const { db, shop } = ctx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
     const [other] = await db
@@ -38,9 +38,9 @@ describe("anonymizeDiver — bounce records", () => {
     if (!other) throw new Error("fixture insert failed");
 
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Erased Diver", email: "Erased.Diver@example.org" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
 
@@ -84,16 +84,16 @@ describe("anonymizeDiver — bounce records", () => {
   it("keeps a bounce on mail an erased person sent, without their name", async () => {
     const { db, shop } = ctx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
     const [sender] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Leaving Staffer", email: "leaving@example.org" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!sender) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: sender.id, role: "diver" });
     await db.insert(emailBounces).values({
@@ -129,10 +129,10 @@ describe("anonymizeDiver — a minor's guardian address", () => {
   async function fixture(guardianEmails: (string | null)[]) {
     const { db, shop } = ctx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
     const [template] = await db
@@ -143,9 +143,9 @@ describe("anonymizeDiver — a minor's guardian address", () => {
       .limit(1);
     if (!template) throw new Error("expected a seeded waiver template");
     const [minor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Lena Fischer", email: null })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!minor) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: minor.id, role: "diver" });
     for (const [_index, guardianEmail] of guardianEmails.entries()) {

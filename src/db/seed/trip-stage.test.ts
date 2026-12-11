@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, tripAssignments, tripStageEvents, trips } from "@/db/schema";
+import { peopleWithRemoved, tripAssignments, tripStageEvents, trips } from "@/db/schema";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { HOUR_MS, MINUTE_MS } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
@@ -98,10 +98,10 @@ describe("seedTripStage", () => {
         .select({
           personId: tripAssignments.personId,
           tripRole: tripAssignments.tripRole,
-          fullName: people.fullName,
+          fullName: peopleWithRemoved.fullName,
         })
         .from(tripAssignments)
-        .innerJoin(people, eq(people.id, tripAssignments.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
         .where(eq(tripAssignments.tripId, tap.tripId));
       if (crew.length === 0) continue;
       const expected =

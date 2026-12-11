@@ -4,7 +4,7 @@ import { createBookingParty } from "@/db/bookings/bookings";
 import {
   activityEventsAllAudiences,
   bookings,
-  people,
+  peopleWithRemoved,
   trips as tripsTable,
 } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -48,9 +48,9 @@ async function oneSeat(email: string) {
 async function cancelledAt(tripId: string, bookingId: string, at: Date) {
   const { db, shop } = ctx;
   const [staffer] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Dana Reyes")))
     .limit(1);
   await db.insert(activityEventsAllAudiences).values({
     shopId: shop.id,

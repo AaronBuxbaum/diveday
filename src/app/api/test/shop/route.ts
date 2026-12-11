@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
-import { people } from "@/db/schema";
+import { peopleWithRemoved } from "@/db/schema";
 import { createDemoShop, deleteDemoShopCascade } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { armClaudeFixtures, claudeFixturesArmed } from "@/features/ai/assists/e2e-fixtures";
@@ -156,10 +156,10 @@ export async function POST(request: Request) {
     // One of the shop's own people, for the rows that name who acted. Which one
     // does not matter to any fact; that it belongs to this shop does.
     const [actor] = await db
-      .select({ id: people.id })
-      .from(people) // diveday:allow-deleted-people: an e2e seed finds the people it just seeded
-      .where(eq(people.shopId, shop.id))
-      .orderBy(people.createdAt)
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
+      .orderBy(peopleWithRemoved.createdAt)
       .limit(1);
     if (!actor) return NextResponse.json({ error: "not_seeded" }, { status: 409 });
     try {

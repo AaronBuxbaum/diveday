@@ -4,7 +4,14 @@ import { createCertification, upsertTripRequirements } from "@/db/boarding/readi
 import { createBooking } from "@/db/bookings/bookings";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import { createPerson } from "@/db/people/people";
-import { bookings, cards, courses, people, tripAssignments, trips } from "@/db/schema/index";
+import {
+  bookings,
+  cards,
+  courses,
+  peopleWithRemoved,
+  tripAssignments,
+  trips,
+} from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { createTripLens } from "@/features/trips/trip-lenses";
 import { fileScopedShopContext } from "@/test/db";
@@ -327,9 +334,9 @@ describe("nextDiveForBooking — a diver in training (issue #2058)", () => {
 
     // An Open Water diver the shop has verified, so admission reads their card.
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Ines Duarte", email: "ines.duarte@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!diver) throw new Error("person insert failed");
     await createCertification(db, {
       shopId: shop.id,

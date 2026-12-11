@@ -21,6 +21,7 @@ import {
   orderLineItems,
   orders,
   people,
+  peopleWithRemoved,
   tripAssignments,
   tripBlowoutDivers,
   tripBlowouts,
@@ -102,12 +103,12 @@ async function castIds(
   shopId: string,
 ): Promise<{ owner: string; captain: string; instructor: string } | null> {
   const rows = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
     .where(
       and(
-        eq(people.shopId, shopId),
-        inArray(people.fullName, [OWNER_NAME, CAPTAIN_NAME, LEAD_INSTRUCTOR_NAME]),
+        eq(peopleWithRemoved.shopId, shopId),
+        inArray(peopleWithRemoved.fullName, [OWNER_NAME, CAPTAIN_NAME, LEAD_INSTRUCTOR_NAME]),
       ),
     );
   const id = (name: string) => rows.find((row) => row.fullName === name)?.id;
@@ -131,13 +132,7 @@ async function historyCohort(db: DbExecutor, shopId: string): Promise<Cohort> {
         isNull(cards.deletedAt),
       ),
     )
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        inArray(people.fullName, [...HISTORY_DIVER_NAMES]),
-        isNull(people.deletedAt),
-      ),
-    );
+    .where(and(eq(people.shopId, shopId), inArray(people.fullName, [...HISTORY_DIVER_NAMES])));
   return HISTORY_DIVER_NAMES.flatMap((name) => {
     const row = rows.find((candidate) => candidate.fullName === name);
     return row ? [row] : [];
@@ -940,9 +935,9 @@ export async function fillWeeklyRun(db: DbExecutor, shopId: string): Promise<voi
     .from(tripBlowoutDivers)
     .innerJoin(tripBlowouts, eq(tripBlowouts.id, tripBlowoutDivers.blowoutId))
     .innerJoin(trips, eq(trips.id, tripBlowouts.tripId))
-    .innerJoin(people, eq(people.id, tripBlowoutDivers.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripBlowoutDivers.personId))
     .where(and(eq(tripBlowouts.shopId, shopId), eq(trips.title, WEATHER_CALLED_TITLE)))
-    .orderBy(asc(people.fullName), asc(tripBlowoutDivers.id));
+    .orderBy(asc(peopleWithRemoved.fullName), asc(tripBlowoutDivers.id));
   if (moved.length > 0) {
     // What the call offered them: the next Saturday.
     await db

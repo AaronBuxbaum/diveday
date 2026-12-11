@@ -1,6 +1,6 @@
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { DbExecutor } from "@/db/client";
-import { interests, people, personRoles } from "@/db/schema";
+import { interests, peopleWithRemoved, personRoles } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { dateAt, nextCreatedAt } from "./clock";
 
@@ -104,7 +104,7 @@ export async function seedSelfDeclaredJoiners(db: DbExecutor, shopId: string): P
   // (`scripts/check-db-concurrency.mjs`).
   for (const joiner of JOINERS) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId,
         fullName: joiner.fullName,

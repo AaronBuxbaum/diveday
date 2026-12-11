@@ -7,7 +7,7 @@ import {
   executeHeldSend,
   undoHeldSend,
 } from "@/db/messages/held-sends";
-import { activityEventsAllAudiences, orders, people, shops } from "@/db/schema";
+import { activityEventsAllAudiences, orders, peopleWithRemoved, shops } from "@/db/schema";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
 import { seededShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";
@@ -43,7 +43,7 @@ async function fixture() {
   await db.update(shops).set({ isDemo: true }).where(eq(shops.id, shop.id));
   const staff = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   const [guest] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Felix Hold", email: "felix-hold@example.com" })
     .returning();
   const [order] = await db

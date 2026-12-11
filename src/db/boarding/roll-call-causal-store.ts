@@ -2,7 +2,7 @@ import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   rollCallEventsBothSubjects,
   tripAssignments,
   tripScheduleDays,
@@ -598,9 +598,12 @@ export async function manifestCausalContexts(db: DbExecutor, shopId: string, tri
  */
 export async function manifestRollCallReads(db: DbExecutor, shopId: string, tripId: string) {
   const loaded = await db
-    .select({ event: rollCallEventsBothSubjects, recorder: people.fullName })
+    .select({ event: rollCallEventsBothSubjects, recorder: peopleWithRemoved.fullName })
     .from(rollCallEventsBothSubjects)
-    .innerJoin(people, eq(people.id, rollCallEventsBothSubjects.recordedByPersonId))
+    .innerJoin(
+      peopleWithRemoved,
+      eq(peopleWithRemoved.id, rollCallEventsBothSubjects.recordedByPersonId),
+    )
     .where(
       and(
         eq(rollCallEventsBothSubjects.shopId, shopId),

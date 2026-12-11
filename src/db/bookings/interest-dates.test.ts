@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { interests, people, shops, trips } from "@/db/schema";
+import { interests, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver } from "@/features/people/divers/store";
 import { getCourseBySlug } from "@/features/training/courses/store";
@@ -83,16 +83,19 @@ describe("askForDate", () => {
   it("never creates a person for a stranger's form (H-20260724-one-person-per-email)", async () => {
     const { db, shop, course } = await dateContext();
     const before = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id));
     const record = await askForDate(db, {
       shopId: shop.id,
       courseId: course.id,
       name: "Nobody Here",
       email: "nobody-here@example.com",
     });
-    const after = await db.select({ id: people.id }).from(people).where(eq(people.shopId, shop.id));
+    const after = await db
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id));
     expect(after).toHaveLength(before.length);
     expect((await interestRow(db, record.id)).personId).toBeNull();
   });
@@ -210,7 +213,10 @@ describe("askForDate", () => {
         email: "rhea@example.com",
       });
       if (!diver) throw new Error("diver insert failed");
-      await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, diver.id));
+      await db
+        .update(peopleWithRemoved)
+        .set({ deletedAt: nowDate() })
+        .where(eq(peopleWithRemoved.id, diver.id));
       const record = await askForDate(db, {
         shopId: shop.id,
         courseId: course.id,
@@ -389,7 +395,10 @@ describe("listOpenDateInterests", () => {
         email: "gone@example.com",
       });
       if (!removed) throw new Error("diver insert failed");
-      await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, removed.id));
+      await db
+        .update(peopleWithRemoved)
+        .set({ deletedAt: nowDate() })
+        .where(eq(peopleWithRemoved.id, removed.id));
       const [rival] = await db
         .insert(shops)
         .values({ name: "Rival Reef", slug: "rival-reef-interest-links", timezone: "UTC" })

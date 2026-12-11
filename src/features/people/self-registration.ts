@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
 import { recordRentalFit } from "@/db/gear/rental-fit";
@@ -209,9 +209,7 @@ export async function deliverSelfRegistrationWaiver(
   const [contact] = await db
     .select({ email: people.email, phone: people.phone })
     .from(people)
-    .where(
-      and(eq(people.id, input.personId), eq(people.shopId, input.shopId), isNull(people.deletedAt)),
-    )
+    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
     .limit(1);
   // A send adds a link and closes none, so a link the diver is already
   // signing on keeps working.

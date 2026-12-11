@@ -6,7 +6,7 @@ import {
   boats,
   bookings,
   internalNotes,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   trips,
@@ -186,9 +186,9 @@ async function mutate(db: AppDb, shopId: string, boatName?: string): Promise<voi
     .limit(1);
   if (other) await db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, other.id));
   const [walkUp] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Walk Up", email: "walk-up@example.com" })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!walkUp) throw new Error("test setup: no walk-up");
   await db.insert(personRoles).values({ personId: walkUp.id, role: "diver" });
   await db.insert(userAccounts).values({
@@ -443,9 +443,9 @@ describe("the e2e purge of minted demos", () => {
     // the 23503 a missing delete always raised. Nothing is half-done.
     const second = await minted();
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, second.shopId));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, second.shopId));
     if (!person) throw new Error("test setup: the minted demo has no people");
     await db.execute(sql`insert into probe_refuse (person_id) values (${person.id})`);
     await expect(snapshot.purgeMintedDemoShopsWithoutTriggers(db)).rejects.toMatchObject({

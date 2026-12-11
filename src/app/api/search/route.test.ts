@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
-import { people, personRoles, shops, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
 import { nextHeadersStub } from "@/test/next-headers";
@@ -85,7 +85,7 @@ async function makeStaff(
 ): Promise<string> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId,
       fullName: `Search Staff ${seq}`,
@@ -164,7 +164,7 @@ describe("GET /api/search", () => {
       .returning();
     if (!otherShop) throw new Error("insert failed");
     const [otherPriya] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Priya Sharma", email: "priya@second.example" })
       .returning();
     if (!otherPriya) throw new Error("insert failed");
@@ -183,18 +183,18 @@ describe("GET /api/search", () => {
   it("reads back ⌘K's recents by id, inside the caller's shop only", async () => {
     const { db, shop, personId } = await staffContext();
     const [priya] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.fullName, "Priya Sharma"))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.fullName, "Priya Sharma"))
       .limit(1);
     const [otherShop] = await db
       .insert(shops)
       .values({ name: "Fourth Shop", slug: "fourth-shop", timezone: "UTC" })
       .returning();
     const [elsewhere] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop?.id as string, fullName: "Elsewhere Diver" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!priya || !elsewhere) throw new Error("fixture missing");
     vi.mocked(getDb).mockResolvedValue(db);
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));

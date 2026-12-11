@@ -19,7 +19,7 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
 const { sendNotification } = await import("@/db/messages/notifications");
 const { offerSeats } = await import("./interest-offers");
 const { askAnytime } = await import("./interests");
-const { bookings, interests, people, trips } = await import("@/db/schema");
+const { bookings, interests, peopleWithRemoved, trips } = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
 );
@@ -62,7 +62,10 @@ describe("a held offer rechecks its departure when it fires", () => {
   ])("offers nobody on a departure %s, and stamps nothing", async (_label, change) => {
     const { db, shop, trip } = await context();
     await askAnytime(db, { shopId: shop.id, ...ana, declaration: openWater });
-    const [person] = await db.select().from(people).where(eq(people.email, ana.email));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
     const [own] = await db
       .insert(interests)
@@ -99,7 +102,10 @@ describe("a seat released as the boat loads", () => {
   it("is offered to the wait list inside the departure's grace", async () => {
     const { db, shop, trip } = await context();
     await askAnytime(db, { shopId: shop.id, ...ana, declaration: openWater });
-    const [person] = await db.select().from(people).where(eq(people.email, ana.email));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
     const [own] = await db
       .insert(interests)
@@ -137,7 +143,10 @@ describe("an offer to someone already aboard", () => {
   it("offers nobody who holds a seat on the departure, by their row or by the list", async () => {
     const { db, shop, trip } = await context();
     const joined = await askAnytime(db, { shopId: shop.id, ...ana, declaration: openWater });
-    const [person] = await db.select().from(people).where(eq(people.email, ana.email));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
     const [own] = await db
       .insert(interests)
@@ -177,7 +186,10 @@ describe("an offer to someone already aboard", () => {
   it("still offers someone whose seat on it was cancelled", async () => {
     const { db, shop, trip } = await context();
     await askAnytime(db, { shopId: shop.id, ...ana, declaration: openWater });
-    const [person] = await db.select().from(people).where(eq(people.email, ana.email));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
     const [own] = await db
       .insert(interests)

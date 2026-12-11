@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mediaDeletionAttempts, people, shops, userAccounts } from "@/db/schema";
+import { mediaDeletionAttempts, peopleWithRemoved, shops, userAccounts } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { seededStaffPersonId } from "@/test/staff-session";
 import { listPublicStaffProfiles, writeOwnStaffProfile } from "./profiles";
@@ -10,9 +10,9 @@ const ctx = fileScopedShopContext();
 // The seeded demo crew already carry public profiles; these cases start from none.
 beforeEach(async () => {
   await ctx.db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ publicStaffProfileEnabled: false, publicStaffProfile: null })
-    .where(eq(people.shopId, ctx.shop.id));
+    .where(eq(peopleWithRemoved.shopId, ctx.shop.id));
 });
 const profile = {
   firstName: "Sal",
@@ -26,9 +26,9 @@ describe("optional public staff profiles", () => {
   it("never upgrades name-only consent; publishes only a separately opted-in profile", async () => {
     const id = await seededStaffPersonId(ctx.db, ctx.shop.id, "sal@demo.invalid");
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ crewPublicName: "Sal", crewPublicConsentAt: new Date("2026-01-01") })
-      .where(eq(people.id, id));
+      .where(eq(peopleWithRemoved.id, id));
     expect(await listPublicStaffProfiles(ctx.db, ctx.shop.id)).toEqual([]);
     expect(
       await writeOwnStaffProfile(ctx.db, {
@@ -104,7 +104,10 @@ it("the shop kill switch hides all introductions without withdrawing the person'
     .set({ publicStaffProfilesEnabled: false })
     .where(eq(shops.id, ctx.shop.id));
   expect(await listPublicStaffProfiles(ctx.db, ctx.shop.id)).toEqual([]);
-  const [person] = await ctx.db.select().from(people).where(eq(people.id, id));
+  const [person] = await ctx.db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, id));
   expect(person?.publicStaffProfileEnabled).toBe(true);
 });
 it("withdrawal clears authored content and durably retires every owned picture", async () => {
@@ -137,7 +140,10 @@ it("withdrawal clears authored content and durably retires every owned picture",
       url: photo,
       kind: "staff_profile",
     });
-    const [person] = await ctx.db.select().from(people).where(eq(people.id, id));
+    const [person] = await ctx.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, id));
     expect(person?.publicStaffProfile).toBeNull();
   } finally {
     vi.unstubAllEnvs();

@@ -1,7 +1,7 @@
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
-import { cards, people, rollCallEventsBothSubjects } from "@/db/schema";
+import { cards, peopleWithRemoved, rollCallEventsBothSubjects } from "@/db/schema";
 import { markKindIs } from "./roll-call-subject";
 
 /**
@@ -63,7 +63,7 @@ export function boardingCertificationSnapshot(shopId: string, personId: string):
         'imported', ${cards.importedAt} is not null, 'selfDeclared', ${selfDeclared}
       ) as card
       from ${cards}
-      left join ${people} as reviewer on reviewer.id = ${cards.reviewedByPersonId}
+      left join ${peopleWithRemoved} as reviewer on reviewer.id = ${cards.reviewedByPersonId}
         and reviewer.shop_id = ${shopId} and reviewer.anonymized_at is null
       where ${cards.shopId} = ${shopId} and ${cards.personId} = ${personId}
         and ${cards.deletedAt} is null

@@ -17,7 +17,7 @@ import {
   orderLineItems,
   orders,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   rollCallEventsBothSubjects,
   shops,
   tripDives,
@@ -210,7 +210,7 @@ async function otherTenant(db: Awaited<ReturnType<typeof context>>["db"], now: D
     .returning();
   if (!shop) throw new Error("other shop insert failed");
   const [stranger] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Someone Else" })
     .returning();
   const [trip] = await db
@@ -560,9 +560,9 @@ describe("markBookingNoShow", () => {
   it("refuses a recorder who is not this shop's staff", async () => {
     const { db, shop, bookingId, personName, now } = await context();
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, personName)))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, personName)))
       .limit(1);
     if (!diver) throw new Error("seeded diver missing");
     expect(
@@ -926,9 +926,9 @@ describe("noShowSalvage", () => {
   it("offers the wait list ahead of anything else, and counts only the uninvited", async () => {
     const { db, shop, trip, personId, now } = await context();
     const waiting = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(2);
     const [uninvited, invited] = waiting;
     if (!uninvited || !invited) throw new Error("seeded people missing");

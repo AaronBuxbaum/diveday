@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookingCapabilities, bookings, people, waiverRecords } from "@/db/schema";
+import { bookingCapabilities, bookings, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { deliverWaiverBatch, issueAndDeliverWaiver } from "./waiver-issue";
@@ -106,7 +106,10 @@ describe("staff Send waiver for a seat hands over the thread link", () => {
   it("texts the same thread link, never a waiver link", async () => {
     vi.stubEnv("APP_HOST", "https://diveday.example");
     const { db, shop, bookingId, personId } = await seat();
-    await db.update(people).set({ phone: "+13055550188" }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: "+13055550188" })
+      .where(eq(peopleWithRemoved.id, personId));
     const sms = { send: vi.fn().mockResolvedValue({ status: "sent", providerMessageId: "sns" }) };
 
     const result = await issueAndDeliverWaiver(db, shop.id, bookingId, {
@@ -156,7 +159,10 @@ describe("staff Send waiver for a seat hands over the thread link", () => {
   it("mints nothing for a seat with no address on file", async () => {
     vi.stubEnv("APP_HOST", "https://diveday.example");
     const { db, shop, bookingId, personId } = await seat();
-    await db.update(people).set({ email: null }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.id, personId));
 
     const result = await issueAndDeliverWaiver(db, shop.id, bookingId);
 
@@ -243,7 +249,10 @@ describe("deliverWaiverBatch for seats", () => {
     vi.stubEnv("SNS_AWS_ACCESS_KEY_ID", "AKIA_TEST");
     vi.stubEnv("SNS_AWS_SECRET_ACCESS_KEY", "test-secret");
     const { db, shop, bookingId, personId } = await seat();
-    await db.update(people).set({ phone: "+13055550188" }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: "+13055550188" })
+      .where(eq(peopleWithRemoved.id, personId));
 
     const outcome = await deliverWaiverBatch(db, shop.id, {
       bookingIds: [bookingId],

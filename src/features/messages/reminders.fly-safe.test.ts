@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { listShopFlySafeFollowUps, sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
 import { openFlySafeExposures } from "@/db/safety/fly-safe-exposures";
-import { bookings, people, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
@@ -39,8 +39,8 @@ async function reminderContext() {
   if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
   const [person] = await db
     .select()
-    .from(people)
-    .where(eq(people.email, "reminders-pat@example.com"));
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.email, "reminders-pat@example.com"));
   if (!person) throw new Error("booked person missing");
   // 100h out lands in the 7-day bucket (T-168h .. T-24h).
   const inWeekBucket = new Date(reef.startsAt.getTime() - 100 * 60 * 60 * 1000);
@@ -93,7 +93,7 @@ describe("sendDueReminders and the fly-safe hours", () => {
   it("does not attach the original address to a different person after an in-flight reassignment", async () => {
     const { db, shop, reef, bookingId } = await reminderContext();
     const [other] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Other Diver", email: "other-diver@example.com" })
       .returning();
     if (!other) throw new Error("other person missing");
@@ -121,9 +121,9 @@ describe("sendDueReminders and the fly-safe hours", () => {
     const now = new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000);
     await sendDueReminders(db, { now, emailProvider: fakeEmail().provider, appOrigin: null });
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: "new-address@example.com" })
-      .where(eq(people.id, personId));
+      .where(eq(peopleWithRemoved.id, personId));
     await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, reef.id));
     const correction = fakeEmail();
     await sendFlySafeCorrections(db, {

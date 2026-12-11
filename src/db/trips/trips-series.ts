@@ -1013,14 +1013,7 @@ export async function getTripSeriesSummary(
   const standingCrewNames = await db
     .select({ name: people.fullName })
     .from(tripSeriesCrew)
-    .innerJoin(
-      people,
-      and(
-        eq(people.id, tripSeriesCrew.personId),
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-      ),
-    )
+    .innerJoin(people, and(eq(people.id, tripSeriesCrew.personId), eq(people.shopId, shopId)))
     .where(and(eq(tripSeriesCrew.seriesId, row.series.id), eq(tripSeriesCrew.shopId, shopId)))
     .orderBy(asc(people.fullName), asc(people.id));
   return {

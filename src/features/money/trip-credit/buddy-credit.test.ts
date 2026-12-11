@@ -6,7 +6,7 @@ import { createPerson } from "@/db/people/people";
 import {
   bookingReferrals,
   bookings,
-  people,
+  peopleWithRemoved,
   rollCallEventsBothSubjects,
   shops,
   tripCreditEntries,
@@ -179,7 +179,10 @@ describe("buddy credit", () => {
   it("rechecks that the referrer is live after the candidate read", async () => {
     const { db, shop, referrerId } = await referral();
     const interleaved = beforeGrantTransaction(db, () =>
-      db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, referrerId)),
+      db
+        .update(peopleWithRemoved)
+        .set({ deletedAt: nowDate() })
+        .where(eq(peopleWithRemoved.id, referrerId)),
     );
     expect(await grantBuddyCredits(interleaved, { now: nowDate() })).toEqual({
       granted: 0,
@@ -406,9 +409,9 @@ describe("buddy credit", () => {
   it("earns nothing for an erased referrer", async () => {
     const { db, shop, referrerId } = await referral();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: nowDate(), deletedAt: nowDate() })
-      .where(eq(people.id, referrerId));
+      .where(eq(peopleWithRemoved.id, referrerId));
     await grantBuddyCredits(db, { now: nowDate() });
     expect(await referralEntries(shop.id)).toHaveLength(0);
   });

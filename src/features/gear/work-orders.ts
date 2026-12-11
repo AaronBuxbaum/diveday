@@ -8,6 +8,7 @@ import {
   customerGearItems,
   gearItems,
   people,
+  peopleWithRemoved,
   personRoles,
   shops,
   type WorkOrder,
@@ -96,14 +97,7 @@ async function isLivePersonAt(tx: DbExecutor, shopId: string, personId: string):
   const [row] = await tx
     .select({ id: people.id })
     .from(people)
-    .where(
-      and(
-        eq(people.id, personId),
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        isNull(people.anonymizedAt),
-      ),
-    )
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId), isNull(people.anonymizedAt)))
     .limit(1);
   return row !== undefined;
 }
@@ -118,7 +112,6 @@ async function isStaffAt(tx: DbExecutor, shopId: string, personId: string): Prom
       and(
         eq(people.id, personId),
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         inArray(personRoles.role, [...STAFF_ROLES]),
       ),
@@ -1217,8 +1210,7 @@ export async function searchWorkOrderCustomers(
       and(
         eq(people.shopId, shopId),
         eq(personRoles.role, "diver"),
-        isNull(people.deletedAt),
-        personSearchMatch(trimmed),
+        personSearchMatch(people, trimmed),
       ),
     )
     .orderBy(asc(people.fullName), asc(people.id))
@@ -1288,11 +1280,11 @@ export async function getWorkOrderDetail(
   workOrderId: string,
   options: { todayLocal: CalendarDate },
 ): Promise<WorkOrderDetail | null> {
-  const technician = alias(people, "work_order_technician");
+  const technician = alias(peopleWithRemoved, "work_order_technician");
   const [row] = await db
     .select({
       workOrder: workOrders,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       gearItemLabel: gearItems.label,
       gearItemKind: gearItems.kind,
       gearItemStatus: gearItems.status,
@@ -1302,7 +1294,13 @@ export async function getWorkOrderDetail(
     .from(workOrders)
     // Every join is within the ticket's own shop, so a foreign id that ever
     // reached a column renders as nobody rather than as somebody else's name.
-    .leftJoin(people, and(eq(people.id, workOrders.personId), eq(people.shopId, workOrders.shopId)))
+    .leftJoin(
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, workOrders.personId),
+        eq(peopleWithRemoved.shopId, workOrders.shopId),
+      ),
+    )
     .leftJoin(
       gearItems,
       and(eq(gearItems.id, workOrders.gearItemId), eq(gearItems.shopId, workOrders.shopId)),
@@ -1318,8 +1316,8 @@ export async function getWorkOrderDetail(
     .limit(1);
   if (!row) return null;
 
-  const actor = alias(people, "work_order_actor");
-  const eventTechnician = alias(people, "work_order_event_technician");
+  const actor = alias(peopleWithRemoved, "work_order_actor");
+  const eventTechnician = alias(peopleWithRemoved, "work_order_event_technician");
   const [pieces, lines, events, care] = await Promise.all([
     db
       .select({ item: customerGearItems })

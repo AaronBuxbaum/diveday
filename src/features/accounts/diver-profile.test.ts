@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people } from "@/db/schema/index";
+import { bookings, peopleWithRemoved } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -29,7 +29,7 @@ async function seat(db: AppDb, shopId: string, hoursFromNow: number, email: stri
   });
   if (!trip) throw new Error("trip not created");
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Nora Quinn", email })
     .returning();
   if (!person) throw new Error("person not created");

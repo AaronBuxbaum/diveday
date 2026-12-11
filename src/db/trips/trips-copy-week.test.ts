@@ -1,7 +1,14 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { people, shops, tripAssignments, tripDives, tripScheduleDays, trips } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  shops,
+  tripAssignments,
+  tripDives,
+  tripScheduleDays,
+  trips,
+} from "@/db/schema";
 import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
 import { copyWeekFromYearBefore, departuresWeekBefore } from "./trips";
@@ -77,7 +84,7 @@ describe("copyWeekFromYearBefore", () => {
     // Nor the week after's boat.
     await trip(db, shopId, "2025-03-17T12:00:00Z", { title: "Next week" });
     const [captain] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, fullName: "Sal Captain" })
       .returning();
     if (!captain) throw new Error("person insert failed");

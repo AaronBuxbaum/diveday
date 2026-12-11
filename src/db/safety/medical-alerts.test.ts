@@ -6,7 +6,7 @@ import * as operations from "@/db/platform/operations";
 import {
   activityEventsAllAudiences,
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   trips,
@@ -245,9 +245,9 @@ describe("medicalAlertPrefill", () => {
   it("reads the record's person at render, so a link moved to someone else says nothing", async () => {
     const { db, shop, record } = await freshLinkAfterSigning(alert);
     const [someoneElse] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Someone Else" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!someoneElse) throw new Error("person insert failed");
     await db
       .update(waiverRecords)
@@ -271,9 +271,9 @@ async function staffer(
 ): Promise<string> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: `Alert Staff ${seq}` })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!person) throw new Error("failed to insert staff");
   await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
   await db.insert(userAccounts).values({
@@ -337,7 +337,10 @@ describe("the medical alerts print", () => {
     const read = await readMedicalAlertsForPrint(db, input);
     if (!read.ok) throw new Error("expected a read");
     // The printer is removed between the read and the write: the trail refuses the line.
-    await db.update(people).set({ deletedAt: now }).where(eq(people.id, owner));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: now })
+      .where(eq(peopleWithRemoved.id, owner));
     const printed = await recordMedicalAlertsPrint(db, { ...input, read });
     expect(printed).toEqual({ ok: false });
     expect(await trailLines(db, person.id, "medical_alert_printed")).toEqual([]);

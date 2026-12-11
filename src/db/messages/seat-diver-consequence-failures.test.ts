@@ -56,7 +56,7 @@ vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => {
 import {
   activityEventsAllAudiences,
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   waiverRecords,
 } from "@/db/schema";
@@ -71,10 +71,12 @@ async function context() {
   const fullTrip = trips.find((trip) => trip.title === "Wreck Trip — Spiegel Grove");
   if (!open || !fullTrip) throw new Error("expected seeded trips missing");
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])),
+    )
     .limit(1);
   if (!staff) throw new Error("seed has no staff actor");
   return { db, shop, open, fullTrip, actorPersonId: staff.id };
@@ -92,10 +94,10 @@ async function bookableDiver(db: AppDb, shopId: string, tripId: string) {
     .where(and(eq(bookings.tripId, tripId), ne(bookings.status, "cancelled")));
   const bookedIds = new Set(booked.map((row) => row.personId));
   const rows = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "diver")));
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "diver")));
   const person = rows.find((row) => !bookedIds.has(row.id));
   if (!person) throw new Error("seed has no bookable diver");
   return person;

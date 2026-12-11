@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import { askAnytime, askForDeparture } from "@/db/bookings/interests";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { cards, deals, people, shops } from "@/db/schema/index";
+import { cards, deals, peopleWithRemoved, shops } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { heldSendPayloadSchema } from "@/lib/messages/held-sends";
@@ -220,7 +220,10 @@ describe("the deal: an offer with a discount (in-memory PGlite)", () => {
     });
     // The Spiegel Grove asks for a Deep card and an enriched-air card as well
     // as the rung, and the deal reaches only a diver who holds them
-    const [wren] = await db.select().from(people).where(eq(people.email, "wren@example.com"));
+    const [wren] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "wren@example.com"));
     if (!wren) throw new Error("expected Wren's record");
     await db.insert(cards).values({
       kind: "specialty",
@@ -310,12 +313,12 @@ describe("the deal: an offer with a discount (in-memory PGlite)", () => {
       declaration: { level: "open_water", noCertification: false, nitrox: false },
     });
 
-    const { people } = await import("@/db/schema/index");
+    const { peopleWithRemoved } = await import("@/db/schema/index");
     const { eq } = await import("drizzle-orm");
     const [person1] = await db
       .select()
-      .from(people)
-      .where(eq(people.email, "selected@example.com"));
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "selected@example.com"));
 
     const outcome = await sendDeal(
       db,

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { people, rentalFitProfiles } from "@/db/schema/index";
+import { peopleWithRemoved, rentalFitProfiles } from "@/db/schema/index";
 
 /**
  * **A fit that asks for a piece the shop's catalog does not offer** — the packing line that reads
@@ -37,9 +37,9 @@ export async function askForAPieceTheShopNoLongerRents(
 ): Promise<{ fullName: string; kind: "torch" } | null> {
   const fullName = "June Park";
   const [diver] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, fullName)))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, fullName)))
     .limit(1);
   if (!diver) return null;
   const updated = await db

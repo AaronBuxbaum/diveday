@@ -1,7 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { loadShopExportBundleInput } from "@/db/export";
-import { people, personRoles, shops, staffCredentialHistory, staffCredentials } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  staffCredentialHistory,
+  staffCredentials,
+} from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -18,7 +24,7 @@ const OTHER_SHOP = "00000000-0000-0000-0000-000000000000";
 async function fixture() {
   const { db, shop } = ctx;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Credential holder" })
     .returning();
   if (!person) throw new Error("person missing");
@@ -116,7 +122,7 @@ describe("staff credential versions", () => {
       .returning();
     if (!rival) throw new Error("rival missing");
     const [other] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: rival.id, fullName: "Other crew" })
       .returning();
     if (!other) throw new Error("rival staff missing");

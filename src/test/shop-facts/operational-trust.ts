@@ -10,7 +10,7 @@ import {
   bookings,
   cards,
   courses,
-  people,
+  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
   tripAssignments,
@@ -159,7 +159,7 @@ export async function seedOperationalTrust(
     const participantType =
       index === 2 ? ("snorkeler" as const) : index === 3 ? ("rider" as const) : ("diver" as const);
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName,
@@ -241,9 +241,9 @@ export async function seedOperationalTrust(
   if (state === "buddy" || state === "ashore") {
     const localDay = calendarDateInTimezone(startsAt, shop.timezone);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: `${Number(localDay.slice(0, 4)) - 11}${localDay.slice(4)}` })
-      .where(and(eq(people.id, junior.personId), eq(people.shopId, shop.id)));
+      .where(and(eq(peopleWithRemoved.id, junior.personId), eq(peopleWithRemoved.shopId, shop.id)));
     // Signed first, then withdrawn: the panel must retain the shared blocked verdict.
     await db
       .update(waiverRecords)

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { listDiverMergeCandidates } from "@/db/people/diver-merge";
-import { people } from "@/db/schema/index";
+import { peopleWithRemoved } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { applyFacts } from "./index";
@@ -15,8 +15,13 @@ it("creates eight ranked duplicate candidates only when the fact is named", asyn
   expect(
     await db
       .select()
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Mara Duplicate Record"))),
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.fullName, "Mara Duplicate Record"),
+        ),
+      ),
   ).toHaveLength(0);
 
   const seeded = await applyFacts(["mergeCandidates"], context);

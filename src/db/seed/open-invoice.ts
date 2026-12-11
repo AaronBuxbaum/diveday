@@ -1,5 +1,11 @@
 import type { DbExecutor } from "@/db/client";
-import { type bookings, orderLineItems, orders, type people, type trips } from "@/db/schema";
+import {
+  type bookings,
+  orderLineItems,
+  orders,
+  type peopleWithRemoved,
+  type trips,
+} from "@/db/schema";
 import { at } from "./clock";
 
 /**
@@ -51,7 +57,7 @@ export async function seedOpenInvoice(
     trip: typeof trips.$inferSelect;
     /** That departure's roster, in seating order. */
     roster: (typeof bookings.$inferSelect)[];
-    divers: (typeof people.$inferSelect)[];
+    divers: (typeof peopleWithRemoved.$inferSelect)[];
     /** Who raised the invoice, same as every other seeded order. */
     createdByPersonId: string;
   },

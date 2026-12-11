@@ -139,9 +139,7 @@ export async function readKnownPerson(
       phone: people.phone,
     })
     .from(people)
-    .where(
-      and(eq(people.id, input.personId), eq(people.shopId, input.shopId), isNull(people.deletedAt)),
-    )
+    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!person) return null;
   const [evidence, waivers, template, rentalFit, emergencyContact, lastGear] = await Promise.all([
@@ -279,7 +277,7 @@ export async function offerBookingHandoffByEmail(
     .innerJoin(bookings, and(eq(bookings.personId, people.id), seatNotCancelled))
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), liveTrip()))
     .innerJoin(shops, eq(shops.id, people.shopId))
-    .where(and(eq(people.shopId, input.shopId), eq(people.email, email), isNull(people.deletedAt)))
+    .where(and(eq(people.shopId, input.shopId), eq(people.email, email)))
     .orderBy(desc(trips.startsAt))
     .limit(1);
   if (!match?.personEmail) return "skipped";

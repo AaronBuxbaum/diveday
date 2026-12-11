@@ -1,6 +1,6 @@
 import { date, index, pgTable, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { notificationDeliveryStatus } from "./notifications";
 
 /**
@@ -35,7 +35,7 @@ export const weeklyDigestSends = pgTable(
       .references(() => shops.id, { onDelete: "cascade" }),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
+      .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
     weekOf: date("week_of", { mode: "string" }).notNull(),
     status: notificationDeliveryStatus("status"),
     createdAt: appNowTimestamp("created_at").notNull(),

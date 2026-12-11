@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb } from "@/db/client";
 import { queueMediaDeletion, retryMediaDeletion } from "@/db/platform/media-deletions";
-import { people, personRoles, shops, userAccounts } from "@/db/schema";
+import { people, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import {
   type PublicStaffProfile,
@@ -25,7 +25,6 @@ export async function listPublicStaffProfiles(
     .where(
       and(
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         eq(people.publicStaffProfileEnabled, true),
         eq(shops.publicStaffProfilesEnabled, true),
@@ -44,14 +43,7 @@ export async function ownStaffProfile(db: AppDb, shopId: string, personId: strin
   const [row] = await db
     .select({ profile: people.publicStaffProfile, enabled: people.publicStaffProfileEnabled })
     .from(people)
-    .where(
-      and(
-        eq(people.shopId, shopId),
-        eq(people.id, personId),
-        isNull(people.deletedAt),
-        isNull(people.anonymizedAt),
-      ),
-    );
+    .where(and(eq(people.shopId, shopId), eq(people.id, personId), isNull(people.anonymizedAt)));
   return row ?? null;
 }
 
@@ -74,14 +66,14 @@ export async function writeOwnStaffProfile(
   const committed = await db.transaction(async (tx) => {
     await lockBoardingCertificationEvidence(tx, input.shopId, "rewrite");
     const [row] = await tx
-      .select({ profile: people.publicStaffProfile })
-      .from(people)
+      .select({ profile: peopleWithRemoved.publicStaffProfile })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.shopId, input.shopId),
-          eq(people.id, input.personId),
-          isNull(people.deletedAt),
-          isNull(people.anonymizedAt),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          eq(peopleWithRemoved.id, input.personId),
+          isNull(peopleWithRemoved.deletedAt),
+          isNull(peopleWithRemoved.anonymizedAt),
         ),
       )
       // diveday:allow-update-lock: serialize edits and media retirement on the profile's own row.
@@ -94,9 +86,11 @@ export async function writeOwnStaffProfile(
       return false;
     const profile = parsed?.success ? parsed.data : null;
     await tx
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ publicStaffProfileEnabled: input.enabled, publicStaffProfile: profile })
-      .where(and(eq(people.shopId, input.shopId), eq(people.id, input.personId)));
+      .where(
+        and(eq(peopleWithRemoved.shopId, input.shopId), eq(peopleWithRemoved.id, input.personId)),
+      );
     for (const url of row.profile?.photoUrls ?? []) {
       if (!profile?.photoUrls.includes(url)) {
         const deletion = await queueMediaDeletion(tx, {

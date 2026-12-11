@@ -11,7 +11,7 @@ import {
   gearReservations,
   interests,
   internalNotes,
-  people,
+  peopleWithRemoved,
   personRoles,
   priorVisits,
   recapPulses,
@@ -43,10 +43,10 @@ import { survivingPersonNames } from "./people";
 async function mergeFixtures() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [trip] = await db
     .select({ id: trips.id })
@@ -56,7 +56,7 @@ async function mergeFixtures() {
   if (!owner || !trip) throw new Error("merge fixture needs the seeded owner and a trip");
 
   const [source, survivor] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
       { shopId: shop.id, fullName: "Maya Rivera", email: "maya@example.com" },
@@ -77,8 +77,14 @@ const ctx = fileScopedShopContext();
 describe("diver record merge", () => {
   it("moves a source-only email onto an email-less survivor", async () => {
     const { db, shop, owner, source, survivor } = await mergeFixtures();
-    await db.update(people).set({ email: null }).where(eq(people.id, survivor.id));
-    await db.update(people).set({ email: "source@example.com" }).where(eq(people.id, source.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.id, survivor.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: "source@example.com" })
+      .where(eq(peopleWithRemoved.id, source.id));
 
     const result = await mergeDiverRecords({
       db,
@@ -90,9 +96,9 @@ describe("diver record merge", () => {
 
     expect(result).toEqual({ ok: true, survivorId: survivor.id, mergedPersonId: source.id });
     const [mergedSurvivor] = await db
-      .select({ email: people.email })
-      .from(people)
-      .where(eq(people.id, survivor.id));
+      .select({ email: peopleWithRemoved.email })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, survivor.id));
     expect(mergedSurvivor?.email).toBe("source@example.com");
   });
 
@@ -103,14 +109,17 @@ describe("diver record merge", () => {
     const nameOnly = await listDiverMergeCandidates(db, shop.id, source.id);
     expect(nameOnly.find((candidate) => candidate.id === survivor.id)).toBeUndefined();
 
-    await db.update(people).set({ phone: "+1 305 555 0142" }).where(eq(people.id, survivor.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: "+1 305 555 0142" })
+      .where(eq(peopleWithRemoved.id, survivor.id));
     const candidates = await listDiverMergeCandidates(db, shop.id, source.id);
     expect(candidates.find((candidate) => candidate.id === survivor.id)).toEqual(
       expect.objectContaining({ id: survivor.id, reasons: ["same_phone", "same_name"] }),
     );
 
     const [phoneMatch] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Jules Other", phone: "+1 305 555 0142" })
       .returning();
     if (!phoneMatch) throw new Error("phone candidate insert failed");
@@ -227,7 +236,10 @@ describe("diver record merge", () => {
       ),
     ).toEqual(["The BCD was loose all day."]);
 
-    const [merged] = await db.select().from(people).where(eq(people.id, source.id));
+    const [merged] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, source.id));
     expect(merged).toMatchObject({
       deletedAt: expect.any(Date),
       mergedIntoPersonId: survivor.id,
@@ -252,13 +264,16 @@ describe("diver record merge", () => {
       }),
     ).toMatchObject({ ok: false, reason: "booking_conflict" });
 
-    const [sourceAfterConflict] = await db.select().from(people).where(eq(people.id, source.id));
+    const [sourceAfterConflict] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, source.id));
     expect(sourceAfterConflict?.mergedIntoPersonId).toBeNull();
 
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: new Date("2026-08-25T00:00:00.000Z"), anonymizedAt: nowDate() })
-      .where(eq(people.id, source.id));
+      .where(eq(peopleWithRemoved.id, source.id));
     expect(
       await mergeDiverRecords({
         db,
@@ -462,13 +477,13 @@ describe("diver record merge, a seat that is already over", () => {
     if (roles.some((row) => row.role !== "diver")) throw new Error("ready seat is not a diver's");
 
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     const [duplicate] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Walk-in Twice" })
       .returning();
     if (!owner || !duplicate) throw new Error("fixture insert failed");
@@ -498,7 +513,10 @@ describe("diver record merge, a seat that is already over", () => {
 
   it("shows a seat left behind under the kept record's name, without rewriting it (issue #2333)", async () => {
     const f = await mergeFixtures();
-    await f.db.update(people).set({ fullName: "Maya R." }).where(eq(people.id, f.source.id));
+    await f.db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Maya R." })
+      .where(eq(peopleWithRemoved.id, f.source.id));
     const { sourceSeat } = await seatBoth(f, "cancelled", "booked");
     // The seat was counted at the dock before it was cancelled.
     await seedRollCallEvidence(f.db, {
@@ -519,7 +537,10 @@ describe("diver record merge, a seat that is already over", () => {
     expect(names).not.toContain("Maya R.");
     // Display only: the seat and the merged-away row are untouched.
     expect(await holder(f, sourceSeat.id)).toBe(f.source.id);
-    const [kept] = await f.db.select().from(people).where(eq(people.id, f.source.id));
+    const [kept] = await f.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.source.id));
     expect(kept?.fullName).toBe("Maya R.");
   });
 
@@ -555,7 +576,10 @@ describe("diver record merge, a seat that is already over", () => {
         pairedByPersonId: f.owner.id,
       },
     ]);
-    await f.db.update(people).set({ fullName: "Maya Kept" }).where(eq(people.id, f.survivor.id));
+    await f.db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Maya Kept" })
+      .where(eq(peopleWithRemoved.id, f.survivor.id));
     expect((await merge(f)).ok).toBe(true);
 
     const log = await getIncidentExport(f.db, f.shop.id, f.trip.id, f.owner.id);
@@ -575,7 +599,7 @@ describe("diver record merge, a seat that is already over", () => {
   it("follows a chain of merges to the record that is live now, and only within the shop", async () => {
     const f = await mergeFixtures();
     const [third] = await f.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: f.shop.id, fullName: "Maya Rivera-Soto" })
       .returning();
     if (!third) throw new Error("third person insert failed");
@@ -604,15 +628,15 @@ describe("diver record merge, a seat that is already over", () => {
       .returning({ id: shops.id });
     if (!otherShop) throw new Error("second shop insert failed");
     const [foreign] = await f.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Someone Elsewhere" })
       .returning();
     if (!foreign) throw new Error("foreign person insert failed");
     // A corrupt pointer: the merged-away row now names another shop's person.
     await f.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ mergedIntoPersonId: foreign.id })
-      .where(eq(people.id, f.source.id));
+      .where(eq(peopleWithRemoved.id, f.source.id));
     expect((await survivingPersonNames(f.db, f.shop.id, [f.source.id])).has(f.source.id)).toBe(
       false,
     );
@@ -651,14 +675,20 @@ describe("diver record merge, a seat that is already over", () => {
     const { sourceSeat, survivorSeat } = await seatBoth(f, "booked", "cancelled");
     expect(await merge(f)).toMatchObject({ ok: false, reason: "booking_conflict" });
     expect(await holder(f, sourceSeat.id)).toBe(f.source.id);
-    const [untouched] = await f.db.select().from(people).where(eq(people.id, f.source.id));
+    const [untouched] = await f.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.source.id));
     expect(untouched?.mergedIntoPersonId).toBeNull();
 
     // Kept the other way round, the cancelled seat is the one left behind.
     expect((await merge(f, true)).ok).toBe(true);
     expect(await holder(f, sourceSeat.id)).toBe(f.source.id);
     expect(await holder(f, survivorSeat.id)).toBe(f.survivor.id);
-    const [merged] = await f.db.select().from(people).where(eq(people.id, f.survivor.id));
+    const [merged] = await f.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.survivor.id));
     expect(merged?.mergedIntoPersonId).toBe(f.source.id);
   });
 
@@ -796,21 +826,21 @@ describe("merging the no-certification stamp", () => {
   it("keeps a live declaration rather than pairing it with the other record's clear", async () => {
     const { db, shop, owner, source, survivor } = await mergeFixtures();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         noCertificationDeclaredAt: new Date("2026-08-20T00:00:00.000Z"),
         noCertificationClearedAt: null,
         noCertificationClearedByPersonId: null,
       })
-      .where(eq(people.id, survivor.id));
+      .where(eq(peopleWithRemoved.id, survivor.id));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         noCertificationDeclaredAt: new Date("2026-08-01T00:00:00.000Z"),
         noCertificationClearedAt: new Date("2026-08-05T00:00:00.000Z"),
         noCertificationClearedByPersonId: owner.id,
       })
-      .where(eq(people.id, source.id));
+      .where(eq(peopleWithRemoved.id, source.id));
 
     expect(
       await mergeDiverRecords({
@@ -822,7 +852,10 @@ describe("merging the no-certification stamp", () => {
       }),
     ).toEqual({ ok: true, survivorId: survivor.id, mergedPersonId: source.id });
 
-    const [merged] = await db.select().from(people).where(eq(people.id, survivor.id));
+    const [merged] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, survivor.id));
     expect(merged?.noCertificationDeclaredAt).toEqual(new Date("2026-08-20T00:00:00.000Z"));
     expect(merged?.noCertificationClearedAt).toBeNull();
     expect(merged?.noCertificationClearedByPersonId).toBeNull();
@@ -831,20 +864,20 @@ describe("merging the no-certification stamp", () => {
   it("takes the newer declaration's own clear when that is the source's", async () => {
     const { db, shop, owner, source, survivor } = await mergeFixtures();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         noCertificationDeclaredAt: new Date("2026-08-01T00:00:00.000Z"),
         noCertificationClearedAt: null,
       })
-      .where(eq(people.id, survivor.id));
+      .where(eq(peopleWithRemoved.id, survivor.id));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         noCertificationDeclaredAt: new Date("2026-08-20T00:00:00.000Z"),
         noCertificationClearedAt: new Date("2026-08-22T00:00:00.000Z"),
         noCertificationClearedByPersonId: owner.id,
       })
-      .where(eq(people.id, source.id));
+      .where(eq(peopleWithRemoved.id, source.id));
 
     await mergeDiverRecords({
       db,
@@ -854,7 +887,10 @@ describe("merging the no-certification stamp", () => {
       actorPersonId: owner.id,
     });
 
-    const [merged] = await db.select().from(people).where(eq(people.id, survivor.id));
+    const [merged] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, survivor.id));
     expect(merged?.noCertificationDeclaredAt).toEqual(new Date("2026-08-20T00:00:00.000Z"));
     expect(merged?.noCertificationClearedAt).toEqual(new Date("2026-08-22T00:00:00.000Z"));
     expect(merged?.noCertificationClearedByPersonId).toBe(owner.id);
@@ -876,7 +912,7 @@ describe("merge tenant isolation", () => {
       .returning({ id: shops.id });
     if (!otherShop) throw new Error("second shop insert failed");
     const [foreign] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Maya Rivera" })
       .returning();
     if (!foreign) throw new Error("foreign person insert failed");
@@ -893,8 +929,14 @@ describe("merge tenant isolation", () => {
     ).toEqual({ ok: false, reason: "not_found" });
 
     // Neither row moved.
-    const [sourceAfter] = await db.select().from(people).where(eq(people.id, source.id));
-    const [foreignAfter] = await db.select().from(people).where(eq(people.id, foreign.id));
+    const [sourceAfter] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, source.id));
+    const [foreignAfter] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, foreign.id));
     expect(sourceAfter?.mergedIntoPersonId).toBeNull();
     expect(foreignAfter?.mergedIntoPersonId).toBeNull();
   });
@@ -922,7 +964,7 @@ describe("merge tenant isolation", () => {
       .returning({ id: shops.id });
     if (!otherShop) throw new Error("second shop insert failed");
     const [foreign] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" })
       .returning();
     if (!foreign) throw new Error("foreign person insert failed");
@@ -1087,7 +1129,7 @@ describe("merging a diver's signed releases (issue #2080)", () => {
       actorPersonId: owner.id,
     });
     const [third] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Maya Rivera" })
       .returning();
     if (!third) throw new Error("third record insert failed");
@@ -1114,9 +1156,9 @@ describe("merging an 18-or-older answer", () => {
     const { db, shop, owner, source, survivor } = await mergeFixtures();
     const attestedAt = new Date("2026-10-06T15:00:00.000Z");
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ adultAttestedAt: attestedAt, adultAttestedByPersonId: owner.id })
-      .where(eq(people.id, source.id));
+      .where(eq(peopleWithRemoved.id, source.id));
 
     await mergeDiverRecords({
       db,
@@ -1126,7 +1168,10 @@ describe("merging an 18-or-older answer", () => {
       actorPersonId: owner.id,
     });
 
-    const [merged] = await db.select().from(people).where(eq(people.id, survivor.id));
+    const [merged] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, survivor.id));
     expect(merged?.adultAttestedAt).toEqual(attestedAt);
     expect(merged?.adultAttestedByPersonId).toBe(owner.id);
   });
@@ -1134,13 +1179,16 @@ describe("merging an 18-or-older answer", () => {
   it("drops the answer when either record has a date of birth", async () => {
     const { db, shop, owner, source, survivor } = await mergeFixtures();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         adultAttestedAt: new Date("2026-10-06T15:00:00.000Z"),
         adultAttestedByPersonId: owner.id,
       })
-      .where(eq(people.id, source.id));
-    await db.update(people).set({ dateOfBirth: "2011-04-09" }).where(eq(people.id, survivor.id));
+      .where(eq(peopleWithRemoved.id, source.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: "2011-04-09" })
+      .where(eq(peopleWithRemoved.id, survivor.id));
 
     await mergeDiverRecords({
       db,
@@ -1150,7 +1198,10 @@ describe("merging an 18-or-older answer", () => {
       actorPersonId: owner.id,
     });
 
-    const [merged] = await db.select().from(people).where(eq(people.id, survivor.id));
+    const [merged] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, survivor.id));
     expect(merged?.dateOfBirth).toBe("2011-04-09");
     expect(merged?.adultAttestedAt).toBeNull();
     expect(merged?.adultAttestedByPersonId).toBeNull();

@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
 import {
-  people,
+  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
   shops,
@@ -20,10 +20,10 @@ const fileCtx = fileScopedShopContext({ history: true });
 async function erasureFixtures() {
   const { db, shop } = fileCtx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("expected the seeded owner");
   return { db, shop, owner };
@@ -33,14 +33,14 @@ describe("anonymizeDiver — a real merged diver chain", () => {
   it("erases personal fields across more than 64 ordinary merges", async () => {
     const { db, shop, owner } = await erasureFixtures();
     const [first] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Deep Chain Diver",
         email: "deep-chain-old@example.test",
         dateOfBirth: "1990-04-02",
       })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!first) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: first.id, role: "diver" });
 
@@ -50,13 +50,13 @@ describe("anonymizeDiver — a real merged diver chain", () => {
     const chainIds = [first.id];
     for (let index = 2; index <= 66; index += 1) {
       const [survivor] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({
           shopId: shop.id,
           fullName: "Deep Chain Diver",
           dateOfBirth: "1990-04-02",
         })
-        .returning({ id: people.id });
+        .returning({ id: peopleWithRemoved.id });
       if (!survivor) throw new Error("fixture insert failed");
       await db.insert(personRoles).values({ personId: survivor.id, role: "diver" });
       const merged = await mergeDiverRecords({
@@ -78,9 +78,13 @@ describe("anonymizeDiver — a real merged diver chain", () => {
     });
     expect(erased.ok).toBe(true);
     const rows = await db
-      .select({ id: people.id, fullName: people.fullName, email: people.email })
-      .from(people)
-      .where(inArray(people.id, chainIds));
+      .select({
+        id: peopleWithRemoved.id,
+        fullName: peopleWithRemoved.fullName,
+        email: peopleWithRemoved.email,
+      })
+      .from(peopleWithRemoved)
+      .where(inArray(peopleWithRemoved.id, chainIds));
     expect(rows).toHaveLength(66);
     expect(rows.every((row) => row.fullName === "[anonymized]" && row.email === null)).toBe(true);
   });
@@ -90,12 +94,12 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
   it("leaves another crew member's note untouched, whoever it names", async () => {
     const { db, shop, owner } = await erasureFixtures();
     const [source, erased] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "Rose Chen", dateOfBirth: "1990-04-02" },
         { shopId: shop.id, fullName: "Adaeze Nwosu", dateOfBirth: "1990-04-02" },
       ])
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!source || !erased) throw new Error("fixture insert failed");
     await db.insert(personRoles).values([
       { personId: source.id, role: "diver" },
@@ -113,9 +117,9 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
     });
     expect(merged.ok).toBe(true);
     const [namesake] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Rose Chen", dateOfBirth: "1988-07-12" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!namesake) throw new Error("fixture insert failed");
     await db.insert(personRoles).values({ personId: namesake.id, role: "diver" });
     const [otherShop] = await db
@@ -128,9 +132,9 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
       .returning({ id: shops.id });
     if (!erased || !otherShop) throw new Error("fixture insert failed");
     const [otherPerson] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Other Crew Member" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!otherPerson) throw new Error("fixture insert failed");
     const [shopTrip] = await db
       .insert(trips)
@@ -222,9 +226,9 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
       );
     expect(foreignEvent?.note).toBe("Last saw Bob with Rose Chen at the stern.");
     const [unrelatedNamesake] = await db
-      .select({ fullName: people.fullName })
-      .from(people)
-      .where(eq(people.id, namesake.id));
+      .select({ fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, namesake.id));
     expect(unrelatedNamesake?.fullName).toBe("Rose Chen");
   });
 });

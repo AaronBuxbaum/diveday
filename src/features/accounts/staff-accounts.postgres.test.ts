@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { people, personRoles, shops } from "@/db/schema/index";
+import { peopleWithRemoved, personRoles, shops } from "@/db/schema/index";
 import type { Role } from "@/lib/accounts/authz";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { setStaffRoles } from "./staff-accounts";
@@ -21,7 +21,7 @@ describePostgres("setStaffRoles under real concurrency", () => {
       .values({ name: `Roles ${suffix}`, slug: `roles-${suffix}`, timezone: "UTC" })
       .returning();
     const staff = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values(
         roles.map((_, index) => ({
           shopId: shop.id,

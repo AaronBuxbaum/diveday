@@ -8,7 +8,7 @@ import {
 } from "@/db/accounts/capabilities";
 import { listTripsReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { boats, people, shops, tripAssignments, trips } from "@/db/schema";
+import { boats, peopleWithRemoved, shops, tripAssignments, trips } from "@/db/schema";
 import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trips/trip-meeting-windows";
 import { liveTrip, notRehearsal } from "@/db/trips/trips";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
@@ -144,11 +144,11 @@ export async function readDockBoard(
     ids.length === 0
       ? Promise.resolve([])
       : db
-          .select({ tripId: tripAssignments.tripId, fullName: people.fullName })
+          .select({ tripId: tripAssignments.tripId, fullName: peopleWithRemoved.fullName })
           .from(tripAssignments)
-          .innerJoin(people, eq(people.id, tripAssignments.personId))
+          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
           .where(and(inArray(tripAssignments.tripId, ids), eq(tripAssignments.tripRole, "captain")))
-          .orderBy(asc(people.fullName)),
+          .orderBy(asc(peopleWithRemoved.fullName)),
     listTripsReadiness(db, input.shopId, ids, input.now),
   ]);
   const captainOf = new Map<string, string>();

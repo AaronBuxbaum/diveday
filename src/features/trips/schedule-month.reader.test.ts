@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookings, people, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { getScheduleMonth } from "./schedule-month";
@@ -40,7 +40,7 @@ describe("getScheduleMonth", () => {
       .returning();
     if (!nightDive || !cancelled) throw new Error("trips");
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Rua Keen" })
       .returning();
     if (!diver) throw new Error("diver");

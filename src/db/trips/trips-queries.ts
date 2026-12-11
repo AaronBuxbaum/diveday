@@ -28,7 +28,7 @@ import {
   bookings,
   courses,
   diveSites,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
   tripDives,
@@ -1570,19 +1570,19 @@ export async function weekBoard(
     const teachers = await db
       .select({
         tripId: tripAssignments.tripId,
-        name: people.fullName,
+        name: peopleWithRemoved.fullName,
         role: personRoles.role,
       })
       .from(tripAssignments)
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
-      .leftJoin(personRoles, eq(personRoles.personId, people.id))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+      .leftJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
       .where(
         inArray(
           tripAssignments.tripId,
           spans.map((span) => span.tripId),
         ),
       )
-      .orderBy(asc(people.fullName));
+      .orderBy(asc(peopleWithRemoved.fullName));
     for (const span of spans) {
       const crew = teachers.filter((row) => row.tripId === span.tripId);
       span.instructorName =

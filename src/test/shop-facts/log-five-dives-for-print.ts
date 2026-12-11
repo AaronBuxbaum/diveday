@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { boats, bookings, courses, people, trips } from "@/db/schema/index";
+import { boats, bookings, courses, peopleWithRemoved, trips } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
 import { seedOperationalTrust } from "./operational-trust";
 
@@ -34,15 +34,15 @@ export async function logFiveDivesForPrint(
   const [first] = state.seats;
   if (!first) throw new Error("five-dive print fixture requires a passenger");
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({
       emergencyContactName: "Alexandria Fitzgerald-Sullivan",
       emergencyContactPhone: "+1-305-555-0148",
     })
-    .where(and(eq(people.shopId, shop.id), eq(people.id, first.personId)));
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.id, first.personId)));
   for (let index = 0; index < 10; index++) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: `Print passenger ${index + 1}`,

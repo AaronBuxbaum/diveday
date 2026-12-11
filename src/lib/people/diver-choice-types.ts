@@ -1,8 +1,8 @@
 /** Client-safe projection shared by UI and the feature store; no runtime database import. */
-import type { people, rentalFitProfiles } from "@/db/schema";
+import type { peopleWithRemoved, rentalFitProfiles } from "@/db/schema";
 
 export type BookableDiver = {
-  person: typeof people.$inferSelect;
+  person: typeof peopleWithRemoved.$inferSelect;
   rentalFit: typeof rentalFitProfiles.$inferSelect | null;
 };
 

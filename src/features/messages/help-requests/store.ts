@@ -6,13 +6,14 @@ import { recordDeskLine } from "@/db/platform/operations";
 import {
   bookings,
   people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
   tripHelpRequests,
   trips,
 } from "@/db/schema/index";
-import { livePerson, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { pingCrewAboutDiver } from "@/features/boarding/diver-pings";
 import { lockHelpRequestDeparture } from "@/features/messages/help-request-lock";
 import { isStaff, STAFF_ROLES } from "@/lib/accounts/authz";
@@ -21,7 +22,7 @@ import { nowDate } from "@/lib/time/clock";
 export type HelpRequestKind = (typeof tripHelpRequests.kind.enumValues)[number];
 export type HelpRequestStatus = (typeof tripHelpRequests.status.enumValues)[number];
 const activeStatuses = ["requested", "acknowledged"] as const;
-const helperPerson = alias(people, "help_request_helper");
+const helperPerson = alias(peopleWithRemoved, "help_request_helper");
 
 /**
  * The recorded helper is named only while they still serve this departure:
@@ -166,13 +167,13 @@ export async function listTodayHelpWork(
   const rows = await db
     .select({
       request: tripHelpRequests,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       helperPersonName: helperPerson.fullName,
       trip: trips,
     })
     .from(tripHelpRequests)
     .innerJoin(bookings, eq(bookings.id, tripHelpRequests.bookingId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, eq(trips.id, tripHelpRequests.tripId))
     .leftJoin(helperPerson, and(eq(helperPerson.shopId, shopId), helperStillServes(db)))
     .where(
@@ -181,7 +182,7 @@ export async function listTodayHelpWork(
         inArray(tripHelpRequests.tripId, tripIds),
         eq(bookings.shopId, shopId),
         eq(bookings.tripId, tripHelpRequests.tripId),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         eq(trips.shopId, shopId),
         liveTrip(),
         inArray(tripHelpRequests.status, [...activeStatuses, "handled"]),
@@ -193,7 +194,7 @@ export async function listTodayHelpWork(
     .orderBy(
       asc(trips.startsAt),
       asc(tripHelpRequests.createdAt),
-      asc(people.fullName),
+      asc(peopleWithRemoved.fullName),
       asc(tripHelpRequests.id),
     );
   const openRows = rows.filter(({ request }) => request.status !== "handled");
@@ -210,7 +211,6 @@ export async function listTodayHelpWork(
             eq(trips.shopId, shopId),
             liveTrip(),
             eq(people.shopId, shopId),
-            livePerson(),
             inArray(personRoles.role, [...STAFF_ROLES]),
           ),
         )
@@ -442,18 +442,18 @@ async function isEligibleHelper(
   helperPersonId: string,
 ): Promise<boolean> {
   const [helper] = await tx
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .innerJoin(
       tripAssignments,
-      and(eq(tripAssignments.personId, people.id), eq(tripAssignments.tripId, tripId)),
+      and(eq(tripAssignments.personId, peopleWithRemoved.id), eq(tripAssignments.tripId, tripId)),
     )
     .where(
       and(
-        eq(people.id, helperPersonId),
-        eq(people.shopId, shopId),
-        livePerson(),
+        eq(peopleWithRemoved.id, helperPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
         inArray(personRoles.role, [...STAFF_ROLES]),
       ),
     )
@@ -484,7 +484,7 @@ export async function assignHelpRequestHelper(
       .select({ request: tripHelpRequests })
       .from(tripHelpRequests)
       .innerJoin(bookings, eq(bookings.id, tripHelpRequests.bookingId))
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .innerJoin(trips, eq(trips.id, tripHelpRequests.tripId))
       .where(
         and(
@@ -496,7 +496,7 @@ export async function assignHelpRequestHelper(
           eq(bookings.tripId, tripHelpRequests.tripId),
           eq(trips.shopId, input.shopId),
           liveTrip(),
-          eq(people.shopId, input.shopId),
+          eq(peopleWithRemoved.shopId, input.shopId),
           inArray(tripHelpRequests.status, [...activeStatuses]),
           seatNotCancelled,
           eq(trips.status, "scheduled"),

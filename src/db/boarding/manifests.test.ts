@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { listAvailableGearUnits, reserveGearUnit } from "@/db/gear/gear";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
   shops,
@@ -1773,7 +1773,10 @@ describe("the roll-call recorder must be live staff (defense in depth)", () => {
     // Removed from the roster. `removeStaffMember` soft-deletes the person and
     // does not touch `person_roles`, so the role row they were authorized by is
     // still sitting there.
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, staff.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, staff.id));
 
     await expect(
       recordRollCall(db, {
@@ -1953,9 +1956,11 @@ describe("age and birthdays are measured on the day of the dive", () => {
     const sailing = calendarDateInTimezone(far.startsAt, shop.timezone);
     const dateOfBirth = `${Number(sailing.slice(0, 4)) - 30}${sailing.slice(4)}`;
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth })
-      .where(and(eq(people.shopId, shop.id), eq(people.id, booking.person.id)));
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.id, booking.person.id)),
+      );
 
     const manifest = await getTripManifest(db, shop.id, far.id, "departure");
     const diver = manifest?.divers.find((entry) => entry.bookingId === booking.booking.id);
@@ -1991,12 +1996,12 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
   it("carries each crew member's emergency contact off their person record", async () => {
     const { db, shop, reef, staff } = await manifestContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         emergencyContactName: "Marta Okonkwo (sister)",
         emergencyContactPhone: "+1-305-555-0114",
       })
-      .where(eq(people.id, staff.id));
+      .where(eq(peopleWithRemoved.id, staff.id));
     await db
       .insert(tripAssignments)
       .values({ tripId: reef.id, personId: staff.id, tripRole: "captain" })
@@ -2062,9 +2067,9 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
     // than printing a blank the reader has to interpret.
     const { db, shop, reef, staff } = await manifestContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: null, emergencyContactPhone: null })
-      .where(eq(people.id, staff.id));
+      .where(eq(peopleWithRemoved.id, staff.id));
     await db
       .insert(tripAssignments)
       .values({ tripId: reef.id, personId: staff.id, tripRole: "captain" })
@@ -2087,9 +2092,9 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
     // snapshot deliberately gained none.
     const { db, shop, reef, staff } = await manifestContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ emergencyContactName: "Marta Okonkwo", emergencyContactPhone: "+1-305-555-0114" })
-      .where(eq(people.id, staff.id));
+      .where(eq(peopleWithRemoved.id, staff.id));
     await db
       .insert(tripAssignments)
       .values({ tripId: reef.id, personId: staff.id, tripRole: "captain" })

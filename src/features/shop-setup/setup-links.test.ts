@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
-import { capabilities, people, shops, userAccounts } from "@/db/schema/index";
+import { capabilities, peopleWithRemoved, shops, userAccounts } from "@/db/schema/index";
 import { deleteSetupRequestsByEmail, recordSetupRequest } from "@/features/reports/funnel";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { SETUP_LINK_TTL_MS, setupLinkPath } from "@/lib/shop-setup/setup-links";
@@ -150,9 +150,9 @@ describe("a setup link (ADR 20261009-single-use-setup-links)", () => {
       .returning({ id: shops.id });
     if (!owner) throw new Error("expected a shop");
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: owner.id, fullName: "Owner", email: "owner-setup@example.com" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!person) throw new Error("expected a person");
     const [account] = await db
       .insert(userAccounts)

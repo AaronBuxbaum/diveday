@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { capabilities, people, personRoles, shops, userAccounts } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { consumeAccountToken, issueAccountToken } from "./account-tokens";
@@ -41,7 +41,7 @@ async function accountWithPerson(db: AppDb, status: "active" | "invited" = "acti
   if (!shop) throw new Error("shop insert returned no row");
   const email = `tokens-${suffix}@example.com`;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Token Holder", email })
     .returning();
   if (!person) throw new Error("person insert returned no row");

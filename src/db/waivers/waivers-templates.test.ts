@@ -3,7 +3,7 @@ import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   trips,
   waiverMaterialityDecisions,
   waiverRecords,
@@ -556,7 +556,10 @@ describe("saving the waiver template", () => {
       .where(and(eq(waiverRecords.shopId, shop.id), eq(waiverRecords.status, "completed")))
       .limit(1);
     if (!record) throw new Error("expected a completed record in the seed");
-    await db.update(people).set({ deletedAt: now }).where(eq(people.id, record.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: now })
+      .where(eq(peopleWithRemoved.id, record.personId));
 
     expect((await standingWaiverExposure(db, shop.id, now)).divers).toBe(before.divers);
   });
@@ -575,11 +578,11 @@ describe("saving the waiver template", () => {
     // Erasure stamps both columns (`anonymizeDiver`), which is why the query
     // asks only about `anonymized_at`.
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: now, deletedAt: now })
       .where(
         inArray(
-          people.id,
+          peopleWithRemoved.id,
           signers.map((row) => row.personId),
         ),
       );
@@ -626,7 +629,7 @@ describe("saving the waiver template", () => {
 
     const sign = async (name: string, startsAt: Date) => {
       const [person] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: shop.id, fullName: name })
         .returning();
       if (!person) throw new Error("person insert failed");
@@ -684,7 +687,7 @@ describe("saving the waiver template", () => {
     const startsAt = new Date(window.to.getTime() - 60 * 60 * 1000);
 
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Blown Out" })
       .returning();
     if (!person) throw new Error("person insert failed");

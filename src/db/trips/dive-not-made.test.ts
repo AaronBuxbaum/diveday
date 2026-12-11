@@ -8,7 +8,7 @@ import type { AppDb } from "@/db/client";
 import {
   activityEventsAllAudiences,
   diveNotMadeEvents,
-  people,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   tripScheduleDays,
@@ -104,7 +104,10 @@ describe("recordDiveNotMade refuses, and writes nothing", () => {
     const { db, shopId, tripId } = await departure();
     await sail(db, tripId);
     // A diver on the crew list is not staff at this shop.
-    const [diver] = await db.insert(people).values({ shopId, fullName: "Not Staff" }).returning();
+    const [diver] = await db
+      .insert(peopleWithRemoved)
+      .values({ shopId, fullName: "Not Staff" })
+      .returning();
     if (!diver) throw new Error("test person insert failed");
     await db.insert(tripAssignments).values({ tripId, personId: diver.id });
     expect(

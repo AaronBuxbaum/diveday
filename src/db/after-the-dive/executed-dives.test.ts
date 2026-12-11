@@ -11,7 +11,7 @@ import {
   diveSiteCreatures,
   diveSites,
   executedDives,
-  people,
+  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
   shops,
@@ -44,10 +44,10 @@ const fileCtx = fileScopedShopContext();
 async function logFixture({ fresh = false } = {}) {
   const { db, shop } = fresh ? await seededShopContext() : fileCtx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [trip] = await db
     .select({ id: trips.id, plannedDives: trips.plannedDives })
@@ -501,10 +501,10 @@ describe("peopleWhoDivedBefore", () => {
     // see the one before it.
     const { db, shop } = options.fresh ? await seededShopContext() : fileCtx;
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("fixture needs the seeded owner");
     const base = new Date("2026-07-25T13:00:00.000Z");

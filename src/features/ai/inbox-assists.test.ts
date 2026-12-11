@@ -1,7 +1,14 @@
 import { and, eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { recordInboundMessage, recordStaffReply } from "@/db/messages/inbound-messages";
-import { courses, inboundMessages, people, personRoles, shops, trips } from "@/db/schema/index";
+import {
+  courses,
+  inboundMessages,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  trips,
+} from "@/db/schema/index";
 import { setShopFeature, setShopReplyNotes } from "@/db/shop-setup/shops.test-support";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -53,9 +60,9 @@ function answering(value: unknown) {
 
 async function diverWithMessage(body: string, providerMessageId = `assist-${body.length}`) {
   const [diver] = await ctx.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: ctx.shop.id, fullName: "Lena Vogel", email: "lena.vogel@example.org" })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!diver) throw new Error("fixture insert failed");
   await ctx.db.insert(personRoles).values({ personId: diver.id, role: "diver" });
   const recorded = await recordInboundMessage(ctx.db, {
@@ -181,10 +188,10 @@ describe("triageInboundMessage", () => {
   it("writes nothing back when the diver was erased while the call was in flight", async () => {
     const { personId, messageId } = await diverWithMessage("Gibt es Platz am Samstag?");
     const [owner] = await ctx.db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, ctx.shop.id), eq(personRoles.role, "owner")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, ctx.shop.id), eq(personRoles.role, "owner")));
     if (!owner) throw new Error("expected the seeded owner");
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => {

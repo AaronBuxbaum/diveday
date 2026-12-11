@@ -13,7 +13,14 @@ import {
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import { inboundMessages, people, personRoles, shops, userAccounts } from "@/db/schema/index";
+import {
+  inboundMessages,
+  people,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  userAccounts,
+} from "@/db/schema/index";
 import { isStaff, type Role } from "@/lib/accounts/authz";
 import {
   AFTER_HOURS_PING_INTERVAL_MS,
@@ -70,7 +77,6 @@ export async function staffLogins(db: DbExecutor, shopId: string): Promise<Staff
     .where(
       and(
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         eq(userAccounts.status, "active"),
       ),
@@ -303,15 +309,15 @@ export async function sendTrailingDeskPings(
   // day with something ping-worthy received after it. Each shop then checks
   // its own closed stretch, in its own zone (`trailingPingForShop`).
   const candidates = await db
-    .selectDistinct({ shopId: people.shopId })
+    .selectDistinct({ shopId: peopleWithRemoved.shopId })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .innerJoin(shops, eq(shops.id, people.shopId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
     .where(
       and(
         eq(shops.isDemo, false),
         owedCatchUp(
-          people.shopId,
+          peopleWithRemoved.shopId,
           new Date(now.getTime() - DAY_MS),
           new Date(now.getTime() - AFTER_HOURS_PING_INTERVAL_MS),
         ),
@@ -386,10 +392,10 @@ async function trailingPingForShop(
   const owed = await db
     .select({ id: userAccounts.id })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
     .where(
       and(
-        eq(people.shopId, shop.id),
+        eq(peopleWithRemoved.shopId, shop.id),
         owedCatchUp(shop.id, closedSince, new Date(now.getTime() - AFTER_HOURS_PING_INTERVAL_MS)),
       ),
     );
@@ -456,7 +462,7 @@ export async function setAfterHoursPingChoice(
     .where(
       and(
         eq(userAccounts.personId, input.personId),
-        sql`exists (select 1 from ${people} where ${people.id} = ${userAccounts.personId} and ${people.shopId} = ${input.shopId})`,
+        sql`exists (select 1 from ${peopleWithRemoved} where ${peopleWithRemoved.id} = ${userAccounts.personId} and ${peopleWithRemoved.shopId} = ${input.shopId})`,
       ),
     )
     .returning({ id: userAccounts.id });

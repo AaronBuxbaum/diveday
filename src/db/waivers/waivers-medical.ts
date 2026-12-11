@@ -13,12 +13,13 @@ import {
   activityEventsAllAudiences,
   bookings,
   people,
+  peopleWithRemoved,
   shops,
   trips,
   type WaiverRecord,
   waiverRecords,
 } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { seatHeld, seatNotCancelled } from "@/db/trips/trips-queries";
 import { canRetireMedicalRefusal } from "@/lib/accounts/authz";
 import { guardianSignatureRequired } from "@/lib/people/guardian";
@@ -532,13 +533,12 @@ export async function recordMedicalEvaluation(
     // clears must say so wherever the record is read, and the audit is the
     // referral's id, not a guess from dates.
     const names = await tx
-      .select({ id: people.id, name: people.fullName })
-      .from(people)
-      // diveday:allow-deleted-people: two names for an activity line; the diver already holds a live hold here.
+      .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.shopId, input.shopId),
-          or(eq(people.id, recordedBy), eq(people.id, input.personId)),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          or(eq(peopleWithRemoved.id, recordedBy), eq(peopleWithRemoved.id, input.personId)),
         ),
       );
     const actorName = names.find((row) => row.id === recordedBy)?.name;
@@ -943,7 +943,7 @@ async function heldPersonForDoctor(db: DbExecutor, record: HeldRecord, now: Date
       locale: people.locale,
     })
     .from(people)
-    .where(and(eq(people.id, record.personId), eq(people.shopId, record.shopId), livePerson()))
+    .where(and(eq(people.id, record.personId), eq(people.shopId, record.shopId)))
     .limit(1);
   if (!person) return null;
   const today = calendarDateInTimezone(now, seat.timezone);
@@ -968,7 +968,7 @@ export async function contactOnFile(
   const [person] = await db
     .select({ email: people.email, phone: people.phone })
     .from(people)
-    .where(and(eq(people.id, record.personId), eq(people.shopId, record.shopId), livePerson()))
+    .where(and(eq(people.id, record.personId), eq(people.shopId, record.shopId)))
     .limit(1);
   return person ?? null;
 }
@@ -986,9 +986,15 @@ async function contactStillOnFile(
   read: ReadContact,
 ): Promise<boolean> {
   const [person] = await db
-    .select({ email: people.email, phone: people.phone })
-    .from(people)
-    .where(and(eq(people.id, record.personId), eq(people.shopId, record.shopId), livePerson()))
+    .select({ email: peopleWithRemoved.email, phone: peopleWithRemoved.phone })
+    .from(peopleWithRemoved)
+    .where(
+      and(
+        eq(peopleWithRemoved.id, record.personId),
+        eq(peopleWithRemoved.shopId, record.shopId),
+        isNull(peopleWithRemoved.deletedAt),
+      ),
+    )
     .for("share")
     .limit(1);
   return person?.email === read.email && person?.phone === read.phone;
@@ -1088,7 +1094,7 @@ export async function attachDiverMedicalForm(
         // statement (security review S1): a correction that commits while the
         // file was stored revoked that link and reopened the slot, and the old
         // address must not fill it.
-        sql`exists (select 1 from ${people} where ${people.id} = ${waiverRecords.personId} and ${people.shopId} = ${waiverRecords.shopId} and ${people.email} is not distinct from ${readContact.email} and ${people.phone} is not distinct from ${readContact.phone})`,
+        sql`exists (select 1 from ${peopleWithRemoved} where ${peopleWithRemoved.id} = ${waiverRecords.personId} and ${peopleWithRemoved.shopId} = ${waiverRecords.shopId} and ${peopleWithRemoved.email} is not distinct from ${readContact.email} and ${peopleWithRemoved.phone} is not distinct from ${readContact.phone})`,
       ),
     )
     .returning({ id: waiverRecords.id });

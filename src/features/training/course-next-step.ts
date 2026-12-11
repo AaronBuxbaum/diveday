@@ -1,6 +1,6 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, people, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 
@@ -114,14 +114,17 @@ export async function courseNextStepForBooking(
   const [row] = await db
     .select({
       words: bookings.courseNextStep,
-      byName: people.crewPublicName,
-      consentAt: people.crewPublicConsentAt,
+      byName: peopleWithRemoved.crewPublicName,
+      consentAt: peopleWithRemoved.crewPublicConsentAt,
     })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .innerJoin(
-      people,
-      and(eq(people.id, bookings.courseNextStepByPersonId), eq(people.shopId, shopId)),
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, bookings.courseNextStepByPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
     )
     .where(
       and(

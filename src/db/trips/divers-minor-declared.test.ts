@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, people, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordInPersonWaiver } from "@/db/waivers/waivers-in-person";
 import { counterRentalWaiverStandings } from "@/features/gear/gear-counter-rentals";
@@ -88,7 +88,10 @@ describe("a declared minor with no date of birth (#2553)", () => {
     expect(profile.waiver.state).toBe("guardian_missing");
     expect(await counter(s)).toBe("guardian_missing");
     // The stamp is never turned into a date of birth.
-    const [person] = await s.db.select().from(people).where(eq(people.id, s.personId));
+    const [person] = await s.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, s.personId));
     expect(person?.dateOfBirth).toBeNull();
   });
 
@@ -114,17 +117,17 @@ describe("a declared minor with no date of birth (#2553)", () => {
     const adult = await soloSigner("minor-adult-dob@example.com");
     await declare(adult);
     await adult.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "1990-05-01" })
-      .where(eq(people.id, adult.personId));
+      .where(eq(peopleWithRemoved.id, adult.personId));
     expect((await record(adult)).waiver.state).toBe("signed");
     expect(await counter(adult)).toBe("signed");
 
     const child = await soloSigner("minor-child-dob@example.com");
     await child.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: "2016-05-01" })
-      .where(eq(people.id, child.personId));
+      .where(eq(peopleWithRemoved.id, child.personId));
     // No stamp at all: the date alone asks for the guardian.
     expect((await record(child)).waiver.state).toBe("guardian_missing");
   });

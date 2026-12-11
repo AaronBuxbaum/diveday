@@ -21,6 +21,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import {
   bookings,
   people,
+  peopleWithRemoved,
   shops,
   trips,
   type waiverDeliveryChannel,
@@ -28,7 +29,7 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { operationalWindow } from "@/lib/day/operational-window";
 import { nowDate } from "@/lib/time/clock";
@@ -235,9 +236,7 @@ export async function recordWaiverTemplate(
       const [actor] = await tx
         .select({ id: people.id })
         .from(people)
-        .where(
-          and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId), livePerson()),
-        )
+        .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
         .limit(1);
       if (!actor) throw new Error("waiver materiality actor is not a person of this shop");
       await tx.insert(waiverMaterialityDecisions).values({
@@ -368,7 +367,10 @@ export async function standingWaiverExposure(
     // *smaller than the boat*, which is the one direction it must never err
     //. A shop merging a duplicate diver
     // mid-season is the ordinary way that happens.
-    .innerJoin(people, and(eq(people.id, waiverRecords.personId), isNull(people.anonymizedAt)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, waiverRecords.personId), isNull(peopleWithRemoved.anonymizedAt)),
+    )
     .leftJoin(bookings, and(eq(bookings.personId, waiverRecords.personId), seatNotCancelled))
     .leftJoin(
       trips,

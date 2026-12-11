@@ -2,7 +2,7 @@ import { and, eq, gt, isNull, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCertification, reviewCertification } from "@/db/boarding/readiness";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
-import { bookings, cards, people, trips } from "@/db/schema";
+import { bookings, cards, peopleWithRemoved, trips } from "@/db/schema";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { firstActiveIntroCourse } from "@/features/training/courses/store";
 import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
@@ -78,9 +78,9 @@ async function seat() {
       );
   }
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ noCertificationDeclaredAt: null, noCertificationClearedAt: null })
-    .where(eq(people.id, row.personId));
+    .where(eq(peopleWithRemoved.id, row.personId));
   const issued = await issueBookingCapability(db, {
     shopId: shop.id,
     bookingId: row.bookingId,
@@ -101,9 +101,9 @@ async function declare(token: string): Promise<string> {
 
 async function stamp(personId: string) {
   const [row] = await fileCtx.db
-    .select({ declaredAt: people.noCertificationDeclaredAt })
-    .from(people)
-    .where(eq(people.id, personId));
+    .select({ declaredAt: peopleWithRemoved.noCertificationDeclaredAt })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, personId));
   return row?.declaredAt ?? null;
 }
 

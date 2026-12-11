@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { diveSites, executedDives, people, tripDives, trips } from "@/db/schema/index";
+import { diveSites, executedDives, peopleWithRemoved, tripDives, trips } from "@/db/schema/index";
 import { liveTrip } from "@/db/trips/trips";
 import { observedWords, type SiteHistory, type SiteHistoryRecord, siteHistoryOf } from "./rules";
 
@@ -39,14 +39,14 @@ export async function lastAtSites(
         .selectDistinctOn([executedDives.actualSiteId], {
           siteId: executedDives.actualSiteId,
           divedAt,
-          recordedByName: people.fullName,
+          recordedByName: peopleWithRemoved.fullName,
           conditions: executedDives.observedConditions,
           actualSiteName: actualSite.name,
         })
         .from(executedDives)
         .innerJoin(trips, eq(trips.id, executedDives.tripId))
         .innerJoin(actualSite, eq(actualSite.id, executedDives.actualSiteId))
-        .leftJoin(people, eq(people.id, executedDives.recordedByPersonId))
+        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, executedDives.recordedByPersonId))
         .where(
           and(
             eq(executedDives.shopId, input.shopId),
@@ -62,7 +62,7 @@ export async function lastAtSites(
         .selectDistinctOn([tripDives.diveSiteId], {
           siteId: tripDives.diveSiteId,
           divedAt,
-          recordedByName: people.fullName,
+          recordedByName: peopleWithRemoved.fullName,
           conditions: executedDives.observedConditions,
           actualSiteName: actualSite.name,
         })
@@ -78,7 +78,7 @@ export async function lastAtSites(
           ),
         )
         .innerJoin(actualSite, eq(actualSite.id, executedDives.actualSiteId))
-        .leftJoin(people, eq(people.id, executedDives.recordedByPersonId))
+        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, executedDives.recordedByPersonId))
         .where(
           and(
             inArray(tripDives.diveSiteId, siteIds),

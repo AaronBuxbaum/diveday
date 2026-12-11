@@ -5,7 +5,7 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import {
   boats,
   buddyTeamMembers,
-  people,
+  peopleWithRemoved,
   rollCallEventsBothSubjects,
   tripAssignments,
   tripDives,
@@ -55,9 +55,9 @@ describe("the boat at sea", () => {
       .where(eq(boats.id, trip.boatId ?? ""));
     expect(hull?.name).toBe("Mantis I");
     const [skipper] = await db
-      .select({ fullName: people.fullName, id: people.id })
+      .select({ fullName: peopleWithRemoved.fullName, id: peopleWithRemoved.id })
       .from(tripAssignments)
-      .innerJoin(people, eq(people.id, tripAssignments.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
       .where(and(eq(tripAssignments.tripId, trip.id), eq(tripAssignments.tripRole, "captain")));
     expect(skipper?.fullName).toBe(OWNER_NAME);
     expect(stage?.by).toBe(skipper?.id);

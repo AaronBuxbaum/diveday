@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
 import { trips } from "./trips";
 
@@ -82,7 +82,7 @@ export const courseFormVersions = pgTable(
     title: text("title").notNull(),
     body: text("body").notNull(),
     /** The staff member who wrote this version. */
-    createdByPersonId: uuid("created_by_person_id").references(() => people.id),
+    createdByPersonId: uuid("created_by_person_id").references(() => peopleWithRemoved.id),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -164,7 +164,7 @@ export const courseFormRecords = pgTable(
       .references(() => bookings.id),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     formId: uuid("form_id")
       .notNull()
       .references(() => courseForms.id),
@@ -203,7 +203,7 @@ export const courseFormRecords = pgTable(
     /** Null only after erasure (`anonymized_at`), which keeps the fact and drops the name. */
     signedName: text("signed_name"),
     signatureMethod: text("signature_method").notNull(),
-    recordedByPersonId: uuid("recorded_by_person_id").references(() => people.id),
+    recordedByPersonId: uuid("recorded_by_person_id").references(() => peopleWithRemoved.id),
     consentedAt: timestamp("consented_at", { withTimezone: true }).notNull(),
     signedAt: timestamp("signed_at", { withTimezone: true }).notNull(),
     guardianName: text("guardian_name"),
@@ -213,7 +213,7 @@ export const courseFormRecords = pgTable(
     guardianSignedAt: timestamp("guardian_signed_at", { withTimezone: true }),
     /** Set when erasure stripped the names (ADR 20260802-diver-data-erasure). */
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
-    anonymizedByPersonId: uuid("anonymized_by_person_id").references(() => people.id),
+    anonymizedByPersonId: uuid("anonymized_by_person_id").references(() => peopleWithRemoved.id),
     /**
      * **The integrity seal over the signed evidence**, the
      * release's own (`waiver_records.integrity_hash`): an HMAC over the words,

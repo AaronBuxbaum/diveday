@@ -1,6 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { accountSessions, accountSignInChallenges, people, shops, userAccounts } from "@/db/schema";
+import {
+  accountSessions,
+  accountSignInChallenges,
+  peopleWithRemoved,
+  shops,
+  userAccounts,
+} from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { consumeAccountToken } from "./account-tokens";
 
@@ -25,7 +31,7 @@ export type AccountContact = {
 const contactColumns = {
   id: userAccounts.id,
   email: userAccounts.email,
-  ownerName: people.fullName,
+  ownerName: peopleWithRemoved.fullName,
   shopId: shops.id,
   shopSlug: shops.slug,
   shopName: shops.name,
@@ -41,8 +47,8 @@ export async function getAccountContact(
   const [row] = await db
     .select(contactColumns)
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .innerJoin(shops, eq(shops.id, people.shopId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
     .where(eq(userAccounts.id, userAccountId))
     .limit(1);
   return row ?? null;
@@ -62,8 +68,8 @@ export async function findActiveAccountByEmail(
   const [row] = await db
     .select(contactColumns)
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .innerJoin(shops, eq(shops.id, people.shopId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
     .where(and(eq(userAccounts.email, email.toLowerCase()), eq(userAccounts.status, "active")))
     .limit(1);
   return row ?? null;

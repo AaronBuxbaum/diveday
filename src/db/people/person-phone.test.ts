@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
-import { people, shops, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver, editDiver } from "@/features/people/divers/store";
 import { registerDiverAtShop } from "@/features/people/self-registration";
@@ -70,7 +70,10 @@ describe("people.phone is E.164 on write", () => {
       fullName: "Nadia Okonkwo",
       phone: "(305) 555 0141",
     });
-    const [updated] = await db.select().from(people).where(eq(people.id, created.id));
+    const [updated] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, created.id));
     expect(updated?.phone).toBe("+13055550141");
   });
 
@@ -101,9 +104,11 @@ describe("people.phone is E.164 on write", () => {
     });
     if (!outcome.ok) throw new Error(`booking failed: ${outcome.reason}`);
     const [row] = await db
-      .select({ phone: people.phone })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.id, outcome.personId)));
+      .select({ phone: peopleWithRemoved.phone })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.id, outcome.personId)),
+      );
     expect(row?.phone).toBe(e164);
   });
 
@@ -118,9 +123,9 @@ describe("people.phone is E.164 on write", () => {
       phone: bare,
     });
     const [phoneOnly] = await db
-      .select({ phone: people.phone })
-      .from(people)
-      .where(eq(people.id, walkIn.personId));
+      .select({ phone: peopleWithRemoved.phone })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, walkIn.personId));
     expect(phoneOnly?.phone).toBe(e164);
 
     const withEmail = await registerDiverAtShop(db, {
@@ -130,9 +135,9 @@ describe("people.phone is E.164 on write", () => {
       phone: "(305) 555 0142",
     });
     const [matched] = await db
-      .select({ phone: people.phone })
-      .from(people)
-      .where(eq(people.id, withEmail.personId));
+      .select({ phone: peopleWithRemoved.phone })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, withEmail.personId));
     expect(matched?.phone).toBe("+13055550142");
   });
 
@@ -149,9 +154,9 @@ describe("people.phone is E.164 on write", () => {
     await commitContactImport(db, shop.id, prepareContactImport(csv), account.personId);
 
     const [row] = await db
-      .select({ phone: people.phone })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.email, email)));
+      .select({ phone: peopleWithRemoved.phone })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, email)));
     expect(row?.phone).toBe(e164);
   });
 });

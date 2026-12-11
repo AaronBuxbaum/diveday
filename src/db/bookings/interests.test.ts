@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listCertificationSummaries } from "@/db/certifications/self-declared-cards";
-import { bookings, courses, interests, people, personRoles, shops } from "@/db/schema";
+import { bookings, courses, interests, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import {
   createTrip,
   getTripRoster,
@@ -81,7 +81,10 @@ describe("askForDeparture (in-memory PGlite)", () => {
       ...visitor,
       declaration: { level: "open_water", noCertification: false, nitrox: false },
     });
-    const [person] = await db.select().from(people).where(eq(people.email, visitor.email));
+    const [person] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, visitor.email));
     if (!person) throw new Error("setup: joiner not created");
 
     const again = await askForDeparture(db, {
@@ -144,7 +147,7 @@ describe("askForDepartureAsKnownDiver", () => {
   async function knownDiver() {
     const { db, shop } = ctx;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Ines Duarte", email: "ines@example.com" })
       .returning();
     if (!person) throw new Error("setup: no person");
@@ -155,7 +158,7 @@ describe("askForDepartureAsKnownDiver", () => {
   it("puts the diver on file on a full trip's list as their own ask, adding nobody", async () => {
     const { db, shop, fullTrip } = await seededContext();
     const person = await knownDiver();
-    const before = await db.select({ id: people.id }).from(people);
+    const before = await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved);
 
     const outcome = await askForDepartureAsKnownDiver(db, {
       shopId: shop.id,
@@ -167,7 +170,9 @@ describe("askForDepartureAsKnownDiver", () => {
     const rows = await listDepartureInterests(db, shop.id, fullTrip.id);
     const row = rows.find((r) => r.person?.id === person.id);
     expect(row?.interest.askedBy).toBe("diver");
-    expect(await db.select({ id: people.id }).from(people)).toHaveLength(before.length);
+    expect(await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved)).toHaveLength(
+      before.length,
+    );
   });
 
   it("refuses while a seat is open, as the typed door does", async () => {
@@ -213,9 +218,9 @@ describe("askForDepartureAsKnownDiver", () => {
     const { db, shop, fullTrip } = await seededContext();
     const person = await knownDiver();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: new Date(nowMs()) })
-      .where(eq(people.id, person.id));
+      .where(eq(peopleWithRemoved.id, person.id));
     await expect(
       askForDepartureAsKnownDiver(db, {
         shopId: shop.id,
@@ -378,9 +383,9 @@ describe("deliverSeatOffer on a wait-list interest", () => {
     // the composer only because the test environment has no mail provider.
     const { db, shop, fullTrip, interestId, find } = await joined();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ courtesyEmailOptOutAt: new Date("2026-07-20T00:00:00.000Z") })
-      .where(eq(people.email, visitor.email));
+      .where(eq(peopleWithRemoved.email, visitor.email));
 
     await expect(
       deliverSeatOffer(db, {
@@ -540,9 +545,11 @@ describe("a shop-asked interest and a diver's own ask are one row", () => {
     if (!asked.ok) throw new Error(`join failed: ${asked.reason}`);
     const [row] = await db.select().from(interests).where(eq(interests.id, asked.interestId));
     const [owner] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Nora Quinn")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Nora Quinn")),
+      );
     return { db, shop, fullTrip, row, ownerId: owner?.id ?? "", interestId: asked.interestId };
   }
 

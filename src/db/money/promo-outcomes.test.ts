@@ -6,7 +6,7 @@ import {
   checkoutsOfEitherPurpose,
   courses,
   deals,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
 } from "@/db/schema";
@@ -69,7 +69,7 @@ async function checkout(
   if (!row) throw new Error("checkout insert failed");
   for (let seat = 0; seat < seats; seat += 1) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, fullName: `Diver ${session}-${seat}` })
       .returning();
     if (!person) throw new Error("person insert failed");

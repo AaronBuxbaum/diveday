@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, trips as tripRows } from "@/db/schema";
+import { bookings, peopleWithRemoved, trips as tripRows } from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { CAPABILITY_MAX_TTL_MS, CAPABILITY_MIN_TTL_MS } from "@/lib/bookings/booking-capabilities";
@@ -177,9 +177,9 @@ describe("booking capabilities (in-memory PGlite)", () => {
     if (!booking) throw new Error("expected booking");
     const erasedAt = nowDate();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: erasedAt, deletedAt: erasedAt })
-      .where(eq(people.id, booking.personId));
+      .where(eq(peopleWithRemoved.id, booking.personId));
 
     expect(
       await issueBookingCapability(db, { shopId: shop.id, bookingId, purpose: "readiness" }),

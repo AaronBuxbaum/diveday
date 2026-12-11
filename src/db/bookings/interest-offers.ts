@@ -33,11 +33,12 @@ import {
   type Interest,
   interests,
   people,
+  peopleWithRemoved,
   shops,
   trips,
 } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import {
   heldSeatCounts,
   seatHeld,
@@ -115,7 +116,7 @@ async function getOfferContext(db: AppDb, shopId: string, tripId: string, intere
       interest: interests,
       parentScope: parentInterest.scope,
       parentClosedAt: parentInterest.closedAt,
-      person: people,
+      person: peopleWithRemoved,
       trip: trips,
       shop: shops,
     })
@@ -126,7 +127,10 @@ async function getOfferContext(db: AppDb, shopId: string, tripId: string, intere
       parentInterest,
       and(eq(parentInterest.id, interests.parentInterestId), eq(parentInterest.shopId, shopId)),
     )
-    .leftJoin(people, and(eq(people.id, interests.personId), eq(people.shopId, shopId)))
+    .leftJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, interests.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(
       and(
         eq(interests.id, interestId),
@@ -1109,7 +1113,7 @@ export async function offerDepartureToDiver(
     const [diver] = await db
       .select({ fullName: people.fullName })
       .from(people)
-      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId), livePerson()))
+      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
       .limit(1);
     await recordTripActivity(db, {
       shopId: input.shopId,

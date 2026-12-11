@@ -5,7 +5,7 @@ import {
   cards,
   courses,
   interests,
-  people,
+  peopleWithRemoved,
   trips,
   waiverRecords,
 } from "@/db/schema/index";
@@ -25,7 +25,7 @@ const YEAR = { since: new Date("2020-01-01T12:00:00Z"), until: NOW };
 const HOUR = 3_600_000;
 
 async function person(db: AppDb, shopId: string, name: string): Promise<string> {
-  const [row] = await db.insert(people).values({ shopId, fullName: name }).returning();
+  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName: name }).returning();
   if (!row) throw new Error("person");
   return row.id;
 }

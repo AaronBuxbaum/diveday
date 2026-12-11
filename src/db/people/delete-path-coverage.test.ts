@@ -7,7 +7,7 @@ import {
   accountSessions,
   mediaDeletionAttempts,
   offlineReviewRefusals,
-  people,
+  peopleWithRemoved,
   shops,
   userAccounts,
 } from "@/db/schema";
@@ -414,13 +414,13 @@ describe("shop-scoped delete-path coverage", () => {
     const [shop] = await db.select().from(shops).where(eq(shops.slug, "blue-mantis")).limit(1);
     if (!shop) throw new Error("test setup: the canonical demo shop is missing");
     const [purgedPerson] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: shop.id,
         fullName: "Delete Path Session",
         email: "delete-path-session@example.com",
       })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!purgedPerson) throw new Error("test setup: expected a non-staff demo person");
     const [purgedAccount] = await db
       .insert(userAccounts)

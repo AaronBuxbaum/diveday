@@ -27,7 +27,7 @@ const { sendNotification } = await import("@/db/messages/notifications");
 const { offerSeats } = await import("./interest-offers");
 const { createBoat } = await import("@/features/crew-and-boats/boats/store");
 const { askAnytime, resolveInterestUnsubscribeToken } = await import("./interests");
-const { deals, interests, people } = await import("@/db/schema");
+const { deals, interests, peopleWithRemoved } = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
 );
@@ -166,7 +166,10 @@ describe("offerSeats with a discount", () => {
     const taken = await askAnytime(db, { shopId: shop.id, ...nora, declaration: openWater });
     const free = await askAnytime(db, { shopId: shop.id, ...priya, declaration: openWater });
     // Nora was cold-emailed about this very departure an hour ago.
-    const [noraPerson] = await db.select().from(people).where(eq(people.email, nora.email));
+    const [noraPerson] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, nora.email));
     if (!noraPerson) throw new Error("setup: person missing");
     const hourAgo = new Date(nowDate().getTime() - HOUR_MS);
     const [existing] = await db

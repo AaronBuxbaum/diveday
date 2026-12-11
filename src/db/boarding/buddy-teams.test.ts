@@ -4,7 +4,7 @@ import {
   bookings,
   buddyTeamEvents,
   buddyTeamMembers,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
   trips,
@@ -507,10 +507,22 @@ describe("buddy teams (in-memory PGlite)", () => {
     });
     if (!alphas.ok || !zulus.ok) throw new Error("expected two teams");
 
-    await db.update(people).set({ fullName: "Alpha Adler" }).where(eq(people.id, a.person.id));
-    await db.update(people).set({ fullName: "Alpha Brecht" }).where(eq(people.id, b.person.id));
-    await db.update(people).set({ fullName: "Zulu Cabral" }).where(eq(people.id, c.person.id));
-    await db.update(people).set({ fullName: "Zulu Dorn" }).where(eq(people.id, staff.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Alpha Adler" })
+      .where(eq(peopleWithRemoved.id, a.person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Alpha Brecht" })
+      .where(eq(peopleWithRemoved.id, b.person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Zulu Cabral" })
+      .where(eq(peopleWithRemoved.id, c.person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ fullName: "Zulu Dorn" })
+      .where(eq(peopleWithRemoved.id, staff.id));
 
     // The premise: both teams were formed at one instant.
     const stamps = await db
@@ -845,7 +857,10 @@ describe("the buddy-team recorder must be live staff (defense in depth)", () => 
     const { db, shop, trip, a, b, staff } = await buddyContext();
     // `deleteDiver`'s soft delete, which touches nothing but this column — the
     // staff roles that authorized them are all still sitting there.
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, staff.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, staff.id));
 
     expect(
       await formBuddyTeam(db, {
@@ -903,7 +918,10 @@ describe("the buddy-team recorder must be live staff (defense in depth)", () => 
     // naming: a removed staff member must not be able to take a standing team
     // apart, which would delete the membership rows and leave only a trail entry
     // in their name.
-    await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, staff.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: nowDate() })
+      .where(eq(peopleWithRemoved.id, staff.id));
     expect(
       await dissolveBuddyTeam(db, {
         shopId: shop.id,
@@ -918,7 +936,10 @@ describe("the buddy-team recorder must be live staff (defense in depth)", () => 
 
     // Demotion is the case the hand-rolled join did catch, and the rewrite must
     // keep catching it: every staff role gone, a `diver` row left.
-    await db.update(people).set({ deletedAt: null }).where(eq(people.id, staff.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: null })
+      .where(eq(peopleWithRemoved.id, staff.id));
     await db
       .delete(personRoles)
       .where(and(eq(personRoles.personId, staff.id), inArray(personRoles.role, [...STAFF_ROLES])));

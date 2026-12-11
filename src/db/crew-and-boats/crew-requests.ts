@@ -8,6 +8,7 @@ import {
   crewAssignmentRequests,
   crewAvailabilityBlocks,
   people,
+  peopleWithRemoved,
   personRoles,
   shops,
   trips,
@@ -79,7 +80,7 @@ async function mayWriteFor(
     .select({ role: personRoles.role })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.id, actorPersonId), eq(people.shopId, shopId), isNull(people.deletedAt)));
+    .where(and(eq(people.id, actorPersonId), eq(people.shopId, shopId)));
   if (!roles.some((row) => STAFF_ROLES.includes(row.role as (typeof STAFF_ROLES)[number]))) {
     return false;
   }
@@ -189,13 +190,7 @@ export async function recordCrewAvailabilityBlock(
     const [subject] = await tx
       .select({ id: people.id })
       .from(people)
-      .where(
-        and(
-          eq(people.id, input.personId),
-          eq(people.shopId, input.shopId),
-          isNull(people.deletedAt),
-        ),
-      )
+      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
       .limit(1);
     if (!subject) return { ok: false, reason: "person_not_found" };
 
@@ -236,13 +231,13 @@ export async function listPendingTimeOff(
     .select({
       id: crewAvailabilityBlocks.id,
       personId: crewAvailabilityBlocks.personId,
-      personName: people.fullName,
+      personName: peopleWithRemoved.fullName,
       startsOn: crewAvailabilityBlocks.startsOn,
       endsOn: crewAvailabilityBlocks.endsOn,
       note: crewAvailabilityBlocks.note,
     })
     .from(crewAvailabilityBlocks)
-    .innerJoin(people, eq(people.id, crewAvailabilityBlocks.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, crewAvailabilityBlocks.personId))
     .where(
       and(
         eq(crewAvailabilityBlocks.shopId, shopId),
@@ -344,9 +339,9 @@ export async function listCrewAssignmentRequests(
 ): Promise<CrewAssignmentRequest[]> {
   if (tripIds.length === 0) return [];
   const rows = await db
-    .select({ request: crewAssignmentRequests, person: people })
+    .select({ request: crewAssignmentRequests, person: peopleWithRemoved })
     .from(crewAssignmentRequests)
-    .innerJoin(people, eq(people.id, crewAssignmentRequests.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, crewAssignmentRequests.personId))
     .where(and(eq(crewAssignmentRequests.shopId, shopId), isNull(crewAssignmentRequests.deletedAt)))
     .orderBy(asc(crewAssignmentRequests.requestedAt));
   const wanted = new Set(tripIds);

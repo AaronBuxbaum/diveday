@@ -4,7 +4,7 @@ import { softDeleteCard } from "@/db/certifications/card-delete";
 import type { AppDb } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import type { CertificationAgency, DiveSpecialty } from "@/db/schema";
-import { cards, people } from "@/db/schema";
+import { cards, peopleWithRemoved } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
 import { asLevelCard, asSpecialtyCard } from "@/lib/certifications/card-ledger";
 
@@ -54,10 +54,11 @@ export async function createCertification(db: AppDb, input: NewCertification) {
   try {
     return await db.transaction(async (tx) => {
       const [person] = await tx
-        .select({ id: people.id })
-        .from(people)
-        // diveday:allow-deleted-people: removed records retain cards for restoration.
-        .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .where(
+          and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+        )
         .limit(1)
         .for("no key update");
       if (!person) return null;
@@ -108,10 +109,11 @@ export type NewSpecialtyCertification = {
  */
 export async function createSpecialtyCertification(db: AppDb, input: NewSpecialtyCertification) {
   const [person] = await db
-    .select({ id: people.id })
-    .from(people)
-    // diveday:allow-deleted-people: tenant proof for a card write; a removed record keeps its cards and may be restored.
-    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(
+      and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .limit(1);
   if (!person) return null;
   try {

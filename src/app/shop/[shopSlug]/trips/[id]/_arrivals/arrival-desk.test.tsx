@@ -6,7 +6,7 @@ import { isValidElement, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCertification } from "@/db/boarding/readiness";
 import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
-import { bookings, cards, lostItems, people, trips } from "@/db/schema";
+import { bookings, cards, lostItems, peopleWithRemoved, trips } from "@/db/schema";
 import { listCheckInQueue } from "@/features/boarding/check-in/store";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { turnAwayReasons } from "@/lib/boarding/turn-away";
@@ -318,7 +318,7 @@ describe("a turned-away row around the boat's start", () => {
   it("offers a party's lead Remove, never the move", async () => {
     const { seat, at } = await turnedAwaySeat();
     const [member] = await seat.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: seat.shop.id, fullName: "Pia Party" })
       .returning();
     if (!member) throw new Error("member insert failed");

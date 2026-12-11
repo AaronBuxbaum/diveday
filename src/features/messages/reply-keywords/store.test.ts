@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { createBooking, createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { recordInboundMessage } from "@/db/messages/inbound-messages";
-import { bookings, inboundMessages, people, staffReplies, trips } from "@/db/schema/index";
+import {
+  bookings,
+  inboundMessages,
+  peopleWithRemoved,
+  staffReplies,
+  trips,
+} from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -60,9 +66,9 @@ async function context() {
   });
   if (!booked.ok) throw new Error("setup booking failed");
   const [diver] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.email, DIVER.email)))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, DIVER.email)))
     .limit(1);
   if (!diver) throw new Error("setup diver missing");
   // Every departure this diver could reply about is inside the trip's own
@@ -299,7 +305,10 @@ describe("handleInboundReplyKeyword — what it refuses", () => {
     const { db, shop, bookingId, personId, now } = await context();
     const provider = acceptingProvider();
     // The diver's phone, reachable on WhatsApp, stored with its country code.
-    await db.update(people).set({ phone: "+1-305-555-0142" }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: "+1-305-555-0142" })
+      .where(eq(peopleWithRemoved.id, personId));
     // A different number in a different country whose last ten digits are the
     // diver's. `phoneMatches` files this on their record — attribution's own
     // trade — and a keyword must still refuse it.
@@ -473,7 +482,10 @@ describe("handleInboundReplyKeyword — what it does", () => {
     const provider = acceptingProvider();
     // A number nobody else in the seeded shop holds, stored as every writer
     // stores one (E.164).
-    await db.update(people).set({ phone: "+447700900123" }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: "+447700900123" })
+      .where(eq(peopleWithRemoved.id, personId));
     await handleInboundReplyKeyword(db, {
       shopId: shop.id,
       inboundMessageId: await inbound(db, shop.id, "C", { channel, from, receivedAt: now }),

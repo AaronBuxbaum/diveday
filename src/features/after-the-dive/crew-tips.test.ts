@@ -7,7 +7,7 @@ import {
   boats,
   bookings,
   executedDives,
-  people,
+  peopleWithRemoved,
   shops,
   tripAssignments,
   tripDives,
@@ -32,7 +32,7 @@ async function bareShop(db: AppDb) {
 }
 
 async function person(db: AppDb, shopId: string, fullName: string) {
-  const [row] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!row) throw new Error("person insert failed");
   return row;
 }

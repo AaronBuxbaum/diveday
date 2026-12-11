@@ -12,7 +12,7 @@ import {
   bookingCapabilities,
   bookings,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   tripScheduleDays,
   trips,
 } from "@/db/schema";
@@ -190,9 +190,9 @@ describe("sendRescheduleNotices", () => {
 
     // Every message's address is the address on its own booking's person.
     const addressed = await db
-      .select({ bookingId: bookings.id, email: people.email })
+      .select({ bookingId: bookings.id, email: peopleWithRemoved.email })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(inArray(bookings.id, [priya, sam, kid]));
     const own = new Map(addressed.map((row) => [row.bookingId, row.email]));
     expect(email.sent).toHaveLength(2);
@@ -306,7 +306,10 @@ describe("sendRescheduleNotices", () => {
   it("tells each seat where to meet when only the meeting point moved", async () => {
     const { db, shop, reef, kid, moved, now } = await movedTrip();
     const [kidRow] = await db.select().from(bookings).where(eq(bookings.id, kid));
-    await db.update(people).set({ phone: "+13055550143" }).where(eq(people.id, kidRow.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: "+13055550143" })
+      .where(eq(peopleWithRemoved.id, kidRow.personId));
     await db
       .update(trips)
       .set({ meetingPointLabel: "North Pier", meetingPointAddress: "1 Dock St" })
@@ -657,7 +660,10 @@ describe("the trip-prep link on a notice that does not go", () => {
     const { moved, options } = await send();
     const { db, shop, kid, now } = moved;
     const [kidRow] = await db.select().from(bookings).where(eq(bookings.id, kid));
-    await db.update(people).set({ phone: "+13055550143" }).where(eq(people.id, kidRow.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: "+13055550143" })
+      .where(eq(peopleWithRemoved.id, kidRow.personId));
     await recordSmsKeyword(db, { phone: "+13055550143", optedOut: true, keywordAt: now });
     await sendRescheduleNotices(db, shop.id, payload(moved), { ...options, now });
     expect(

@@ -2,7 +2,14 @@ import { and, count, eq, gt, gte, isNull, lt, ne } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { requestCrewAssignment } from "@/db/crew-and-boats/crew-requests";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
-import { bookings, people, personRoles, tripAssignments, trips } from "@/db/schema/index";
+import {
+  bookings,
+  people,
+  peopleWithRemoved,
+  personRoles,
+  tripAssignments,
+  trips,
+} from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import { seatDiver } from "@/features/bookings/seat-diver";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -56,14 +63,17 @@ export async function askForAnIntroSessionPastItsRatio(
     .select({ id: people.id })
     .from(people)
     .innerJoin(personRoles, eq(people.id, personRoles.personId))
-    .where(
-      and(eq(people.shopId, shopId), eq(personRoles.role, "instructor"), isNull(people.deletedAt)),
-    )
+    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "instructor")))
     .orderBy(people.fullName);
   const [asker] = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, DEV_STAFF_LOGINS.divemaster.email)))
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, shopId),
+        eq(peopleWithRemoved.email, DEV_STAFF_LOGINS.divemaster.email),
+      ),
+    )
     .limit(1);
   const [kept, relief] = instructors;
   if (!kept || !relief || !asker) return null;

@@ -68,7 +68,6 @@ export async function seedHistoryCrew(
           eq(people.shopId, shopId),
           eq(people.id, visitor.personId),
           eq(personRoles.role, visitor.staffRole),
-          isNull(people.deletedAt),
           isNull(people.anonymizedAt),
         ),
       )

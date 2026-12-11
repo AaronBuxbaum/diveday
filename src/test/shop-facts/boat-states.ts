@@ -6,7 +6,7 @@ import { bookings, people, trips, waiverRecords } from "@/db/schema/index";
 import { seedArrivals } from "@/db/seed/arrivals";
 import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { checkInBooking } from "@/features/boarding/check-in/store";
 import { HOUR_MS } from "@/lib/time/clock";
 import { anActiveStaffPerson } from "./active-staff";
@@ -55,7 +55,6 @@ export async function checkInADiverThenBlockThem(
         eq(trips.status, "scheduled"),
         gte(trips.startsAt, now),
         liveTrip(),
-        livePerson(),
       ),
     )
     .orderBy(trips.startsAt, people.fullName);
@@ -116,7 +115,7 @@ export async function leaveASeatUncounted(
     .selectDistinct({ id: people.id, fullName: people.fullName })
     .from(people)
     .innerJoin(bookings, eq(bookings.personId, people.id))
-    .where(and(eq(people.shopId, shopId), livePerson(), notInArray(people.id, aboard)))
+    .where(and(eq(people.shopId, shopId), notInArray(people.id, aboard)))
     .orderBy(people.fullName)
     .limit(2);
   const [person, turnedAway] = candidates;

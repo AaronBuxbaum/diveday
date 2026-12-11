@@ -14,7 +14,7 @@ import {
   bookingPaymentEvents,
   bookings,
   collectionEntries,
-  people,
+  peopleWithRemoved,
   shops,
   tripCreditEntries,
   trips,
@@ -244,7 +244,10 @@ it("refuses erased beneficiaries, disabled staff, currency changes, and foreign 
     .update(userAccounts)
     .set({ status: "active" })
     .where(eq(userAccounts.personId, actor.id));
-  await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, diver.id));
+  await db
+    .update(peopleWithRemoved)
+    .set({ deletedAt: nowDate() })
+    .where(eq(peopleWithRemoved.id, diver.id));
   expect(await redeemTripCredit(db, redeem)).toMatchObject({ ok: false, reason: "not_found" });
   const [other] = await db
     .insert(shops)

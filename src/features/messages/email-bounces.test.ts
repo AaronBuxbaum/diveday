@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { emailBounces, people } from "@/db/schema/index";
+import { emailBounces, peopleWithRemoved } from "@/db/schema/index";
 import type { SesBounceReport } from "@/features/messages/email-events";
 import { fileScopedShopContext } from "@/test/db";
 import { listEmailBounces, recordEmailBounces } from "./email-bounces";
@@ -34,9 +34,9 @@ function report(overrides: Partial<SesBounceReport> = {}): SesBounceReport {
 
 async function staffId(): Promise<{ id: string; fullName: string }> {
   const [person] = await ctx.db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
-    .where(eq(people.shopId, ctx.shop.id))
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, ctx.shop.id))
     .limit(1);
   if (!person) throw new Error("seeded person missing");
   return person;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderLineItems, orders, people, shops } from "@/db/schema/index";
+import { orderLineItems, orders, peopleWithRemoved, shops } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { listOrderLinesForExport } from "./order-export";
 
@@ -12,7 +12,7 @@ async function orderFor(
   status: "open" | "paid" = "paid",
 ) {
   const { db } = ctx;
-  const [person] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!person) throw new Error("person insert failed");
   const total = lines.reduce((sum, line) => sum + line.cents, 0);
   const [order] = await db

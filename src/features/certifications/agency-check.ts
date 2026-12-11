@@ -6,7 +6,14 @@ import { levelCardLevel, specialtyCardSpecialty } from "@/db/certifications/card
 import type { AppDb, DbExecutor } from "@/db/client";
 import { reverseNitroxReview } from "@/db/gear/nitrox";
 import { isUniqueConstraintViolation, queryAll } from "@/db/platform/query-helpers";
-import { type Card, type Certification, cards, people, shops } from "@/db/schema/index";
+import {
+  type Card,
+  type Certification,
+  cards,
+  people,
+  peopleWithRemoved,
+  shops,
+} from "@/db/schema/index";
 import { isUnsightedSelfDeclaration, needsCardSighting } from "@/lib/boarding/readiness";
 import {
   AGENCY_CHECKS,
@@ -69,7 +76,6 @@ export async function certificationForAgencyCheck(
         eq(cards.personId, input.personId),
         eq(people.shopId, input.shopId),
         isNull(cards.deletedAt),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
       ),
     )
@@ -179,14 +185,14 @@ export async function listedCardForAgencyCheck(
   identity: { birthDate: string | null; cardNumber: string };
 } | null> {
   const person = {
-    fullName: people.fullName,
-    dateOfBirth: people.dateOfBirth,
+    fullName: peopleWithRemoved.fullName,
+    dateOfBirth: peopleWithRemoved.dateOfBirth,
     padiChecksEnabled: shops.padiChecksEnabled,
   };
   const live = and(
-    eq(people.shopId, input.shopId),
-    isNull(people.deletedAt),
-    isNull(people.anonymizedAt),
+    eq(peopleWithRemoved.shopId, input.shopId),
+    isNull(peopleWithRemoved.deletedAt),
+    isNull(peopleWithRemoved.anonymizedAt),
   );
   let row: (ListedCardRow & { kind: AgencyListedKind }) | undefined;
   if (input.cardType === "nitrox") {
@@ -204,7 +210,7 @@ export async function listedCardForAgencyCheck(
           ...person,
         })
         .from(cards)
-        .innerJoin(people, eq(people.id, cards.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, cards.personId))
         .innerJoin(shops, eq(shops.id, cards.shopId))
         .where(
           and(
@@ -234,7 +240,7 @@ export async function listedCardForAgencyCheck(
           ...person,
         })
         .from(cards)
-        .innerJoin(people, eq(people.id, cards.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, cards.personId))
         .innerJoin(shops, eq(shops.id, cards.shopId))
         .where(
           and(
@@ -297,7 +303,7 @@ export async function recordAgencyCheckVerdict(
 }
 
 /** The staffer who ran a card's last check, read beside the card. */
-const checker = alias(people, "agency_checker");
+const checker = alias(peopleWithRemoved, "agency_checker");
 
 /** The columns {@link agencyCheckLast} reads, for a select joined to {@link checker}. */
 const lastCheckColumns = {
@@ -354,13 +360,13 @@ export async function listAgencyCheckableCards(
         selfDeclaredAt: cards.selfDeclaredAt,
         importedAt: cards.importedAt,
         reviewedAt: cards.reviewedAt,
-        fullName: people.fullName,
-        dateOfBirth: people.dateOfBirth,
+        fullName: peopleWithRemoved.fullName,
+        dateOfBirth: peopleWithRemoved.dateOfBirth,
         padiChecksEnabled: shops.padiChecksEnabled,
         ...lastCheckColumns,
       })
       .from(cards)
-      .innerJoin(people, eq(people.id, cards.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, cards.personId))
       .innerJoin(shops, eq(shops.id, cards.shopId))
       .leftJoin(checker, checkerJoin)
       .where(
@@ -368,10 +374,10 @@ export async function listAgencyCheckableCards(
           eq(cards.shopId, input.shopId),
           eq(cards.kind, "level"),
           inArray(cards.personId, personIds),
-          eq(people.shopId, input.shopId),
+          eq(peopleWithRemoved.shopId, input.shopId),
           isNull(cards.deletedAt),
-          isNull(people.deletedAt),
-          isNull(people.anonymizedAt),
+          isNull(peopleWithRemoved.deletedAt),
+          isNull(peopleWithRemoved.anonymizedAt),
           // Narrowed again by `checkableQuery`; this only keeps settled cards out of the read.
           or(eq(cards.status, "pending"), isNotNull(cards.importedAt)),
         ),
@@ -380,8 +386,8 @@ export async function listAgencyCheckableCards(
   // The nitrox and specialty cards, narrowed by the same rule the action
   // judges them by (`checkableListedQuery`).
   const person = {
-    fullName: people.fullName,
-    dateOfBirth: people.dateOfBirth,
+    fullName: peopleWithRemoved.fullName,
+    dateOfBirth: peopleWithRemoved.dateOfBirth,
     padiChecksEnabled: shops.padiChecksEnabled,
     ...lastCheckColumns,
     ...lastCheckColumns,
@@ -403,7 +409,7 @@ export async function listAgencyCheckableCards(
           ...person,
         })
         .from(cards)
-        .innerJoin(people, eq(people.id, cards.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, cards.personId))
         .innerJoin(shops, eq(shops.id, cards.shopId))
         .leftJoin(checker, checkerJoin)
         .where(
@@ -411,10 +417,10 @@ export async function listAgencyCheckableCards(
             eq(cards.shopId, input.shopId),
             eq(cards.kind, "nitrox"),
             inArray(cards.personId, personIds),
-            eq(people.shopId, input.shopId),
+            eq(peopleWithRemoved.shopId, input.shopId),
             isNull(cards.deletedAt),
-            isNull(people.deletedAt),
-            isNull(people.anonymizedAt),
+            isNull(peopleWithRemoved.deletedAt),
+            isNull(peopleWithRemoved.anonymizedAt),
             or(eq(cards.status, "pending"), isNotNull(cards.importedAt)),
           ),
         )
@@ -436,7 +442,7 @@ export async function listAgencyCheckableCards(
           ...person,
         })
         .from(cards)
-        .innerJoin(people, eq(people.id, cards.personId))
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, cards.personId))
         .innerJoin(shops, eq(shops.id, cards.shopId))
         .leftJoin(checker, checkerJoin)
         .where(
@@ -444,10 +450,10 @@ export async function listAgencyCheckableCards(
             eq(cards.shopId, input.shopId),
             eq(cards.kind, "specialty"),
             inArray(cards.personId, personIds),
-            eq(people.shopId, input.shopId),
+            eq(peopleWithRemoved.shopId, input.shopId),
             isNull(cards.deletedAt),
-            isNull(people.deletedAt),
-            isNull(people.anonymizedAt),
+            isNull(peopleWithRemoved.deletedAt),
+            isNull(peopleWithRemoved.anonymizedAt),
             or(eq(cards.status, "pending"), isNotNull(cards.importedAt)),
           ),
         )
@@ -589,7 +595,6 @@ export async function certificationForAgencyOffer(
         isNotNull(cards.agencyCheckedAt),
         eq(people.shopId, input.shopId),
         isNull(cards.deletedAt),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
       ),
     )
@@ -654,14 +659,14 @@ export async function addAgencyListedCards(
     return await db.transaction(async (tx) => {
       // Lock the diver so two posts of the same offer serialize.
       const [person] = await tx
-        .select({ id: people.id })
-        .from(people)
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
         .where(
           and(
-            eq(people.id, input.personId),
-            eq(people.shopId, input.shopId),
-            isNull(people.deletedAt),
-            isNull(people.anonymizedAt),
+            eq(peopleWithRemoved.id, input.personId),
+            eq(peopleWithRemoved.shopId, input.shopId),
+            isNull(peopleWithRemoved.deletedAt),
+            isNull(peopleWithRemoved.anonymizedAt),
           ),
         )
         .for("no key update")

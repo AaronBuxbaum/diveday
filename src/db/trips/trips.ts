@@ -78,7 +78,7 @@ export {
   type TripCrewOutcome,
   tripCrewByTrip,
 } from "./trips-crew";
-export { livePerson, livePublicTripForShop, liveTrip, notRehearsal } from "./trips-live";
+export { livePublicTripForShop, liveTrip, notRehearsal } from "./trips-live";
 export {
   getTripRoster,
   listTripDiverContacts,

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDb } from "@/db/client";
-import { bookings, people, shops, tripReviews, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, shops, tripReviews, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { armClaudeFixtures } from "@/features/ai/assists/e2e-fixtures";
 
@@ -36,7 +36,7 @@ async function seedWaitingReview(db: AppDb, shopId: string, now: Date): Promise<
     .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .leftJoin(tripReviews, eq(tripReviews.bookingId, bookings.id))
     .where(
       and(
@@ -49,7 +49,7 @@ async function seedWaitingReview(db: AppDb, shopId: string, now: Date): Promise<
     // Every seat on one departure shares its `startsAt`, and a booking id is a
     // random uuid per database, so the departure alone picked a different diver
     // each run. The name, then the id, is the same seat every time.
-    .orderBy(desc(trips.startsAt), asc(people.fullName), asc(bookings.id))
+    .orderBy(desc(trips.startsAt), asc(peopleWithRemoved.fullName), asc(bookings.id))
     .limit(1);
   if (!seat?.personId) return;
   await db.insert(tripReviews).values({

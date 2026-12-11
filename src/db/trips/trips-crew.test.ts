@@ -4,7 +4,14 @@ import { getTripManifest, recordCrewRollCall } from "@/db/boarding/manifests";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import type { Course } from "@/db/schema";
-import { bookings, courses, crewAvailabilityBlocks, people, personRoles, shops } from "@/db/schema";
+import {
+  bookings,
+  courses,
+  crewAvailabilityBlocks,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+} from "@/db/schema";
 import { deleteDiver } from "@/features/people/divers/store";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { courseCrewGap, courseSession } from "@/lib/training/course-ratios";
@@ -426,7 +433,7 @@ describe("trip crew (CR-007: cross-tenant write path)", () => {
     // The seed carries one instructor; this session needs two so the ratio has
     // somewhere to fall from when one of them calls in sick.
     const [second] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, fullName: "Ana Silva", email: "ana-silva@example.com" })
       .returning();
     if (!second) throw new Error("failed to insert second instructor");
@@ -1302,7 +1309,7 @@ describe("changeTripCrewOutcome", () => {
     // A person who holds no staff role in this shop is a different refusal and
     // keeps the general sentence: nothing about a second boat is true of them.
     const [stranger] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Not on the roster" })
       .returning();
     if (!stranger) throw new Error("person not created");
@@ -1369,7 +1376,7 @@ describe("changeTripCrewOutcome", () => {
  * **A staff member removed from the diver list is not crew.**
  *
  * `deleteDiver` soft-deletes a person who holds the `diver` role, and staff
- * who also dive hold both. Until `livePerson()` (src/db/trips/trips-live.ts) the
+ * who also dive hold both. Until the live-person filter the
  * staff list and the crew-change eligibility read did not look at
  * `deleted_at`, so a deleted dual-role person stayed in every crew picker and
  * could be put on a boat. The seed has no dual-role person, so one is made.
@@ -1377,9 +1384,9 @@ describe("changeTripCrewOutcome", () => {
 describe("a dual-role person removed as a diver", () => {
   async function dualRolePerson(db: AppDb, shopId: string) {
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, fullName: "Ines Dual-Role", email: "ines.dual@example.invalid" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!person) throw new Error("insert failed");
     await db.insert(personRoles).values([
       { personId: person.id, role: "diver" },

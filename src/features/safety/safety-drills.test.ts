@@ -1,7 +1,13 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles, safetyDrills, shops, userAccounts } from "@/db/schema/index";
+import {
+  peopleWithRemoved,
+  personRoles,
+  safetyDrills,
+  shops,
+  userAccounts,
+} from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
 import { calendarDateInTimezone, shiftCalendarDateMonths } from "@/lib/time/calendar-date";
 import { DAY_MS, nowDate, nowMs } from "@/lib/time/clock";
@@ -61,7 +67,7 @@ describe("recordSafetyDrill", () => {
     const { db, shop } = ctx;
     const { today } = await cast();
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Ada" })
       .returning();
     if (!diver) throw new Error("person insert failed");
@@ -118,7 +124,10 @@ describe("recordSafetyDrill", () => {
       heldOn: today,
       participantIds: [],
     });
-    const [owner] = await db.select().from(people).where(eq(people.id, ownerId));
+    const [owner] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, ownerId));
     const [drill] = await listSafetyDrills(db, shop.id, { from: today, to: today });
     expect(drill).toMatchObject({ recordedBy: owner?.fullName, recordedAt: expect.any(Date) });
   });
@@ -128,7 +137,7 @@ describe("recordSafetyDrill", () => {
     const before = await db.select().from(safetyDrills).where(eq(safetyDrills.shopId, shop.id));
     const { ownerId, today } = await cast();
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Ada" })
       .returning();
     if (!diver) throw new Error("person insert failed");
@@ -181,7 +190,7 @@ describe("lastSafetyDrills and deleteSafetyDrill", () => {
     const { db, shop } = ctx;
     const { ownerId, today } = await cast();
     const [manager] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Mia", email: "mia.drills@shop.example" })
       .returning();
     if (!manager) throw new Error("person insert failed");

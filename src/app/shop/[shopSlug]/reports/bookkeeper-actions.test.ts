@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { canPersonExportShopData } from "@/db/export";
-import { activityEventsAllAudiences, people, shops } from "@/db/schema";
+import { activityEventsAllAudiences, peopleWithRemoved, shops } from "@/db/schema";
 import {
   consumeBookkeeperConfirmation,
   issueBookkeeperConfirmation,
@@ -201,7 +201,7 @@ describe("saveBookkeeperAction", () => {
   it("logs and tells the owners when someone re-arms an address whose setter lapsed", async () => {
     const { db, shop, personId } = await asOwner();
     const [gone] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Former Manager", email: "former@shop.example" })
       .returning();
     if (!gone) throw new Error("person insert failed");

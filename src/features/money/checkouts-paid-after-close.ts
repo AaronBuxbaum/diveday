@@ -18,7 +18,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema/index";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
@@ -86,14 +86,17 @@ export async function listPaidAfterCloseCheckouts(
   const names = await db
     .select({
       checkoutId: checkoutBookingsOfEitherPurpose.checkoutId,
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
     })
     .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
       bookings,
       and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
     )
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(
       and(
         eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
@@ -103,7 +106,7 @@ export async function listPaidAfterCloseCheckouts(
         ),
       ),
     )
-    .orderBy(asc(bookings.createdAt), asc(people.fullName), asc(bookings.id));
+    .orderBy(asc(bookings.createdAt), asc(peopleWithRemoved.fullName), asc(bookings.id));
   const namesByCheckout = new Map<string, string[]>();
   for (const { checkoutId, fullName } of names) {
     namesByCheckout.set(checkoutId, [...(namesByCheckout.get(checkoutId) ?? []), fullName]);

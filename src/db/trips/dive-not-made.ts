@@ -6,7 +6,7 @@ import { recordTripActivity } from "@/db/platform/operations";
 import {
   diveNotMadeEvents,
   executedDives,
-  people,
+  peopleWithRemoved,
   rollCallEventsBothSubjects,
   tripAssignments,
   tripScheduleDays,
@@ -253,11 +253,10 @@ async function standingWords(
       diveNumber: diveNotMadeEvents.diveNumber,
       word: diveNotMadeEvents.word,
       at: diveNotMadeEvents.recordedAt,
-      // diveday:allow-deleted-people: the trail names whoever recorded it, as recorded.
-      by: people.fullName,
+      by: peopleWithRemoved.fullName,
     })
     .from(diveNotMadeEvents)
-    .innerJoin(people, eq(people.id, diveNotMadeEvents.recordedByPersonId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, diveNotMadeEvents.recordedByPersonId))
     .where(
       and(
         eq(diveNotMadeEvents.shopId, shopId),

@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, priorVisits, shops, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, priorVisits, shops, trips } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { shopFirstBooking } from "./first-booking";
@@ -50,7 +50,7 @@ async function aSeat(
   fullName: string,
   status: "booked" | "cancelled" | "no_show" = "booked",
 ) {
-  const [person] = await db.insert(people).values({ shopId, fullName }).returning();
+  const [person] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
   if (!person) throw new Error("test person insert failed");
   const [booking] = await db
     .insert(bookings)
@@ -199,7 +199,7 @@ describe("shopFirstBooking", () => {
     const trip = await aDeparture(db, shopId, new Date("2026-09-05T12:30:00.000Z"));
     const booking = await aSeat(db, shopId, trip.id, "Ravi Chandra");
     const [imported] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId, fullName: "Yara Halabi" })
       .returning();
     if (!imported) throw new Error("test person insert failed");

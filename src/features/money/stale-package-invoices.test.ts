@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { orderLineItems, orders, people, shops } from "@/db/schema/index";
+import { orderLineItems, orders, peopleWithRemoved, shops } from "@/db/schema/index";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { DAY_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -56,7 +56,11 @@ async function openOrder(
     status?: "open" | "paid";
   },
 ) {
-  const [person] = await db.select().from(people).where(eq(people.shopId, shopId)).limit(1);
+  const [person] = await db
+    .select()
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shopId))
+    .limit(1);
   if (!person) throw new Error("person missing");
   const [order] = await db
     .insert(orders)
@@ -220,7 +224,7 @@ describe("voidStalePublicPackageInvoices", () => {
       .values({ name: "Other Reef", slug: "other-reef-stale-invoices", timezone: "UTC" })
       .returning();
     if (!other) throw new Error("shop insert failed");
-    await db.insert(people).values({ shopId: other.id, fullName: "Ola Other" });
+    await db.insert(peopleWithRemoved).values({ shopId: other.id, fullName: "Ola Other" });
     const ours = await openOrder(db, shop.id, { invoiceId: "in_ours", ageDays: 8 });
     const theirs = await openOrder(db, other.id, { invoiceId: "in_theirs", ageDays: 8 });
     const { provider, voided } = recordingInvoicing();

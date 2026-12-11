@@ -7,7 +7,7 @@ import {
   cards,
   orderLineItems,
   orders,
-  people,
+  peopleWithRemoved,
   trips,
   waiverRecords,
 } from "@/db/schema";
@@ -26,12 +26,12 @@ export async function seedReturningDivers(
   db: DbExecutor,
   shopId: string,
   actorId: string,
-  customers: (typeof people.$inferSelect)[],
+  customers: (typeof peopleWithRemoved.$inferSelect)[],
 ): Promise<void> {
   // These three already have signed current releases and verified cards; do
   // not clear the deliberately unsigned release on the first reef seat.
   const regulars = [customers[3], customers[4], customers[5]].filter(
-    (person): person is typeof people.$inferSelect => !!person,
+    (person): person is typeof peopleWithRemoved.$inferSelect => !!person,
   );
   if (regulars.length !== 3) throw new Error("seed: returning divers missing");
   const template = await getCurrentWaiverTemplate(db, shopId);
@@ -65,9 +65,9 @@ export async function seedReturningDivers(
   // Their profiles and reviewed cards were on file before these departures.
   const ids = regulars.map((person) => person.id);
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ createdAt: at(-500, 9) })
-    .where(and(eq(people.shopId, shopId), inArray(people.id, ids)));
+    .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, ids)));
   await db
     .update(cards)
     .set({ createdAt: at(-450, 15) })

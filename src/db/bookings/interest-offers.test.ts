@@ -5,7 +5,7 @@ import {
   bookings,
   cards,
   interests,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripRequirements,
   trips as tripsTable,
@@ -29,9 +29,9 @@ const fileCtx = fileScopedShopContext();
 async function invitationContext({ fresh = false } = {}) {
   const { db, shop } = fresh ? await seededShopContext() : fileCtx;
   const [author] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(eq(people.shopId, shop.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shop.id))
     .limit(1);
   if (!author) throw new Error("expected seeded person missing");
   const trips = await upcomingTripsWithCounts(db, shop.id);
@@ -195,18 +195,18 @@ describe("seat offers", () => {
     if (!candidate || !other) throw new Error("expected two bookable seeded divers");
     const now = nowDate();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: now, deletedAt: now })
-      .where(eq(people.id, candidate.person.id));
+      .where(eq(peopleWithRemoved.id, candidate.person.id));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         mergedIntoPersonId: author.id,
         mergedAt: now,
         mergedByPersonId: author.id,
         deletedAt: now,
       })
-      .where(eq(people.id, other.person.id));
+      .where(eq(peopleWithRemoved.id, other.person.id));
 
     for (const personId of [candidate.person.id, other.person.id]) {
       expect(
@@ -349,9 +349,9 @@ describe("seat offers", () => {
     });
     if (!candidate) throw new Error("expected a bookable seeded diver");
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ courtesyEmailOptOutAt: nowDate() })
-      .where(eq(people.id, candidate.person.id));
+      .where(eq(peopleWithRemoved.id, candidate.person.id));
     await expect(
       offerDepartureToDiver(db, {
         shopId: shop.id,
@@ -404,9 +404,9 @@ describe("seat offers", () => {
       shopId: string,
     ) {
       const [person] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId, fullName: "Offer Olive", email: "offer.olive@example.com" })
-        .returning({ id: people.id });
+        .returning({ id: peopleWithRemoved.id });
       if (!person) throw new Error("person insert failed");
       await db.insert(personRoles).values({ personId: person.id, role: "diver" });
       return person.id;

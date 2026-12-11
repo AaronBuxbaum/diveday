@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { people } from "@/db/schema/index";
-import { livePerson } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { fileScopedShopContext } from "@/test/db";
 
@@ -35,7 +34,7 @@ export async function buildReviewContext(
   const [owner] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes"), livePerson()))
+    .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Dana Reyes")))
     .limit(1);
   if (!owner) throw new Error("seeded owner missing");
   return {

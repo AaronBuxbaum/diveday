@@ -8,7 +8,7 @@ import { crewMarks, seatMarks } from "@/db/schema";
 import {
   activityEventsAllAudiences,
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
   trips,
@@ -114,8 +114,8 @@ export async function getSafetyMonth(
           tripRole: tripAssignments.tripRole,
         })
         .from(tripAssignments)
-        .innerJoin(people, eq(people.id, tripAssignments.personId))
-        .where(and(inArray(tripAssignments.tripId, tripIds), eq(people.shopId, shopId))),
+        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+        .where(and(inArray(tripAssignments.tripId, tripIds), eq(peopleWithRemoved.shopId, shopId))),
     () =>
       db
         .select({
@@ -151,17 +151,20 @@ export async function getSafetyMonth(
     ? await queryAll(db, [
         () =>
           db
-            .select({ id: people.id, fullName: people.fullName })
-            .from(people)
-            // diveday:allow-deleted-people: names for crew already on these trips; removed or not, they were aboard.
-            .where(and(eq(people.shopId, shopId), inArray(people.id, crewIds))),
+            .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+            .from(peopleWithRemoved)
+            .where(
+              and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, crewIds)),
+            ),
         // The standing roles, which name the job when the roster does not.
         () =>
           db
             .select({ personId: personRoles.personId, role: personRoles.role })
             .from(personRoles)
-            .innerJoin(people, eq(people.id, personRoles.personId))
-            .where(and(eq(people.shopId, shopId), inArray(personRoles.personId, crewIds))),
+            .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+            .where(
+              and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.personId, crewIds)),
+            ),
       ])
     : [[], []];
 

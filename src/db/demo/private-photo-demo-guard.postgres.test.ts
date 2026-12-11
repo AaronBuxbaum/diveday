@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
-import { people, privatePersonPhotoUploads, shops } from "@/db/schema";
+import { peopleWithRemoved, privatePersonPhotoUploads, shops } from "@/db/schema";
 import { clearDemoSchedule, deleteDemoShopCascade } from "@/db/seed";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED } from "./private-photo-demo-guard";
@@ -22,7 +22,7 @@ describePostgres("demo cleanup and photo staging", () => {
         .returning();
       if (!shop) throw new Error("shop missing");
       const [person] = await pg.db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: shop.id, fullName: "Photo Diver" })
         .returning();
       if (!person) throw new Error("person missing");
@@ -63,7 +63,9 @@ describePostgres("demo cleanup and photo staging", () => {
       expect(await outcome).toEqual(
         expect.objectContaining({ message: DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED }),
       );
-      expect(await pg.db.select().from(people).where(eq(people.id, person.id))).toHaveLength(1);
+      expect(
+        await pg.db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.id, person.id)),
+      ).toHaveLength(1);
       expect(
         await pg.db
           .select()

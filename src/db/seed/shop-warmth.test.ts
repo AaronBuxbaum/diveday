@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { courses, people, shops } from "@/db/schema";
+import { courses, peopleWithRemoved, shops } from "@/db/schema";
 import { listPublicStaffProfiles } from "@/features/public-site/public-staff-profiles";
 import { readShopPick } from "@/features/public-site/shop-pick";
 import { nowDate } from "@/lib/time/clock";
@@ -52,12 +52,12 @@ it("publishes crew profiles for most of the crew and leaves one without", async 
   const { db, shop } = await seededShopContext();
   const rows = await db
     .select({
-      fullName: people.fullName,
-      enabled: people.publicStaffProfileEnabled,
-      profile: people.publicStaffProfile,
+      fullName: peopleWithRemoved.fullName,
+      enabled: peopleWithRemoved.publicStaffProfileEnabled,
+      profile: peopleWithRemoved.publicStaffProfile,
     })
-    .from(people)
-    .where(eq(people.shopId, shop.id));
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, shop.id));
   const byName = new Map(rows.map((row) => [row.fullName, row]));
   for (const name of ["Dana Reyes", "Marcus Webb", "Keiko Tanaka", "Sal Moretti"]) {
     expect(byName.get(name)?.enabled, name).toBe(true);

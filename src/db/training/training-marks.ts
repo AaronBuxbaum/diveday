@@ -8,11 +8,12 @@ import {
   bookings,
   courses,
   people,
+  peopleWithRemoved,
   shops,
   tripDives,
   trips,
 } from "@/db/schema";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { canConfigureTrips, canManageWaiverTemplates } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
@@ -66,7 +67,7 @@ async function lockSeat(tx: DbExecutor, shopId: string, bookingId: string) {
     .select({
       bookingId: bookings.id,
       personId: bookings.personId,
-      diverName: people.fullName,
+      diverName: peopleWithRemoved.fullName,
       status: bookings.status,
       participantType: bookings.participantType,
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
@@ -80,13 +81,13 @@ async function lockSeat(tx: DbExecutor, shopId: string, bookingId: string) {
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.id, bookingId),
         eq(bookings.shopId, shopId),
         eq(trips.shopId, shopId),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.shopId, shopId),
         liveTrip(),
       ),
     )
@@ -99,7 +100,7 @@ async function staffName(tx: DbExecutor, shopId: string, personId: string): Prom
   const [row] = await tx
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), livePerson()))
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
   return row?.name ?? "";
 }
@@ -227,11 +228,10 @@ async function enrollmentOwesForms(
     () => courseFormSignaturesForBookings(tx, shopId, [enrollment.bookingId]),
     () =>
       tx
-        .select({ dateOfBirth: people.dateOfBirth, timezone: shops.timezone })
-        .from(people)
-        .innerJoin(shops, eq(shops.id, people.shopId))
-        // diveday:allow-deleted-people: the student's date of birth, read for the guardian rule.
-        .where(and(eq(people.id, seat.personId), eq(people.shopId, shopId)))
+        .select({ dateOfBirth: peopleWithRemoved.dateOfBirth, timezone: shops.timezone })
+        .from(peopleWithRemoved)
+        .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
+        .where(and(eq(peopleWithRemoved.id, seat.personId), eq(peopleWithRemoved.shopId, shopId)))
         .limit(1),
   ]);
   const [signer] = signerRows;
@@ -493,10 +493,11 @@ export async function trainingMarksForRoster(
       staffIds.length === 0
         ? Promise.resolve([])
         : db
-            .select({ id: people.id, name: people.fullName })
-            .from(people)
-            // diveday:allow-deleted-people: the name of whoever marked or cleared, kept as history.
-            .where(and(eq(people.shopId, shopId), inArray(people.id, staffIds))),
+            .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+            .from(peopleWithRemoved)
+            .where(
+              and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, staffIds)),
+            ),
   ]);
   const room = await trainingDiveRoom(
     db,

@@ -13,7 +13,7 @@ import {
   bookings,
   orderLineItems,
   orders,
-  people,
+  peopleWithRemoved,
   recapPulses,
   shops,
   userAccounts,
@@ -31,7 +31,10 @@ it("exports a private portrait as a bundle path only for its subject and shop", 
   const personId = await personIdForEmail(db, DEV_STAFF_LOGINS.owner.email);
   const otherPersonId = await personIdForEmail(db, DEV_STAFF_LOGINS.instructor.email);
   const url = "https://media.example.com/private-person-photos/abcdefghijklmnopqrstuv.jpg";
-  await db.update(people).set({ diverPhotoPath: url }).where(eq(people.id, personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ diverPhotoPath: url })
+    .where(eq(peopleWithRemoved.id, personId));
   const own = await loadDiverExportBundleInput(db, shop.id, personId);
   const other = await loadDiverExportBundleInput(db, shop.id, otherPersonId);
   const all = await loadShopExportBundleInput(db, shop.id);
@@ -50,7 +53,10 @@ it("includes the staff portrait path in the person's and shop's exports", async 
   const { db, shop } = ctx;
   const personId = await personIdForEmail(db, DEV_STAFF_LOGINS.owner.email);
   const path = "/demo-staff/dana-reyes.webp";
-  await db.update(people).set({ staffPhotoPath: path }).where(eq(people.id, personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ staffPhotoPath: path })
+    .where(eq(peopleWithRemoved.id, personId));
   const own = await loadDiverExportBundleInput(db, shop.id, personId);
   const all = await loadShopExportBundleInput(db, shop.id);
   const profile = own?.tables.find((table) => table.file === "profile.csv");
@@ -370,7 +376,7 @@ describe("one diver's own record export (issue #726)", () => {
     );
     if (!earlier || !later) throw new Error("demo shop needs two departures");
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Twice Aboard" })
       .returning();
     const seat = async (tripId: string, id: string) => {
@@ -403,7 +409,7 @@ describe("one diver's own record export (issue #726)", () => {
     const trip = tripRows[0];
     if (!trip) throw new Error("demo shop needs a departure");
     const [diver] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Galley Answer" })
       .returning();
     await db.insert(bookings).values({

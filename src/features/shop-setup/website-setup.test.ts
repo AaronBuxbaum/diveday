@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { courses, people, shops, websiteSetupDrafts } from "@/db/schema/index";
+import { courses, peopleWithRemoved, shops, websiteSetupDrafts } from "@/db/schema/index";
 import { readFormDraft } from "@/features/platform/form-drafts";
 import { listActiveCourses } from "@/features/training/courses/store";
 import { fileScopedShopContext } from "@/test/db";
@@ -22,9 +22,9 @@ const keyed = { ANTHROPIC_API_KEY: "test-anthropic-key" };
 
 async function owner() {
   const [row] = await ctx.db
-    .select({ id: people.id })
-    .from(people)
-    .where(eq(people.shopId, ctx.shop.id))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, ctx.shop.id))
     .limit(1);
   if (!row) throw new Error("no person");
   return row.id;

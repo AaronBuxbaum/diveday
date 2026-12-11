@@ -1,6 +1,6 @@
 import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles, waiverRecords } from "@/db/schema";
+import { peopleWithRemoved, personRoles, waiverRecords } from "@/db/schema";
 import { getSignedWaiverPage } from "@/features/waivers/signed-waiver-page";
 import { getSignedRecordsPage, getWaiversPage } from "@/features/waivers/waivers-page";
 import { fileScopedShopContext } from "@/test/db";
@@ -12,10 +12,10 @@ const ctx = fileScopedShopContext();
 async function setup() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [record] = await db
     .select({ id: waiverRecords.id, personId: waiverRecords.personId })
@@ -50,9 +50,9 @@ describe("getSignedWaiverPage", () => {
       ).map((row) => row.id),
     );
     const everyone = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id));
     const reader = everyone.find((row) => !staff.has(row.id));
     if (!reader) throw new Error("setup: no diver-only person");
     const page = await getSignedWaiverPage(db, shop.id, record.personId, record.id, reader.id);

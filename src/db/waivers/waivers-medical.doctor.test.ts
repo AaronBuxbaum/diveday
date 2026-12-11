@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, trips, waiverRecords } from "@/db/schema";
+import { bookings, peopleWithRemoved, trips, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
@@ -38,7 +38,10 @@ describe("getDoctorReferral", () => {
   ) {
     const context = await waiverContext();
     const { db, shop, booking, person } = context;
-    await db.update(people).set({ dateOfBirth }).where(eq(people.id, person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth })
+      .where(eq(peopleWithRemoved.id, person.id));
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
     if (!issued.ok) throw new Error("expected a waiver link");
     await completeWaiver(db, issued.key, {
@@ -175,7 +178,10 @@ describe("getDoctorReferral", () => {
 
   it("has nothing for a removed diver", async () => {
     const { db, person, record } = await signed(medicalReferralAnswers);
-    await db.update(people).set({ deletedAt: now }).where(eq(people.id, person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: now })
+      .where(eq(peopleWithRemoved.id, person.id));
     expect(await getDoctorReferral(db, record)).toBeNull();
   });
 

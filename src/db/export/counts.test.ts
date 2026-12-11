@@ -4,7 +4,7 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
-  people,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
@@ -94,7 +94,12 @@ describe("export counts (the settings page's cheap view)", () => {
   it("refuses a new exported reference without a SQL count mapping", async () => {
     const { db, shop } = await seededShopContext();
     expect(() =>
-      exportCountScope(db, shop.id, { file: "future.csv", header: ["booking_id"] }, people),
+      exportCountScope(
+        db,
+        shop.id,
+        { file: "future.csv", header: ["booking_id"] },
+        peopleWithRemoved,
+      ),
     ).toThrow("future.csv has no SQL column for booking_id");
   });
 

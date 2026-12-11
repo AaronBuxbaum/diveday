@@ -9,6 +9,7 @@ import {
   diveSites,
   executedDives,
   people,
+  peopleWithRemoved,
   seatMarks,
   tripDives,
   trips,
@@ -70,12 +71,12 @@ export async function listExecutedDives(db: DbExecutor, shopId: string, tripId: 
     .select({
       executed: executedDives,
       actualSite: diveSites,
-      recorder: { id: people.id, name: people.fullName },
+      recorder: { id: peopleWithRemoved.id, name: peopleWithRemoved.fullName },
     })
     .from(executedDives)
     .innerJoin(trips, eq(trips.id, executedDives.tripId))
     .leftJoin(diveSites, eq(diveSites.id, executedDives.actualSiteId))
-    .leftJoin(people, eq(people.id, executedDives.recordedByPersonId))
+    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, executedDives.recordedByPersonId))
     .where(
       and(
         eq(executedDives.shopId, shopId),
@@ -399,13 +400,7 @@ export async function upsertExecutedDive(
     const [recorder] = await tx
       .select({ id: people.id })
       .from(people)
-      .where(
-        and(
-          eq(people.id, input.recordedByPersonId),
-          eq(people.shopId, input.shopId),
-          isNull(people.deletedAt),
-        ),
-      )
+      .where(and(eq(people.id, input.recordedByPersonId), eq(people.shopId, input.shopId)))
       .limit(1);
     if (!recorder) return { ok: false, reason: "unknown_recorder" };
     let actualSiteId = input.actualSiteId;

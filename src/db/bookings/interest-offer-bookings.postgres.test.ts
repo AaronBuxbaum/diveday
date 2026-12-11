@@ -1,7 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, dateRequestOfferBookings, interests, people, shops, trips } from "@/db/schema";
+import {
+  bookings,
+  dateRequestOfferBookings,
+  interests,
+  peopleWithRemoved,
+  shops,
+  trips,
+} from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -55,7 +62,7 @@ describePostgres("date-request offer booking association under real concurrency"
       .returning();
     if (!offer) throw new Error("setup: offer missing");
     const [person] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Booked diver", email: `booked-${suffix}@example.com` })
       .returning();
     if (!person) throw new Error("setup: diver missing");
@@ -147,7 +154,7 @@ describePostgres("date-request offer booking association under real concurrency"
       .returning();
     if (!offer) throw new Error("setup: offer missing");
     const candidates = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "First Diver", email: `first-${suffix}@example.com` },
         { shopId: shop.id, fullName: "Second Diver", email: `second-${suffix}@example.com` },
@@ -211,7 +218,7 @@ describePostgres("date-request offer booking association under real concurrency"
       .returning();
     if (!foreignTrip) throw new Error("setup: foreign trip missing");
     const [foreignPerson] = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: foreignShop.id,
         fullName: "Foreign shop diver",
@@ -303,7 +310,7 @@ describePostgres("date-request offer booking association under real concurrency"
       .returning();
     if (offers.length !== 2) throw new Error("setup: offers missing");
     const peopleMade = await pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values([
         { shopId: shop.id, fullName: "One Member", email: `one-${suffix}@example.com` },
         { shopId: shop.id, fullName: "Two Member", email: `two-${suffix}@example.com` },

@@ -22,7 +22,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   cards,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripRequirements,
   trips as tripsTable,
@@ -41,10 +41,12 @@ async function context() {
   const fullTrip = trips.find((trip) => trip.title === "Wreck Trip — Spiegel Grove");
   if (!open || !fullTrip) throw new Error("expected seeded trips missing");
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])),
+    )
     .limit(1);
   if (!staff) throw new Error("seed has no staff actor");
   return { db, shop, open, fullTrip, actorPersonId: staff.id };
@@ -635,9 +637,9 @@ describe("seatDiver identity reporting (what a door is allowed to claim)", () =>
     const { db, shop, open, actorPersonId } = await context();
     const diver = await bookableDiver(db, shop.id);
     const [namesake] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: diver.fullName, phone: "+447700900123" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!namesake) throw new Error("namesake insert returned no row");
     await db.insert(personRoles).values({ personId: namesake.id, role: "diver" });
 
@@ -661,7 +663,10 @@ describe("seatDiver identity reporting (what a door is allowed to claim)", () =>
   it("seats a name typed against someone else's address on a record of its own", async () => {
     const { db, shop, open, actorPersonId } = await context();
     const diver = await bookableDiver(db, shop.id);
-    await db.update(people).set({ email: DELIVERABLE_EMAIL }).where(eq(people.id, diver.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: DELIVERABLE_EMAIL })
+      .where(eq(peopleWithRemoved.id, diver.id));
 
     const result = await seatDiver(db, {
       participantType: "diver",

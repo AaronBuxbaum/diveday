@@ -15,7 +15,7 @@ import {
   importedPaymentHistory,
   orders,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   stripePayouts,
   stripeRefundFailures,
   trips,
@@ -612,9 +612,9 @@ describe("imported payment history", () => {
 
   async function addImportedHistory(db: AppDb, session: DiveDaySession) {
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, session.user.shopId))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, session.user.shopId))
       .limit(1);
     if (!person) throw new Error("seeded shop has no diver");
     const [history] = await db
@@ -864,9 +864,9 @@ describe("the day ledger", () => {
     const { db, session } = await sessionFor("owner");
     const shopId = session.user.shopId;
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shopId))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shopId))
       .limit(1);
     if (!diver) throw new Error("the seeded shop has no people");
     await db.insert(orders).values(

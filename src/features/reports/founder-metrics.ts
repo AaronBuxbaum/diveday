@@ -4,7 +4,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { seatMarks } from "@/db/schema";
 import {
   notificationRateLimitState,
-  people,
+  peopleWithRemoved,
   shopMilestones,
   shops,
   trips,
@@ -38,7 +38,7 @@ import { nowDate } from "@/lib/time/clock";
 export function realShop() {
   return and(
     eq(shops.isDemo, false),
-    sql`exists (select 1 from ${userAccounts} inner join ${people} on ${people.id} = ${userAccounts.personId} where ${people.shopId} = ${shops.id})`,
+    sql`exists (select 1 from ${userAccounts} inner join ${peopleWithRemoved} on ${peopleWithRemoved.id} = ${userAccounts.personId} where ${peopleWithRemoved.shopId} = ${shops.id})`,
   );
 }
 

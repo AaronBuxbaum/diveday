@@ -5,7 +5,7 @@ import { refreshCanonicalDemoSchedule } from "@/db/demo/demo-refresh";
 import {
   bookings,
   checkoutsOfEitherPurpose,
-  people,
+  peopleWithRemoved,
   recapPhotos,
   tripReviews,
   trips,
@@ -103,7 +103,7 @@ describe("seedRecentRecaps", () => {
         bookingId: bookings.id,
         tripId: trips.id,
         endsAt: trips.endsAt,
-        name: people.fullName,
+        name: peopleWithRemoved.fullName,
         imageUrl: recapPhotos.imageUrl,
       })
       .from(recapPhotos)
@@ -112,7 +112,10 @@ describe("seedRecentRecaps", () => {
         and(eq(bookings.id, recapPhotos.bookingId), eq(bookings.shopId, shop.id)),
       )
       .innerJoin(trips, and(eq(trips.id, recapPhotos.tripId), eq(trips.shopId, shop.id)))
-      .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shop.id)))
+      .innerJoin(
+        peopleWithRemoved,
+        and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shop.id)),
+      )
       .where(and(eq(recapPhotos.shopId, shop.id), isNotNull(recapPhotos.sharedWithBoatAt)));
     expect(shared).toHaveLength(1);
     expect(shared[0]?.bookingId).not.toBe(DEMO_RECAP_BOOKING_ID);

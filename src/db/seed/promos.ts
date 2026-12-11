@@ -6,7 +6,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   deals,
-  people,
+  peopleWithRemoved,
 } from "@/db/schema";
 import { at } from "./clock";
 
@@ -66,11 +66,11 @@ async function seedPromosInTransaction(
   const [source] = await db
     .select({
       amountCents: bookingPayments.amountCents,
-      email: people.email,
+      email: peopleWithRemoved.email,
       tripId: bookings.tripId,
     })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
     .where(and(eq(bookings.shopId, shopId), eq(bookings.id, booking.id)))
     .limit(1);

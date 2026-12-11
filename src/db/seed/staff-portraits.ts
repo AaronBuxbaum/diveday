@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { people, shops } from "@/db/schema";
+import { peopleWithRemoved, shops } from "@/db/schema";
 
 /** Stable cast keys, not names inferred at a production read boundary. */
 export const DEMO_STAFF_PORTRAIT_PATHS = {
@@ -21,14 +21,14 @@ export async function seedStaffPortraits(
   if (!shop?.isDemo) return;
   for (const person of cast) {
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ staffPhotoPath: DEMO_STAFF_PORTRAIT_PATHS[person.local] })
       .where(
         and(
-          eq(people.shopId, shopId),
-          eq(people.id, person.id),
-          isNull(people.deletedAt),
-          isNull(people.staffPhotoPath),
+          eq(peopleWithRemoved.shopId, shopId),
+          eq(peopleWithRemoved.id, person.id),
+          isNull(peopleWithRemoved.deletedAt),
+          isNull(peopleWithRemoved.staffPhotoPath),
         ),
       );
   }

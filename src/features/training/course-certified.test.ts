@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, people, trips as tripRows } from "@/db/schema/index";
+import { courses, peopleWithRemoved, trips as tripRows } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -40,9 +40,9 @@ describe("tellCourseCertified", () => {
     const seat = await courseSeat();
     const { db, shop } = seat;
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: "student@example.com" })
-      .where(eq(people.id, seat.personId));
+      .where(eq(peopleWithRemoved.id, seat.personId));
     const [next] = await db
       .select({ slug: courses.slug })
       .from(courses)
@@ -91,9 +91,9 @@ describe("tellCourseCertified", () => {
   it("tells a diver under 15 on the recorded date that the card is Junior", async () => {
     const seat = await courseSeat();
     await seat.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: "junior@example.com", dateOfBirth: "2012-06-01" })
-      .where(eq(people.id, seat.personId));
+      .where(eq(peopleWithRemoved.id, seat.personId));
     const email = fakeEmail();
     await tellCourseCertified(seat.db, input(seat), { emailProvider: email.provider });
     const [sent] = email.sent;
@@ -104,9 +104,9 @@ describe("tellCourseCertified", () => {
   it("texts a student with a phone and no email", async () => {
     const seat = await courseSeat();
     await seat.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: null, phone: "+13055550142" })
-      .where(eq(people.id, seat.personId));
+      .where(eq(peopleWithRemoved.id, seat.personId));
     const sms = fakeSms();
     expect(
       await tellCourseCertified(seat.db, input(seat), {
@@ -121,9 +121,9 @@ describe("tellCourseCertified", () => {
   it("sends nothing to a student the shop cannot reach", async () => {
     const seat = await courseSeat();
     await seat.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ email: null, phone: null })
-      .where(eq(people.id, seat.personId));
+      .where(eq(peopleWithRemoved.id, seat.personId));
     const email = fakeEmail();
     expect(await tellCourseCertified(seat.db, input(seat), { emailProvider: email.provider })).toBe(
       "no_contact",

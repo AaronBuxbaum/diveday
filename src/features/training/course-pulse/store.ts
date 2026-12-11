@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
 import { bookings, people, shops, tripAssignments, trips } from "@/db/schema/index";
-import { livePerson, liveTrip } from "@/db/trips/trips";
+import { liveTrip } from "@/db/trips/trips";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import { loadTripSharedReads, type TripSharedReads } from "@/features/trips/trip-shared-reads";
 import { seatName } from "@/lib/bookings/held-seat";
@@ -98,11 +98,7 @@ export async function getCoursePulse(
         .from(bookings)
         .leftJoin(
           people,
-          and(
-            eq(people.id, bookings.courseFollowupByPersonId),
-            eq(people.shopId, shopId),
-            livePerson(),
-          ),
+          and(eq(people.id, bookings.courseFollowupByPersonId), eq(people.shopId, shopId)),
         )
         .where(
           and(
@@ -144,7 +140,7 @@ export async function getCoursePulse(
     ? await db
         .select({ fullName: people.fullName })
         .from(people)
-        .where(and(eq(people.id, privateNote.by), eq(people.shopId, shopId), livePerson()))
+        .where(and(eq(people.id, privateNote.by), eq(people.shopId, shopId)))
         .limit(1)
     : [];
   return {

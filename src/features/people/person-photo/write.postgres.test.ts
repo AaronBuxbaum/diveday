@@ -7,7 +7,7 @@ import { mergeDiverRecords } from "@/db/people/diver-merge";
 import {
   bookingCapabilities,
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   privatePersonPhotoUploads,
   shops,
@@ -62,7 +62,7 @@ async function fixture() {
     .returning();
   if (!shop) throw new Error("shop missing");
   const [person, owner] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: "Photo Diver" },
       { shopId: shop.id, fullName: "Owner" },
@@ -113,7 +113,7 @@ describePostgres("private photo lifecycle races", () => {
   it("fails promptly rather than deadlocking with staff removal, then refuses the removed staffer", async () => {
     const f = await fixture();
     const [staff] = await f.pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: f.shop.id, fullName: "Crew" })
       .returning();
     if (!staff) throw new Error("staff missing");
@@ -149,7 +149,10 @@ describePostgres("private photo lifecycle races", () => {
     }
     expect(await removal).toEqual({ value: { ok: true } });
     expect(await changePrivatePersonPhoto(f.pg.db, { actor, file: null })).toBe("invalid");
-    const [person] = await f.pg.db.select().from(people).where(eq(people.id, f.person.id));
+    const [person] = await f.pg.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.person.id));
     expect(person?.diverPhotoSuppressed).toBe(false);
   });
 
@@ -203,7 +206,7 @@ describePostgres("private photo lifecycle races", () => {
       "failed",
     );
     const [survivor] = await f.pg.db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: f.shop.id, fullName: "Photo Diver" })
       .returning();
     if (!survivor) throw new Error("survivor missing");
@@ -280,7 +283,10 @@ describePostgres("private photo lifecycle races", () => {
     await waitForLockWaiters(f.pg.db, 2);
     await gate.release();
     expect(await Promise.all([first, second])).toEqual(["saved", "saved"]);
-    const [person] = await f.pg.db.select().from(people).where(eq(people.id, f.person.id));
+    const [person] = await f.pg.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.person.id));
     const uploads = await f.pg.db.select().from(privatePersonPhotoUploads);
     expect(uploads).toHaveLength(3);
     expect(uploads.filter((row) => row.state === "active")).toMatchObject([
@@ -326,7 +332,10 @@ describePostgres("private photo lifecycle races", () => {
       release();
     }
     expect(await pending).toBe("invalid");
-    const [person] = await f.pg.db.select().from(people).where(eq(people.id, f.person.id));
+    const [person] = await f.pg.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.person.id));
     const uploads = await f.pg.db.select().from(privatePersonPhotoUploads);
     expect(person?.anonymizedAt).not.toBeNull();
     expect(person?.diverPhotoPath).toBeNull();
@@ -363,7 +372,10 @@ describePostgres("private photo lifecycle races", () => {
       release();
     }
     expect(await pending).toBe("invalid");
-    const [person] = await f.pg.db.select().from(people).where(eq(people.id, f.person.id));
+    const [person] = await f.pg.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.person.id));
     expect(person?.diverPhotoPath).toBeNull();
     const [staged] = await f.pg.db.select().from(privatePersonPhotoUploads);
     expect(staged?.state).toBe("staged");
@@ -376,7 +388,10 @@ describePostgres("private photo lifecycle races", () => {
       vi.fn(async () => new Response(null, { status: 200 })),
     );
     expect(await changePrivatePersonPhoto(f.pg.db, { actor: f.actor, file: f.file })).toBe("saved");
-    const [person] = await f.pg.db.select().from(people).where(eq(people.id, f.person.id));
+    const [person] = await f.pg.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.person.id));
     if (!person?.diverPhotoPath) throw new Error("active picture missing");
     // Even inconsistent bookkeeping must not cause deletion of a referenced object.
     await f.pg.db
@@ -417,7 +432,10 @@ describePostgres("private photo lifecycle races", () => {
       .where(eq(privatePersonPhotoUploads.url, orphan.url));
     await cleanupPrivatePersonPhotos(f.pg.db);
     expect(requests.length).toBeGreaterThan(firstAttemptCount);
-    const [still] = await f.pg.db.select().from(people).where(eq(people.id, f.person.id));
+    const [still] = await f.pg.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.person.id));
     expect(still?.diverPhotoPath).toBe(person.diverPhotoPath);
   });
 
@@ -426,9 +444,9 @@ describePostgres("private photo lifecycle races", () => {
     const url = (i: number) =>
       `https://test-photo-bucket.s3.us-east-1.amazonaws.com/private-person-photos/${String(i).padStart(22, "A")}.jpg`;
     await f.pg.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ diverPhotoPath: url(0) })
-      .where(eq(people.id, f.person.id));
+      .where(eq(peopleWithRemoved.id, f.person.id));
     await f.pg.db
       .insert(privatePersonPhotoUploads)
       .values({ url: url(0), shopId: f.shop.id, personId: f.person.id, state: "retired" });
@@ -452,7 +470,10 @@ describePostgres("private photo lifecycle races", () => {
     expect(afterFirst.filter((row) => row.url !== url(0) && row.lastCleanupAt)).toHaveLength(5);
     expect(await cleanupPrivatePersonPhotos(f.pg.db, 100)).toEqual({ attempted: 2 });
     expect(await cleanupPrivatePersonPhotos(f.pg.db, 100)).toEqual({ attempted: 0 });
-    const [person] = await f.pg.db.select().from(people).where(eq(people.id, f.person.id));
+    const [person] = await f.pg.db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, f.person.id));
     expect(person?.diverPhotoPath).toBe(url(0));
   });
 });

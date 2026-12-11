@@ -1,7 +1,14 @@
 import { and, eq, isNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { people, personRoles, shops, tripAssignments, trips, userAccounts } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  tripAssignments,
+  trips,
+  userAccounts,
+} from "@/db/schema";
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
@@ -40,7 +47,7 @@ async function makeStaff(
 ): Promise<string> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId,
       fullName: `Staff ${seq}`,
@@ -377,9 +384,9 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
     await db.update(userAccounts).set({ status: "active" }).where(eq(userAccounts.personId, owner));
     expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, divemaster, other)).toBe(true);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: new Date("2026-06-01T00:00:00Z") })
-      .where(eq(people.id, owner));
+      .where(eq(peopleWithRemoved.id, owner));
     expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, divemaster, other)).toBe(false);
     // Another shop's manager is nobody's manager here.
     const [elsewhere] = await db.select({ id: shops.id }).from(shops).where(ne(shops.id, shop.id));

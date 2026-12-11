@@ -129,14 +129,7 @@ export async function sendInterestReply(
     })
     .from(interests)
     .innerJoin(shops, eq(shops.id, interests.shopId))
-    .leftJoin(
-      people,
-      and(
-        eq(people.id, interests.personId),
-        eq(people.shopId, interests.shopId),
-        isNull(people.deletedAt),
-      ),
-    )
+    .leftJoin(people, and(eq(people.id, interests.personId), eq(people.shopId, interests.shopId)))
     .where(
       and(
         eq(interests.id, input.interestId),

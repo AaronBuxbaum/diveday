@@ -15,6 +15,7 @@ import {
 import {
   crewMarks,
   people,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
   tripHelpRequests,
@@ -36,7 +37,7 @@ import {
   proposedDepartureWindows,
   windowsOverlap,
 } from "./trips-clashes";
-import { livePerson, liveTrip } from "./trips-live";
+import { liveTrip } from "./trips-live";
 
 /**
  * Who is working a departure.
@@ -64,12 +65,12 @@ import { livePerson, liveTrip } from "./trips-live";
  * column does not type-check.
  */
 const staffPersonColumns = {
-  id: people.id,
-  fullName: people.fullName,
-  staffPhotoPath: people.staffPhotoPath,
-  spokenLanguages: people.spokenLanguages,
-  crewPublicConsentAt: people.crewPublicConsentAt,
-  crewPublicName: people.crewPublicName,
+  id: peopleWithRemoved.id,
+  fullName: peopleWithRemoved.fullName,
+  staffPhotoPath: peopleWithRemoved.staffPhotoPath,
+  spokenLanguages: peopleWithRemoved.spokenLanguages,
+  crewPublicConsentAt: peopleWithRemoved.crewPublicConsentAt,
+  crewPublicName: peopleWithRemoved.crewPublicName,
 };
 
 /** One staff member as {@link listStaff} returns them. */
@@ -77,7 +78,7 @@ export type StaffPerson = {
   [K in Exclude<
     keyof typeof staffPersonColumns,
     "staffPhotoPath"
-  >]: (typeof people.$inferSelect)[K];
+  >]: (typeof peopleWithRemoved.$inferSelect)[K];
 } & { staffPhotoPath?: string | null };
 
 /** All people holding at least one staff role in the shop, with their roles. */
@@ -87,14 +88,18 @@ export async function listStaff(
 ): Promise<{ person: StaffPerson; roles: string[] }[]> {
   const rows = await db
     .select({ person: staffPersonColumns, role: personRoles.role })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(
-      and(eq(people.shopId, shopId), livePerson(), inArray(personRoles.role, [...STAFF_ROLES])),
+      and(
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
+        inArray(personRoles.role, [...STAFF_ROLES]),
+      ),
     )
     // Name, then id so two namesakes keep their places between loads, then the
     // role enum's own order (most senior first) so each person's roles do too
-    .orderBy(asc(people.fullName), asc(people.id), asc(personRoles.role));
+    .orderBy(asc(peopleWithRemoved.fullName), asc(peopleWithRemoved.id), asc(personRoles.role));
   const byId = new Map<string, { person: StaffPerson; roles: string[] }>();
   for (const { person, role } of rows) {
     const entry = byId.get(person.id) ?? { person, roles: [] };
@@ -192,7 +197,6 @@ async function overlappingCrewDepartures(
         ne(trips.id, tripId),
         inArray(tripAssignments.personId, [...crewIds]),
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         // The predicate `setTripCrew` refuses on, against the *other* side's
         // own legs where it has them.
         or(...windows.map((day) => windowsOverlap(legWindow(tripScheduleDays, trips), day))),
@@ -299,7 +303,6 @@ export async function crewClashesByTrip(
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         windowsOverlap(legWindow(tripScheduleDays, trips), legWindow(subjectDay, subject)),
       ),
     )
@@ -437,11 +440,10 @@ export async function crewMoveConflicts(
     awayIds.length === 0
       ? []
       : await db
-          .select({ personId: people.id, fullName: people.fullName })
-          .from(people)
-          // diveday:allow-deleted-people: names for crew already assigned elsewhere.
-          .where(and(eq(people.shopId, shopId), inArray(people.id, awayIds)))
-          .orderBy(asc(people.fullName));
+          .select({ personId: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+          .from(peopleWithRemoved)
+          .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, awayIds)))
+          .orderBy(asc(peopleWithRemoved.fullName));
 
   return { clashes, away: names.map((row) => ({ ...row })) };
 }
@@ -485,12 +487,16 @@ export async function getTripCrewAssignmentsByTrip(
     })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(people, eq(people.id, tripAssignments.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
     .where(and(inArray(tripAssignments.tripId, tripIds), eq(trips.shopId, shopId), liveTrip()))
     // A bare join has no order, and the Trip page names the crew in this order,
     // so a run of captures swapped the names. The job on the boat first (captain
     // up front, unspecified last), then name, then id so namesakes hold still.
-    .orderBy(asc(tripCrewRoleRank(tripAssignments.tripRole)), asc(people.fullName), asc(people.id));
+    .orderBy(
+      asc(tripCrewRoleRank(tripAssignments.tripRole)),
+      asc(peopleWithRemoved.fullName),
+      asc(peopleWithRemoved.id),
+    );
   for (const { tripId, personId, tripRole } of rows) {
     const crew = byTrip.get(tripId) ?? [];
     crew.push({ personId, tripRole });
@@ -839,7 +845,6 @@ export async function seatStandingCrew(
     .where(
       and(
         eq(people.shopId, input.shopId),
-        isNull(people.deletedAt),
         inArray(
           personRoles.personId,
           input.crew.map((member) => member.personId),
@@ -978,7 +983,7 @@ export type TripCrewOutcome = { ok: true } | { ok: false; refusal: TripCrewRefus
 /**
  * How many departures this person is crew on that are not home yet, in this
  * shop: still ahead, or sailed and out. Removing a person takes them off every
- * crew picker and away from sign-in (`livePerson()`), but an assignment
+ * crew picker and away from sign-in (the `people` view), but an assignment
  * already on a boat stays where it is, on the manifest and in the crew ratio;
  * and every roll-call writer refuses someone removed, so crew still aboard
  * could not be counted back in. The diver record's Remove refuses while this
@@ -1052,18 +1057,18 @@ export async function changeTripCrewOutcome(
     await lockBoardingCertificationEvidence(tx, shopId, "boarding");
     await lockCrewSchedule(tx, shopId, "crew");
     const [eligible] = await tx
-      .select({ personId: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
+      .select({ personId: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
       .innerJoin(trips, eq(trips.id, tripId))
       .where(
         and(
           eq(trips.shopId, shopId),
-          eq(people.shopId, shopId),
-          eq(people.id, change.personId),
+          eq(peopleWithRemoved.shopId, shopId),
+          eq(peopleWithRemoved.id, change.personId),
           // A removed person cannot be put on a boat, but must still be
           // takeable off one they were already crewing.
-          change.operation === "assign" ? livePerson() : undefined,
+          change.operation === "assign" ? isNull(peopleWithRemoved.deletedAt) : undefined,
           inArray(personRoles.role, [...STAFF_ROLES]),
         ),
       )
@@ -1370,7 +1375,6 @@ export async function moveTripCrewMember(
         and(
           eq(people.shopId, shopId),
           eq(people.id, personId),
-          livePerson(),
           inArray(personRoles.role, [...STAFF_ROLES]),
         ),
       )
@@ -1466,12 +1470,16 @@ export async function tripCrewByTrip(
 ): Promise<Map<string, Array<{ id: string; name: string }>>> {
   if (tripIds.length === 0) return new Map();
   const rows = await db
-    .select({ tripId: tripAssignments.tripId, personId: people.id, name: people.fullName })
+    .select({
+      tripId: tripAssignments.tripId,
+      personId: peopleWithRemoved.id,
+      name: peopleWithRemoved.fullName,
+    })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(people, eq(people.id, tripAssignments.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
     .where(and(eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds), liveTrip()))
-    .orderBy(asc(people.fullName));
+    .orderBy(asc(peopleWithRemoved.fullName));
   const byTrip = new Map<string, Array<{ id: string; name: string }>>();
   for (const row of rows) {
     const list = byTrip.get(row.tripId) ?? [];

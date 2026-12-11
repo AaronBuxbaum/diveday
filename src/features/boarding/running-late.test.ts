@@ -1,7 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking, createBookingParty } from "@/db/bookings/bookings";
-import { activityEventsAllAudiences, bookings, people, shops, trips } from "@/db/schema/index";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  peopleWithRemoved,
+  shops,
+  trips,
+} from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { initializeTodayCatchUp, readTodayCatchUp } from "@/features/day/today-catch-up";
@@ -44,9 +50,9 @@ async function context() {
   });
   if (!booked.ok) throw new Error("setup booking failed");
   const [diver] = await db
-    .select({ id: people.id, phone: people.phone })
-    .from(people)
-    .where(and(eq(people.shopId, shop.id), eq(people.email, DIVER.email)))
+    .select({ id: peopleWithRemoved.id, phone: peopleWithRemoved.phone })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.email, DIVER.email)))
     .limit(1);
   if (!diver) throw new Error("setup diver missing");
   // Half an hour before the boat leaves: the ordinary moment to say it.
@@ -452,7 +458,10 @@ describe("markPhoneRunningLate (a LATE text)", () => {
 
   it("ignores a deleted diver record's number", async () => {
     const { db, personId, now } = await context();
-    await db.update(people).set({ deletedAt: now }).where(eq(people.id, personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: now })
+      .where(eq(peopleWithRemoved.id, personId));
     expect(await markPhoneRunningLate(db, { phone: E164, now })).toEqual({ status: "closed" });
   });
 });

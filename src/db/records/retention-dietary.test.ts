@@ -1,7 +1,7 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, people, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, trips } from "@/db/schema";
 import { DIETARY_NOTE_RETENTION_DAYS } from "@/features/records/retention/rules";
 import {
   clearExpiredDietaryNotes,
@@ -16,7 +16,10 @@ const NOW = nowDate();
 afterEach(() => vi.restoreAllMocks());
 
 async function seats(db: AppDb, shopId: string, daysAgo: number[], deleted = false) {
-  const [diver] = await db.insert(people).values({ shopId, fullName: "Lunch Keeper" }).returning();
+  const [diver] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId, fullName: "Lunch Keeper" })
+    .returning();
   const departures = await db
     .insert(trips)
     .values(

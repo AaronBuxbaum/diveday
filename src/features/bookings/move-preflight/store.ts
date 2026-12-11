@@ -211,7 +211,6 @@ async function moveTurnarounds(
           nearby,
           inArray(tripAssignments.personId, crewIds),
           eq(people.shopId, shopId),
-          isNull(people.deletedAt),
         ),
       )
       .orderBy(asc(people.fullName), asc(trips.startsAt), asc(trips.title), asc(trips.id));

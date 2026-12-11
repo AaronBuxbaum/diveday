@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
@@ -61,7 +61,6 @@ export async function POST(request: Request) {
     .where(
       and(
         eq(people.shopId, shop.id),
-        isNull(people.deletedAt),
         parsed.data.channel === "email"
           ? eq(people.email, parsed.data.from.toLowerCase())
           : eq(people.phone, parsed.data.from),

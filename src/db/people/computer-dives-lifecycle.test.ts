@@ -6,7 +6,7 @@ import {
   computerDiveProfiles,
   computerDives,
   computerImportBatches,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
 } from "@/db/schema";
@@ -26,13 +26,13 @@ async function fixture() {
   await db.delete(computerDives).where(eq(computerDives.shopId, shop.id));
   await db.delete(computerImportBatches).where(eq(computerImportBatches.shopId, shop.id));
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [source, survivor] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: "Computer Diver" },
       { shopId: shop.id, fullName: "Computer Diver" },
@@ -107,7 +107,7 @@ describe("personal computer evidence lifecycle", () => {
         .returning();
       if (!shop) throw new Error("shop fixture missing");
       const [person] = await db
-        .insert(people)
+        .insert(peopleWithRemoved)
         .values({ shopId: shop.id, fullName: "Computer fixture" })
         .returning();
       if (!person) throw new Error("person fixture missing");
@@ -231,7 +231,8 @@ describe("personal computer evidence lifecycle", () => {
       (await db.select().from(computerDives).where(eq(computerDives.id, second.id)))[0],
     ).toMatchObject({ personId: survivor.id, annotation: "Second correction" });
     expect(
-      (await db.select().from(people).where(eq(people.id, source.id)))[0]?.deletedAt,
+      (await db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.id, source.id)))[0]
+        ?.deletedAt,
     ).toBeNull();
     expect(await db.select().from(computerDiveProfiles)).toHaveLength(2);
   });

@@ -4,7 +4,7 @@ import type { DbExecutor } from "@/db/client";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
 import {
   activityEventsAllAudiences,
-  people,
+  peopleWithRemoved,
   personRoles,
   waiverRecords,
   waiverSealAcknowledgements,
@@ -113,7 +113,7 @@ describe("acknowledging a broken waiver seal (#3891)", () => {
     const { db, shop, recordId, owner, person, quietInvalid, quietAcknowledged } =
       await acknowledged();
     const [survivor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: person.fullName, email: "kept@example.com" })
       .returning();
     if (!survivor) throw new Error("survivor missing");
@@ -262,9 +262,9 @@ describe("acknowledging a broken waiver seal (#3891)", () => {
     const { db, shop, recordId, owner } = await brokenRelease();
     await recheckWaiverSeals(db, { now: later });
     const [crew] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Deckhand Dee" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!crew) throw new Error("crew insert failed");
     await db.insert(personRoles).values({ personId: crew.id, role: "divemaster" });
     const input = {

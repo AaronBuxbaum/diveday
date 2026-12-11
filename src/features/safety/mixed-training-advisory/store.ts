@@ -3,7 +3,7 @@ import type { AppDb } from "@/db/client";
 import {
   bookings,
   courses,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
   tripScheduleDays,
@@ -60,8 +60,14 @@ export async function mixedTrainingAdvisories(db: AppDb, shopId: string, tripId:
         role: personRoles.role,
       })
       .from(tripAssignments)
-      .innerJoin(people, and(eq(people.id, tripAssignments.personId), eq(people.shopId, shopId)))
-      .leftJoin(personRoles, eq(personRoles.personId, people.id))
+      .innerJoin(
+        peopleWithRemoved,
+        and(
+          eq(peopleWithRemoved.id, tripAssignments.personId),
+          eq(peopleWithRemoved.shopId, shopId),
+        ),
+      )
+      .leftJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
       .where(inArray(tripAssignments.tripId, ids)),
     db
       .select({ tripId: bookings.tripId })

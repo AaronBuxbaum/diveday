@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { activityEventsAllAudiences, bookings, people, personRoles } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, peopleWithRemoved, personRoles } from "@/db/schema";
 import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";
@@ -16,10 +16,10 @@ const ctx = fileScopedShopContext();
 async function fixtures() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [seat] = await db
     .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
@@ -30,9 +30,9 @@ async function fixtures() {
   if (!owner || !seat) throw new Error("expected the seeded owner and a seat");
   // A former staffer: a diver role is all that is left of them.
   const [former] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Marta Quill" })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!former) throw new Error("fixture insert failed");
   await db.insert(personRoles).values({ personId: former.id, role: "diver" });
   return { db, shop, owner: owner.id, seat, formerId: former.id };

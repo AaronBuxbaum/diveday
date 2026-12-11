@@ -7,7 +7,7 @@ import {
   interests,
   notificationDeliveries,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   personRoles,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -112,14 +112,14 @@ export async function seedFrontDeskLists(
     const booking = bookingRows.find((row) => row.tripId === wreckId);
     if (booking) {
       const [recorder] = await db
-        .select({ id: people.id })
-        .from(people)
-        .innerJoin(personRoles, eq(personRoles.personId, people.id))
+        .select({ id: peopleWithRemoved.id })
+        .from(peopleWithRemoved)
+        .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
         .where(
           and(
-            eq(people.shopId, shopId),
+            eq(peopleWithRemoved.shopId, shopId),
             eq(personRoles.role, "captain"),
-            eq(people.fullName, CAPTAIN_NAME),
+            eq(peopleWithRemoved.fullName, CAPTAIN_NAME),
           ),
         )
         .limit(1);

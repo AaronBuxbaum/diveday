@@ -8,7 +8,7 @@ import {
   courseFormRequirements,
   courseForms,
   courses,
-  people,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
@@ -44,14 +44,14 @@ async function courseContext() {
   const [seat] = await db
     .select({
       bookingId: bookings.id,
-      personId: people.id,
-      fullName: people.fullName,
+      personId: peopleWithRemoved.id,
+      fullName: peopleWithRemoved.fullName,
       tripId: trips.id,
       courseId: trips.courseId,
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
@@ -64,7 +64,10 @@ async function courseContext() {
     .limit(1);
   if (!seat?.courseId) throw new Error("seed has no upcoming course seat");
   // An adult on file, so the guardian rule is a choice each test makes.
-  await db.update(people).set({ dateOfBirth: "1990-04-02" }).where(eq(people.id, seat.personId));
+  await db
+    .update(peopleWithRemoved)
+    .set({ dateOfBirth: "1990-04-02" })
+    .where(eq(peopleWithRemoved.id, seat.personId));
   await db
     .update(bookings)
     .set({ identityUnconfirmedAt: null })
@@ -142,9 +145,9 @@ describe("course forms — a form bound to an age (in-memory PGlite)", () => {
     if (!trip) throw new Error("session missing");
     const firstDay = calendarDateInTimezone(trip.startsAt, ctx.shop.timezone);
     await ctx.db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ dateOfBirth: shiftCalendarDateMonths(firstDay, -120) })
-      .where(eq(people.id, ctx.seat.personId));
+      .where(eq(peopleWithRemoved.id, ctx.seat.personId));
     expect(await codes()).toContain("course_form_unsigned");
     expect(
       (await getCourseFormsForBooking(ctx.db, ctx.shop.id, ctx.seat.bookingId))?.outstanding.map(
@@ -163,7 +166,10 @@ describe("course forms — a form bound to an age (in-memory PGlite)", () => {
       formIds: [form.id],
       maxAgeYears: new Map([[form.id, 11]]),
     });
-    await ctx.db.update(people).set({ dateOfBirth: null }).where(eq(people.id, ctx.seat.personId));
+    await ctx.db
+      .update(peopleWithRemoved)
+      .set({ dateOfBirth: null })
+      .where(eq(peopleWithRemoved.id, ctx.seat.personId));
     const readiness = await getBookingReadiness(ctx.db, ctx.shop.id, ctx.seat.bookingId);
     expect(readiness?.blockers).toContainEqual({
       code: "course_form_unsigned",

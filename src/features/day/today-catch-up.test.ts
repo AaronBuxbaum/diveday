@@ -33,7 +33,7 @@ async function fixture() {
     .select({ id: people.id, role: personRoles.role })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), isNull(people.deletedAt)));
+    .where(eq(people.shopId, shop.id));
   const reader = staff.find((row) => row.role === "owner");
   const other = staff.find((row) => row.role === "instructor" && row.id !== reader?.id);
   if (!trip || !reader || !other) throw new Error("today fixture needs a trip and two staff");

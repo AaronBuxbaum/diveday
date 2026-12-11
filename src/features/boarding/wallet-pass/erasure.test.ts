@@ -4,7 +4,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripAssignments,
   trips,
@@ -43,7 +43,7 @@ it("erases a former crew member from owned and bystander expired snapshots and b
   const db = ctx.db,
     shopId = ctx.shop.id;
   const [subject] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId,
       fullName: "Crew Wallet Subject",
@@ -64,7 +64,7 @@ it("erases a former crew member from owned and bystander expired snapshots and b
     })
     .returning();
   const [bystander] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Bystander Wallet Diver" })
     .returning();
   const [trip] = await db
@@ -118,8 +118,8 @@ it("erases a former crew member from owned and bystander expired snapshots and b
   const [actor] = await db
     .select({ id: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
     .limit(1);
   expect(
     (await anonymizeDiver(db, { shopId, personId: subject.id, actorPersonId: actor.id })).ok,

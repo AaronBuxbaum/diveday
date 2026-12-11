@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { cards, people } from "@/db/schema";
+import { cards, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { withAgencyChecks } from "./index";
 
@@ -8,7 +8,10 @@ import { withAgencyChecks } from "./index";
 const ctx = fileScopedShopContext();
 
 async function diver(db: AppDb, shopId: string, fullName: string, dateOfBirth = "1990-04-12") {
-  const [person] = await db.insert(people).values({ shopId, fullName, dateOfBirth }).returning();
+  const [person] = await db
+    .insert(peopleWithRemoved)
+    .values({ shopId, fullName, dateOfBirth })
+    .returning();
   if (!person) throw new Error("failed to insert a diver");
   return person.id;
 }

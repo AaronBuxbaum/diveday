@@ -73,7 +73,7 @@ vi.mock("@/features/bookings/seat-already-held", async (importOriginal) => {
 });
 
 const { eq } = await import("drizzle-orm");
-const { bookings, people } = await import("@/db/schema");
+const { bookings, peopleWithRemoved } = await import("@/db/schema");
 const { createTrip } = await import("@/db/trips/trips-create");
 const { HOUR_MS, nowDate } = await import("@/lib/time/clock");
 const { log } = await import("@/lib/platform/log");
@@ -131,9 +131,9 @@ async function post(tripId: string, party: Array<{ name: string; email: string }
 
 async function seatEmails(tripId: string) {
   const rows = await ctx.db
-    .select({ email: people.email })
+    .select({ email: peopleWithRemoved.email })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(eq(bookings.tripId, tripId));
   return rows.map((row) => row.email).sort();
 }

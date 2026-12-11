@@ -7,7 +7,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   cards,
-  people,
+  peopleWithRemoved,
   personRoles,
   tripRequirements,
   trips as tripsTable,
@@ -33,10 +33,12 @@ async function context() {
   const fullTrip = trips.find((trip) => trip.title === "Wreck Trip — Spiegel Grove");
   if (!open || !fullTrip) throw new Error("expected seeded trips missing");
   const [staff] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(
+      and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, ["owner", "manager"])),
+    )
     .limit(1);
   if (!staff) throw new Error("seed has no staff actor");
   return { db, shop, open, fullTrip, actorPersonId: staff.id };
@@ -129,7 +131,10 @@ describe("seatParty", () => {
       members: [{ participantType: "diver", fullName: "Nobody Sailed", minor: false }],
     });
     expect(result.ok).toBe(false);
-    const rows = await db.select().from(people).where(eq(people.fullName, "Nobody Sailed"));
+    const rows = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.fullName, "Nobody Sailed"));
     expect(rows).toHaveLength(0);
   });
 
@@ -221,9 +226,9 @@ describe("seatParty", () => {
     const { db, shop, open, actorPersonId } = await context();
     const stamp = crypto.randomUUID().slice(0, 8);
     const [regular] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: `Dob Regular ${stamp}`, dateOfBirth: "2011-03-04" })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!regular) throw new Error("fixture insert failed");
     const result = await seatParty(db, {
       shopId: shop.id,
@@ -257,9 +262,9 @@ describe("seatParty", () => {
     if (!result.ok) throw new Error(`expected a seated party, got ${result.reason}`);
     const ids = result.seats.map((seat) => seat.personId);
     const rows = await db
-      .select({ id: people.id, dateOfBirth: people.dateOfBirth })
-      .from(people)
-      .where(inArray(people.id, ids));
+      .select({ id: peopleWithRemoved.id, dateOfBirth: peopleWithRemoved.dateOfBirth })
+      .from(peopleWithRemoved)
+      .where(inArray(peopleWithRemoved.id, ids));
     const byId = new Map(rows.map((row) => [row.id, row.dateOfBirth]));
     expect(ids.map((id) => byId.get(id))).toEqual(["2010-05-06", "2014-07-08", "2011-03-04"]);
   });
@@ -268,9 +273,9 @@ describe("seatParty", () => {
     const { db, shop, open, actorPersonId } = await context();
     const stamp = crypto.randomUUID().slice(0, 8);
     const [other] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: `Dob Other ${stamp}` })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!other) throw new Error("fixture insert failed");
     const result = await seatParty(db, {
       shopId: shop.id,
@@ -291,9 +296,9 @@ describe("seatParty", () => {
     if (!result.ok) throw new Error(`expected a seated party, got ${result.reason}`);
     expect(result.seats[0]?.identityUnconfirmed).toBe(true);
     const [row] = await db
-      .select({ dateOfBirth: people.dateOfBirth })
-      .from(people)
-      .where(eq(people.id, other.id));
+      .select({ dateOfBirth: peopleWithRemoved.dateOfBirth })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, other.id));
     expect(row?.dateOfBirth).toBeNull();
   });
 
@@ -301,9 +306,9 @@ describe("seatParty", () => {
     const { db, shop, open, actorPersonId } = await context();
     const stamp = crypto.randomUUID().slice(0, 8);
     const [regular] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: `Picked Regular ${stamp}` })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!regular) throw new Error("fixture insert failed");
     const result = await seatParty(db, {
       shopId: shop.id,
@@ -324,9 +329,14 @@ describe("seatParty", () => {
     if (!result.ok) throw new Error(`expected a seated party, got ${result.reason}`);
     expect(result.seats[1]?.personId).toBe(regular.id);
     const namesakes = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, `Picked Regular ${stamp}`)));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(
+          eq(peopleWithRemoved.shopId, shop.id),
+          eq(peopleWithRemoved.fullName, `Picked Regular ${stamp}`),
+        ),
+      );
     expect(namesakes).toHaveLength(1);
   });
 
@@ -336,9 +346,9 @@ describe("seatParty", () => {
     // A regular whose card on file falls short of the trip, picked from the
     // on-file prompt for the second row.
     const [regular] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: `Gate Regular ${stamp}` })
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!regular) throw new Error("fixture insert failed");
     await db.insert(cards).values({
       kind: "level",
@@ -377,8 +387,10 @@ describe("seatParty", () => {
     const seated = await db
       .select({ id: bookings.id })
       .from(bookings)
-      .innerJoin(people, eq(people.id, bookings.personId))
-      .where(and(eq(bookings.tripId, open.id), eq(people.fullName, `Gate Snorkel ${stamp}`)));
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .where(
+        and(eq(bookings.tripId, open.id), eq(peopleWithRemoved.fullName, `Gate Snorkel ${stamp}`)),
+      );
     expect(seated).toEqual([]);
   });
 

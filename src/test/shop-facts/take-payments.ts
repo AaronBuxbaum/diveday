@@ -12,7 +12,14 @@ import {
   setShopStripeAccountStatus,
   upsertShopStripeAccount,
 } from "@/db/money/stripe-accounts";
-import { bookings, orderLineItems, orders, people, personRoles, shops } from "@/db/schema/index";
+import {
+  bookings,
+  orderLineItems,
+  orders,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+} from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CheckoutProvider, InvoicingProvider } from "@/features/money/payments/index";
 import { createDiver } from "@/features/people/divers/store";
@@ -53,9 +60,16 @@ async function latestSeatOf(db: AppDb, shopId: string, email: string) {
   const [seat] = await db
     .select({ bookingId: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(
-      and(eq(bookings.shopId, shopId), eq(people.email, email.toLowerCase()), seatNotCancelled),
+      and(
+        eq(bookings.shopId, shopId),
+        eq(peopleWithRemoved.email, email.toLowerCase()),
+        seatNotCancelled,
+      ),
     )
     .orderBy(desc(bookings.createdAt))
     .limit(1);
@@ -146,7 +160,10 @@ export async function openAPackageInvoice(
   const [owner] = await db
     .select({ personId: personRoles.personId })
     .from(personRoles)
-    .innerJoin(people, and(eq(people.id, personRoles.personId), eq(people.shopId, shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, personRoles.personId), eq(peopleWithRemoved.shopId, shopId)),
+    )
     .where(eq(personRoles.role, "owner"))
     .limit(1);
   if (!owner) throw new FactRefused("not_found", 404);

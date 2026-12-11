@@ -6,7 +6,7 @@ import {
   bookingArrivalEvents,
   bookings,
   executedDives,
-  people,
+  peopleWithRemoved,
   personRoles,
   trips,
 } from "@/db/schema/index";
@@ -176,10 +176,10 @@ describe("findSimilarDivers last dive day", () => {
    */
   async function deskSawThem(db: AppDb, shopId: string, tripId: string, bookingId: string) {
     const [staffer] = await db
-      .select({ id: people.id })
-      .from(people)
-      .innerJoin(personRoles, eq(personRoles.personId, people.id))
-      .where(and(eq(people.shopId, shopId), eq(personRoles.role, "owner")))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+      .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
       .limit(1);
     if (!staffer) throw new Error("the seeded shop has to have an owner to record an arrival");
     await db.insert(bookingArrivalEvents).values({

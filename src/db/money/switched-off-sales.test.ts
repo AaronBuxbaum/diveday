@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { askAnytime } from "@/db/bookings/interests";
-import { people, shops } from "@/db/schema";
+import { peopleWithRemoved, shops } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
@@ -64,9 +64,9 @@ describe("sales behind a switched-off feature", () => {
 
     expect(outcome).toEqual({ ok: false, reason: "not_on_sale" });
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.email, "hana.handbuilt@example.com"));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "hana.handbuilt@example.com"));
     expect(person).toBeUndefined();
   });
 

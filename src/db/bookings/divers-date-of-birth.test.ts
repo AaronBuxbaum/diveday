@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { activityEventsAllAudiences, courses, people, trips } from "@/db/schema";
+import { activityEventsAllAudiences, courses, peopleWithRemoved, trips } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver, editDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
@@ -41,9 +41,9 @@ async function clearedLines(db: AppDb, personId: string) {
 /** The seeded staffer who gives an 18-or-older answer. */
 async function staffer(db: AppDb, shopId: string): Promise<string> {
   const [row] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Dana Reyes")));
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Dana Reyes")));
   if (!row) throw new Error("expected the seeded staffer");
   return row.id;
 }
@@ -64,9 +64,9 @@ describe("editDiver and the date of birth", () => {
     if (!diver) throw new Error("diver insert failed");
     const staffId = await staffer(db, shop.id);
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ adultAttestedAt: nowDate(), adultAttestedByPersonId: staffId })
-      .where(eq(people.id, diver.id));
+      .where(eq(peopleWithRemoved.id, diver.id));
 
     const untouched = saved(
       await editDiver(db, {
@@ -124,7 +124,10 @@ describe("editDiver and the date of birth", () => {
       });
 
       expect(result).toEqual({ ok: false, reason: "age_unstated" });
-      const [row] = await db.select().from(people).where(eq(people.id, personId));
+      const [row] = await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, personId));
       expect(row?.dateOfBirth).toBe("2013-05-02");
       expect(row?.adultAttestedAt).toBeNull();
     });
@@ -152,7 +155,10 @@ describe("editDiver and the date of birth", () => {
         dateOfBirth: "",
       });
 
-      const [row] = await db.select().from(people).where(eq(people.id, personId));
+      const [row] = await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, personId));
       expect(row?.fullName).toBe("Cleared Cleo");
     });
 
@@ -213,7 +219,10 @@ describe("editDiver and the date of birth", () => {
       const { db, shop, personId } = await minor();
       const gone = await createDiver(db, { shopId: shop.id, fullName: "Gone Gael" });
       if (!gone) throw new Error("staffer insert failed");
-      await db.update(people).set({ deletedAt: nowDate() }).where(eq(people.id, gone.id));
+      await db
+        .update(peopleWithRemoved)
+        .set({ deletedAt: nowDate() })
+        .where(eq(peopleWithRemoved.id, gone.id));
 
       const result = await editDiver(db, {
         shopId: shop.id,
@@ -224,7 +233,10 @@ describe("editDiver and the date of birth", () => {
       });
 
       expect(result).toEqual({ ok: false, reason: "age_unstated" });
-      const [row] = await db.select().from(people).where(eq(people.id, personId));
+      const [row] = await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, personId));
       expect(row?.dateOfBirth).toBe("2013-05-02");
       expect(await clearedLines(db, personId)).toEqual([]);
     });
@@ -296,7 +308,10 @@ describe("editDiver and the date of birth", () => {
       });
 
       expect(result).toEqual({ ok: false, reason: "date_of_birth_required" });
-      const [row] = await db.select().from(people).where(eq(people.id, personId));
+      const [row] = await db
+        .select()
+        .from(peopleWithRemoved)
+        .where(eq(peopleWithRemoved.id, personId));
       expect(row?.dateOfBirth).toBe("2013-05-02");
     });
 

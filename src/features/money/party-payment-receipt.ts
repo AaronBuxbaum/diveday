@@ -7,7 +7,7 @@ import {
   type BookingCheckout,
   bookings,
   checkoutBookingsOfEitherPurpose,
-  people,
+  peopleWithRemoved,
   shops,
   trips,
 } from "@/db/schema/index";
@@ -116,9 +116,20 @@ async function send(
   }
 
   const [row] = await db
-    .select({ booking: bookings, person: bookingRecipient, trip: trips, shop: shops })
+    .select({
+      booking: bookings,
+      person: bookingRecipient(peopleWithRemoved),
+      trip: trips,
+      shop: shops,
+    })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, bookings.personId),
+        eq(peopleWithRemoved.shopId, bookings.shopId),
+      ),
+    )
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(and(eq(bookings.id, leadId), eq(bookings.shopId, checkout.shopId)))

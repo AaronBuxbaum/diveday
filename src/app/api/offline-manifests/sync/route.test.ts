@@ -7,7 +7,7 @@ import type { AppDb } from "@/db/client";
 import {
   bookingArrivalEvents,
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
   shops,
@@ -112,7 +112,7 @@ async function makeStaff(
 ): Promise<string> {
   seq += 1;
   const [person] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({
       shopId,
       fullName: `Sync Staff ${seq}`,

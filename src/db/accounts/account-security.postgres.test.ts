@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { accountSecurity, people, shops, userAccounts } from "@/db/schema";
+import { accountSecurity, peopleWithRemoved, shops, userAccounts } from "@/db/schema";
 import { recoveryCodeHashes, TOTP_STEP_SECONDS, totpCode } from "@/lib/accounts/totp";
 import { secretKeyFromEnvironment } from "@/lib/platform/secret-box";
 import { nowDate, nowMs } from "@/lib/time/clock";
@@ -20,7 +20,7 @@ async function fixture() {
     .returning();
   if (!shop) throw new Error("shop missing");
   const [person] = await pg.db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId: shop.id, fullName: "Security owner" })
     .returning();
   if (!person) throw new Error("person missing");

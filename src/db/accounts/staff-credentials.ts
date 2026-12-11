@@ -1,8 +1,9 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, getViewSelectedFields, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   people,
+  peopleWithRemoved,
   personRoles,
   shops,
   staffCredentialHistory,
@@ -33,14 +34,13 @@ export const STAFF_CREDENTIAL_KINDS = staffCredentialKind.enumValues;
  */
 export async function listStaffCredentials(db: DbExecutor, shopId: string) {
   return db
-    .select({ credential: staffCredentials, person: people })
+    .select({ credential: staffCredentials, person: getViewSelectedFields(people) })
     .from(staffCredentials)
     .innerJoin(people, eq(people.id, staffCredentials.personId))
     .where(
       and(
         eq(staffCredentials.shopId, shopId),
         eq(people.shopId, shopId),
-        isNull(people.deletedAt),
         isNull(staffCredentials.deletedAt),
       ),
     )
@@ -92,14 +92,14 @@ export async function ratingCredentialsByPerson(
 /** Lock the person before their credentials, matching erasure's order. */
 async function lockCredentialOwner(db: DbExecutor, shopId: string, personId: string) {
   const [person] = await db
-    .select({ id: people.id })
-    .from(people)
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
     .where(
       and(
-        eq(people.id, personId),
-        eq(people.shopId, shopId),
-        isNull(people.deletedAt),
-        isNull(people.anonymizedAt),
+        eq(peopleWithRemoved.id, personId),
+        eq(peopleWithRemoved.shopId, shopId),
+        isNull(peopleWithRemoved.deletedAt),
+        isNull(peopleWithRemoved.anonymizedAt),
       ),
     )
     .for("no key update");
@@ -144,7 +144,6 @@ export async function createStaffCredential(
       and(
         eq(people.id, input.personId),
         eq(people.shopId, input.shopId),
-        isNull(people.deletedAt),
         inArray(personRoles.role, [...STAFF_ROLES]),
       ),
     )

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -61,9 +61,9 @@ describe("the waiver signing page's reads (in-memory PGlite)", () => {
   it("reads the name a release is signed under", async () => {
     const { db, shop } = ctx;
     const [person] = await db
-      .select({ id: people.id, fullName: people.fullName })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!person) throw new Error("seed has no person");
 

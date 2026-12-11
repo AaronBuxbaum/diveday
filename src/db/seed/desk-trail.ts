@@ -4,7 +4,7 @@ import {
   activityEventsAllAudiences,
   type bookings,
   internalNotes,
-  people,
+  peopleWithRemoved,
   type trips,
 } from "@/db/schema";
 import type { ActivityCode } from "@/lib/records/activity";
@@ -97,7 +97,7 @@ export async function seedDeskTrail(
     trip: typeof trips.$inferSelect;
     /** Its roster, in the order the trip scenario booked it. */
     roster: (typeof bookings.$inferSelect)[];
-    divers: (typeof people.$inferSelect)[];
+    divers: (typeof peopleWithRemoved.$inferSelect)[];
     /** The staffer whose desk this is, and whose name the trail carries. */
     actorPersonId: string;
   },
@@ -106,9 +106,9 @@ export async function seedDeskTrail(
   // name, and the canonical demo and a minted one give their staff different
   // rows. Same reason `seedDemoSchedule` looks the instructor up by role.
   const [actor] = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
-    .where(eq(people.id, ctx.actorPersonId))
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.id, ctx.actorPersonId))
     .limit(1);
   if (!actor) return;
   const tripRoster = ctx.roster.filter((booking) => booking.tripId === ctx.trip.id);

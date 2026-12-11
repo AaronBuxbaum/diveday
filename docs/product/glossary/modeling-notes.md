@@ -205,7 +205,7 @@
   ([20260719-crud-archive-semantics](../../architecture/decisions/20260719-crud-archive-semantics.md)):
   `people.deleted_at` is set, they drop off the active lists, and *nothing about the record is
   destroyed* — an owner or manager can undo it. A removed person who also holds a staff role leaves
-  the team with it: they drop off every crew picker and can no longer sign in (`livePerson()`), so
+  the team with it: they drop off every crew picker and can no longer sign in (they leave the `live_people` view), so
   Remove refuses while they are still crew on a departure ahead and says to take them off those boats
   first. Taking them off a boat stays possible after removal. **Erasing** a diver is the one-way answer to "delete
   what you hold about me": their name, contact details, date of birth, emergency contact, card

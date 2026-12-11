@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, people, shops } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops } from "@/db/schema";
 import { getRecapPageData } from "@/features/after-the-dive/recap/store";
 import { recordCourseNextStep } from "@/features/training/course-next-step";
 import { fileScopedShopContext } from "@/test/db";
@@ -36,9 +36,9 @@ describe("the course recap's next-step author", () => {
       note: "Book your deep dive before the card arrives.",
     });
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ crewPublicName: "Captain Kei", crewPublicConsentAt: new Date("2026-01-01T00:00:00Z") })
-      .where(eq(people.id, staff.person.id));
+      .where(eq(peopleWithRemoved.id, staff.person.id));
     expect((await getRecapPageData(db, bookingId))?.course?.nextStep?.byName).toBe("Captain Kei");
 
     const [other] = await db
@@ -47,7 +47,7 @@ describe("the course recap's next-step author", () => {
       .returning();
     if (!other) throw new Error("other shop insert failed");
     const [stranger] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: other.id, fullName: "Stranger Elsewhere" })
       .returning();
     if (!stranger) throw new Error("other shop's person insert failed");
@@ -78,13 +78,13 @@ describe("the course recap's next-step author", () => {
 
     // Consented public name: that name, not the free-text full name.
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         fullName: "Legal Full Name Smith",
         crewPublicName: "Captain Kei",
         crewPublicConsentAt: new Date("2026-01-01T00:00:00Z"),
       })
-      .where(eq(people.id, staff.person.id));
+      .where(eq(peopleWithRemoved.id, staff.person.id));
     expect((await getRecapPageData(db, bookingId))?.course?.nextStep).toEqual({
       words: "Book your deep dive before the card arrives.",
       byName: "Captain Kei",
@@ -92,9 +92,9 @@ describe("the course recap's next-step author", () => {
 
     // No consent (name and consent clear together): words kept, no name.
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ crewPublicName: null, crewPublicConsentAt: null })
-      .where(eq(people.id, staff.person.id));
+      .where(eq(peopleWithRemoved.id, staff.person.id));
     expect((await getRecapPageData(db, bookingId))?.course?.nextStep).toEqual({
       words: "Book your deep dive before the card arrives.",
       byName: null,

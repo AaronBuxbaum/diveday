@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { revokeAccountSession, revokeAllAccountSessions } from "@/db/accounts/account-security";
 import { createAuth, readSessionFrom, sessionCookieWriteDue } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
-import { accountSessions, people, personRoles, shops, userAccounts } from "@/db/schema";
+import { accountSessions, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { authSecret } from "@/lib/accounts/auth-secret";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import * as clock from "@/lib/time/clock";
@@ -51,15 +51,15 @@ async function signedInHarness(
   const [account] = await db
     .select({
       id: userAccounts.id,
-      personId: people.id,
-      name: people.fullName,
+      personId: peopleWithRemoved.id,
+      name: peopleWithRemoved.fullName,
       shopId: shops.id,
       shopSlug: shops.slug,
     })
     .from(userAccounts)
-    .innerJoin(people, eq(people.id, userAccounts.personId))
-    .innerJoin(shops, eq(shops.id, people.shopId))
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(eq(personRoles.role, role))
     .limit(1);
   if (!account) throw new Error(`seed has no ${role} with an account`);

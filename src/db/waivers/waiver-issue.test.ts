@@ -16,7 +16,7 @@ import {
   bookingCapabilities,
   bookings,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   trips,
   waiverRecords,
 } from "@/db/schema";
@@ -81,7 +81,11 @@ async function seededBooking(email: string | null = "delivered@dive.day") {
       .from(bookings)
       .where(eq(bookings.id, outcome.bookingId))
       .limit(1);
-    if (row) await db.update(people).set({ email: null }).where(eq(people.id, row.personId));
+    if (row)
+      await db
+        .update(peopleWithRemoved)
+        .set({ email: null })
+        .where(eq(peopleWithRemoved.id, row.personId));
   }
   return { db, shop, trip, bookingId: outcome.bookingId };
 }
@@ -106,7 +110,7 @@ describe("issueAndDeliverWaiver", () => {
 
     const { db, shop } = ctx;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Unscheduled Diver", email: "unscheduled@dive.day" })
       .returning();
     if (!person) throw new Error("person insert failed");
@@ -268,7 +272,10 @@ describe("issueAndDeliverWaiver", () => {
       .where(eq(bookings.id, bookingId))
       .limit(1);
     if (!row) throw new Error("booking row missing");
-    await db.update(people).set({ phone: "+13055550142" }).where(eq(people.id, row.personId));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: "+13055550142" })
+      .where(eq(peopleWithRemoved.id, row.personId));
 
     const whatsapp = {
       send: vi.fn().mockResolvedValue({ status: "sent", providerMessageId: "wa" }),
@@ -300,7 +307,7 @@ describe("issueAndDeliverWaiver", () => {
     vi.stubEnv("APP_HOST", "https://diveday.example");
     const { db, shop } = ctx;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Textable Diver", phone: "+13055550143" })
       .returning();
     if (!person) throw new Error("person insert failed");
@@ -316,7 +323,10 @@ describe("issueAndDeliverWaiver", () => {
 
     // A local number has no unambiguous country code, so nothing is attempted
     // rather than texting whoever holds it in the wrong country.
-    await db.update(people).set({ phone: "555-0143" }).where(eq(people.id, person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ phone: "555-0143" })
+      .where(eq(peopleWithRemoved.id, person.id));
     sms.send.mockClear();
     const refused = await issueAndDeliverPersonWaiver(db, shop.id, person.id, {
       channel: "sms",
@@ -336,7 +346,7 @@ describe("issueAndDeliverWaiver", () => {
 
     const { db, shop } = ctx;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Counter Diver", email: "counter@dive.day" })
       .returning();
     if (!person) throw new Error("person insert failed");
@@ -525,9 +535,9 @@ describe("issueAndDeliverWaiver", () => {
         .limit(1);
       if (!seat?.courseId) throw new Error("demo course seat missing");
       await db
-        .update(people)
+        .update(peopleWithRemoved)
         .set({ fullName: "Nora Quinn", email: "delivered@dive.day", dateOfBirth: "1990-04-02" })
-        .where(eq(people.id, seat.personId));
+        .where(eq(peopleWithRemoved.id, seat.personId));
       await db
         .update(bookings)
         .set({ identityUnconfirmedAt: null })
@@ -679,7 +689,7 @@ describe("emailFreshWaiverLink", () => {
   async function expiredLink(email: string | null = "delivered@dive.day") {
     const { db, shop } = ctx;
     const [person] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Nora Quinn", email })
       .returning();
     if (!person) throw new Error("person insert failed");
@@ -732,7 +742,10 @@ describe("emailFreshWaiverLink", () => {
   it("refuses for a person the shop removed", async () => {
     configureEmail();
     const { db, person, token, after } = await expiredLink();
-    await db.update(people).set({ deletedAt: after }).where(eq(people.id, person.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ deletedAt: after })
+      .where(eq(peopleWithRemoved.id, person.id));
 
     await expect(emailFreshWaiverLink(db, token, after)).resolves.toBe("unavailable");
   });

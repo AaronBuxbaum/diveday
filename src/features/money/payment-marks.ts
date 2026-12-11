@@ -11,7 +11,14 @@ import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
-import { bookingPayments, bookings, courses, people, shops, trips } from "@/db/schema/index";
+import {
+  bookingPayments,
+  bookings,
+  courses,
+  peopleWithRemoved,
+  shops,
+  trips,
+} from "@/db/schema/index";
 import { seatNotCancelled, tripRosterOrder, tripRosterWhere } from "@/db/trips/trips";
 
 import {
@@ -42,7 +49,7 @@ export type PaymentMarkFacts = {
 };
 
 /** The staffer who recorded a hand mark: `people` again, beside the seat's own person. */
-const markRecorder = alias(people, "payment_mark_recorder");
+const markRecorder = alias(peopleWithRemoved, "payment_mark_recorder");
 
 /** The columns a seat's Paid mark is worked out from, shop-scoped on every table. */
 const markColumns = {
@@ -152,9 +159,14 @@ export async function paymentMarkFactsForTrip(
  */
 export async function getTripRosterWithPaymentMarks(db: AppDb, shopId: string, tripId: string) {
   const rows = await db
-    .select({ booking: bookings, person: people, checkedIn: seatCheckedIn, ...markColumns })
+    .select({
+      booking: bookings,
+      person: peopleWithRemoved,
+      checkedIn: seatCheckedIn,
+      ...markColumns,
+    })
     .from(bookings)
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
@@ -205,9 +217,12 @@ async function readPartySplit(
   | Exclude<PartySplitRead, { kind: "split" }>
 > {
   const query = db
-    .select({ id: bookings.id, personName: people.fullName })
+    .select({ id: bookings.id, personName: peopleWithRemoved.fullName })
     .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
+    .innerJoin(
+      peopleWithRemoved,
+      and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .where(
       and(
         eq(bookings.shopId, input.shopId),

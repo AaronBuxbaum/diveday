@@ -8,7 +8,7 @@ import {
   orderLineItems,
   orders,
   paymentOperationIntents,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
 } from "@/db/schema";
@@ -2123,9 +2123,9 @@ describe("pagedOrdersByDay", () => {
     const { db, shop } = fileCtx;
     const staff = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     const [diver] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!diver) throw new Error("the seeded shop has no people");
 
@@ -2455,7 +2455,7 @@ describe("counter orders", () => {
       .returning();
     if (!otherShop) throw new Error("shop insert failed");
     const [stranger] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: otherShop.id, fullName: "Someone Else" })
       .returning();
     if (!stranger) throw new Error("person insert failed");
@@ -2791,9 +2791,9 @@ describe("a diver buying a package online", () => {
       reason: "not_on_sale",
     });
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.email, "rae.refused@example.com"));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "rae.refused@example.com"));
     expect(person).toBeUndefined();
   });
 
@@ -2821,9 +2821,9 @@ describe("a diver buying a package online", () => {
     );
     expect(result).toEqual({ ok: false, reason: "not_connected" });
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.email, "nia.nostripe@example.com"));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "nia.nostripe@example.com"));
     expect(person).toBeUndefined();
   });
 
@@ -2843,7 +2843,7 @@ describe("a diver buying a package online", () => {
     // have the order, and the dives it grants, land on that diver's record.
     const { db, shop, pkg } = await packageShop();
     const [existing] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Private Person", email: "known@example.com" })
       .returning();
     if (!existing) throw new Error("person not inserted");
@@ -2866,9 +2866,9 @@ describe("a diver buying a package online", () => {
     // A fresh record under the typed name, for the desk to merge if it is one person.
     expect(result.order.personId).not.toBe(existing.id);
     const [fresh] = await db
-      .select({ fullName: people.fullName, email: people.email })
-      .from(people)
-      .where(eq(people.id, result.order.personId));
+      .select({ fullName: peopleWithRemoved.fullName, email: peopleWithRemoved.email })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, result.order.personId));
     expect(fresh).toEqual({ fullName: "Someone Else", email: null });
     await markOrderPaidByInvoiceId(db, result.order.stripeInvoiceId, result.order.totalCents);
     expect(await countSpendableDives(db, shop.id, existing.id)).toBe(0);
@@ -2879,9 +2879,9 @@ describe("a diver buying a package online", () => {
     const { db, shop, pkg } = await packageShop();
     const ownerId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     const [owner] = await db
-      .select({ fullName: people.fullName })
-      .from(people)
-      .where(eq(people.id, ownerId));
+      .select({ fullName: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, ownerId));
     if (!owner) throw new Error("owner missing");
     const result = await createDiverPackageOrder(
       db,
@@ -2902,7 +2902,7 @@ describe("a diver buying a package online", () => {
   it("attaches to the diver on file when the typed name matches theirs", async () => {
     const { db, shop, pkg } = await packageShop();
     const [existing] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Rory Regular", email: "rory@example.com" })
       .returning();
     if (!existing) throw new Error("person not inserted");
@@ -2975,9 +2975,9 @@ describe("a diver buying a package online", () => {
     );
     expect(result).toEqual({ ok: false, reason: "stripe_failed" });
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.email, "sid.stripefail@example.com"));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "sid.stripefail@example.com"));
     expect(person).toBeDefined();
   });
 
@@ -3020,12 +3020,12 @@ describe("a diver buying a package online", () => {
     // row. The emailless one no lookup can reach is this request's alone.
     const { db, shop, pkg } = await packageShop();
     await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Owner Of Address", email: "taken@example.com" });
     const before = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.shopId, shop.id));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id));
     const result = await createDiverPackageOrder(
       db,
       {
@@ -3042,19 +3042,24 @@ describe("a diver buying a package online", () => {
       }),
     );
     expect(result).toEqual({ ok: false, reason: "stripe_failed" });
-    const after = await db.select({ id: people.id }).from(people).where(eq(people.shopId, shop.id));
+    const after = await db
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.shopId, shop.id));
     expect(after).toHaveLength(before.length);
     const [stray] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), eq(people.fullName, "Not The Owner")));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.shopId, shop.id), eq(peopleWithRemoved.fullName, "Not The Owner")),
+      );
     expect(stray).toBeUndefined();
   });
 
   it("leaves a diver already on file alone when Stripe refuses their invoice", async () => {
     const { db, shop, pkg } = await packageShop();
     const [existing] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Kept Kim", email: "kept.kim@example.com" })
       .returning();
     if (!existing) throw new Error("person not inserted");
@@ -3076,9 +3081,9 @@ describe("a diver buying a package online", () => {
     );
     expect(result.ok).toBe(false);
     const [still] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.id, existing.id));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, existing.id));
     expect(still?.id).toBe(existing.id);
   });
 
@@ -3108,9 +3113,9 @@ describe("a diver buying a package online", () => {
     );
     expect(result).toEqual({ ok: false, reason: "invalid" });
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.email, "val.validation@example.com"));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "val.validation@example.com"));
     expect(person).toBeUndefined();
   });
 
@@ -3167,9 +3172,9 @@ describe("a diver buying a package online", () => {
     expect(result).toEqual({ ok: false, reason: "tax_location_required" });
     expect(requests).toHaveLength(0);
     const [person] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(eq(people.email, "tia.taxless@example.com"));
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.email, "tia.taxless@example.com"));
     expect(person).toBeUndefined();
   });
 });

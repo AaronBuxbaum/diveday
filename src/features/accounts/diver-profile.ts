@@ -4,7 +4,7 @@ import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { storedPhone } from "@/db/people/person-phone";
-import { bookings, people, trips } from "@/db/schema";
+import { bookings, people, peopleWithRemoved, trips } from "@/db/schema";
 import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
 import { recordPersonEmergencyContact } from "@/db/waivers/waivers";
 import { readTripCredit } from "@/features/money/trip-credit";
@@ -32,9 +32,7 @@ export async function readDiverProfile(
       emergencyContactPhone: people.emergencyContactPhone,
     })
     .from(people)
-    .where(
-      and(eq(people.id, input.personId), eq(people.shopId, input.shopId), isNull(people.deletedAt)),
-    )
+    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!person) return null;
   const seat = (when: "upcoming" | "past") =>
@@ -180,10 +178,14 @@ export async function recordDiverOwnContact(
   // Both or neither: a name with no number is not a contact a crew can call.
   if (Boolean(name) !== Boolean(phone)) return "emergency_pair";
   await db
-    .update(people)
+    .update(peopleWithRemoved)
     .set({ phone: await storedPhone(db, input.shopId, input.phone) })
     .where(
-      and(eq(people.id, input.personId), eq(people.shopId, input.shopId), isNull(people.deletedAt)),
+      and(
+        eq(peopleWithRemoved.id, input.personId),
+        eq(peopleWithRemoved.shopId, input.shopId),
+        isNull(peopleWithRemoved.deletedAt),
+      ),
     );
   if (name && phone) {
     await recordPersonEmergencyContact(db, {

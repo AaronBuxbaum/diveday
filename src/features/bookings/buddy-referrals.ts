@@ -203,13 +203,7 @@ export async function buddyReferrersForWindow(
       and(eq(referrer.id, eligibleFriends.referredByBookingId), eq(referrer.shopId, shopId)),
     )
     .innerJoin(people, and(eq(people.id, referrer.personId), eq(people.shopId, shopId)))
-    .where(
-      and(
-        ne(eligibleFriends.personId, referrer.personId),
-        isNull(people.deletedAt),
-        isNull(people.anonymizedAt),
-      ),
-    )
+    .where(and(ne(eligibleFriends.personId, referrer.personId), isNull(people.anonymizedAt)))
     .groupBy(people.id, people.fullName)
     .orderBy(desc(friends), asc(people.fullName))
     .limit(limit);

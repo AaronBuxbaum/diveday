@@ -7,7 +7,7 @@ import {
   touchCapability,
 } from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { people, personRoles, shops, userAccounts } from "@/db/schema";
+import { people, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { CapabilityPurpose } from "@/lib/accounts/capabilities";
 import { nowDate } from "@/lib/time/clock";
@@ -50,8 +50,8 @@ async function rolesFor(db: DbExecutor, shopId: string, personId: string): Promi
   const rows = await db
     .select({ role: personRoles.role })
     .from(personRoles)
-    .innerJoin(people, eq(people.id, personRoles.personId))
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId)));
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)));
   return rows.map((row) => row.role);
 }
 
@@ -90,13 +90,13 @@ export async function issueCalendarFeed(
     // reached. `no key update` still serializes two issues and leaves the
     // `KEY SHARE` of every insert naming this person alone.
     const [locked] = await tx
-      .select({ id: people.id })
-      .from(people)
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
       .where(
         and(
-          eq(people.id, input.personId),
-          eq(people.shopId, input.shopId),
-          isNull(people.deletedAt),
+          eq(peopleWithRemoved.id, input.personId),
+          eq(peopleWithRemoved.shopId, input.shopId),
+          isNull(peopleWithRemoved.deletedAt),
         ),
       )
       .limit(1)
@@ -164,7 +164,7 @@ export async function verifyCalendarFeed(
     .leftJoin(userAccounts, eq(userAccounts.personId, people.id))
     // A person deleted from their diver record keeps their roles (a soft delete), so the roles
     // check below is not enough: the delete is a door of its own.
-    .where(and(eq(people.id, feed.subjectId), isNull(people.deletedAt)))
+    .where(eq(people.id, feed.subjectId))
     .limit(1);
   if (!row) return null;
   const scope = SCOPE_OF[feed.purpose];

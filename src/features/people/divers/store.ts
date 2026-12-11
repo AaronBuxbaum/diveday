@@ -8,6 +8,7 @@ import {
   count,
   desc,
   eq,
+  getViewSelectedFields,
   gte,
   inArray,
   isNotNull,
@@ -38,6 +39,7 @@ import {
   courses,
   type Person,
   people,
+  peopleWithRemoved,
   personRoles,
   priorVisits,
   rentalFitProfiles,
@@ -46,7 +48,7 @@ import {
   trips,
 } from "@/db/schema/index";
 import { diveDay, numberedDiveDay } from "@/db/trips/dive-days";
-import { livePerson, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { personSealFailed } from "@/db/waivers/waiver-seal-checks";
 import {
   earlierReferralForOpenHold,
@@ -87,7 +89,7 @@ export async function findLiveDiverIdByEmail(
   const [row] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, key), isNull(people.deletedAt)))
+    .where(and(eq(people.shopId, shopId), eq(people.email, key)))
     .limit(1);
   return row?.id ?? null;
 }
@@ -214,7 +216,6 @@ export async function editDiver(
           eq(people.shopId, input.shopId),
           eq(people.email, email),
           ne(people.id, input.personId),
-          isNull(people.deletedAt),
         ),
       )
       .limit(1);
@@ -226,15 +227,19 @@ export async function editDiver(
   try {
     return await db.transaction(async (tx): Promise<UpdateDiverResult> => {
       const editable = and(
-        eq(people.id, input.personId),
-        eq(people.shopId, input.shopId),
-        isNull(people.mergedIntoPersonId),
+        eq(peopleWithRemoved.id, input.personId),
+        eq(peopleWithRemoved.shopId, input.shopId),
+        isNull(peopleWithRemoved.mergedIntoPersonId),
       );
       // Locked, so the date this reads is the one the write replaces.
       const [current] = await tx
-        .select({ dateOfBirth: people.dateOfBirth, email: people.email, phone: people.phone })
-        .from(people)
-        .where(and(editable, livePerson()))
+        .select({
+          dateOfBirth: peopleWithRemoved.dateOfBirth,
+          email: peopleWithRemoved.email,
+          phone: peopleWithRemoved.phone,
+        })
+        .from(peopleWithRemoved)
+        .where(and(editable, isNull(peopleWithRemoved.deletedAt)))
         .limit(1)
         .for("no key update");
       if (!current) return { ok: false, reason: "not_found" };
@@ -268,7 +273,7 @@ export async function editDiver(
         return { ok: false, reason: "age_unstated" };
       }
       const [person] = await tx
-        .update(people)
+        .update(peopleWithRemoved)
         .set({
           fullName: input.fullName.trim(),
           email,
@@ -291,7 +296,7 @@ export async function editDiver(
             ? {}
             : { emergencyContactPhone: input.emergencyContactPhone.trim() || null }),
         })
-        .where(and(editable, livePerson()))
+        .where(and(editable, isNull(peopleWithRemoved.deletedAt)))
         .returning();
       if (!person) return { ok: false, reason: "not_found" };
       // A replaced address takes the links sent to the old one with it;
@@ -323,17 +328,17 @@ export async function deleteDiver(db: AppDb, shopId: string, personId: string) {
   return db.transaction(async (tx) => {
     const now = nowDate();
     const [person] = await tx
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: now })
       .where(
         and(
-          eq(people.id, personId),
-          eq(people.shopId, shopId),
-          isNull(people.deletedAt),
-          isNull(people.mergedIntoPersonId),
+          eq(peopleWithRemoved.id, personId),
+          eq(peopleWithRemoved.shopId, shopId),
+          isNull(peopleWithRemoved.deletedAt),
+          isNull(peopleWithRemoved.mergedIntoPersonId),
         ),
       )
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     if (!person) return false;
     // A staff member who also dives can be deleted here, and a deleted person
     // cannot be the crew member a diver was promised help from.
@@ -367,18 +372,18 @@ export async function deleteDiver(db: AppDb, shopId: string, personId: string) {
 export async function restoreDiver(db: AppDb, shopId: string, personId: string) {
   try {
     const [person] = await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: null })
       .where(
         and(
-          eq(people.id, personId),
-          eq(people.shopId, shopId),
-          isNotNull(people.deletedAt),
-          isNull(people.anonymizedAt),
-          isNull(people.mergedIntoPersonId),
+          eq(peopleWithRemoved.id, personId),
+          eq(peopleWithRemoved.shopId, shopId),
+          isNotNull(peopleWithRemoved.deletedAt),
+          isNull(peopleWithRemoved.anonymizedAt),
+          isNull(peopleWithRemoved.mergedIntoPersonId),
         ),
       )
-      .returning({ id: people.id });
+      .returning({ id: peopleWithRemoved.id });
     return Boolean(person);
   } catch (error) {
     if (isUniqueConstraintViolation(error)) return false;
@@ -397,10 +402,9 @@ export async function restoreDiver(db: AppDb, shopId: string, personId: string) 
  */
 export async function isDiverRemoved(db: AppDb, shopId: string, personId: string) {
   const [row] = await db
-    .select({ deletedAt: people.deletedAt })
-    .from(people)
-    // diveday:allow-deleted-people: whether the diver was removed is the question.
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
+    .select({ deletedAt: peopleWithRemoved.deletedAt })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return Boolean(row?.deletedAt);
 }
@@ -484,10 +488,10 @@ function lastDivedAtSql(shopId: string, now: Date) {
   return sql<Date | string | null>`greatest(
     (select max(${trips.startsAt}) from ${bookings}
       inner join ${trips} on ${trips.id} = ${bookings.tripId} and ${trips.shopId} = ${bookings.shopId}
-      where ${bookings.shopId} = ${shopId} and ${bookings.personId} = ${people.id}
+      where ${bookings.shopId} = ${shopId} and ${bookings.personId} = ${peopleWithRemoved.id}
         and ${trips.startsAt} < ${now.toISOString()}::timestamptz and ${diveDay()}),
     (select max((${priorVisits.visitedOn} + time '12:00')::timestamp at time zone 'UTC') from ${priorVisits}
-      where ${priorVisits.shopId} = ${shopId} and ${priorVisits.personId} = ${people.id})
+      where ${priorVisits.shopId} = ${shopId} and ${priorVisits.personId} = ${peopleWithRemoved.id})
   )`;
 }
 
@@ -502,11 +506,11 @@ function diveDayCountSql(shopId: string, timeZone: string, now: Date) {
   return sql<number>`(select count(*) from (
     select (${trips.startsAt} at time zone ${timeZone})::date as day from ${bookings}
       inner join ${trips} on ${trips.id} = ${bookings.tripId} and ${trips.shopId} = ${bookings.shopId}
-      where ${bookings.shopId} = ${shopId} and ${bookings.personId} = ${people.id}
+      where ${bookings.shopId} = ${shopId} and ${bookings.personId} = ${peopleWithRemoved.id}
         and ${trips.startsAt} < ${now.toISOString()}::timestamptz and ${diveDay()}
     union
     select ${priorVisits.visitedOn}::date as day from ${priorVisits}
-      where ${priorVisits.shopId} = ${shopId} and ${priorVisits.personId} = ${people.id}
+      where ${priorVisits.shopId} = ${shopId} and ${priorVisits.personId} = ${peopleWithRemoved.id}
         and coalesce(${priorVisits.statusLabel}, '') !~* ${DID_NOT_HAPPEN_PATTERN}
   ) as dive_days)`;
 }
@@ -528,8 +532,8 @@ export function notBackCutoff(now: Date): Date {
  */
 function removalScope(filter: DiverFilter) {
   return filter === "removed"
-    ? and(isNotNull(people.deletedAt), isNull(people.anonymizedAt))
-    : isNull(people.deletedAt);
+    ? and(isNotNull(peopleWithRemoved.deletedAt), isNull(peopleWithRemoved.anonymizedAt))
+    : isNull(peopleWithRemoved.deletedAt);
 }
 
 function diverFilterCondition(
@@ -554,10 +558,10 @@ function diverFilterCondition(
     // "On file" needs both a name and a phone (glossary — Emergency contact), so
     // a hole in either lands the diver in this view.
     return or(
-      isNull(people.emergencyContactName),
-      eq(people.emergencyContactName, ""),
-      isNull(people.emergencyContactPhone),
-      eq(people.emergencyContactPhone, ""),
+      isNull(peopleWithRemoved.emergencyContactName),
+      eq(peopleWithRemoved.emergencyContactName, ""),
+      isNull(peopleWithRemoved.emergencyContactPhone),
+      eq(peopleWithRemoved.emergencyContactPhone, ""),
     );
   }
   if (filter === "needs_attention") {
@@ -571,7 +575,7 @@ function diverFilterCondition(
     // 20260724-import-verified-cards) — so one read of `cards` names all three
     // kinds and asks both.
     return inArray(
-      people.id,
+      peopleWithRemoved.id,
       db
         .select({ personId: cards.personId })
         .from(cards)
@@ -594,7 +598,7 @@ function diverFilterCondition(
     // with no second JS pass. A cancelled seat or a cancelled departure is not a dive.
     const day = shopDayBounds(context.now, context.timeZone);
     return inArray(
-      people.id,
+      peopleWithRemoved.id,
       db
         .select({ personId: bookings.personId })
         .from(bookings)
@@ -626,19 +630,23 @@ function rosterScope(db: AppDb, shopId: string, options: RosterOptions) {
   const timeZone = options.timeZone ?? "UTC";
   const now = options.now ?? nowDate();
   return and(
-    eq(people.shopId, shopId),
+    eq(peopleWithRemoved.shopId, shopId),
     eq(personRoles.role, "diver"),
     removalScope(filter),
     diverFilterCondition(db, filter, { shopId, timeZone, now }),
-    personSearchMatch(options.query?.trim() ?? ""),
+    personSearchMatch(peopleWithRemoved, options.query?.trim() ?? ""),
   );
 }
 
 /** Name then id, or most recent dive first with the never-dived last; both total orders. */
 function rosterOrder(sort: DiverSort | undefined, lastDivedAt: ReturnType<typeof lastDivedAtSql>) {
   return sort === "last_dived"
-    ? [sql`${lastDivedAt} desc nulls last`, asc(people.fullName), asc(people.id)]
-    : [asc(people.fullName), asc(people.id)];
+    ? [
+        sql`${lastDivedAt} desc nulls last`,
+        asc(peopleWithRemoved.fullName),
+        asc(peopleWithRemoved.id),
+      ]
+    : [asc(peopleWithRemoved.fullName), asc(peopleWithRemoved.id)];
 }
 
 export async function listDiverSummaries(
@@ -670,16 +678,16 @@ export async function listDiverSummaries(
     countRows: async () => {
       const [counted] = await db
         .select({ total: count() })
-        .from(people)
-        .innerJoin(personRoles, eq(personRoles.personId, people.id))
+        .from(peopleWithRemoved)
+        .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
         .where(scope);
       return counted?.total ?? 0;
     },
     fetchRows: async (offset, limit) =>
       db
-        .select({ person: people, lastDivedAt })
-        .from(people)
-        .innerJoin(personRoles, eq(personRoles.personId, people.id))
+        .select({ person: peopleWithRemoved, lastDivedAt })
+        .from(peopleWithRemoved)
+        .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
         .where(scope)
         .orderBy(...rosterOrder(options.sort, lastDivedAt))
         .limit(limit)
@@ -737,15 +745,14 @@ export async function listBookableDivers(
   const bookedIds = bookedRows.map((row) => row.personId);
 
   const rows = await db
-    .select({ person: people })
+    .select({ person: getViewSelectedFields(people) })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
     .where(
       and(
         eq(people.shopId, shopId),
         eq(personRoles.role, "diver"),
-        isNull(people.deletedAt),
-        personSearchMatch(query),
+        personSearchMatch(people, query),
         bookedIds.length ? notInArray(people.id, bookedIds) : undefined,
       ),
     )
@@ -802,17 +809,10 @@ export async function getBookableDiver(
   if (await isSeatedOnTrip(db, shopId, tripId, personId)) return null;
 
   const [row] = await db
-    .select({ person: people })
+    .select({ person: getViewSelectedFields(people) })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(
-      and(
-        eq(people.id, personId),
-        eq(people.shopId, shopId),
-        eq(personRoles.role, "diver"),
-        isNull(people.deletedAt),
-      ),
-    )
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId), eq(personRoles.role, "diver")))
     .limit(1);
   if (!row) return null;
 
@@ -844,34 +844,37 @@ export async function getDiverProfile(
   personId: string,
   options: { includeRemoved?: boolean } = {},
 ) {
-  const clearedBy = alias(people, "no_certification_cleared_by");
-  const attestedBy = alias(people, "adult_attested_by");
-  const drysuitSeenBy = alias(people, "drysuit_experience_seen_by");
-  const levelReviewer = alias(people, "level_certification_reviewer");
-  const levelChecker = alias(people, "level_certification_agency_checker");
-  const juniorReviewer = alias(people, "junior_card_reviewer");
-  const specialtyReviewer = alias(people, "specialty_certification_reviewer");
-  const nitroxReviewer = alias(people, "nitrox_certification_reviewer");
+  const clearedBy = alias(peopleWithRemoved, "no_certification_cleared_by");
+  const attestedBy = alias(peopleWithRemoved, "adult_attested_by");
+  const drysuitSeenBy = alias(peopleWithRemoved, "drysuit_experience_seen_by");
+  const levelReviewer = alias(peopleWithRemoved, "level_certification_reviewer");
+  const levelChecker = alias(peopleWithRemoved, "level_certification_agency_checker");
+  const juniorReviewer = alias(peopleWithRemoved, "junior_card_reviewer");
+  const specialtyReviewer = alias(peopleWithRemoved, "specialty_certification_reviewer");
+  const nitroxReviewer = alias(peopleWithRemoved, "nitrox_certification_reviewer");
   const [personRow] = await db
     .select({
-      person: people,
+      person: peopleWithRemoved,
       clearedByName: clearedBy.fullName,
       adultAttestedByName: attestedBy.fullName,
       drysuitExperienceSeenByName: drysuitSeenBy.fullName,
       // Any release of the person failed its seal, on the read
       // that is already here: the release's door says so with no seat ahead.
-      waiverSealFailed: personSealFailed(people.shopId, people.id),
+      waiverSealFailed: personSealFailed(peopleWithRemoved.shopId, peopleWithRemoved.id),
     })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .leftJoin(
       clearedBy,
-      and(eq(clearedBy.id, people.noCertificationClearedByPersonId), eq(clearedBy.shopId, shopId)),
+      and(
+        eq(clearedBy.id, peopleWithRemoved.noCertificationClearedByPersonId),
+        eq(clearedBy.shopId, shopId),
+      ),
     )
     .leftJoin(
       drysuitSeenBy,
       and(
-        eq(drysuitSeenBy.id, people.drysuitExperienceSeenByPersonId),
+        eq(drysuitSeenBy.id, peopleWithRemoved.drysuitExperienceSeenByPersonId),
         eq(drysuitSeenBy.shopId, shopId),
         isNull(drysuitSeenBy.anonymizedAt),
       ),
@@ -879,7 +882,7 @@ export async function getDiverProfile(
     .leftJoin(
       attestedBy,
       and(
-        eq(attestedBy.id, people.adultAttestedByPersonId),
+        eq(attestedBy.id, peopleWithRemoved.adultAttestedByPersonId),
         eq(attestedBy.shopId, shopId),
         // An erased staffer is "staff", never the erasure placeholder.
         isNull(attestedBy.anonymizedAt),
@@ -887,10 +890,12 @@ export async function getDiverProfile(
     )
     .where(
       and(
-        eq(people.id, personId),
-        eq(people.shopId, shopId),
+        eq(peopleWithRemoved.id, personId),
+        eq(peopleWithRemoved.shopId, shopId),
         eq(personRoles.role, "diver"),
-        options.includeRemoved ? isNull(people.anonymizedAt) : isNull(people.deletedAt),
+        options.includeRemoved
+          ? isNull(peopleWithRemoved.anonymizedAt)
+          : isNull(peopleWithRemoved.deletedAt),
       ),
     )
     .limit(1);
@@ -1234,7 +1239,6 @@ export async function findSimilarDivers(
       and(
         eq(people.shopId, shopId),
         eq(personRoles.role, "diver"),
-        isNull(people.deletedAt),
         or(
           eq(sql`lower(${people.fullName})`, lowerName),
           sql`similarity(lower(${people.fullName}), ${lowerName}) > 0.4`,

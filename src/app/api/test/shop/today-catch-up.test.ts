@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { activityEventsAllAudiences, people, personRoles, shops } from "@/db/schema";
+import { activityEventsAllAudiences, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { readTodayCatchUp } from "@/features/day/today-catch-up";
@@ -76,10 +76,10 @@ describe("the todayCatchUp fact", () => {
     expect(fixture.tripTitle).toBeTruthy();
 
     const owner = await db
-      .select({ id: people.id })
+      .select({ id: peopleWithRemoved.id })
       .from(personRoles)
-      .innerJoin(people, eq(people.id, personRoles.personId))
-      .where(and(eq(people.shopId, privateShop.id), eq(personRoles.role, "owner")))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+      .where(and(eq(peopleWithRemoved.shopId, privateShop.id), eq(personRoles.role, "owner")))
       .limit(1)
       .then((rows) => rows[0]);
     if (!owner) throw new Error("private shop has no owner");

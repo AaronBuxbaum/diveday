@@ -1,7 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
-import { diveSites, people, personRoles, shops, tripSightings, trips } from "@/db/schema/index";
+import {
+  diveSites,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  tripSightings,
+  trips,
+} from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { SIGHTING_WINDOW_DAYS } from "@/lib/sites/sightings";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
@@ -29,10 +36,10 @@ async function siteSightingSummary(
 async function reefFixture() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const sites = await db
     .select({ id: diveSites.id, name: diveSites.name })

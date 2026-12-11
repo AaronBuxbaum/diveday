@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, bookings, people, shops, trips } from "@/db/schema";
+import { boats, bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { nowMs } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { calledOffColumns } from "@/test/called-off";
@@ -30,8 +30,8 @@ async function departures(count: number) {
 async function selectedPerson() {
   const [person] = await ctx.db
     .select()
-    .from(people)
-    .where(eq(people.shopId, ctx.shop.id))
+    .from(peopleWithRemoved)
+    .where(eq(peopleWithRemoved.shopId, ctx.shop.id))
     .limit(1);
   if (!person) throw new Error("the seeded shop has no person");
   return person.id;
@@ -183,7 +183,7 @@ describe("the diver record's bounded departure picker", () => {
       .returning();
     if (!foreignShop) throw new Error("foreign shop missing");
     const [foreignPerson] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({
         shopId: foreignShop.id,
         fullName: "Other diver",

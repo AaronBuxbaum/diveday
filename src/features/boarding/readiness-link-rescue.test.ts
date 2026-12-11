@@ -13,7 +13,7 @@ import {
   bookings,
   courses,
   notificationDeliveries,
-  people,
+  peopleWithRemoved,
   trips,
 } from "@/db/schema/index";
 import { setTripStatus } from "@/db/trips/trips";
@@ -225,7 +225,10 @@ describe("emailFreshReadinessLink", () => {
 
   it("says no_email when there is no address to send to, and issues nothing", async () => {
     const { db, shop, bookingId, token } = await bookingWithDeadLink();
-    await db.update(people).set({ email: null }).where(eq(people.shopId, shop.id));
+    await db
+      .update(peopleWithRemoved)
+      .set({ email: null })
+      .where(eq(peopleWithRemoved.shopId, shop.id));
 
     expect(await emailFreshReadinessLink(db, token)).toBe("no_email");
     expect(sent).not.toHaveBeenCalled();

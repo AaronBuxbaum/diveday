@@ -1,6 +1,6 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { people, trips } from "@/db/schema/index";
+import { peopleWithRemoved, trips } from "@/db/schema/index";
 import { seatDiver } from "@/features/bookings/seat-diver";
 
 /**
@@ -34,9 +34,9 @@ export async function seatSomebodyOffTheNamePrompt(
   now: Date,
 ): Promise<{ diver: string; tripId: string; bookingId: string } | null> {
   const [diver] = await db
-    .select({ id: people.id, fullName: people.fullName })
-    .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.fullName, "Zoe Bennett")))
+    .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Zoe Bennett")))
     .limit(1);
   if (!diver) return null;
   // The boat the counter is pointed at: the next scheduled departure that has

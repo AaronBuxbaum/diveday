@@ -218,7 +218,6 @@ async function draftCrewNews(
       and(
         eq(people.id, input.personId),
         eq(people.shopId, input.shop.id),
-        isNull(people.deletedAt),
         isNull(people.anonymizedAt),
         exists(
           db

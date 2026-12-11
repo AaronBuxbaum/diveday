@@ -1,9 +1,16 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { writeTargetPersonId } from "@/db/people/people";
-import { activityEventsAllAudiences, bookings, internalNotes, people, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  internalNotes,
+  people,
+  peopleWithRemoved,
+  trips,
+} from "@/db/schema";
 import { startReadMark } from "@/db/trips/trip-read-marks";
-import { livePerson, liveTrip } from "@/db/trips/trips-live";
+import { liveTrip } from "@/db/trips/trips-live";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import { seatName } from "@/lib/bookings/held-seat";
 import { isUuid } from "@/lib/platform/uuid";
@@ -107,10 +114,14 @@ export async function addInternalNote(
   if (!body || body.length > 1_000) return null;
   return db.transaction(async (tx) => {
     const [scope] = await tx
-      .select({ personId: bookings.personId, tripId: bookings.tripId, diverName: people.fullName })
+      .select({
+        personId: bookings.personId,
+        tripId: bookings.tripId,
+        diverName: peopleWithRemoved.fullName,
+      })
       .from(bookings)
       .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .innerJoin(people, eq(people.id, bookings.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
@@ -123,7 +134,7 @@ export async function addInternalNote(
     const [actor] = await tx
       .select({ name: people.fullName })
       .from(people)
-      .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId), livePerson()))
+      .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
       .limit(1);
     if (!scope || !actor) return null;
     const [note] = await tx
@@ -169,15 +180,16 @@ export async function addDiverNote(
     if (!personId) return null;
     const input = { ...requested, personId };
     const [diver] = await tx
-      .select({ name: people.fullName })
-      .from(people)
-      // diveday:allow-deleted-people: the diver's name for a note on their record, which stays readable after removal.
-      .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+      .select({ name: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .where(
+        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+      )
       .limit(1);
     const [actor] = await tx
       .select({ name: people.fullName })
       .from(people)
-      .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId), livePerson()))
+      .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
       .limit(1);
     if (!diver || !actor) return null;
     const [note] = await tx
@@ -273,15 +285,16 @@ export async function recordDiverActivity(
   },
 ): Promise<boolean> {
   const [diver] = await db
-    .select({ name: people.fullName })
-    .from(people)
-    // diveday:allow-deleted-people: the diver's name for a line on their record, which stays readable after removal.
-    .where(and(eq(people.id, input.personId), eq(people.shopId, input.shopId)))
+    .select({ name: peopleWithRemoved.fullName })
+    .from(peopleWithRemoved)
+    .where(
+      and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
+    )
     .limit(1);
   const [actor] = await db
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId), livePerson()))
+    .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!diver || !actor) return false;
   await db.insert(activityEventsAllAudiences).values({
@@ -318,7 +331,7 @@ export async function recordMedicalAnswersExported(
   const [actor] = await db
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId), livePerson()))
+    .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!actor) throw new Error("The export's reader is not a staffer of this shop.");
   // Chunked: one statement binds ids, then eight values per row, and a shop with
@@ -327,11 +340,13 @@ export async function recordMedicalAnswersExported(
   const occurredAt = nowDate();
   for (let from = 0; from < unique.length; from += 2000) {
     const divers = await db
-      .select({ id: people.id, name: people.fullName })
-      .from(people)
-      // diveday:allow-deleted-people: a removed diver's answers can still be in the file, and the read belongs on their record.
+      .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
       .where(
-        and(eq(people.shopId, input.shopId), inArray(people.id, unique.slice(from, from + 2000))),
+        and(
+          eq(peopleWithRemoved.shopId, input.shopId),
+          inArray(peopleWithRemoved.id, unique.slice(from, from + 2000)),
+        ),
       );
     if (divers.length === 0) continue;
     await db.insert(activityEventsAllAudiences).values(
@@ -388,10 +403,9 @@ export async function recordScheduledBackupMedicalAnswers(
       );
     const already = new Set(told.map((row) => row.id));
     const divers = await db
-      .select({ id: people.id, name: people.fullName })
-      .from(people)
-      // diveday:allow-deleted-people: a removed diver's answers can still be in the file, and the line belongs on their record.
-      .where(and(eq(people.shopId, input.shopId), inArray(people.id, chunk)));
+      .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, input.shopId), inArray(peopleWithRemoved.id, chunk)));
     const first = divers.filter((diver) => !already.has(diver.id));
     if (first.length === 0) continue;
     await db.insert(activityEventsAllAudiences).values(
@@ -429,11 +443,11 @@ export async function deleteInternalNote(
         // the inner join below already guarantees a match.
         bookingId: bookings.id,
         tripId: bookings.tripId,
-        diverName: people.fullName,
+        diverName: peopleWithRemoved.fullName,
       })
       .from(internalNotes)
       .innerJoin(bookings, eq(bookings.id, internalNotes.bookingId))
-      .innerJoin(people, eq(people.id, internalNotes.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, internalNotes.personId))
       .where(
         and(
           eq(internalNotes.id, input.noteId),
@@ -447,7 +461,7 @@ export async function deleteInternalNote(
     const [actor] = await tx
       .select({ name: people.fullName })
       .from(people)
-      .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId), livePerson()))
+      .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
       .limit(1);
     if (!actor) return { deleted: false };
     const [deleted] = await tx
@@ -488,10 +502,14 @@ export async function restoreInternalNote(
   if (![input.shopId, input.tripId, input.noteId, input.actorPersonId].every(isUuid)) return null;
   return db.transaction(async (tx) => {
     const [note] = await tx
-      .select({ bookingId: bookings.id, tripId: bookings.tripId, diverName: people.fullName })
+      .select({
+        bookingId: bookings.id,
+        tripId: bookings.tripId,
+        diverName: peopleWithRemoved.fullName,
+      })
       .from(internalNotes)
       .innerJoin(bookings, eq(bookings.id, internalNotes.bookingId))
-      .innerJoin(people, eq(people.id, internalNotes.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, internalNotes.personId))
       .where(
         and(
           eq(internalNotes.id, input.noteId),
@@ -540,9 +558,9 @@ export async function deleteDiverNote(
   }
   return db.transaction(async (tx) => {
     const [note] = await tx
-      .select({ diverName: people.fullName })
+      .select({ diverName: peopleWithRemoved.fullName })
       .from(internalNotes)
-      .innerJoin(people, eq(people.id, internalNotes.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, internalNotes.personId))
       .where(
         and(
           eq(internalNotes.id, input.noteId),
@@ -599,9 +617,9 @@ export async function restoreDiverNote(
   }
   return db.transaction(async (tx) => {
     const [note] = await tx
-      .select({ diverName: people.fullName })
+      .select({ diverName: peopleWithRemoved.fullName })
       .from(internalNotes)
-      .innerJoin(people, eq(people.id, internalNotes.personId))
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, internalNotes.personId))
       .where(
         and(
           eq(internalNotes.id, input.noteId),
@@ -651,17 +669,17 @@ async function liveActorName(
   const [actor] = await tx
     .select({ name: people.fullName })
     .from(people)
-    .where(and(eq(people.id, personId), eq(people.shopId, shopId), livePerson()))
+    .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
     .limit(1);
   return actor?.name ?? null;
 }
 
 export async function listBookingNotes(db: AppDb, shopId: string, tripId: string) {
   return db
-    .select({ note: internalNotes, authorName: people.fullName })
+    .select({ note: internalNotes, authorName: peopleWithRemoved.fullName })
     .from(internalNotes)
     .innerJoin(bookings, eq(bookings.id, internalNotes.bookingId))
-    .innerJoin(people, eq(people.id, internalNotes.createdByPersonId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, internalNotes.createdByPersonId))
     .where(
       and(
         eq(internalNotes.shopId, shopId),
@@ -685,13 +703,13 @@ export async function listDiverRecordNotes(db: AppDb, shopId: string, personId: 
   return db
     .select({
       note: internalNotes,
-      authorName: people.fullName,
+      authorName: peopleWithRemoved.fullName,
       tripId: trips.id,
       tripTitle: trips.title,
       tripStartsAt: trips.startsAt,
     })
     .from(internalNotes)
-    .innerJoin(people, eq(people.id, internalNotes.createdByPersonId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, internalNotes.createdByPersonId))
     .leftJoin(bookings, eq(bookings.id, internalNotes.bookingId))
     .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .where(
@@ -715,10 +733,10 @@ export async function listDiverRecordNotes(db: AppDb, shopId: string, personId: 
  */
 export async function listDiverNotesForTrip(db: AppDb, shopId: string, tripId: string) {
   return db
-    .select({ note: internalNotes, authorName: people.fullName, bookingId: bookings.id })
+    .select({ note: internalNotes, authorName: peopleWithRemoved.fullName, bookingId: bookings.id })
     .from(internalNotes)
     .innerJoin(bookings, eq(bookings.personId, internalNotes.personId))
-    .innerJoin(people, eq(people.id, internalNotes.createdByPersonId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, internalNotes.createdByPersonId))
     .where(
       and(
         eq(internalNotes.shopId, shopId),
@@ -959,15 +977,15 @@ type TripActivityInput = {
 export async function recordTripActivity(db: DbExecutor, input: TripActivityInput) {
   const entry = input.entry;
   const [scope] = await db
-    .select({ actorName: people.fullName })
+    .select({ actorName: peopleWithRemoved.fullName })
     .from(trips)
-    .innerJoin(people, eq(people.id, input.actorPersonId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, input.actorPersonId))
     .where(
       and(
         liveTrip(),
         eq(trips.id, input.tripId),
         eq(trips.shopId, input.shopId),
-        eq(people.shopId, input.shopId),
+        eq(peopleWithRemoved.shopId, input.shopId),
       ),
     )
     .limit(1);
@@ -1007,13 +1025,12 @@ export async function recordSeatChange(
   const [seat] = await db
     .select({
       personId: bookings.personId,
-      fullName: people.fullName,
+      fullName: peopleWithRemoved.fullName,
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
       identityBookedAs: bookings.identityBookedAs,
     })
     .from(bookings)
-    // diveday:allow-deleted-people: the seat's own diver, named on its trail line.
-    .innerJoin(people, eq(people.id, bookings.personId))
+    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   if (!seat) return null;

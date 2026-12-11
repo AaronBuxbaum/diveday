@@ -7,7 +7,7 @@ import { claimHeldSend, executeHeldSend, holdSend } from "@/db/messages/held-sen
 import {
   activityEventsAllAudiences,
   departureNotes,
-  people,
+  peopleWithRemoved,
   shops,
   tripScheduleDays,
   trips,
@@ -71,9 +71,9 @@ async function book(
 
 async function actor(db: AppDb, shopId: string) {
   const [row] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Desk Staffer" })
-    .returning({ id: people.id });
+    .returning({ id: peopleWithRemoved.id });
   if (!row) throw new Error("actor not inserted");
   return row.id;
 }

@@ -1,6 +1,6 @@
 import { and, eq, getTableColumns, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { people, waiverRecords, waiverTemplates } from "@/db/schema";
+import { peopleWithRemoved, waiverRecords, waiverTemplates } from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
@@ -319,28 +319,32 @@ describe("who a waiver link may be issued for", () => {
     );
 
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ anonymizedAt: now, deletedAt: now })
-      .where(and(eq(people.id, booking.personId), eq(people.shopId, shop.id)));
+      .where(
+        and(eq(peopleWithRemoved.id, booking.personId), eq(peopleWithRemoved.shopId, shop.id)),
+      );
     expect(
       await issueWaiverRequest(db, { shopId: shop.id, personId: booking.personId, now }),
     ).toEqual(refused);
 
     const [survivor] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(and(eq(people.shopId, shop.id), ne(people.id, booking.personId)))
+      .select({ id: peopleWithRemoved.id })
+      .from(peopleWithRemoved)
+      .where(and(eq(peopleWithRemoved.shopId, shop.id), ne(peopleWithRemoved.id, booking.personId)))
       .limit(1);
     if (!survivor) throw new Error("expected a second person in the demo shop");
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         anonymizedAt: null,
         mergedIntoPersonId: survivor.id,
         mergedAt: now,
         mergedByPersonId: survivor.id,
       })
-      .where(and(eq(people.id, booking.personId), eq(people.shopId, shop.id)));
+      .where(
+        and(eq(peopleWithRemoved.id, booking.personId), eq(peopleWithRemoved.shopId, shop.id)),
+      );
     expect(
       await issueWaiverRequest(db, { shopId: shop.id, personId: booking.personId, now }),
     ).toEqual(refused);
@@ -349,9 +353,11 @@ describe("who a waiver link may be issued for", () => {
   it("refuses a removed person when no seat is named", async () => {
     const { db, shop, booking } = await waiverContext();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({ deletedAt: now })
-      .where(and(eq(people.id, booking.personId), eq(people.shopId, shop.id)));
+      .where(
+        and(eq(peopleWithRemoved.id, booking.personId), eq(peopleWithRemoved.shopId, shop.id)),
+      );
     expect(
       await issueWaiverRequest(db, { shopId: shop.id, personId: booking.personId, now }),
     ).toEqual({ ok: false, reason: "person_not_found" });

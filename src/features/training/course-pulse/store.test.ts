@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   bookings,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripAssignments,
@@ -114,7 +114,7 @@ describe("private course preparation", () => {
   it("requires a live instructor assignment and rechecks role revocation", async () => {
     const { db, shop, course } = await fixture();
     const [instructor] = await db
-      .insert(people)
+      .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Assigned teacher" })
       .returning();
     if (!instructor) throw new Error("No instructor");

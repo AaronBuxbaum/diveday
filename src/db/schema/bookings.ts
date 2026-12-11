@@ -20,7 +20,7 @@ import { TURN_AWAY_REASONS } from "@/lib/boarding/turn-away";
 import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { CANCELLED_BY, OWED_AFTER_CANCEL_REASONS } from "@/lib/money/owed-after-cancel";
 import { appNowTimestamp } from "./columns";
-import { people, shops } from "./core";
+import { peopleWithRemoved, shops } from "./core";
 import { trips } from "./trips";
 
 /**
@@ -162,7 +162,7 @@ export const bookings = pgTable(
     tripId: uuid("trip_id").notNull(),
     personId: uuid("person_id")
       .notNull()
-      .references(() => people.id),
+      .references(() => peopleWithRemoved.id),
     /** Advances when the person or departure represented by this seat changes. */
     offlineAssignmentGeneration: integer("offline_assignment_generation").notNull().default(0),
     /**
@@ -412,7 +412,7 @@ export const bookings = pgTable(
     flySafeAcknowledgementFingerprint: text("fly_safe_acknowledgement_fingerprint"),
     flySafeAcknowledgedAt: timestamp("fly_safe_acknowledged_at", { withTimezone: true }),
     flySafeAcknowledgedByPersonId: uuid("fly_safe_acknowledged_by_person_id").references(
-      () => people.id,
+      () => peopleWithRemoved.id,
       { onDelete: "set null" },
     ),
     /** A correction was accepted by the provider or persisted for retry. */
@@ -533,7 +533,9 @@ export const bookings = pgTable(
      */
     courseNextStep: text("course_next_step"),
     courseNextStepAt: timestamp("course_next_step_at", { withTimezone: true }),
-    courseNextStepByPersonId: uuid("course_next_step_by_person_id").references(() => people.id),
+    courseNextStepByPersonId: uuid("course_next_step_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     /**
      * **When a staffer marked this student's learning materials done, and who**
      * (ADR 20261008-course-learning-materials). Ticked on the course session's
@@ -547,12 +549,14 @@ export const bookings = pgTable(
      * next step above. Both columns move together.
      */
     /** Staff-owned preparation follow-up only; never a readiness or certification fact. */
-    courseFollowupByPersonId: uuid("course_followup_by_person_id").references(() => people.id),
+    courseFollowupByPersonId: uuid("course_followup_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     courseFollowupAt: timestamp("course_followup_at", { withTimezone: true }),
     courseFollowupRevision: integer("course_followup_revision").notNull().default(0),
     courseMaterialsDoneAt: timestamp("course_materials_done_at", { withTimezone: true }),
     courseMaterialsDoneByPersonId: uuid("course_materials_done_by_person_id").references(
-      () => people.id,
+      () => peopleWithRemoved.id,
     ),
     /**
      * **A referral student** (glossary "Referral student"): staff
@@ -568,11 +572,15 @@ export const bookings = pgTable(
      * collected only on a referral seat.
      */
     referredInAt: timestamp("referred_in_at", { withTimezone: true }),
-    referredInByPersonId: uuid("referred_in_by_person_id").references(() => people.id),
+    referredInByPersonId: uuid("referred_in_by_person_id").references(() => peopleWithRemoved.id),
     referralFormAt: timestamp("referral_form_at", { withTimezone: true }),
-    referralFormByPersonId: uuid("referral_form_by_person_id").references(() => people.id),
+    referralFormByPersonId: uuid("referral_form_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     referralRecordAt: timestamp("referral_record_at", { withTimezone: true }),
-    referralRecordByPersonId: uuid("referral_record_by_person_id").references(() => people.id),
+    referralRecordByPersonId: uuid("referral_record_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     /**
      * **A training mark** (ADR 20261012-course-forms-on-charters-and-counter): staff said this seat
      * on
@@ -595,12 +603,16 @@ export const bookings = pgTable(
      */
     trainingEnrollmentBookingId: uuid("training_enrollment_booking_id"),
     trainingMarkedAt: timestamp("training_marked_at", { withTimezone: true }),
-    trainingMarkedByPersonId: uuid("training_marked_by_person_id").references(() => people.id),
+    trainingMarkedByPersonId: uuid("training_marked_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     /** Planned instructor for this marked student; not proof of an underwater group. */
     trainingPlanInstructorPersonId: uuid("training_plan_instructor_person_id").references(
-      () => people.id,
+      () => peopleWithRemoved.id,
     ),
-    trainingPlanByPersonId: uuid("training_plan_by_person_id").references(() => people.id),
+    trainingPlanByPersonId: uuid("training_plan_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     trainingPlanAt: timestamp("training_plan_at", { withTimezone: true }),
     /**
      * **Who cleared a training mark that relaxed a boarding block, when, and
@@ -611,7 +623,9 @@ export const bookings = pgTable(
      * All three columns move together.
      */
     trainingClearedAt: timestamp("training_cleared_at", { withTimezone: true }),
-    trainingClearedByPersonId: uuid("training_cleared_by_person_id").references(() => people.id),
+    trainingClearedByPersonId: uuid("training_cleared_by_person_id").references(
+      () => peopleWithRemoved.id,
+    ),
     trainingClearedReason: text("training_cleared_reason", {
       enum: ["forms_owed", "mark_invalid"],
     }),
@@ -778,11 +792,11 @@ export const tripHelpRequests = pgTable(
     acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
     handledAt: timestamp("handled_at", { withTimezone: true }),
     /** The crew member the desk spoke with and assigned to this request. */
-    helperPersonId: uuid("helper_person_id").references(() => people.id, {
+    helperPersonId: uuid("helper_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
     /** Staff member who recorded the latest hand-off or completion. */
-    resolvedByPersonId: uuid("resolved_by_person_id").references(() => people.id, {
+    resolvedByPersonId: uuid("resolved_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",
     }),
   },

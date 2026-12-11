@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { people, personRoles } from "@/db/schema";
+import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { mergeDiverRecords } from "./diver-merge";
 
@@ -10,14 +10,14 @@ const ctx = fileScopedShopContext();
 async function mergeFixtures() {
   const { db, shop } = ctx;
   const [owner] = await db
-    .select({ id: people.id })
-    .from(people)
-    .innerJoin(personRoles, eq(personRoles.personId, people.id))
-    .where(and(eq(people.shopId, shop.id), eq(personRoles.role, "owner")))
+    .select({ id: peopleWithRemoved.id })
+    .from(peopleWithRemoved)
+    .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("merge fixture needs the seeded owner");
   const [source, survivor] = await db
-    .insert(people)
+    .insert(peopleWithRemoved)
     .values([
       { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
       { shopId: shop.id, fullName: "Maya Rivera", email: "maya@example.com" },
@@ -36,13 +36,13 @@ describe("merging drysuit experience seen", () => {
   it("carries the source's recording onto a survivor without one", async () => {
     const { db, shop, owner, source, survivor } = await mergeFixtures();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         drysuitExperienceSeenAt: new Date("2026-09-01T00:00:00.000Z"),
         drysuitExperienceSeenByPersonId: owner.id,
         drysuitExperienceSeenNote: "earliest",
       })
-      .where(eq(people.id, source.id));
+      .where(eq(peopleWithRemoved.id, source.id));
 
     await mergeDiverRecords({
       db,
@@ -52,7 +52,10 @@ describe("merging drysuit experience seen", () => {
       actorPersonId: owner.id,
     });
 
-    const [merged] = await db.select().from(people).where(eq(people.id, survivor.id));
+    const [merged] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, survivor.id));
     expect(merged?.drysuitExperienceSeenAt).toEqual(new Date("2026-09-01T00:00:00.000Z"));
     expect(merged?.drysuitExperienceSeenByPersonId).toBe(owner.id);
     expect(merged?.drysuitExperienceSeenNote).toBe("earliest");
@@ -61,21 +64,21 @@ describe("merging drysuit experience seen", () => {
   it("keeps the earlier recording with its own author, never mixing the halves", async () => {
     const { db, shop, owner, source, survivor } = await mergeFixtures();
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         drysuitExperienceSeenAt: new Date("2026-09-10T00:00:00.000Z"),
         drysuitExperienceSeenByPersonId: survivor.id,
         drysuitExperienceSeenNote: "later",
       })
-      .where(eq(people.id, survivor.id));
+      .where(eq(peopleWithRemoved.id, survivor.id));
     await db
-      .update(people)
+      .update(peopleWithRemoved)
       .set({
         drysuitExperienceSeenAt: new Date("2026-09-01T00:00:00.000Z"),
         drysuitExperienceSeenByPersonId: owner.id,
         drysuitExperienceSeenNote: "earliest",
       })
-      .where(eq(people.id, source.id));
+      .where(eq(peopleWithRemoved.id, source.id));
 
     await mergeDiverRecords({
       db,
@@ -85,7 +88,10 @@ describe("merging drysuit experience seen", () => {
       actorPersonId: owner.id,
     });
 
-    const [merged] = await db.select().from(people).where(eq(people.id, survivor.id));
+    const [merged] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, survivor.id));
     expect(merged?.drysuitExperienceSeenAt).toEqual(new Date("2026-09-01T00:00:00.000Z"));
     expect(merged?.drysuitExperienceSeenByPersonId).toBe(owner.id);
     expect(merged?.drysuitExperienceSeenNote).toBe("earliest");
@@ -100,7 +106,10 @@ describe("merging drysuit experience seen", () => {
       survivorId: survivor.id,
       actorPersonId: owner.id,
     });
-    const [merged] = await db.select().from(people).where(eq(people.id, survivor.id));
+    const [merged] = await db
+      .select()
+      .from(peopleWithRemoved)
+      .where(eq(peopleWithRemoved.id, survivor.id));
     expect(merged?.drysuitExperienceSeenAt).toBeNull();
     expect(merged?.drysuitExperienceSeenByPersonId).toBeNull();
   });

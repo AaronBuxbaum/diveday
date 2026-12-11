@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
@@ -42,13 +42,7 @@ export async function POST(request: Request) {
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(
-      and(
-        eq(people.shopId, shop.id),
-        eq(people.fullName, parsed.data.personName),
-        isNull(people.deletedAt),
-      ),
-    )
+    .where(and(eq(people.shopId, shop.id), eq(people.fullName, parsed.data.personName)))
     .limit(1);
   if (!person) return NextResponse.json({ error: "person_not_found" }, { status: 404 });
 

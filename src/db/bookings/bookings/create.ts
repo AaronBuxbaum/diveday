@@ -3,7 +3,7 @@ import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards
 import type { AppDb, DbExecutor } from "@/db/client";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { recordTripActivity } from "@/db/platform/operations";
-import { bookings, type people, trips } from "@/db/schema";
+import { bookings, type peopleWithRemoved, trips } from "@/db/schema";
 import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { groupHoldDeadline } from "@/lib/bookings/group-holds";
@@ -265,7 +265,7 @@ export async function writeWalkIn(
   req: BookingRequest,
   pendingInsert: PendingWalkIn,
 ): Promise<{
-  person: typeof people.$inferSelect;
+  person: typeof peopleWithRemoved.$inferSelect;
   addressless: boolean;
   deliveryEmail: string | null;
 }> {

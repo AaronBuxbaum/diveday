@@ -6,7 +6,7 @@ import {
   accountSessions,
   bookings,
   globalDiveSites,
-  people,
+  peopleWithRemoved,
   personRoles,
   shops,
   tripReviews,
@@ -76,8 +76,8 @@ describe("createDemoShop", () => {
     const roles = await db
       .select({ role: personRoles.role })
       .from(personRoles)
-      .innerJoin(people, eq(people.id, personRoles.personId))
-      .where(eq(people.shopId, shop.id));
+      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+      .where(eq(peopleWithRemoved.shopId, shop.id));
     const roleSet = new Set(roles.map((r) => r.role));
     expect(roleSet.has("owner")).toBe(true);
     expect(roleSet.has("instructor")).toBe(true);
@@ -224,7 +224,10 @@ describe("deleteDemoShopCascade", () => {
     await deleteDemoShopCascade(db, shop.id);
 
     expect(await findShop(db, slug)).toBeUndefined();
-    expect((await db.select().from(people).where(eq(people.shopId, shop.id))).length).toBe(0);
+    expect(
+      (await db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.shopId, shop.id)))
+        .length,
+    ).toBe(0);
     expect((await db.select().from(bookings).where(eq(bookings.shopId, shop.id))).length).toBe(0);
 
     // The canonical demo and the shared global dive-site catalog are untouched.
