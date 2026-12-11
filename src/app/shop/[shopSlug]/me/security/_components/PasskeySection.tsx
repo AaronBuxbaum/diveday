@@ -5,14 +5,12 @@ import { PasskeySettings } from "./PasskeySettings";
 
 export function PasskeySection({
   locked,
-  shopSlug,
   passkeys,
   locale,
   timeZone,
   t,
 }: {
   locked: boolean;
-  shopSlug: string;
   passkeys: { id: string; name: string; lastUsedAt: Date | null }[];
   locale: string;
   timeZone: string;
@@ -25,7 +23,6 @@ export function PasskeySection({
     >
       <PasskeySettings
         locked={locked}
-        shopSlug={shopSlug}
         passkeys={passkeys.map((key) => ({
           id: key.id,
           name: key.name,
