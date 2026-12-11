@@ -164,10 +164,11 @@ export async function listWaiverIntegrityAudit(
   shopId: string,
   options: { page?: number; limit?: number; query?: string; view?: SignedRecordView } = {},
 ): Promise<WaiverIntegrityAuditPage> {
+  const { query = "" } = options;
   const scope = and(
     eq(waiverRecords.shopId, shopId),
     inArray(waiverRecords.status, ["completed", "medical_review"]),
-    personSearchMatch(peopleWithRemoved, options.query ?? ""),
+    personSearchMatch(peopleWithRemoved, query),
     signedRecordViewWhere(options.view),
   );
 
