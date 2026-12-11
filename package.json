@@ -119,6 +119,7 @@
     "task:metrics": "node scripts/task-metrics.mjs",
     "agent:bootstrap": "node scripts/agent-bootstrap.mjs",
     "task:state": "node scripts/agent-task-state.mjs",
+    "task:log": "node scripts/task-log.mjs",
     "visual:review": "node scripts/visual-review.mjs"
   },
   "dependencies": {
