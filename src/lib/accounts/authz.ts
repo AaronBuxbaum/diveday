@@ -1,6 +1,6 @@
 /**
- * Role vocabulary and staff gating. Keep the Role union aligned with the
- * person_role pg enum in src/db/schema.ts. Route-level gating happens in
+ * Role vocabulary and staff gating; the person_role pg enum is built from ALL_ROLES.
+ * Route-level gating happens in
  * src/proxy.ts (outer wall); server code re-checks with requireStaffSession()
  * — the proxy is never the only layer (ADR-0006).
  */

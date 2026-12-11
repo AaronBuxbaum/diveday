@@ -14,6 +14,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { CREW_NOTICE_CHANGES } from "@/lib/crew-and-boats/crew-notices";
+import { TRIP_CREW_ROLES } from "@/lib/crew-and-boats/crew-roles";
 import { appNowTimestamp } from "./columns";
 import { certificationStatus, peopleWithRemoved, shops } from "./core";
 import { tripSeries, tripsWithDeleted } from "./trips";
@@ -116,8 +118,7 @@ export const staffCredentialHistory = pgTable(
 /**
  * What a person is rostered to do on **one trip**. A deliberate subset of
  * `person_role` — `owner`, `manager`, and `diver` are standing facts about a
- * person, never a job on a boat. Keep aligned with `TRIP_CREW_ROLES` in
- * src/lib/crew-and-boats/crew-roles.ts.
+ * person, never a job on a boat.
  *
  * `assistant_instructor` is deliberately **not** here either, and for a
  * different reason than those three: it is a *rating* rather than a job, and
@@ -125,12 +126,7 @@ export const staffCredentialHistory = pgTable(
  * `divemaster`. A rating in a list of jobs would also have nothing to narrow,
  * which is the property the whole column exists to hold.
  */
-export const tripAssignmentRole = pgEnum("trip_assignment_role", [
-  "instructor",
-  "divemaster",
-  "captain",
-  "crew",
-]);
+export const tripAssignmentRole = pgEnum("trip_assignment_role", TRIP_CREW_ROLES);
 
 export const tripAssignments = pgTable(
   "trip_assignments",
@@ -441,24 +437,8 @@ export const crewAssignmentRequests = pgTable(
   ],
 );
 
-/**
- * What happened to a crew member's place on one departure, from their side.
- * Keep aligned with `CREW_NOTICE_CHANGES` in src/lib/crew-and-boats/crew-notices.ts.
- */
-export const crewNoticeChange = pgEnum("crew_notice_change", [
-  "assigned",
-  "removed",
-  "request_approved",
-  "request_declined",
-  /** An approval whose assignment the boat then refused (ratio, course rules, a clash). */
-  "request_refused",
-  /** Still aboard, in a different role. */
-  "role_changed",
-  /** The departure itself was cancelled (a blow-out, a day call, a plain cancel). */
-  "called_off",
-  /** The departure's start time moved; `previous_starts_at` is when it left before. */
-  "time_moved",
-]);
+/** What happened to a crew member's place on one departure, from their side. */
+export const crewNoticeChange = pgEnum("crew_notice_change", CREW_NOTICE_CHANGES);
 
 /**
  * What became of a settled notice — so a row is never settled in silence

@@ -17,6 +17,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { ALL_ROLES } from "@/lib/accounts/authz";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { NITROX_FILL_METHODS } from "@/lib/gear/nitrox-fill";
@@ -593,23 +594,13 @@ export const shops = pgTable(
 export type MedicalJurisdiction = (typeof medicalJurisdiction.enumValues)[number];
 
 /**
- * The standing roles a person holds in a shop. Keep aligned with `ALL_ROLES`
- * in src/lib/accounts/authz.ts.
+ * The standing roles a person holds in a shop.
  *
  * `assistant_instructor` is a **rung**, not a job on a boat, so it is not in
  * `trip_assignment_role`: filed as `instructor`, an AI would earn a full
  * instructor's student allowance and clear a "needs an instructor" gap.
  */
-export const personRole = pgEnum("person_role", [
-  "owner",
-  "manager",
-  "instructor",
-  "assistant_instructor",
-  "divemaster",
-  "captain",
-  "crew",
-  "diver",
-]);
+export const personRole = pgEnum("person_role", ALL_ROLES);
 
 /**
  * **How a person came to be**: the door that minted the row,

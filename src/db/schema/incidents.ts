@@ -12,6 +12,12 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import {
+  INCIDENT_HANDOVER_KINDS,
+  INCIDENT_INVOLVEMENTS,
+  INCIDENT_KINDS,
+  INCIDENT_SEVERITIES,
+} from "@/lib/safety/incident-reports";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
@@ -36,14 +42,7 @@ export const incidentReportStatus = pgEnum("incident_report_status", ["draft", "
  * with the crew. `diver`: the person themselves, released on scene. A null
  * column is a handover nobody has answered yet.
  */
-export const incidentHandoverKind = pgEnum("incident_handover_kind", [
-  "none",
-  "ems",
-  "hospital",
-  "chamber",
-  "diver",
-  "other",
-]);
+export const incidentHandoverKind = pgEnum("incident_handover_kind", INCIDENT_HANDOVER_KINDS);
 
 /**
  * **What kind of incident it was** (ADR 20261012-incident-reports). A missing diver is its own
@@ -51,27 +50,16 @@ export const incidentHandoverKind = pgEnum("incident_handover_kind", [
  * first. A fatality is its own kind too; `injury` reads "Injury or illness".
  * Null on a draft nobody has answered yet; filing needs it.
  */
-export const incidentKind = pgEnum("incident_kind", [
-  "injury",
-  "near_miss",
-  "equipment",
-  "missing_diver",
-  "fatality",
-  "other",
-]);
+export const incidentKind = pgEnum("incident_kind", INCIDENT_KINDS);
 
 /**
  * **How serious it was**, in the crew's own judgement on the day — three
  * words, never a clinical scale. Null until answered; filing needs it.
  */
-export const incidentSeverity = pgEnum("incident_severity", ["minor", "moderate", "serious"]);
+export const incidentSeverity = pgEnum("incident_severity", INCIDENT_SEVERITIES);
 
 /** How a person was part of the incident. */
-export const incidentInvolvement = pgEnum("incident_involvement", [
-  "affected",
-  "witness",
-  "responder",
-]);
+export const incidentInvolvement = pgEnum("incident_involvement", INCIDENT_INVOLVEMENTS);
 
 export const incidentReports = pgTable(
   "incident_reports",

@@ -53,10 +53,6 @@ export const CREW_NOTICE_CHANGES = [
 
 export type CrewNoticeChange = (typeof CREW_NOTICE_CHANGES)[number];
 
-/** A crew member's role on one departure; keep aligned with `trip_assignment_role`. */
-export const CREW_TRIP_ROLES = ["instructor", "divemaster", "captain", "crew"] as const;
-export type CrewTripRole = (typeof CREW_TRIP_ROLES)[number];
-
 /** How long a person's crew must be still before their news goes out. */
 export const CREW_NOTICE_SETTLE_MS = 2 * MINUTE_MS;
 

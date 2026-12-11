@@ -42,8 +42,7 @@ export const bookingStatus = pgEnum("booking_status", ["booked", "cancelled", "n
 /**
  * **Why the desk turned a diver away** (H-20261015-who-may-turn-someone): one category from that
  * seat's own readiness blockers, never the
- * evidence behind it. Kept in step with `TURN_AWAY_REASONS` in
- * `src/lib/boarding/turn-away.ts`.
+ * evidence behind it.
  */
 export const turnAwayReason = pgEnum("turn_away_reason", TURN_AWAY_REASONS);
 
@@ -59,8 +58,7 @@ export const cancelledBy = pgEnum("cancelled_by", CANCELLED_BY);
  * A diver dives; a snorkeler is in the water on the surface with no tank; a
  * rider stays aboard. All three are a seat, a body the crew counts at every
  * checkpoint, and a waiver. Only a diver is asked for a certification card, put
- * on a buddy team, or packed tanks for. Kept in step with `PARTICIPANT_TYPES`
- * in `src/lib/bookings/participant-types.ts`.
+ * on a buddy team, or packed tanks for.
  */
 export const participantType = pgEnum("participant_type", PARTICIPANT_TYPES);
 

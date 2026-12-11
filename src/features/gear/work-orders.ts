@@ -21,7 +21,6 @@ import {
   workOrderEvents,
   workOrderItems,
   workOrderLines,
-  workOrderStatus,
   workOrders,
 } from "@/db/schema/index";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
@@ -70,10 +69,6 @@ import { nowDate } from "@/lib/time/clock";
  * technician — is checked against this shop inside the write, never trusted
  * off a form, and every read that joins a name joins it within the shop.
  */
-
-// The lib union and the pg enum must never drift: a value added to one side
-// without the other is a compile error here, not a migration at 2am.
-workOrderStatus.enumValues satisfies readonly WorkOrderStatus[];
 
 /** The live-rows filter every read that means "this shop's tickets" carries. */
 export const liveWorkOrder = () => isNull(workOrders.deletedAt);

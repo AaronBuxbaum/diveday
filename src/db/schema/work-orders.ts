@@ -13,6 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { WORK_ORDER_STATUSES } from "@/lib/gear/work-orders";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { gearItemKind, gearItemStatus, gearItems, gearServiceKind } from "./gear";
@@ -44,13 +45,7 @@ import { gearItemKind, gearItemStatus, gearItems, gearServiceKind } from "./gear
  * every other delete (ADR 20260820-every-delete-is-soft), and one the customer
  * calls off is collected — `picked_up` with nothing performed.
  */
-export const workOrderStatus = pgEnum("work_order_status", [
-  "received",
-  "in_progress",
-  "waiting_on_parts",
-  "ready",
-  "picked_up",
-]);
+export const workOrderStatus = pgEnum("work_order_status", WORK_ORDER_STATUSES);
 
 /** What a line on the ticket is: a part fitted, or bench time. */
 export const workOrderLineKind = pgEnum("work_order_line_kind", ["part", "labor"]);
