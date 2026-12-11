@@ -2,7 +2,7 @@ import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, or } from "dri
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { queueMediaDeletion, retryMediaDeletion } from "@/db/platform/media-deletions";
-import { boats, trips, tripsWithDeleted } from "@/db/schema/index";
+import { boats, includingDeleted, trips, tripsWithDeleted } from "@/db/schema/index";
 import { tripHasStandingSailedRollCall } from "@/features/boarding/standing-sailed-roll-call";
 import {
   type BoatPaperRecord,
@@ -214,7 +214,7 @@ export async function countDeparturesByBoat(
   // is absent, and reads as 0.
   const rows = await db
     .select({ boatId: tripsWithDeleted.boatId, departures: count(tripsWithDeleted.id) })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
         eq(tripsWithDeleted.shopId, shopId),

@@ -3,6 +3,8 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   priorVisits,
   shops,
@@ -66,7 +68,7 @@ function priorSeats(db: DbExecutor, shopId: string, otherTrips: SQL, now: Date) 
       lastSeatAt: max(tripsWithDeleted.startsAt).as("last_seat_at"),
     })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shopId),
@@ -269,7 +271,7 @@ export async function sharedWelcomeSeatsByTrip(
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .leftJoin(prior, eq(prior.personId, bookings.personId))
     .where(
       and(

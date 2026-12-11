@@ -37,6 +37,8 @@ import {
   bookings,
   cards,
   courses,
+  includingDeleted,
+  includingRemoved,
   type Person,
   people,
   peopleWithRemoved,
@@ -403,7 +405,7 @@ export async function restoreDiver(db: AppDb, shopId: string, personId: string) 
 export async function isDiverRemoved(db: AppDb, shopId: string, personId: string) {
   const [row] = await db
     .select({ deletedAt: peopleWithRemoved.deletedAt })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return Boolean(row?.deletedAt);
@@ -602,7 +604,7 @@ function diverFilterCondition(
       db
         .select({ personId: bookings.personId })
         .from(bookings)
-        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
         .where(
           and(
             eq(tripsWithDeleted.shopId, shopId),
@@ -678,7 +680,7 @@ export async function listDiverSummaries(
     countRows: async () => {
       const [counted] = await db
         .select({ total: count() })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
         .where(scope);
       return counted?.total ?? 0;
@@ -686,7 +688,7 @@ export async function listDiverSummaries(
     fetchRows: async (offset, limit) =>
       db
         .select({ person: peopleWithRemoved, lastDivedAt })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
         .where(scope)
         .orderBy(...rosterOrder(options.sort, lastDivedAt))
@@ -824,6 +826,21 @@ export async function getBookableDiver(
   return { person: row.person, rentalFit: rentalFit ?? null };
 }
 
+const clearedBy = alias(includingRemoved(peopleWithRemoved), "no_certification_cleared_by");
+const attestedBy = alias(includingRemoved(peopleWithRemoved), "adult_attested_by");
+const drysuitSeenBy = alias(includingRemoved(peopleWithRemoved), "drysuit_experience_seen_by");
+const levelReviewer = alias(includingRemoved(peopleWithRemoved), "level_certification_reviewer");
+const levelChecker = alias(
+  includingRemoved(peopleWithRemoved),
+  "level_certification_agency_checker",
+);
+const juniorReviewer = alias(includingRemoved(peopleWithRemoved), "junior_card_reviewer");
+const specialtyReviewer = alias(
+  includingRemoved(peopleWithRemoved),
+  "specialty_certification_reviewer",
+);
+const nitroxReviewer = alias(includingRemoved(peopleWithRemoved), "nitrox_certification_reviewer");
+
 /**
  * One diver's whole record.
  *
@@ -844,14 +861,6 @@ export async function getDiverProfile(
   personId: string,
   options: { includeRemoved?: boolean } = {},
 ) {
-  const clearedBy = alias(peopleWithRemoved, "no_certification_cleared_by");
-  const attestedBy = alias(peopleWithRemoved, "adult_attested_by");
-  const drysuitSeenBy = alias(peopleWithRemoved, "drysuit_experience_seen_by");
-  const levelReviewer = alias(peopleWithRemoved, "level_certification_reviewer");
-  const levelChecker = alias(peopleWithRemoved, "level_certification_agency_checker");
-  const juniorReviewer = alias(peopleWithRemoved, "junior_card_reviewer");
-  const specialtyReviewer = alias(peopleWithRemoved, "specialty_certification_reviewer");
-  const nitroxReviewer = alias(peopleWithRemoved, "nitrox_certification_reviewer");
   const [personRow] = await db
     .select({
       person: peopleWithRemoved,

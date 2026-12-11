@@ -9,6 +9,8 @@ import {
   type BoardingObservation,
   boardingObservations,
   bookings,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   trips,
   tripsWithDeleted,
@@ -104,7 +106,7 @@ export async function recordBoardingObservation(
     const [seat] = await tx
       .select({ id: bookings.id, tripId: bookings.tripId, status: bookings.status })
       .from(bookings)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
@@ -266,7 +268,7 @@ export async function settleBoardingObservations(
       }
       const [trip] = await tx
         .select()
-        .from(tripsWithDeleted)
+        .from(includingDeleted(tripsWithDeleted))
         .where(
           and(eq(tripsWithDeleted.id, input.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
         )
@@ -323,7 +325,7 @@ async function settleOne(
       personName: peopleWithRemoved.fullName,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, observation.bookingId), eq(bookings.shopId, observation.shopId)))
     .limit(1)
     // The person row too: an erasure takes it before rewriting the name, so a
@@ -453,7 +455,7 @@ async function markConflict(
 async function personName(tx: DbExecutor, shopId: string, personId: string): Promise<string> {
   const [row] = await tx
     .select({ name: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return row?.name ?? "";
@@ -494,7 +496,7 @@ export async function dismissBoardingObservation(
     const [seat] = await tx
       .select({ diver: peopleWithRemoved.fullName })
       .from(bookings)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.id, row.bookingId), eq(bookings.shopId, input.shopId)))
       .limit(1);
     await tx.insert(activityEventsAllAudiences).values({
@@ -554,7 +556,7 @@ export async function openBoardingObservationsByTrip(
         eq(bookings.shopId, boardingObservations.shopId),
       ),
     )
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(boardingObservations.shopId, shopId),

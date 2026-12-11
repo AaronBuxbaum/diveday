@@ -1,6 +1,13 @@
 import { and, eq, getViewSelectedFields, inArray, isNull, notExists } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { incidentReports, shops, tripSightings, trips, tripsWithDeleted } from "@/db/schema/index";
+import {
+  incidentReports,
+  includingDeleted,
+  shops,
+  tripSightings,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import {
   RECAP_LINE_FEATURE,
   type RecapLog,
@@ -212,7 +219,7 @@ export async function recapHighlights(db: AppDb, tripIds: string[]): Promise<Map
   if (tripIds.length === 0) return new Map();
   const rows = await db
     .select({ id: tripsWithDeleted.id, line: tripsWithDeleted.recapShoutout })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(inArray(tripsWithDeleted.id, tripIds));
   return new Map(
     rows.flatMap((row) => (row.line?.trim() ? [[row.id, row.line.trim()] as const] : [])),

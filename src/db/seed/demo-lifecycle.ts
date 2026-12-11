@@ -61,6 +61,8 @@ import {
   inboundMessages,
   incidentReportAddenda,
   incidentReports,
+  includingDeleted,
+  includingRemoved,
   integrationDeliveries,
   integrationEvents,
   integrationOauthStates,
@@ -194,12 +196,12 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
   await clearCompletedDemoPhotoObligations(db, shopId);
   const shopTrips = await db
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(eq(tripsWithDeleted.shopId, shopId));
   const tripIds = shopTrips.map((t) => t.id);
   const shopPeople = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(eq(peopleWithRemoved.shopId, shopId));
   const personIds = shopPeople.map((p) => p.id);
 

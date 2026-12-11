@@ -11,6 +11,8 @@ import {
   buddyTeamMembers,
   cards,
   courses,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   shops,
   tripAssignments,
@@ -147,7 +149,7 @@ async function requireScheduledTrip(tx: Tx, shopId: string, tripId: string): Pro
 async function lockTeamTrip(tx: Tx, shopId: string, tripId: string): Promise<boolean> {
   const [trip] = await tx
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
     .for("update");
   return Boolean(trip);
@@ -186,7 +188,7 @@ async function lockTeamPeople(
   if (!ids.length) return;
   await tx
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, ids)))
     .orderBy(asc(peopleWithRemoved.id))
     .for("no key update", { noWait: true });
@@ -280,7 +282,10 @@ async function resolveMembers(
             identityBookedAs: bookings.identityBookedAs,
           })
           .from(bookings)
-          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            eq(peopleWithRemoved.id, bookings.personId),
+          )
           .where(
             and(
               inArray(bookings.id, bookingIds),
@@ -305,7 +310,10 @@ async function resolveMembers(
           .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
           .from(tripAssignments)
           .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            eq(peopleWithRemoved.id, tripAssignments.personId),
+          )
           .where(
             and(
               inArray(tripAssignments.personId, crewIds),
@@ -354,7 +362,7 @@ async function readTeamMembers(
   tripId: string,
   teamId: string,
 ): Promise<ResolvedMember[]> {
-  const crewPeople = alias(peopleWithRemoved, "crew_people");
+  const crewPeople = alias(includingRemoved(peopleWithRemoved), "crew_people");
   const rows = await tx
     .select({
       bookingId: buddyTeamMembers.bookingId,
@@ -366,7 +374,7 @@ async function readTeamMembers(
     })
     .from(buddyTeamMembers)
     .leftJoin(bookings, eq(bookings.id, buddyTeamMembers.bookingId))
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .leftJoin(crewPeople, eq(crewPeople.id, buddyTeamMembers.crewPersonId))
     .where(
       and(
@@ -621,7 +629,7 @@ export async function planPartyTeams(
         })
         .from(bookings)
         .innerJoin(
-          peopleWithRemoved,
+          includingRemoved(peopleWithRemoved),
           and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
         )
         .where(
@@ -741,7 +749,7 @@ export async function formPartyTeams(
         const seatedPeople = seats.flatMap((seat) => (seat.id ? [seat.id] : []));
         const lockedPeople = await tx
           .select({ id: peopleWithRemoved.id })
-          .from(peopleWithRemoved)
+          .from(includingRemoved(peopleWithRemoved))
           .where(
             and(
               eq(peopleWithRemoved.shopId, input.shopId),
@@ -1062,8 +1070,8 @@ export async function listTripBuddyTeams(
 ): Promise<TripBuddyTeam[]> {
   // `people` appears three times — the seated diver, the crew member, and the
   // staff member who made the call — so two of the reads need their own alias.
-  const crewPeople = alias(peopleWithRemoved, "crew_people");
-  const recordedBy = alias(peopleWithRemoved, "recorded_by_people");
+  const crewPeople = alias(includingRemoved(peopleWithRemoved), "crew_people");
+  const recordedBy = alias(includingRemoved(peopleWithRemoved), "recorded_by_people");
   const rows = await db
     .select({
       teamId: buddyTeamMembers.pairId,
@@ -1081,7 +1089,7 @@ export async function listTripBuddyTeams(
     })
     .from(buddyTeamMembers)
     .leftJoin(bookings, eq(bookings.id, buddyTeamMembers.bookingId))
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .leftJoin(crewPeople, eq(crewPeople.id, buddyTeamMembers.crewPersonId))
     .innerJoin(recordedBy, eq(recordedBy.id, buddyTeamMembers.pairedByPersonId))
     .where(and(eq(buddyTeamMembers.shopId, shopId), eq(buddyTeamMembers.tripId, tripId)))
@@ -1111,7 +1119,10 @@ export async function listTripBuddyTeams(
     // happen — `buddy_team_events.recorded_by_person_id` is `notNull` with a
     // hard reference to `people.id`, so the row is there for as long as the
     // event is, and erasure anonymises a person rather than deleting them.
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, buddyTeamEvents.recordedByPersonId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, buddyTeamEvents.recordedByPersonId),
+    )
     .where(
       and(
         eq(buddyTeamEvents.shopId, shopId),
@@ -1274,7 +1285,10 @@ export async function listTripBuddyTeamEvents(
       createdAt: buddyTeamEvents.createdAt,
     })
     .from(buddyTeamEvents)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, buddyTeamEvents.recordedByPersonId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, buddyTeamEvents.recordedByPersonId),
+    )
     .where(and(eq(buddyTeamEvents.shopId, shopId), eq(buddyTeamEvents.tripId, tripId)))
     .orderBy(asc(buddyTeamEvents.occurredAt), asc(buddyTeamEvents.createdAt));
   return rows.map((row) => ({ ...row, memberNames: row.memberNames ?? [] }));

@@ -13,6 +13,7 @@ import {
   bookings,
   type CertificationAgency,
   cards,
+  includingRemoved,
   type NitroxCertification,
   peopleWithRemoved,
   shops,
@@ -51,7 +52,7 @@ export type NewNitroxCertification = {
 export async function createNitroxCertification(db: AppDb, input: NewNitroxCertification) {
   const [person] = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
     )

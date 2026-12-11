@@ -12,6 +12,7 @@ import { recordDiverActivity } from "@/db/platform/operations";
 import {
   activityEventsAllAudiences,
   bookings,
+  includingRemoved,
   people,
   peopleWithRemoved,
   shops,
@@ -533,7 +534,7 @@ export async function recordMedicalEvaluation(
     // referral's id, not a guess from dates.
     const names = await tx
       .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(
         and(
           eq(peopleWithRemoved.shopId, input.shopId),
@@ -1092,7 +1093,7 @@ export async function attachDiverMedicalForm(
         // statement (security review S1): a correction that commits while the
         // file was stored revoked that link and reopened the slot, and the old
         // address must not fill it.
-        sql`exists (select 1 from ${peopleWithRemoved} where ${peopleWithRemoved.id} = ${waiverRecords.personId} and ${peopleWithRemoved.shopId} = ${waiverRecords.shopId} and ${peopleWithRemoved.email} is not distinct from ${readContact.email} and ${peopleWithRemoved.phone} is not distinct from ${readContact.phone})`,
+        sql`exists (select 1 from ${includingRemoved(peopleWithRemoved)} where ${peopleWithRemoved.id} = ${waiverRecords.personId} and ${peopleWithRemoved.shopId} = ${waiverRecords.shopId} and ${peopleWithRemoved.email} is not distinct from ${readContact.email} and ${peopleWithRemoved.phone} is not distinct from ${readContact.phone})`,
       ),
     )
     .returning({ id: waiverRecords.id });

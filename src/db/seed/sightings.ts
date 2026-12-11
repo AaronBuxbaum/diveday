@@ -3,6 +3,8 @@ import type { DbExecutor } from "@/db/client";
 import {
   diveSites,
   executedDives,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   personRoles,
   shops,
@@ -99,7 +101,7 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
   const since = sightingWindowStart(now);
   const [recorder] = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "owner")))
     .limit(1);
@@ -119,7 +121,7 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
     // left yet would be a claim about a dive nobody has done.
     const [trip] = await db
       .select({ id: tripsWithDeleted.id, startsAt: tripsWithDeleted.startsAt })
-      .from(tripsWithDeleted)
+      .from(includingDeleted(tripsWithDeleted))
       .where(
         and(
           eq(tripsWithDeleted.shopId, shopId),
@@ -151,7 +153,10 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
     const [crew] = await db
       .select({ personId: tripAssignments.personId })
       .from(tripAssignments)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, tripAssignments.personId),
+      )
       .where(eq(tripAssignments.tripId, trip.id))
       .orderBy(asc(tripAssignments.tripRole), asc(peopleWithRemoved.fullName))
       .limit(1);
@@ -241,7 +246,10 @@ export async function seedMonthSightings(db: DbExecutor, shopId: string) {
     const [crew] = await db
       .select({ personId: tripAssignments.personId })
       .from(tripAssignments)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, tripAssignments.personId),
+      )
       .where(eq(tripAssignments.tripId, id))
       .orderBy(asc(tripAssignments.tripRole), asc(peopleWithRemoved.fullName))
       .limit(1);

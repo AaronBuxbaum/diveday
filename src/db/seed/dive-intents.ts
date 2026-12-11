@@ -1,6 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import type { DiveIntent } from "@/lib/trips/dive-intent";
 import { demoTodayDepartureStart } from "./clock";
@@ -47,7 +53,7 @@ export async function seedDiveIntents(db: DbExecutor, shopId: string) {
   // resolves an arbitrary past board and the answers land where nobody looks.
   const [reef] = await db
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
         eq(tripsWithDeleted.shopId, shopId),
@@ -63,7 +69,7 @@ export async function seedDiveIntents(db: DbExecutor, shopId: string) {
   for (const answer of ANSWERS) {
     const [person] = await db
       .select({ id: peopleWithRemoved.id })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, answer.email)))
       .limit(1);
     if (!person) continue;

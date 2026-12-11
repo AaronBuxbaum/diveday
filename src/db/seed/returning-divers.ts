@@ -5,6 +5,7 @@ import {
   bookingPaymentEvents,
   bookings,
   cards,
+  includingDeleted,
   orderLineItems,
   orders,
   peopleWithRemoved,
@@ -38,7 +39,7 @@ export async function seedReturningDivers(
   if (!template) throw new Error("seed: waiver template missing");
   const history = await db
     .select()
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
         eq(tripsWithDeleted.shopId, shopId),

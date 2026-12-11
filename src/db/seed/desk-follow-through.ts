@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
+  includingDeleted,
   interestReplies,
   interests,
   recapPulses,
@@ -25,7 +26,7 @@ export async function seedDeskFollowThrough(
       endedAt: tripsWithDeleted.endsAt,
     })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(
       rollCallEventsBothSubjects,
       and(

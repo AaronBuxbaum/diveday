@@ -1,6 +1,13 @@
 import { and, asc, eq, exists, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { crewMarks, peopleWithRemoved, personRoles, tripAssignments, trips } from "@/db/schema";
+import {
+  crewMarks,
+  includingRemoved,
+  peopleWithRemoved,
+  personRoles,
+  tripAssignments,
+  trips,
+} from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { ManifestCrewMember } from "@/lib/boarding/manifests";
 import { effectiveCrewRoles, standingRatingsBesideJob } from "@/lib/crew-and-boats/crew-roles";
@@ -64,7 +71,10 @@ export async function listTripCrew(db: DbExecutor, shopId: string, tripId: strin
     // the cross-tenant read this table's shape allows (CR-007 review
     // finding — mirrors getTripCrewIds's already-fixed join, src/db/trips/trips.ts).
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     // LEFT, not INNER, and the staff-role filter moved into the join: somebody
     // whose roles were stripped after they sailed has no `person_roles` row
     // left at all, so an inner join dropped them from a trip carrying their

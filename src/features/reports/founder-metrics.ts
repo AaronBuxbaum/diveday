@@ -3,6 +3,8 @@ import { markBookingId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { seatMarks } from "@/db/schema";
 import {
+  includingDeleted,
+  includingRemoved,
   notificationRateLimitState,
   peopleWithRemoved,
   shopMilestones,
@@ -38,7 +40,7 @@ import { nowDate } from "@/lib/time/clock";
 export function realShop() {
   return and(
     eq(shops.isDemo, false),
-    sql`exists (select 1 from ${userAccounts} inner join ${peopleWithRemoved} on ${peopleWithRemoved.id} = ${userAccounts.personId} where ${peopleWithRemoved.shopId} = ${shops.id})`,
+    sql`exists (select 1 from ${userAccounts} inner join ${includingRemoved(peopleWithRemoved)} on ${peopleWithRemoved.id} = ${userAccounts.personId} where ${peopleWithRemoved.shopId} = ${shops.id})`,
   );
 }
 
@@ -119,7 +121,7 @@ export async function syncShopMilestones(db: AppDb): Promise<void> {
       milestone: "first_departure",
       rows: db
         .select({ shopId: tripsWithDeleted.shopId, reachedAt: min(tripsWithDeleted.createdAt) })
-        .from(tripsWithDeleted)
+        .from(includingDeleted(tripsWithDeleted))
         .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
         .where(and(realShop(), notRehearsal(tripsWithDeleted)))
         .groupBy(tripsWithDeleted.shopId),

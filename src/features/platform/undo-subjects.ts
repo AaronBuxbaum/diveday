@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { type CardKind, cards, peopleWithRemoved } from "@/db/schema/index";
+import { type CardKind, cards, includingRemoved, peopleWithRemoved } from "@/db/schema/index";
 
 /**
  * **What an Undo may put back**. An undo offer arrives as URL
@@ -21,7 +21,7 @@ export async function isPersonErased(
 ): Promise<boolean> {
   const [row] = await db
     .select({ anonymizedAt: peopleWithRemoved.anonymizedAt })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return row?.anonymizedAt != null;

@@ -1,7 +1,14 @@
 import { and, eq, gte } from "drizzle-orm";
 import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, peopleWithRemoved, tripsWithDeleted } from "@/db/schema/index";
+import {
+  bookings,
+  cards,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -38,7 +45,7 @@ export async function boardEveryDiverAndNoCrew(
   // each run (the mistake this file already carries a paragraph about).
   const [next] = await db
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
         eq(tripsWithDeleted.shopId, shopId),
@@ -56,7 +63,7 @@ export async function boardEveryDiverAndNoCrew(
   const roster = await db
     .select({ id: bookings.id, personId: bookings.personId, fullName: peopleWithRemoved.fullName })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shopId),

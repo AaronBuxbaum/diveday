@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, personRoles } from "@/db/schema";
+import { includingRemoved, peopleWithRemoved, personRoles } from "@/db/schema";
 import type { Role } from "@/lib/accounts/authz";
 
 /**
@@ -34,7 +34,7 @@ export async function seededStaffPersonId(
 ): Promise<string> {
   const [person] = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, email)))
     .limit(1);
   if (!person) throw new Error(`seeded staff member ${email} missing`);

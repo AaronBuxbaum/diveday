@@ -8,7 +8,12 @@ import {
 import { ownerLogins, roleLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
-import { activityEventsAllAudiences, peopleWithRemoved, shops } from "@/db/schema/index";
+import {
+  activityEventsAllAudiences,
+  includingRemoved,
+  peopleWithRemoved,
+  shops,
+} from "@/db/schema/index";
 import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   type NotificationProvider,
@@ -58,7 +63,7 @@ export async function readBookkeeper(
     })
     .from(shops)
     .leftJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, shops.bookkeeperEmailSetByPersonId),
         eq(peopleWithRemoved.shopId, shops.id),

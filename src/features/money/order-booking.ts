@@ -8,7 +8,13 @@
 import { and, eq } from "drizzle-orm";
 import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { DbExecutor } from "@/db/client";
-import { bookingPayments, bookings, courses, tripsWithDeleted } from "@/db/schema/index";
+import {
+  bookingPayments,
+  bookings,
+  courses,
+  includingDeleted,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 
 export type OrderBookingContext = {
   bookingId: string;
@@ -49,7 +55,7 @@ export async function getOrderBookingContext(
     })
     .from(bookings)
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .leftJoin(courses, and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, shopId)))

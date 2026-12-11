@@ -15,6 +15,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import {
   inboundMessages,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -311,7 +312,7 @@ export async function sendTrailingDeskPings(
   const candidates = await db
     .selectDistinct({ shopId: peopleWithRemoved.shopId })
     .from(userAccounts)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, userAccounts.personId))
     .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
     .where(
       and(
@@ -392,7 +393,7 @@ async function trailingPingForShop(
   const owed = await db
     .select({ id: userAccounts.id })
     .from(userAccounts)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, userAccounts.personId))
     .where(
       and(
         eq(peopleWithRemoved.shopId, shop.id),
@@ -462,7 +463,7 @@ export async function setAfterHoursPingChoice(
     .where(
       and(
         eq(userAccounts.personId, input.personId),
-        sql`exists (select 1 from ${peopleWithRemoved} where ${peopleWithRemoved.id} = ${userAccounts.personId} and ${peopleWithRemoved.shopId} = ${input.shopId})`,
+        sql`exists (select 1 from ${includingRemoved(peopleWithRemoved)} where ${peopleWithRemoved.id} = ${userAccounts.personId} and ${peopleWithRemoved.shopId} = ${input.shopId})`,
       ),
     )
     .returning({ id: userAccounts.id });

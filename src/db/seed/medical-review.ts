@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   cards,
+  includingRemoved,
   peopleWithRemoved,
   personRoles,
   type tripsWithDeleted,
@@ -149,7 +150,7 @@ async function seedHeldDiver(
   // person and booking lets a retry repair a run that stopped before its waiver.
   const [existingDiver] = await db
     .select()
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.email, diverSpec.email)))
     .limit(1);
   const [insertedDiver] = existingDiver

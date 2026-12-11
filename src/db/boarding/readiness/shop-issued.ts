@@ -13,6 +13,7 @@ import {
   cards,
   certificationAgency,
   courses,
+  includingRemoved,
   peopleWithRemoved,
   trips,
 } from "@/db/schema";
@@ -201,7 +202,7 @@ export async function issueShopCertification(
     // naming this diver holds a `KEY SHARE` here, and `update` would conflict.
     const [person] = await tx
       .select({ id: peopleWithRemoved.id })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(
         and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
       )
@@ -455,7 +456,7 @@ async function shopIssuedCourseContext(
 ): Promise<{ courseAgency: string | null } | null> {
   const [person] = await tx
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
     )

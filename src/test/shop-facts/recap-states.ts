@@ -7,6 +7,7 @@ import {
   courses,
   diveSiteCreatures,
   diveSites,
+  includingDeleted,
   recapPhotos,
   tripDives,
   tripsWithDeleted,
@@ -44,7 +45,7 @@ async function recapBooking(db: AppDb, shopId: string) {
       startsAt: tripsWithDeleted.startsAt,
     })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.id, DEMO_RECAP_BOOKING_ID),

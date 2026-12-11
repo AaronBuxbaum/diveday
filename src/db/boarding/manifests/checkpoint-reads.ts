@@ -9,6 +9,7 @@ import { asSeatMark } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   bookings,
+  includingRemoved,
   peopleWithRemoved,
   type rollCallEventsBothSubjects,
   seatMarks,
@@ -49,7 +50,10 @@ export async function listLatestRollCallsByCheckpoint(
       currentDay: rollCallCurrentDayIndex(seatMarks),
     })
     .from(seatMarks)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, seatMarks.recordedByPersonId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, seatMarks.recordedByPersonId),
+    )
     .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, tripId)))
     .orderBy(...newestMarkFirst(seatMarks));
   const effective = (await effectiveCausalRowsForDb(db, rows, { allSubjectEvents: true })).filter(

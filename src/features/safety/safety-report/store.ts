@@ -8,6 +8,7 @@ import { crewMarks, seatMarks } from "@/db/schema";
 import {
   activityEventsAllAudiences,
   bookings,
+  includingRemoved,
   peopleWithRemoved,
   personRoles,
   tripAssignments,
@@ -113,7 +114,10 @@ export async function getSafetyMonth(
           tripRole: tripAssignments.tripRole,
         })
         .from(tripAssignments)
-        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+        .innerJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, tripAssignments.personId),
+        )
         .where(and(inArray(tripAssignments.tripId, tripIds), eq(peopleWithRemoved.shopId, shopId))),
     () =>
       db
@@ -151,7 +155,7 @@ export async function getSafetyMonth(
         () =>
           db
             .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-            .from(peopleWithRemoved)
+            .from(includingRemoved(peopleWithRemoved))
             .where(
               and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, crewIds)),
             ),
@@ -160,7 +164,10 @@ export async function getSafetyMonth(
           db
             .select({ personId: personRoles.personId, role: personRoles.role })
             .from(personRoles)
-            .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+            .innerJoin(
+              includingRemoved(peopleWithRemoved),
+              eq(peopleWithRemoved.id, personRoles.personId),
+            )
             .where(
               and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.personId, crewIds)),
             ),

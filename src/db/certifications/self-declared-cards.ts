@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { type CertificationAgency, cards, peopleWithRemoved } from "@/db/schema";
+import { type CertificationAgency, cards, includingRemoved, peopleWithRemoved } from "@/db/schema";
 import {
   type CertificationLevel,
   certificationRank,
@@ -140,7 +140,7 @@ export async function recordSelfDeclaredCards(
   // pointing at this person, which never touches a card.
   const [locked] = await tx
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
     )
@@ -627,7 +627,7 @@ export async function listCertificationSummaries(
   // `recordNoCertification` nulls the clear whenever a fresh answer arrives.
   const declaredRows = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(
         eq(peopleWithRemoved.shopId, shopId),

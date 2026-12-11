@@ -13,7 +13,7 @@ import { verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import { rentalFitByBooking } from "@/db/gear/rental-fit";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookingsWithMedicalAlert, standingReleaseByBooking } from "@/db/safety/medical-alerts";
-import { peopleWithRemoved } from "@/db/schema";
+import { includingRemoved, peopleWithRemoved } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { resolveTrainingMarks } from "@/db/training/training-mark-resolve";
 import { crewClashes } from "@/db/trips/trips-crew";
@@ -157,7 +157,7 @@ export async function getTripManifests(
       : (
           await db
             .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
-            .from(peopleWithRemoved)
+            .from(includingRemoved(peopleWithRemoved))
             .where(
               and(
                 eq(peopleWithRemoved.shopId, shopId),

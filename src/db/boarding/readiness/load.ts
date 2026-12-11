@@ -8,6 +8,8 @@ import {
   cards,
   courses,
   diveSites,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   shops,
   tripDives,
@@ -244,8 +246,8 @@ export async function getBookingReadinessDetail(
       timezone: shops.timezone,
     })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(eq(bookings.id, bookingId))
     .limit(1);

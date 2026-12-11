@@ -8,7 +8,13 @@ import {
   recordCounterOrder,
 } from "@/db/money/orders";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
-import { activityEventsAllAudiences, orders, people, peopleWithRemoved } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  includingRemoved,
+  orders,
+  people,
+  peopleWithRemoved,
+} from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { canManageOrders, isStaff } from "@/lib/accounts/authz";
 import { isUuid } from "@/lib/platform/uuid";
@@ -186,7 +192,7 @@ export async function purchaseRefundHistory(db: AppDb, shopId: string, orderId: 
     })
     .from(activityEventsAllAudiences)
     .leftJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, activityEventsAllAudiences.actorPersonId),
         eq(peopleWithRemoved.shopId, shopId),

@@ -25,6 +25,7 @@ import {
   bookings,
   courses,
   executedDives,
+  includingDeleted,
   people,
   shops,
   tripDives,
@@ -236,7 +237,7 @@ async function spokenForDates(
     () =>
       tx
         .select({ date: tripsWithDeleted.seriesOccurrenceDate })
-        .from(tripsWithDeleted)
+        .from(includingDeleted(tripsWithDeleted))
         .where(
           and(
             eq(tripsWithDeleted.seriesId, series.id),

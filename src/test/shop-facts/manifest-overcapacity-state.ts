@@ -5,6 +5,7 @@ import {
   boats,
   bookings,
   cards,
+  includingRemoved,
   peopleWithRemoved,
   trips,
   tripsWithDeleted,
@@ -51,7 +52,7 @@ export async function seedManifestOverCapacityState(
         fullName: peopleWithRemoved.fullName,
       })
       .from(bookings)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, candidate.id), seatHeld))
       .orderBy(peopleWithRemoved.fullName);
     if (roster.length < 2) continue;

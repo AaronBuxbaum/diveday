@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, personRoles } from "@/db/schema/index";
+import { includingRemoved, peopleWithRemoved, personRoles } from "@/db/schema/index";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 
 /**
@@ -18,7 +18,7 @@ export async function anActiveStaffPerson(
 ): Promise<{ id: string } | null> {
   const rows = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])))
     .orderBy(peopleWithRemoved.fullName, peopleWithRemoved.id);

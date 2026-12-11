@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
-import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
+import { bookings, includingRemoved, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { diverPingPush } from "@/lib/messages/notifications";
 import { shopPath } from "@/lib/platform/staff-notices";
 
@@ -33,7 +33,7 @@ export async function pingCrewAboutDiver(
       .from(bookings)
       .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
       .innerJoin(
-        peopleWithRemoved,
+        includingRemoved(peopleWithRemoved),
         and(
           eq(peopleWithRemoved.id, bookings.personId),
           eq(peopleWithRemoved.shopId, bookings.shopId),

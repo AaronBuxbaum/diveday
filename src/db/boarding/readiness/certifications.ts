@@ -4,7 +4,7 @@ import { softDeleteCard } from "@/db/certifications/card-delete";
 import type { AppDb } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import type { CertificationAgency, DiveSpecialty } from "@/db/schema";
-import { cards, peopleWithRemoved } from "@/db/schema";
+import { cards, includingRemoved, peopleWithRemoved } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
 import { asLevelCard, asSpecialtyCard } from "@/lib/certifications/card-ledger";
 
@@ -55,7 +55,7 @@ export async function createCertification(db: AppDb, input: NewCertification) {
     return await db.transaction(async (tx) => {
       const [person] = await tx
         .select({ id: peopleWithRemoved.id })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .where(
           and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
         )
@@ -110,7 +110,7 @@ export type NewSpecialtyCertification = {
 export async function createSpecialtyCertification(db: AppDb, input: NewSpecialtyCertification) {
   const [person] = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
     )

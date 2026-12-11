@@ -20,6 +20,8 @@ import {
   bookings,
   cards,
   courses,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   shops,
   tripScheduleDays,
@@ -136,8 +138,8 @@ export async function getBookedCard(
       sightingsEnabled: shops.sightingsEnabled,
     })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .leftJoin(
       courses,
@@ -618,9 +620,9 @@ async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
       holdsAnyCertification: sql<boolean>`exists (select 1 from ${cards} where ${cards.shopId} = ${bookings.shopId} and ${cards.personId} = ${bookings.personId} and ${cards.deletedAt} is null)`,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(eq(bookings.id, bookingId))
     .limit(1);
   if (!row) return null;
@@ -1009,7 +1011,7 @@ export async function carriedPreparationForDiver(
     // a release that was kept, so it must not be told to a stranded family as one.
     db
       .select({ dateOfBirth: peopleWithRemoved.dateOfBirth, timezone: shops.timezone })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
       .where(
         and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),

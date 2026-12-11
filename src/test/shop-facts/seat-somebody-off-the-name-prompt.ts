@@ -1,6 +1,6 @@
 import { and, eq, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, trips } from "@/db/schema/index";
+import { includingRemoved, peopleWithRemoved, trips } from "@/db/schema/index";
 import { seatDiver } from "@/features/bookings/seat-diver";
 
 /**
@@ -35,7 +35,7 @@ export async function seatSomebodyOffTheNamePrompt(
 ): Promise<{ diver: string; tripId: string; bookingId: string } | null> {
   const [diver] = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Zoe Bennett")))
     .limit(1);
   if (!diver) return null;

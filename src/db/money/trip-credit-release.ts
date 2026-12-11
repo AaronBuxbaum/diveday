@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
-import { bookings, tripCreditEntries, tripsWithDeleted } from "@/db/schema";
+import { bookings, includingDeleted, tripCreditEntries, tripsWithDeleted } from "@/db/schema";
 import { getBookingPayment, setBookingPayment } from "./payments";
 import { lockTripCreditPerson } from "./trip-credit-ledger";
 
@@ -22,7 +22,7 @@ export async function releaseTripCreditForBooking(
   if (!booking) return { returnedCents: 0, currentCreditReturned: false };
   const [trip] = await tx
     .select({ status: tripsWithDeleted.status })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.id, booking.tripId)));
   const cancellation = booking.status === "cancelled" || trip?.status === "cancelled";
   if (!releaseActiveCoverage && !cancellation)

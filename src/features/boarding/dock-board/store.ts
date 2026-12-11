@@ -8,7 +8,14 @@ import {
 } from "@/db/accounts/capabilities";
 import { listTripsReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { boats, peopleWithRemoved, shops, tripAssignments, trips } from "@/db/schema";
+import {
+  boats,
+  includingRemoved,
+  peopleWithRemoved,
+  shops,
+  tripAssignments,
+  trips,
+} from "@/db/schema";
 import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trips/trip-meeting-windows";
 import { notRehearsal } from "@/db/trips/trips";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
@@ -146,7 +153,10 @@ export async function readDockBoard(
       : db
           .select({ tripId: tripAssignments.tripId, fullName: peopleWithRemoved.fullName })
           .from(tripAssignments)
-          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            eq(peopleWithRemoved.id, tripAssignments.personId),
+          )
           .where(and(inArray(tripAssignments.tripId, ids), eq(tripAssignments.tripRole, "captain")))
           .orderBy(asc(peopleWithRemoved.fullName)),
     listTripsReadiness(db, input.shopId, ids, input.now),

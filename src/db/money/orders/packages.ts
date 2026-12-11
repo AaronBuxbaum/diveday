@@ -5,7 +5,7 @@ import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accou
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import type { Order } from "@/db/schema";
-import { divePackages, peopleWithRemoved, personRoles, shops } from "@/db/schema";
+import { divePackages, includingRemoved, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
 import { packageOnSale } from "@/lib/money/dive-packages";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
@@ -83,7 +83,7 @@ async function discardUnusedBuyer(db: AppDb, shopId: string, personId: string): 
     await db.transaction(async (tx) => {
       const [own] = await tx
         .select({ id: peopleWithRemoved.id })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .where(
           and(
             eq(peopleWithRemoved.id, personId),

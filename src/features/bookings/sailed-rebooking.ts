@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm";
 import { departureOpenToDiver } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
+import { bookings, includingRemoved, peopleWithRemoved, trips } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import { pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
 import { seatSailed } from "@/features/bookings/seat-sailed";
@@ -113,7 +113,7 @@ export async function sailedRebooking(
     })
     .from(bookings)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatHeld));

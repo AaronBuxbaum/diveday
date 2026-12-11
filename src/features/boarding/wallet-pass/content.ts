@@ -1,7 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { boats, bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
+import {
+  boats,
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import { listTripDives, tripPublicCrew } from "@/db/trips/trips";
 import { latestTripStage } from "@/features/trips/trip-stages";
@@ -29,11 +37,11 @@ export async function readPassContent(
     })
     .from(bookings)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .innerJoin(shops, eq(shops.id, bookings.shopId))

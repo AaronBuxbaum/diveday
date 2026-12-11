@@ -17,6 +17,8 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
+  includingDeleted,
+  includingRemoved,
   paymentOperationIntents,
   peopleWithRemoved,
   tripsWithDeleted,
@@ -75,7 +77,7 @@ export async function listPaidAfterCloseCheckouts(
     })
     .from(fareCheckouts)
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .where(
@@ -96,7 +98,7 @@ export async function listPaidAfterCloseCheckouts(
       and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
     )
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .where(

@@ -3,6 +3,7 @@ import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import {
+  includingRemoved,
   peopleWithRemoved,
   rollCallEventsBothSubjects,
   shops,
@@ -221,7 +222,7 @@ export async function setHowItWentEmailChoice(
     .where(
       and(
         eq(userAccounts.personId, input.personId),
-        sql`exists (select 1 from ${peopleWithRemoved} where ${peopleWithRemoved.id} = ${userAccounts.personId} and ${peopleWithRemoved.shopId} = ${input.shopId})`,
+        sql`exists (select 1 from ${includingRemoved(peopleWithRemoved)} where ${peopleWithRemoved.id} = ${userAccounts.personId} and ${peopleWithRemoved.shopId} = ${input.shopId})`,
       ),
     )
     .returning({ id: userAccounts.id });

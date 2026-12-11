@@ -8,6 +8,7 @@ import {
   crewMarks,
   executedDives,
   incidentReports,
+  includingDeleted,
   interests,
   seatMarks,
   shops,
@@ -63,7 +64,7 @@ export async function isRehearsalTrip(
   if (!isUuid(tripId)) return false;
   const [row] = await db
     .select({ isRehearsal: tripsWithDeleted.isRehearsal })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
     .limit(1);
   return row?.isRehearsal === true;
@@ -164,7 +165,7 @@ export async function notificationHeldForRehearsal(
   if (tripIds.size === 0) return false;
   const [rehearsal] = await db
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
         eq(tripsWithDeleted.shopId, shopId),
@@ -326,7 +327,7 @@ export async function rehearsalsWithEvidence(
 export async function shopRehearsalIds(db: DbExecutor, shopId: string): Promise<RehearsalIds> {
   const rows = await db
     .select({ tripId: tripsWithDeleted.id, bookingId: bookings.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), eq(bookings.shopId, shopId)))
     .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.isRehearsal, true)));
   return {

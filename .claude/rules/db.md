@@ -75,8 +75,9 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   (the `softDelete` lint rule); a publish toggle is "Hidden". The exceptions are legal erasure
   (`people.anonymized_at`) and machinery nobody pointed at.
 - **`people` and `trips` are views of live rows** (`live_people`, `live_trips`). The tables are
-  `peopleWithRemoved` and `tripsWithDeleted`: writes, row locks, and reads that mean removed rows.
-  A new read of a table outside today's readers fails the `removedRowsRead` lint rule.
+  `peopleWithRemoved` and `tripsWithDeleted`: writes, row locks, grouped reads. Every read of a
+  table says which rows it means, `isNull(<table>.deletedAt)` in the same statement or
+  `includingRemoved(…)`/`includingDeleted(…)` around it (the `removedRowsRead` lint rule).
 - **A db test runs on a real database**: mock the framework edge (`next/*`, the session, provider
   HTTP via `src/test/fakes.ts`), never `@/db/*`; a lock or race guard gets a `*.postgres.test.ts`
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).

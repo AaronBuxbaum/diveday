@@ -16,6 +16,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import {
   bookings,
+  includingRemoved,
   peopleWithRemoved,
   recapPhotos,
   shops,
@@ -73,7 +74,7 @@ export async function listRecapPhotosForBooking(
         and(eq(bookings.id, recapPhotos.bookingId), eq(bookings.shopId, recapPhotos.shopId)),
       )
       .innerJoin(
-        peopleWithRemoved,
+        includingRemoved(peopleWithRemoved),
         and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
       )
       .where(
@@ -312,7 +313,7 @@ export async function listRecapPhotosForTrips(
     })
     .from(recapPhotos)
     .innerJoin(bookings, eq(bookings.id, recapPhotos.bookingId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(recapPhotos.shopId, shopId), inArray(recapPhotos.tripId, [...tripIds])))
     .orderBy(desc(recapPhotos.createdAt));
 }

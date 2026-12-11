@@ -2,7 +2,14 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { authorizesNitroxFill } from "@/db/gear/nitrox";
 import { countOpenOrdersBySeat } from "@/db/money/orders";
-import { bookings, cards, peopleWithRemoved, rentalFitProfiles, shops } from "@/db/schema/index";
+import {
+  bookings,
+  cards,
+  includingRemoved,
+  peopleWithRemoved,
+  rentalFitProfiles,
+  shops,
+} from "@/db/schema/index";
 import { rentalFitCompleteness } from "@/lib/gear/rentals";
 import { seatUngatedNitrox } from "./rules";
 
@@ -149,7 +156,7 @@ async function readSeatWork(
         )})`.mapWith(Boolean),
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .leftJoin(
       rentalFitProfiles,

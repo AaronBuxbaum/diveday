@@ -21,6 +21,7 @@ import {
   crewMarks,
   diveSites,
   executedDives,
+  includingRemoved,
   notificationDeliveries,
   peopleWithRemoved,
   seatMarks,
@@ -659,7 +660,10 @@ export async function listHeadCountCloses(
         closedBy: peopleWithRemoved.fullName,
       })
       .from(seatMarks)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, seatMarks.recordedByPersonId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, seatMarks.recordedByPersonId),
+      )
       .where(
         and(
           eq(seatMarks.shopId, shopId),
@@ -680,7 +684,10 @@ export async function listHeadCountCloses(
             closedBy: peopleWithRemoved.fullName,
           })
           .from(crewMarks)
-          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, crewMarks.recordedByPersonId))
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            eq(peopleWithRemoved.id, crewMarks.recordedByPersonId),
+          )
           .where(
             and(
               eq(crewMarks.shopId, shopId),

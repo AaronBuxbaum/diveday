@@ -5,6 +5,8 @@ import {
   activityEventsAllAudiences,
   bookings,
   checkoutsOfEitherPurpose,
+  includingDeleted,
+  includingRemoved,
   orders,
   people,
   peopleWithRemoved,
@@ -237,7 +239,7 @@ export async function pagedShopActivity(
     actorIds.length > 0
       ? db
           .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
-          .from(peopleWithRemoved)
+          .from(includingRemoved(peopleWithRemoved))
           .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, actorIds)))
       : Promise.resolve([]),
     tripIds.length > 0
@@ -247,7 +249,7 @@ export async function pagedShopActivity(
             title: tripsWithDeleted.title,
             deletedAt: tripsWithDeleted.deletedAt,
           })
-          .from(tripsWithDeleted)
+          .from(includingDeleted(tripsWithDeleted))
           .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.id, tripIds)))
       : Promise.resolve([]),
   ]);
@@ -506,7 +508,7 @@ async function writeShopActivity(
     const [seat] = await db
       .select({ id: bookings.id, tripId: bookings.tripId, diver: peopleWithRemoved.fullName })
       .from(bookings)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(and(eq(bookings.id, write.bookingId), eq(bookings.shopId, shopId)))
       .limit(1);
     if (!seat) return false;
@@ -554,7 +556,7 @@ async function writeShopActivity(
     if (!isUuid(write.tripId)) return false;
     const [departure] = await db
       .select({ id: tripsWithDeleted.id })
-      .from(tripsWithDeleted)
+      .from(includingDeleted(tripsWithDeleted))
       .where(and(eq(tripsWithDeleted.id, write.tripId), eq(tripsWithDeleted.shopId, shopId)))
       .limit(1);
     if (!departure) return false;

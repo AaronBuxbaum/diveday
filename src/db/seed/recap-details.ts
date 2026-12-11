@@ -5,6 +5,7 @@ import {
   computerDives,
   computerImportBatches,
   executedDives,
+  includingRemoved,
   peopleWithRemoved,
   shops,
   tripAssignments,
@@ -79,7 +80,10 @@ export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: s
     const [member] = await db
       .select({ personId: tripAssignments.personId })
       .from(tripAssignments)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, tripAssignments.personId),
+      )
       .where(eq(tripAssignments.tripId, trip.id))
       .orderBy(asc(tripAssignments.tripRole), asc(peopleWithRemoved.fullName))
       .limit(1);

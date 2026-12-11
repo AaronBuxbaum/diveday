@@ -7,6 +7,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   courses,
+  includingRemoved,
   people,
   peopleWithRemoved,
   shops,
@@ -81,7 +82,7 @@ async function lockSeat(tx: DbExecutor, shopId: string, bookingId: string) {
     })
     .from(bookings)
     .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.id, bookingId),
@@ -229,7 +230,7 @@ async function enrollmentOwesForms(
     () =>
       tx
         .select({ dateOfBirth: peopleWithRemoved.dateOfBirth, timezone: shops.timezone })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
         .where(and(eq(peopleWithRemoved.id, seat.personId), eq(peopleWithRemoved.shopId, shopId)))
         .limit(1),
@@ -493,7 +494,7 @@ export async function trainingMarksForRoster(
         ? Promise.resolve([])
         : db
             .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
-            .from(peopleWithRemoved)
+            .from(includingRemoved(peopleWithRemoved))
             .where(
               and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, staffIds)),
             ),

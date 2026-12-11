@@ -34,6 +34,8 @@ describe("areas", () => {
   it("leaves a screen, a test and a doc out of money and safety", () => {
     expect(areasOf("docs/engineering/testing.md")).toEqual([]);
     expect(isTestFile("src/lib/money/promo-codes.test.ts")).toBe(true);
+    expect(isTestFile("src/lib/money/__snapshots__/promo-codes.test.ts.snap")).toBe(true);
+    expect(isTestFile("src/lib/money/promo.snap")).toBe(false);
     expect(isLogicFile("src/lib/money/promo-codes.test.ts")).toBe(false);
     expect(ruleFileKind("src/lib/money/promo-codes.ts")).toBeNull();
   });

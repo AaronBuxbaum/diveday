@@ -1,6 +1,7 @@
 import { and, asc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
+  includingRemoved,
   people,
   peopleWithRemoved,
   recoveryActivities,
@@ -43,7 +44,7 @@ export async function readRecoveryActivities(db: DbExecutor, shopId: string, blo
       })
       .from(recoveryActivityParticipants)
       .innerJoin(
-        peopleWithRemoved,
+        includingRemoved(peopleWithRemoved),
         and(
           eq(peopleWithRemoved.id, recoveryActivityParticipants.personId),
           eq(peopleWithRemoved.shopId, shopId),

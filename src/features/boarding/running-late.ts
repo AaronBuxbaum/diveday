@@ -2,7 +2,7 @@ import { and, asc, eq, gt, inArray, isNull, lte, ne, not, or } from "drizzle-orm
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine, recordDiverActivity } from "@/db/platform/operations";
-import { bookings, people, trips, tripsWithDeleted } from "@/db/schema/index";
+import { bookings, includingDeleted, people, trips, tripsWithDeleted } from "@/db/schema/index";
 import { canSayRunningLate, RUNNING_LATE_LEAD_MS } from "@/lib/boarding/running-late";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { pingCrewAboutDiver } from "./diver-pings";
@@ -257,7 +257,6 @@ function openSeatsWhere(now: Date) {
     // A diver the desk has seen is not late (the trail).
     not(seatCheckedIn),
     eq(tripsWithDeleted.status, "scheduled"),
-    isNull(tripsWithDeleted.deletedAt),
     // Not yet sailed: `hasSailed` is the scheduled time plus the buffer.
     gt(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
     lte(tripsWithDeleted.startsAt, new Date(now.getTime() + RUNNING_LATE_LEAD_MS)),
@@ -286,6 +285,7 @@ export async function markPersonRunningLate(
         eq(tripsWithDeleted.shopId, input.shopId),
         eq(bookings.personId, input.personId),
         openSeatsWhere(input.now),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
     .orderBy(asc(tripsWithDeleted.startsAt))
@@ -329,6 +329,7 @@ export async function markPhoneRunningLate(
         isNull(people.anonymizedAt),
         input.shopId ? eq(bookings.shopId, input.shopId) : undefined,
         openSeatsWhere(input.now),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
     .orderBy(asc(tripsWithDeleted.startsAt))
@@ -402,6 +403,7 @@ async function openSeatsOf(
         eq(tripsWithDeleted.shopId, shopId),
         inArray(bookings.personId, [...new Set(personIds)]),
         openSeatsWhere(now),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
     .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(bookings.id));
@@ -464,7 +466,7 @@ export async function messageSeats(
       })
       .from(bookings)
       .innerJoin(
-        tripsWithDeleted,
+        includingDeleted(tripsWithDeleted),
         and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
       )
       .where(

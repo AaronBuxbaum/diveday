@@ -21,6 +21,8 @@ import type { DbExecutor } from "@/db/client";
 import { type ShopOrderFilter, shopOrderWhere } from "@/db/money/orders";
 import {
   bookings,
+  includingDeleted,
+  includingRemoved,
   orderLineItems,
   orders,
   peopleWithRemoved,
@@ -88,12 +90,12 @@ export async function listOrderLinesForExport(
     // The joins `listShopOrders` makes, in its shape, so `shopOrderWhere`'s
     // name, departure and trip conditions read the same columns here.
     .leftJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, orders.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
     .leftJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .leftJoin(

@@ -6,6 +6,7 @@ import {
   type Card,
   type Certification,
   cards,
+  includingDeleted,
   peopleWithRemoved,
   type SpecialtyCertification,
   tripsWithDeleted,
@@ -145,7 +146,6 @@ function waitingOn(kind: CardKind, shopId: string) {
     isNotNull(cards.issuedByShopAt),
     isNull(cards.processedWithAgencyAt),
     isNull(cards.deletedAt),
-    isNull(peopleWithRemoved.deletedAt),
     isNull(peopleWithRemoved.anonymizedAt),
   );
 }
@@ -177,8 +177,8 @@ export async function listCardsToProcess(db: DbExecutor, shopId: string): Promis
         })
         .from(cards)
         .innerJoin(peopleWithRemoved, personJoin(shopId))
-        .leftJoin(tripsWithDeleted, sessionJoin(shopId))
-        .where(waitingOn("level", shopId)),
+        .leftJoin(includingDeleted(tripsWithDeleted), sessionJoin(shopId))
+        .where(and(waitingOn("level", shopId), isNull(peopleWithRemoved.deletedAt))),
     () =>
       db
         .select({
@@ -191,8 +191,8 @@ export async function listCardsToProcess(db: DbExecutor, shopId: string): Promis
         })
         .from(cards)
         .innerJoin(peopleWithRemoved, personJoin(shopId))
-        .leftJoin(tripsWithDeleted, sessionJoin(shopId))
-        .where(waitingOn("nitrox", shopId)),
+        .leftJoin(includingDeleted(tripsWithDeleted), sessionJoin(shopId))
+        .where(and(waitingOn("nitrox", shopId), isNull(peopleWithRemoved.deletedAt))),
     () =>
       db
         .select({
@@ -206,8 +206,8 @@ export async function listCardsToProcess(db: DbExecutor, shopId: string): Promis
         })
         .from(cards)
         .innerJoin(peopleWithRemoved, personJoin(shopId))
-        .leftJoin(tripsWithDeleted, sessionJoin(shopId))
-        .where(waitingOn("specialty", shopId)),
+        .leftJoin(includingDeleted(tripsWithDeleted), sessionJoin(shopId))
+        .where(and(waitingOn("specialty", shopId), isNull(peopleWithRemoved.deletedAt))),
   ]);
   const list: CardToProcess[] = [];
   const add = (

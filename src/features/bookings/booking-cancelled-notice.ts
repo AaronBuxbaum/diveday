@@ -7,7 +7,14 @@ import { recordNotificationDelivery, sendAndRecordNotification } from "@/db/mess
 import { getBookingPayment } from "@/db/money/payments";
 import type { CancellationRefundOutcome } from "@/db/money/refunds";
 import type { Booking } from "@/db/schema/index";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { hasArrived } from "@/lib/boarding/presence";
 import {
   type Notification,
@@ -141,14 +148,14 @@ async function sendNotice(
     })
     .from(bookings)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, bookings.personId),
         eq(peopleWithRemoved.shopId, bookings.shopId),
       ),
     )
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
     )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
@@ -187,14 +194,14 @@ async function sendNotice(
         })
         .from(bookings)
         .innerJoin(
-          peopleWithRemoved,
+          includingRemoved(peopleWithRemoved),
           and(
             eq(peopleWithRemoved.id, bookings.personId),
             eq(peopleWithRemoved.shopId, bookings.shopId),
           ),
         )
         .innerJoin(
-          tripsWithDeleted,
+          includingDeleted(tripsWithDeleted),
           and(
             eq(tripsWithDeleted.id, bookings.tripId),
             eq(tripsWithDeleted.shopId, bookings.shopId),

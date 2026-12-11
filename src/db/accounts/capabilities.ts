@@ -13,7 +13,14 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { capabilities, peopleWithRemoved, shops, userAccounts, waiverRecords } from "@/db/schema";
+import {
+  capabilities,
+  includingRemoved,
+  peopleWithRemoved,
+  shops,
+  userAccounts,
+  waiverRecords,
+} from "@/db/schema";
 import { createBearerToken, hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   CAPABILITY_POLICY,
@@ -245,7 +252,7 @@ async function lockForSupersede(
     case "person":
       await db
         .select({ id: peopleWithRemoved.id })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .where(eq(peopleWithRemoved.id, subjectId))
         .for("no key update");
       return;

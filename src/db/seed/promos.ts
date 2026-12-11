@@ -6,6 +6,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   deals,
+  includingRemoved,
   peopleWithRemoved,
 } from "@/db/schema";
 import { at } from "./clock";
@@ -70,7 +71,7 @@ async function seedPromosInTransaction(
       tripId: bookings.tripId,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
     .where(and(eq(bookings.shopId, shopId), eq(bookings.id, booking.id)))
     .limit(1);

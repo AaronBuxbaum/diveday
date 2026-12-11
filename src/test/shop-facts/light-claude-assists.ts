@@ -3,6 +3,8 @@ import { z } from "zod";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   shops,
   tripReviews,
@@ -41,8 +43,8 @@ async function seedWaitingReview(db: AppDb, shopId: string, now: Date): Promise<
   const [seat] = await db
     .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .leftJoin(tripReviews, eq(tripReviews.bookingId, bookings.id))
     .where(
       and(

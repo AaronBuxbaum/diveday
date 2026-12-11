@@ -173,6 +173,12 @@ const GATES: { file: string; holds: string; times?: number; why: string }[] = [
     why: "no wait list: a departure interest is only written for a departure that is not a rehearsal",
   },
   {
+    file: "src/db/bookings/interests.ts",
+    holds:
+      'isNull(tripsWithDeleted.deletedAt),\n        notRehearsal(tripsWithDeleted),\n      ),\n    )\n    .limit(1)\n    .for("update")',
+    why: "the locked wait-list read takes neither a deleted departure nor a rehearsal",
+  },
+  {
     file: "src/db/money/checkouts/start.ts",
     holds: "tripRow.trip.isRehearsal",
     why: "no card checkout",

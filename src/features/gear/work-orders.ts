@@ -7,6 +7,7 @@ import {
   type CustomerGearItem,
   customerGearItems,
   gearItems,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -1280,7 +1281,7 @@ export async function getWorkOrderDetail(
   workOrderId: string,
   options: { todayLocal: CalendarDate },
 ): Promise<WorkOrderDetail | null> {
-  const technician = alias(peopleWithRemoved, "work_order_technician");
+  const technician = alias(includingRemoved(peopleWithRemoved), "work_order_technician");
   const [row] = await db
     .select({
       workOrder: workOrders,
@@ -1295,7 +1296,7 @@ export async function getWorkOrderDetail(
     // Every join is within the ticket's own shop, so a foreign id that ever
     // reached a column renders as nobody rather than as somebody else's name.
     .leftJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, workOrders.personId),
         eq(peopleWithRemoved.shopId, workOrders.shopId),
@@ -1316,8 +1317,8 @@ export async function getWorkOrderDetail(
     .limit(1);
   if (!row) return null;
 
-  const actor = alias(peopleWithRemoved, "work_order_actor");
-  const eventTechnician = alias(peopleWithRemoved, "work_order_event_technician");
+  const actor = alias(includingRemoved(peopleWithRemoved), "work_order_actor");
+  const eventTechnician = alias(includingRemoved(peopleWithRemoved), "work_order_event_technician");
   const [pieces, lines, events, care] = await Promise.all([
     db
       .select({ item: customerGearItems })

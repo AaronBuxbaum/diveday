@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { emailBounces, peopleWithRemoved, shops } from "@/db/schema/index";
+import { emailBounces, includingRemoved, peopleWithRemoved, shops } from "@/db/schema/index";
 import type { SesBounceReport } from "@/features/messages/email-events";
 
 /**
@@ -31,7 +31,7 @@ export async function recordEmailBounces(
       ? (
           await db
             .select({ id: peopleWithRemoved.id })
-            .from(peopleWithRemoved)
+            .from(includingRemoved(peopleWithRemoved))
             .where(inArray(peopleWithRemoved.id, personIds))
         ).map((row) => row.id)
       : [],
@@ -112,7 +112,10 @@ export async function listEmailBounces(
     })
     .from(emailBounces)
     .leftJoin(shops, eq(shops.id, emailBounces.shopId))
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, emailBounces.sentByPersonId))
+    .leftJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, emailBounces.sentByPersonId),
+    )
     .where(inRange)
     .orderBy(desc(emailBounces.occurredAt))
     .limit(limit);

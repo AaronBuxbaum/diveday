@@ -1,6 +1,6 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { peopleWithRemoved, waiverRecords, waiverTemplates } from "@/db/schema";
+import { includingRemoved, peopleWithRemoved, waiverRecords, waiverTemplates } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import {
@@ -90,7 +90,10 @@ export async function seedWaiverQuestions(db: DbExecutor, shopId: string): Promi
   const [standing] = await db
     .select({ personId: waiverRecords.personId, fullName: peopleWithRemoved.fullName })
     .from(waiverRecords)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, waiverRecords.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, waiverRecords.personId),
+    )
     .where(
       and(
         eq(waiverRecords.shopId, shopId),

@@ -3,7 +3,15 @@ import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
-import { incidentReports, people, shops, trips, tripsWithDeleted, userAccounts } from "@/db/schema";
+import {
+  incidentReports,
+  includingDeleted,
+  people,
+  shops,
+  trips,
+  tripsWithDeleted,
+  userAccounts,
+} from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import {
   missingDiverPush,
@@ -620,7 +628,7 @@ async function sendAllClearTo(
       defaultLocale: shops.defaultLocale,
       timezone: shops.timezone,
     })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
     .where(
       and(

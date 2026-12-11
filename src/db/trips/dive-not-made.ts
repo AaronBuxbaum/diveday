@@ -6,6 +6,7 @@ import { recordTripActivity } from "@/db/platform/operations";
 import {
   diveNotMadeEvents,
   executedDives,
+  includingRemoved,
   peopleWithRemoved,
   rollCallEventsBothSubjects,
   type TripRows,
@@ -266,7 +267,10 @@ async function standingWords(
       by: peopleWithRemoved.fullName,
     })
     .from(diveNotMadeEvents)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, diveNotMadeEvents.recordedByPersonId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, diveNotMadeEvents.recordedByPersonId),
+    )
     .where(
       and(
         eq(diveNotMadeEvents.shopId, shopId),

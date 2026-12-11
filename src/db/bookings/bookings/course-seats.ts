@@ -6,6 +6,7 @@ import { queryAll } from "@/db/platform/query-helpers";
 import {
   cards,
   courses,
+  includingRemoved,
   peopleWithRemoved,
   personRoles,
   shops,
@@ -373,7 +374,7 @@ async function readCourseDiver(
   }
   const [row] = await tx
     .select({ dateOfBirth: peopleWithRemoved.dateOfBirth, timezone: shops.timezone })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
     .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);

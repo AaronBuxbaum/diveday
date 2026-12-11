@@ -18,6 +18,8 @@ import {
   courseForms,
   courseFormVersions,
   courses,
+  includingDeleted,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -912,7 +914,10 @@ async function sessionInstructorNames(
     })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     .leftJoin(
       personRoles,
       and(eq(personRoles.personId, peopleWithRemoved.id), eq(personRoles.role, "instructor")),
@@ -956,7 +961,7 @@ async function enrollmentRow(db: DbExecutor, shopId: string, bookingId: string) 
       courseTitle: courses.title,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
@@ -1447,7 +1452,7 @@ export async function lockCourseFormSeatRows(
   for (const tripId of tripIds) {
     const [trip] = await tx
       .select({ id: tripsWithDeleted.id })
-      .from(tripsWithDeleted)
+      .from(includingDeleted(tripsWithDeleted))
       .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .limit(1)
       .for("no key update");

@@ -14,6 +14,8 @@ import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
   bookings,
   capabilities,
+  includingDeleted,
+  includingRemoved,
   people,
   peopleWithRemoved,
   tripsWithDeleted,
@@ -188,7 +190,7 @@ async function openRelease(
           })
           .from(bookings)
           .innerJoin(
-            tripsWithDeleted,
+            includingDeleted(tripsWithDeleted),
             and(
               eq(tripsWithDeleted.id, bookings.tripId),
               eq(tripsWithDeleted.shopId, bookings.shopId),
@@ -214,7 +216,7 @@ async function openRelease(
         anonymizedAt: peopleWithRemoved.anonymizedAt,
         mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
       })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, input.shopId)))
       // diveday:allow-update-lock: issuance and signing use the same person-before-waiver order.
       .for("update")
@@ -237,7 +239,7 @@ async function openRelease(
         })
         .from(bookings)
         .innerJoin(
-          tripsWithDeleted,
+          includingDeleted(tripsWithDeleted),
           and(
             eq(tripsWithDeleted.id, bookings.tripId),
             eq(tripsWithDeleted.shopId, bookings.shopId),

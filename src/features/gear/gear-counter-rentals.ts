@@ -24,6 +24,7 @@ import {
   cards,
   gearItems,
   gearReservations,
+  includingRemoved,
   orders,
   people,
   peopleWithRemoved,
@@ -965,7 +966,7 @@ async function counterRentalRows(
     openOnly?: boolean;
   },
 ): Promise<CounterRentalRow[]> {
-  const fillRecorder = alias(peopleWithRemoved, "fill_recorder");
+  const fillRecorder = alias(includingRemoved(peopleWithRemoved), "fill_recorder");
   const rows = await db
     .select({
       reservationId: gearReservations.id,
@@ -998,7 +999,7 @@ async function counterRentalRows(
     // The shop condition on the joined person is defense-in-depth, as on every
     // register read: the writer proves the person is this shop's.
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, gearReservations.personId),
         eq(peopleWithRemoved.shopId, shopId),

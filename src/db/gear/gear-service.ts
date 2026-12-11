@@ -9,6 +9,7 @@ import {
   gearItems,
   gearReservations,
   gearServiceEvents,
+  includingRemoved,
   peopleWithRemoved,
   shops,
   trips,
@@ -282,7 +283,7 @@ export async function listGearServiceEvents(
     })
     .from(gearServiceEvents)
     .leftJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, gearServiceEvents.recordedByPersonId),
         eq(peopleWithRemoved.shopId, shopId),

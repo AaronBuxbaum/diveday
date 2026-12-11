@@ -4,6 +4,7 @@ import { notificationProviderForDb, sendNotification } from "@/db/messages/notif
 import { findOrCreatePerson } from "@/db/people/people";
 import {
   divePackages,
+  includingRemoved,
   orderLineItems,
   orders,
   type PackageGift,
@@ -121,7 +122,10 @@ export async function sendDuePackageGifts(
       orders,
       and(eq(orders.id, packageGifts.orderId), eq(orders.shopId, packageGifts.shopId)),
     )
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, packageGifts.recipientPersonId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, packageGifts.recipientPersonId),
+    )
     .innerJoin(buyer, eq(buyer.id, orders.personId))
     .innerJoin(
       orderLineItems,

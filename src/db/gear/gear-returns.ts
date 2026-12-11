@@ -8,6 +8,8 @@ import {
   bookings,
   gearItems,
   gearReservations,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   rentalFitProfiles,
   trips,
@@ -109,10 +111,10 @@ export async function listFitAdjustedReturns(
     .innerJoin(gearItems, eq(gearItems.id, gearReservations.gearItemId))
     .innerJoin(bookings, eq(bookings.id, gearReservations.bookingId))
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
-    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .leftJoin(
       rentalFitProfiles,
       and(eq(rentalFitProfiles.personId, bookings.personId), eq(rentalFitProfiles.shopId, shopId)),
@@ -192,7 +194,7 @@ export async function fitAdjustedReturnTeaching(
     .innerJoin(gearItems, eq(gearItems.id, gearReservations.gearItemId))
     .innerJoin(bookings, eq(bookings.id, gearReservations.bookingId))
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, input.shopId)),
     )
     .where(
@@ -256,11 +258,11 @@ async function listReturnRows(
         and(eq(bookings.id, gearReservations.bookingId), eq(bookings.shopId, shopId)),
       )
       .innerJoin(
-        peopleWithRemoved,
+        includingRemoved(peopleWithRemoved),
         and(eq(peopleWithRemoved.id, reservationHolder()), eq(peopleWithRemoved.shopId, shopId)),
       )
       .leftJoin(
-        tripsWithDeleted,
+        includingDeleted(tripsWithDeleted),
         and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
       )
       .where(
@@ -325,7 +327,7 @@ export async function listTripUnitsToCheckIn(
       and(eq(gearItems.id, gearReservations.gearItemId), eq(gearItems.shopId, shopId)),
     )
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .where(

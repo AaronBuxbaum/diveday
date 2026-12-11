@@ -10,7 +10,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordDeskLine, recordSeatChange } from "@/db/platform/operations";
-import { bookings, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, includingRemoved, peopleWithRemoved, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { hasArrived } from "@/lib/boarding/presence";
 import { seatName } from "@/lib/bookings/held-seat";
@@ -437,7 +437,7 @@ async function cancelUnclaimedPartySeats(
   const [lead] = await tx
     .select({ email: bookingAddress(peopleWithRemoved) })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   const leadAddress = normalizeEmailAddress(lead?.email);
@@ -454,7 +454,7 @@ async function cancelUnclaimedPartySeats(
       identityBookedAs: bookings.identityBookedAs,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, input.shopId),

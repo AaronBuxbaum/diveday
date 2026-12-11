@@ -10,6 +10,7 @@ import {
   executedDives,
   gearItems,
   gearReservations,
+  includingRemoved,
   peopleWithRemoved,
   rentalFitProfiles,
   tripAssignments,
@@ -468,7 +469,7 @@ async function returnOneUnitFitAdjusted(
   const [seat] = await db
     .select({ bookingId: bookings.id, personId: bookings.personId })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, trip.id), seatNotCancelled))
     // The first seat by the diver's name: without an order this is whichever
     // row the heap returns first, which a fresh re-seed and a replayed reset

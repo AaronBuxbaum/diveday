@@ -22,6 +22,7 @@ import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, OrderLineItemKind, OrderStatus } from "@/db/schema";
 import {
   bookings,
+  includingDeleted,
   orderLineItemKind,
   orderLineItems,
   orders,
@@ -301,7 +302,7 @@ export async function issueOrder(
     const [booking] = await db
       .select({ id: bookings.id })
       .from(bookings)
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           eq(bookings.id, input.bookingId),

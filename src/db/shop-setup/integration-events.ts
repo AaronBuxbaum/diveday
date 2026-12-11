@@ -17,6 +17,8 @@ import {
   checkoutBookingsOfEitherPurpose,
   fareCheckouts,
   type IntegrationEvent,
+  includingDeleted,
+  includingRemoved,
   integrationDeliveries,
   integrationEvents,
   orderLineItems,
@@ -116,14 +118,14 @@ async function loadOrderIntegrationPayload(
       isRehearsal: tripsWithDeleted.isRehearsal,
     })
     .from(orders)
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
     // An order tied to a seat names that seat's departure; one that is not
     // tied to a seat has no departure to ask about.
     .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
     // diveday:allow-rehearsal: read only to refuse; a rehearsal's order never
     // reaches an integration (ADR 20261012-rehearsal-departures). Orders on a
     // rehearsal seat are refused at creation as well, so this is the second wall.
-    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(orders.shopId, shopId), eq(orders.id, orderId)))
     .limit(1);
   if (!row || row.isRehearsal === true) return null;
@@ -283,7 +285,7 @@ async function loadCheckoutIntegrationPayload(
     .from(fareCheckouts)
     // diveday:allow-rehearsal: read only to refuse; a rehearsal's checkout never reaches an integration.
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .where(and(eq(fareCheckouts.shopId, shopId), eq(fareCheckouts.id, checkoutId)))
@@ -435,7 +437,7 @@ export async function enqueueTipIntegrationEvent(
     )
     // diveday:allow-rehearsal: read only to refuse; a rehearsal's tip never reaches an integration.
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
     )
     .where(and(eq(tipCheckouts.shopId, input.shopId), eq(tipCheckouts.id, input.tipId)))
@@ -525,7 +527,7 @@ export async function hydrateIntegrationEventPayload(
 
   const [person] = await db
     .select({ fullName: peopleWithRemoved.fullName, email: peopleWithRemoved.email })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, event.shopId)))
     .limit(1);
   if (!person) return event;

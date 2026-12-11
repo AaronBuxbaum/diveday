@@ -18,6 +18,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   inboundMessages,
+  includingRemoved,
   peopleWithRemoved,
   seatMarks,
   tripHelpRequests,
@@ -461,7 +462,7 @@ async function moveBookingIn(
 
   const [person] = await tx
     .select({ fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.id, booking.personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   // Each departure's trail says what happened to its own roster, committed

@@ -13,6 +13,7 @@ import { isSmsOptedOut, stopListedSmsProvider } from "@/db/messages/sms-opt-outs
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import {
   bookings,
+  includingDeleted,
   notificationSendQueue,
   people,
   peopleWithRemoved,
@@ -777,7 +778,7 @@ export async function sendSeatMoveNotice(
   // stood down still left from that time and place.
   const [from] = await db
     .select()
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(eq(tripsWithDeleted.id, input.fromTripId), eq(tripsWithDeleted.shopId, input.shopId)),
     )

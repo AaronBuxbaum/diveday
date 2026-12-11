@@ -17,6 +17,7 @@ import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
 import {
   activityEventsAllAudiences,
   bookings,
+  includingRemoved,
   people,
   peopleWithRemoved,
   trips,
@@ -172,7 +173,7 @@ export async function markBookingNoShow(
         tripsWithDeleted,
         and(eq(tripsWithDeleted.id, bookings.tripId), isNull(tripsWithDeleted.deletedAt)),
       )
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),

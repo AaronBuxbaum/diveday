@@ -1,7 +1,13 @@
 import { and, asc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import {
+  bookings,
+  cards,
+  includingRemoved,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -52,7 +58,7 @@ export async function softDeleteCard(
     personId = card.personId;
     await tx
       .select({ id: peopleWithRemoved.id })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(
         and(eq(peopleWithRemoved.id, card.personId), eq(peopleWithRemoved.shopId, input.shopId)),
       )

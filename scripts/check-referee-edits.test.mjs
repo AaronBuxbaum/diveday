@@ -385,6 +385,37 @@ describe("the referee's report", () => {
     expect(dropped.needsEyes).toHaveLength(1);
   });
 
+  it("calls an exclusion added to a lint rule's scope a loosening, and a new scope line an extension", () => {
+    const biomePatch = (line) =>
+      parseHunks(["+++ b/biome.json", "@@ -10,0 +11 @@", `+        ${line}`].join("\n"));
+    const exempted = report({
+      changes: [change("biome.json", "M", 1, 0)],
+      hunks: biomePatch('"!src/db/boarding/manifests/build.ts",'),
+    });
+    expect(exempted.loosens).toBe(1);
+    expect(exempted.tightens).toBe(0);
+    expect(exempted.needsEyes[0].what).toContain("gained an exclusion");
+    const extended = report({
+      changes: [change("biome.json", "M", 1, 0)],
+      hunks: biomePatch('"src/features/**/*.ts",'),
+    });
+    expect(extended.loosens).toBe(0);
+    expect(extended.tightens).toBe(1);
+    expect(extended.protects.join("\n")).toContain("Extended a lint rule");
+  });
+
+  it("reads a changed or deleted snapshot as a changed expected answer, and a new one as nothing", () => {
+    const snap = "src/features/x/__snapshots__/digest.test.ts.snap";
+    const changed = report({ changes: [change(snap, "M", 2, 2)] });
+    expect(changed.loosens).toBe(1);
+    expect(changed.watch.join("\n")).toContain("snapshot's expected answer changed");
+    const deleted = report({ changes: [change(snap, "D", 0, 20)] });
+    expect(deleted.loosens).toBe(1);
+    const created = report({ changes: [change(snap, "A", 20, 0)] });
+    expect(created.loosens).toBe(0);
+    expect(ruleFileKind(snap)).toBeNull();
+  });
+
   it("mentions a rule switched off in product code but does not make it a loosening", () => {
     const hunks = parseHunks(
       [

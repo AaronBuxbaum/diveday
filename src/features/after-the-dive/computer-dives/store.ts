@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
@@ -460,7 +460,7 @@ async function datedComputerDives(
       and(
         eq(peopleWithRemoved.id, computerDives.personId),
         eq(peopleWithRemoved.shopId, input.shopId),
-        sql`${peopleWithRemoved.deletedAt} is null`,
+        isNull(peopleWithRemoved.deletedAt),
         sql`${peopleWithRemoved.anonymizedAt} is null`,
       ),
     )

@@ -17,6 +17,7 @@ import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { recordDeskLine } from "@/db/platform/operations";
 import {
   bookings,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -35,7 +36,7 @@ import { nowDate } from "@/lib/time/clock";
 export type HelpRequestKind = (typeof tripHelpRequests.kind.enumValues)[number];
 type HelpRequestStatus = (typeof tripHelpRequests.status.enumValues)[number];
 const activeStatuses = ["requested", "acknowledged"] as const;
-const helperPerson = alias(peopleWithRemoved, "help_request_helper");
+const helperPerson = alias(people, "help_request_helper");
 
 /**
  * The recorded helper is named only while they still serve this departure:
@@ -46,7 +47,6 @@ const helperPerson = alias(peopleWithRemoved, "help_request_helper");
 function helperStillServes(db: DbExecutor) {
   return and(
     eq(helperPerson.id, tripHelpRequests.helperPersonId),
-    isNull(helperPerson.deletedAt),
     exists(
       db
         .select({ one: sql`1` })
@@ -185,7 +185,7 @@ export async function listTodayHelpWork(
     })
     .from(tripHelpRequests)
     .innerJoin(bookings, eq(bookings.id, tripHelpRequests.bookingId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(trips, eq(trips.id, tripHelpRequests.tripId))
     .leftJoin(helperPerson, and(eq(helperPerson.shopId, shopId), helperStillServes(db)))
     .where(
@@ -494,7 +494,7 @@ export async function assignHelpRequestHelper(
       .select({ request: tripHelpRequests })
       .from(tripHelpRequests)
       .innerJoin(bookings, eq(bookings.id, tripHelpRequests.bookingId))
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripHelpRequests.tripId))
       .where(
         and(

@@ -6,6 +6,8 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import {
   boatSnags,
   boats,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   preDepartureChecklistItems,
   trips,
@@ -120,8 +122,8 @@ export async function noteSnag(
   return outcome;
 }
 
-const stillThereBy = alias(peopleWithRemoved, "still_there_by");
-const notedOn = alias(tripsWithDeleted, "noted_on");
+const stillThereBy = alias(includingRemoved(peopleWithRemoved), "still_there_by");
+const notedOn = alias(includingDeleted(tripsWithDeleted), "noted_on");
 
 /**
  * The next crew's answer: **Fixed** closes the snag for good, **Still there**
@@ -234,7 +236,7 @@ export async function openSnagsForTrip(
       ),
     )
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, boatSnags.notedByPersonId),
         eq(peopleWithRemoved.shopId, shopId),
@@ -324,7 +326,7 @@ export async function openSnagsForShop(
       ),
     )
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, boatSnags.notedByPersonId),
         eq(peopleWithRemoved.shopId, shopId),
@@ -423,7 +425,7 @@ export async function snagsOpenWhenSailed(
       ),
     )
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, boatSnags.notedByPersonId),
         eq(peopleWithRemoved.shopId, shopId),

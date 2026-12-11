@@ -30,6 +30,8 @@ import {
   checkoutBookingsOfEitherPurpose,
   courses,
   fareCheckouts,
+  includingDeleted,
+  includingRemoved,
   orders,
   peopleWithRemoved,
   tripsWithDeleted,
@@ -126,11 +128,11 @@ export function seatLedgerEntries(db: DbExecutor, shopId: string, filter: ShopOr
       and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
     )
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .where(seatPaymentWhere(shopId, filter));
@@ -193,11 +195,11 @@ function seatPaymentQuery(db: DbExecutor, shopId: string) {
       and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
     )
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .$dynamic();
@@ -313,7 +315,7 @@ export async function owedSeatsAfterSailing(
     })
     .from(bookings)
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(
         eq(tripsWithDeleted.id, bookings.tripId),
         eq(tripsWithDeleted.shopId, shopId),

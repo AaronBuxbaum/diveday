@@ -7,6 +7,7 @@ import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   inboundMessages,
+  includingRemoved,
   notificationDeliveries,
   people,
   peopleWithRemoved,
@@ -116,16 +117,18 @@ export async function matchPersonByAddress(
   channel: InboundChannel,
   normalizedAddress: string,
 ): Promise<string | null> {
-  const live = and(
-    eq(peopleWithRemoved.shopId, shopId),
-    isNull(peopleWithRemoved.deletedAt),
-    isNull(peopleWithRemoved.anonymizedAt),
-  );
+  const live = and(eq(peopleWithRemoved.shopId, shopId), isNull(peopleWithRemoved.anonymizedAt));
   if (channel === "email") {
     const [row] = await db
       .select({ id: peopleWithRemoved.id })
       .from(peopleWithRemoved)
-      .where(and(live, sql`lower(${peopleWithRemoved.email}) = ${normalizedAddress}`))
+      .where(
+        and(
+          live,
+          isNull(peopleWithRemoved.deletedAt),
+          sql`lower(${peopleWithRemoved.email}) = ${normalizedAddress}`,
+        ),
+      )
       .orderBy(asc(peopleWithRemoved.createdAt))
       .limit(1)
       .for("key share");
@@ -143,6 +146,7 @@ export async function matchPersonByAddress(
     .where(
       and(
         live,
+        isNull(peopleWithRemoved.deletedAt),
         sql`right(regexp_replace(coalesce(${peopleWithRemoved.phone}, ''), '\\D', '', 'g'), 7) = ${tail}`,
       ),
     )
@@ -555,7 +559,7 @@ export async function pagedInboxMessages(db: AppDb, shopId: string, options: { p
         // quietly: a reader should be able to see the tenant condition in the
         // query it is reading, not have to trust a writer three modules away.
         .leftJoin(
-          peopleWithRemoved,
+          includingRemoved(peopleWithRemoved),
           and(
             eq(peopleWithRemoved.id, inboundMessages.personId),
             eq(peopleWithRemoved.shopId, shopId),
@@ -615,7 +619,7 @@ export async function personThread(
         // say so rather than trust a writer three modules away. Left join, so
         // an id from another shop yields a null name, never that shop's.
         .leftJoin(
-          peopleWithRemoved,
+          includingRemoved(peopleWithRemoved),
           and(
             eq(peopleWithRemoved.id, staffReplies.sentByPersonId),
             eq(peopleWithRemoved.shopId, shopId),

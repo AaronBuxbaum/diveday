@@ -2,7 +2,7 @@ import { and, eq, notExists } from "drizzle-orm";
 import {
   bookings as bookingsTable,
   people,
-  tripsWithDeleted as tripsTable,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { seedArrivals } from "@/db/seed/arrivals";
@@ -37,7 +37,7 @@ export async function returnedTrip(
   // `nowMs()` — a real `nowMs()` here would land days away from the seed.
   const endsAt = new Date(nowMs() - options.endedHoursAgo * HOUR);
   const [trip] = await db
-    .insert(tripsTable)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: options.title ?? "Returned Two-Tank — Molasses",

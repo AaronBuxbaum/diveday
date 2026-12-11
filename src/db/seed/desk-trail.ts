@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import {
   activityEventsAllAudiences,
   type bookings,
+  includingRemoved,
   internalNotes,
   peopleWithRemoved,
   type tripsWithDeleted,
@@ -107,7 +108,7 @@ export async function seedDeskTrail(
   // rows. Same reason `seedDemoSchedule` looks the instructor up by role.
   const [actor] = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(eq(peopleWithRemoved.id, ctx.actorPersonId))
     .limit(1);
   if (!actor) return;

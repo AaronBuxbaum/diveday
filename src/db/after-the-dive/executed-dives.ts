@@ -8,6 +8,7 @@ import {
   crewMarks,
   diveSites,
   executedDives,
+  includingRemoved,
   people,
   peopleWithRemoved,
   seatMarks,
@@ -76,7 +77,10 @@ export async function listExecutedDives(db: DbExecutor, shopId: string, tripId: 
     .from(executedDives)
     .innerJoin(trips, eq(trips.id, executedDives.tripId))
     .leftJoin(diveSites, eq(diveSites.id, executedDives.actualSiteId))
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, executedDives.recordedByPersonId))
+    .leftJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, executedDives.recordedByPersonId),
+    )
     .where(
       and(
         eq(executedDives.shopId, shopId),

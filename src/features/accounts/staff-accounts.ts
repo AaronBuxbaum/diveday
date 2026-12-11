@@ -9,6 +9,7 @@ import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   accountSessions,
   accountSignInChallenges,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -379,7 +380,10 @@ export async function inviteStaffMember(
       const [crossShopAccount] = await tx
         .select({ id: userAccounts.id })
         .from(userAccounts)
-        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+        .innerJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, userAccounts.personId),
+        )
         .where(and(eq(userAccounts.email, email), ne(peopleWithRemoved.shopId, input.shopId)))
         .limit(1);
       if (crossShopAccount) {
@@ -471,7 +475,7 @@ export async function getStaffRoles(
   const rows = await db
     .select({ role: personRoles.role })
     .from(personRoles)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, personRoles.personId))
     .where(
       and(
         eq(personRoles.personId, personId),
@@ -493,7 +497,7 @@ async function lockStaffPersonRow(
 ): Promise<void> {
   await tx
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
     )

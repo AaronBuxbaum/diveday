@@ -11,6 +11,7 @@ import {
   courses,
   diveSites,
   gearItems,
+  includingRemoved,
   orders,
   people,
   peopleWithRemoved,
@@ -146,7 +147,7 @@ export async function searchShop(
           createdAt: orders.createdAt,
         })
         .from(orders)
-        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
+        .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
         .where(
           and(
             eq(orders.shopId, shopId),
@@ -188,7 +189,7 @@ export async function searchShop(
         })
         .from(workOrders)
         .leftJoin(
-          peopleWithRemoved,
+          includingRemoved(peopleWithRemoved),
           and(eq(peopleWithRemoved.id, workOrders.personId), eq(peopleWithRemoved.shopId, shopId)),
         )
         .leftJoin(
@@ -349,7 +350,7 @@ export async function resolveRecentRecords(
             createdAt: orders.createdAt,
           })
           .from(orders)
-          .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
+          .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
           .where(and(eq(orders.shopId, shopId), inArray(orders.id, orderIds))),
     gearIds.length === 0
       ? none

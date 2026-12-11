@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   incidentReportPeople,
+  includingRemoved,
   peopleWithRemoved,
   rollCallEventsBothSubjects,
   tripAssignments,
@@ -129,7 +130,10 @@ export async function subjectOnDeparture(
   const [member] = await tx
     .select({ personId: tripAssignments.personId })
     .from(tripAssignments)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     .where(
       and(
         eq(tripAssignments.tripId, input.tripId),

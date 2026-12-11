@@ -4,6 +4,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   deals,
+  includingRemoved,
   interests,
   notificationDeliveries,
   paymentOperationIntents,
@@ -113,7 +114,7 @@ export async function seedFrontDeskLists(
     if (booking) {
       const [recorder] = await db
         .select({ id: peopleWithRemoved.id })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
         .where(
           and(

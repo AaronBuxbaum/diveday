@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
-import { bookings, tripsWithDeleted } from "@/db/schema";
+import { bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 import { readTrainingEnrollments } from "@/db/training/training-mark-resolve";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { seatStandsAhead } from "@/lib/people/guardian";
@@ -28,7 +28,7 @@ export type MinorDeclaredSeat = {
 /** Read the same candidate seats inside the roster query, without another round trip. */
 export function minorDeclaredSeatFacts(shopId: string, personId: SQL) {
   const seat = alias(bookings, "guardian_seat");
-  const trip = alias(tripsWithDeleted, "guardian_trip");
+  const trip = alias(includingDeleted(tripsWithDeleted), "guardian_trip");
   return sql<MinorDeclaredSeat[]>`(
     select coalesce(jsonb_agg(jsonb_build_object(
       'bookingId', ${seat.id}, 'personId', ${seat.personId},
@@ -153,7 +153,7 @@ export async function peopleMinorDeclared(
       })
       .from(bookings)
       .innerJoin(
-        tripsWithDeleted,
+        includingDeleted(tripsWithDeleted),
         and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
       )
       .where(

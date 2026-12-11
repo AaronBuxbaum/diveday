@@ -32,6 +32,7 @@ import {
   dateRequestOfferBookings,
   deals,
   type Interest,
+  includingRemoved,
   interests,
   people,
   peopleWithRemoved,
@@ -129,7 +130,7 @@ async function getOfferContext(db: AppDb, shopId: string, tripId: string, intere
       and(eq(parentInterest.id, interests.parentInterestId), eq(parentInterest.shopId, shopId)),
     )
     .leftJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, interests.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .where(

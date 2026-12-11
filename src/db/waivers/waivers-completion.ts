@@ -20,6 +20,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   capabilities,
+  includingRemoved,
   peopleWithRemoved,
   waiverRecords,
 } from "@/db/schema";
@@ -843,7 +844,7 @@ export async function getEmergencyContactForBearer(
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!row) return null;
@@ -862,7 +863,7 @@ export async function getEmergencyContactForPerson(
       name: peopleWithRemoved.emergencyContactName,
       phone: peopleWithRemoved.emergencyContactPhone,
     })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return row ?? null;
@@ -1010,7 +1011,7 @@ async function lockWaiverForWriting(
       anonymizedAt: peopleWithRemoved.anonymizedAt,
       mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
     })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.id, initial.personId), eq(peopleWithRemoved.shopId, initial.shopId)),
     )
@@ -1094,7 +1095,7 @@ async function completeWaiverLocked(
   // wrong name is directed to the shop, which can correct the record.
   const [signer] = await db
     .select({ fullName: peopleWithRemoved.fullName, dateOfBirth: peopleWithRemoved.dateOfBirth })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(eq(peopleWithRemoved.id, state.record.personId))
     .limit(1);
   if (!signer || !personNamesMatch(evidence.signerName, signer.fullName)) {
@@ -1492,7 +1493,10 @@ export async function doorNeedsDeskGuardian(
   const [signer] = await db
     .select({ personId: waiverRecords.personId, dateOfBirth: peopleWithRemoved.dateOfBirth })
     .from(waiverRecords)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, waiverRecords.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, waiverRecords.personId),
+    )
     .where(and(eq(waiverRecords.id, key.recordId), eq(waiverRecords.shopId, key.shopId)))
     .limit(1);
   if (!signer) return false;

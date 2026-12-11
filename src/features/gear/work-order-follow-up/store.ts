@@ -39,6 +39,7 @@ import {
   customerGearNotices,
   customerGearReminderSettings,
   gearItems,
+  includingRemoved,
   type OrderCollection,
   orders,
   people,
@@ -179,7 +180,7 @@ export async function sendWorkOrderReadyNotice(
     .select({ workOrder: workOrders, person: peopleWithRemoved, shop: shops })
     .from(workOrders)
     .innerJoin(shops, eq(shops.id, workOrders.shopId))
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, workOrders.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, workOrders.personId))
     .where(
       and(
         eq(workOrders.id, input.workOrderId),
@@ -910,7 +911,7 @@ export async function listWorkOrdersNeedingAttention(
       gearItemId: workOrders.gearItemId,
     })
     .from(workOrders)
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, workOrders.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, workOrders.personId))
     .leftJoin(gearItems, eq(gearItems.id, workOrders.gearItemId))
     .where(
       and(
@@ -979,7 +980,7 @@ export async function billAndPickupFacts(
     () =>
       db
         .select({ email: peopleWithRemoved.email })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .where(
           and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
         )

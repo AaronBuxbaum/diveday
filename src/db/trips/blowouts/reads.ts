@@ -10,6 +10,7 @@ import {
   bookingPayments,
   bookings,
   disruptionRecoveryEvents,
+  includingRemoved,
   peopleWithRemoved,
   tripAssignments,
   tripBlowoutDivers,
@@ -111,7 +112,10 @@ export async function listDayBlowoutDepartures(
   const crewRows = await db
     .select({ tripId: tripAssignments.tripId, fullName: peopleWithRemoved.fullName })
     .from(tripAssignments)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     .where(
       and(
         eq(peopleWithRemoved.shopId, shopId),
@@ -174,7 +178,10 @@ export async function getTripBlowout(
   const [blowout] = await db
     .select({ blowout: tripBlowouts, calledBy: peopleWithRemoved })
     .from(tripBlowouts)
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripBlowouts.calledByPersonId))
+    .leftJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripBlowouts.calledByPersonId),
+    )
     .where(and(eq(tripBlowouts.tripId, tripId), eq(tripBlowouts.shopId, shopId)))
     .limit(1);
   if (!blowout) return null;
@@ -183,7 +190,7 @@ export async function getTripBlowout(
     .select({ diver: tripBlowoutDivers, person: peopleWithRemoved, source: bookings })
     .from(tripBlowoutDivers)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, tripBlowoutDivers.personId),
         eq(peopleWithRemoved.shopId, shopId),
@@ -260,7 +267,7 @@ export async function getTripBlowout(
   const actors = actorIds.length
     ? await db
         .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, actorIds)))
     : [];
   const recoveryActors = Object.fromEntries(actors.map((actor) => [actor.id, actor.name]));

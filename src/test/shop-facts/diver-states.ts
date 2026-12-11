@@ -4,6 +4,8 @@ import { askAnytime } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
+  includingDeleted,
+  includingRemoved,
   people,
   peopleWithRemoved,
   rentalFitProfiles,
@@ -61,7 +63,7 @@ export async function makeADiverReturning(
   const diver = await personByEmail(db, shopId, email, "diver_not_found");
   const [keeper] = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, KEEPER_FULL_NAME)),
     )
@@ -130,7 +132,7 @@ export async function handADiverTheNextDeparture(
     .select({ bookingId: bookings.id, tripId: bookings.tripId })
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(people.shopId, shop.id), eq(people.email, email.toLowerCase()), seatNotCancelled))
     .orderBy(desc(tripsWithDeleted.startsAt))
     .limit(1);

@@ -9,6 +9,8 @@ import {
   bookingPayments,
   bookings,
   checkoutBookingsOfEitherPurpose,
+  includingDeleted,
+  includingRemoved,
   paymentOperationIntents,
   peopleWithRemoved,
   tripsWithDeleted,
@@ -89,7 +91,7 @@ export async function listUnattributedRefunds(
       ),
     )
     .leftJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .where(
@@ -128,7 +130,7 @@ export async function listUnattributedRefunds(
       ),
     )
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, bookings.personId),
         eq(peopleWithRemoved.shopId, bookings.shopId),

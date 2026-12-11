@@ -12,6 +12,7 @@ import {
   bookingPayments,
   bookings,
   checkoutBookingsOfEitherPurpose,
+  includingDeleted,
   paymentOperationIntents,
   tripsWithDeleted,
 } from "@/db/schema";
@@ -514,7 +515,7 @@ export async function listPersonBookingPayments(db: DbExecutor, shopId: string, 
     })
     .from(bookingPayments)
     .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookingPayments.shopId, shopId),

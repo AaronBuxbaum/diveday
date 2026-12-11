@@ -25,6 +25,7 @@ import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
 import {
   bookings,
+  includingRemoved,
   peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
@@ -137,7 +138,10 @@ async function currentRollCallCrew(
     })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     .leftJoin(
       personRoles,
       and(

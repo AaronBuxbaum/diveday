@@ -1,6 +1,6 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, tripAssignments, tripsWithDeleted } from "@/db/schema";
+import { bookings, includingDeleted, tripAssignments, tripsWithDeleted } from "@/db/schema";
 
 /** Remove plans involving these identities; retain no stale staff attribution. */
 export async function forgetTrainingPlanPeople(tx: DbExecutor, shopId: string, ids: string[]) {
@@ -25,7 +25,7 @@ export async function forgetTrainingPlanPeople(tx: DbExecutor, shopId: string, i
     );
   const shopTrips = tx
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(eq(tripsWithDeleted.shopId, shopId));
   await tx
     .update(tripAssignments)

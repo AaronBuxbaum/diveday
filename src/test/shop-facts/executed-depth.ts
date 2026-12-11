@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import type { AppDb } from "@/db/client";
-import { shops, tripsWithDeleted } from "@/db/schema/index";
+import { includingDeleted, shops, tripsWithDeleted } from "@/db/schema/index";
 import { DEMO_TODAY_TRIP_TITLE } from "@/db/seed/trips";
 import { listStaff } from "@/db/trips/trips";
 import { FactRefused } from "./refusal";
@@ -20,7 +20,7 @@ export async function seedExecutedDepth(
 ) {
   const [trip] = await db
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, DEMO_TODAY_TRIP_TITLE)),
     )

@@ -5,6 +5,7 @@ import {
   bookingPaymentEvents,
   bookings,
   cards,
+  includingDeleted,
   peopleWithRemoved,
   rollCallEventsBothSubjects,
   tripDives,
@@ -22,7 +23,7 @@ export async function seedDawnPayments(
 ): Promise<void> {
   const [trip] = await db
     .select()
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
         eq(tripsWithDeleted.shopId, shopId),

@@ -66,6 +66,7 @@ import {
   incidentReportAddenda,
   incidentReportPeople,
   incidentReports,
+  includingRemoved,
   mediaDeletionAttempts,
   people,
   peopleWithRemoved,
@@ -291,14 +292,17 @@ export async function anonymizeDiver(
     await tx
       .select({ id: userAccounts.id })
       .from(userAccounts)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, userAccounts.personId),
+      )
       .where(
         and(eq(userAccounts.personId, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
       )
       .for("update", { of: userAccounts });
     const [person] = await tx
       .select()
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(
         and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
       )

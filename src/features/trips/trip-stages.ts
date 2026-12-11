@@ -4,6 +4,7 @@ import { getTripManifests, listUnaccountedForByTrip } from "@/db/boarding/manife
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   diveSites,
+  includingRemoved,
   peopleWithRemoved,
   tripDives,
   tripStageEvents,
@@ -189,7 +190,7 @@ export async function latestTripStage(
       and(eq(tripStageEvents.diveSiteId, diveSites.id), eq(diveSites.shopId, shopId)),
     )
     .leftJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(tripStageEvents.recordedByPersonId, peopleWithRemoved.id),
         eq(peopleWithRemoved.shopId, shopId),
@@ -235,7 +236,7 @@ export async function latestTripStagesByTrip(
       and(eq(tripStageEvents.diveSiteId, diveSites.id), eq(diveSites.shopId, shopId)),
     )
     .leftJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(tripStageEvents.recordedByPersonId, peopleWithRemoved.id),
         eq(peopleWithRemoved.shopId, shopId),
@@ -350,7 +351,7 @@ async function namedNotCounted(
       ? []
       : await db
           .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
-          .from(peopleWithRemoved)
+          .from(includingRemoved(peopleWithRemoved))
           .where(
             and(
               eq(peopleWithRemoved.shopId, shopId),

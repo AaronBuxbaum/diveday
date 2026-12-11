@@ -4,6 +4,7 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
+  includingDeleted,
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
@@ -16,7 +17,7 @@ export async function seedPaidAfterClose(db: AppDb, shopId: string, now: Date): 
   const [lateSeat] = await db
     .select({ id: bookings.id, tripId: bookings.tripId })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(eq(bookings.shopId, shopId), seatNotCancelled, eq(tripsWithDeleted.status, "scheduled")),
     )

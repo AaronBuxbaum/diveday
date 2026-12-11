@@ -8,6 +8,8 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
+  includingDeleted,
+  includingRemoved,
   orders,
   paymentDisputes,
   peopleWithRemoved,
@@ -224,7 +226,7 @@ export async function listOpenPaymentDisputes(
       and(eq(orders.id, paymentDisputes.orderId), eq(orders.shopId, paymentDisputes.shopId)),
     )
     .leftJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, orders.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .leftJoin(
@@ -267,7 +269,7 @@ export async function listOpenPaymentDisputes(
             ),
           )
           .innerJoin(
-            peopleWithRemoved,
+            includingRemoved(peopleWithRemoved),
             and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
           )
           .where(
@@ -281,7 +283,7 @@ export async function listOpenPaymentDisputes(
       ? []
       : db
           .select({ id: tripsWithDeleted.id, title: tripsWithDeleted.title })
-          .from(tripsWithDeleted)
+          .from(includingDeleted(tripsWithDeleted))
           .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.id, tripIds))),
   ]);
   const diverByCheckout = new Map<string, string>();
