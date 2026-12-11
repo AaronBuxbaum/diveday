@@ -12,8 +12,7 @@ import { placeholders } from "./locale-placeholders.mjs";
  * - Translation parity and identical-value counts are separate checks. The
  *   latter compares string leaves present in both locales, byte-for-byte, per
  *   bundle file. Missing keys are parity failures, not identical values.
- * - Both increases and decreases require an explicit ratchet update. A
- *   `DELIBERATELY_IDENTICAL` entry has a per-key reason and remains checked for
+ * - Any undeclared identical value fails. A `DELIBERATELY_IDENTICAL` entry has a per-key reason and remains checked for
  *   equality; `nothingToTranslate` applies only when all letters are inside
  *   placeholders or rich-text tags.
  * - `check:copy` covers source text not extracted into bundles; rendered-label
@@ -66,7 +65,7 @@ const guardedRoots = ["src/app", "src/components"];
  * Addressed as `<bundle file> <dotted key inside it>` — the two halves
  * `--report` prints, minus the locale its heading carries, because a
  * declaration claims the word is the same in every language and not just in
- * one. Excluded from the ratcheted count and *held* to being identical: if a
+ * one. Excluded from the count and *held* to being identical: if a
  * translator decides one of these does have a Spanish form, the entry fails and
  * the fix is deleting it.
  *
