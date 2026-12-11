@@ -117,7 +117,7 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   on their own, whatever the route gate did; dev credentials never become production behavior.
 - **Payments** (ADR 20260723-payment-operation-intents): every Stripe-mutating call carries an
   Idempotency-Key from a `payment_operation_intents` row written first; paid state comes only from
-  Stripe (a webhook or an authenticated read), never a return URL; a payment status only moves
+  Stripe (a webhook or an authenticated read), never a return URL (Biome rule `stripeWordWriter`); a payment status only moves
   forward (`paymentTransitionRefusal` in `src/lib/money/payment-transition.ts`, carried out by
   `setBookingPaymentIfNotFinal` and the roster's hand mark) and a cancelled booking is never paid; a zero-decimal
   currency is never divided by 100 and a settled order keeps its currency; a refund automates only

@@ -1,0 +1,14 @@
+language js
+
+or {
+  JsImport() as $writer where {
+    $writer <: r"(?s)import\b[^;]*\b(?:markCheckoutPaidBySessionId|applyInvoicePaid)\b[^;]*;?"
+  },
+  JsExport() as $writer where {
+    $writer <: r"(?s)export\s*\{[^}]*\b(?:markCheckoutPaidBySessionId|applyInvoicePaid)\b[^}]*\}\s*from[^;]*;?"
+  },
+  `$_.markCheckoutPaidBySessionId` as $writer,
+  `$_.applyInvoicePaid` as $writer
+} where {
+  register_diagnostic(span=$writer, message="stripeWordWriter: a checkout or an invoice is marked paid only on Stripe's word: the webhook (src/features/money/payments/stripe-events.ts) or an authenticated read of Stripe (refreshCheckoutFromStripe, refreshOrderStatus, the checkout-recovery scan), never a return URL or a form. Call refreshCheckoutFromStripe or refreshOrderStatus, which ask Stripe first.", severity="error")
+}

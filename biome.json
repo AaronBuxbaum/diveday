@@ -613,6 +613,20 @@
         "!**/*.test.tsx"
       ],
       "plugins": ["./scripts/lint-rules/staffDestination.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/*.test-support.ts",
+        "!src/test/**",
+        "!src/db/money/**",
+        "!src/features/money/payments/stripe-events.ts",
+        "!src/features/money/checkout-recovery/store.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/stripeWordWriter.grit"]
     }
   ],
   "css": {
