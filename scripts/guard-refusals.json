@@ -86,11 +86,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "departure-buffer": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "design-canvases": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-12",

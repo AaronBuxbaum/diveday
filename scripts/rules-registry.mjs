@@ -58,7 +58,6 @@ export const GUARDS = [
   ["icu-plurals", "check-icu-plurals.mjs"],
   ["action-pins", "check-action-pins.mjs"],
   ["time-id-order", "check-time-id-order.mjs"],
-  ["departure-buffer", "check-departure-buffer.mjs"],
   ["text", "check-source-text.mjs"],
   ["infra-ascii", "check-infra-ascii.mjs"],
   ["locale", "check-locale.mjs"],

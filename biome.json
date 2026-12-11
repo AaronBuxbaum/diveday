@@ -464,6 +464,26 @@
       "plugins": ["./scripts/lint-rules/unknownCast.grit"]
     },
     {
+      "includes": [
+        "src/app/**/*.ts",
+        "src/app/**/*.tsx",
+        "src/components/**/*.ts",
+        "src/components/**/*.tsx",
+        "src/db/**/*.ts",
+        "src/db/**/*.tsx",
+        "src/features/**/*.ts",
+        "src/features/**/*.tsx",
+        "src/lib/**/*.ts",
+        "src/lib/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/seed/**",
+        "!src/db/demo/demo-refresh.ts",
+        "!src/lib/trips/departure-clock.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/departureOffset.grit"]
+    },
+    {
       "includes": ["e2e/**/*.spec.ts"],
       "linter": {
         "rules": {

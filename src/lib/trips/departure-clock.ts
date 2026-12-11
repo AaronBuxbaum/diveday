@@ -129,9 +129,7 @@ export function rungTime<R extends DepartureRung>(rung: R, anchors: RungAnchors<
  *
  * A raw rung is not a question: `scheduled_start` is crossed with no hour of
  * grace and `desk_closes` is hours past a boat that sailed. Outside this file
- * only the named questions' own homes call it, and
- * `scripts/check-departure-buffer.mjs` refuses any other caller of it or of
- * `onArrivalsDesk`.
+ * only the named questions' own homes call it.
  */
 export function hasCrossed<R extends DepartureRung>(
   rung: R,

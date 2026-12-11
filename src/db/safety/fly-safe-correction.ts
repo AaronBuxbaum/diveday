@@ -898,7 +898,7 @@ export async function sendFlySafeCorrections(
     .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
     .limit(1);
   if (row?.trip.status !== "scheduled") return outcome;
-  // diveday:allow-departure-offset: the longest fly-safe wait after the boat is due back, not a lateness grace.
+  // biome-ignore lint/plugin/departureOffset: the longest fly-safe wait after the boat is due back, not a lateness grace
   if (now.getTime() > row.trip.endsAt.getTime() + FLY_SAFE_CORRECTION_WINDOW_MS) return outcome;
   const { trip, shop } = row;
 

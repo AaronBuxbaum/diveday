@@ -52,7 +52,6 @@
   "scripts/check-critical-text.test.mjs": 252,
   "scripts/check-db-concurrency.test.mjs": 80,
   "scripts/check-declared-actions.test.mjs": 63,
-  "scripts/check-departure-buffer.test.mjs": 60,
   "scripts/check-design-canvases.test.mjs": 441,
   "scripts/check-doc-links.test.mjs": 572,
   "scripts/check-domain-strings.test.mjs": 106,

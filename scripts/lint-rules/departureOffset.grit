@@ -1,0 +1,53 @@
+language js
+
+pattern departure_offset() {
+  `$clock.getTime() + $_` where { $clock <: r"(?s).*\b(?:startsAt|endsAt|starts_at|ends_at)\b.*" }
+}
+
+pattern comparison($left, $right) {
+  or {
+    `$left < $right`,
+    `$left > $right`,
+    `$left <= $right`,
+    `$left >= $right`
+  }
+}
+
+pattern the_clock() { r"(?s).*(?:\bnow\b|\bnowDate\(\)|\bnowMs\(\)|\bDate\.now\(\)).*" }
+
+or {
+  comparison($left, $right) as $check where {
+    or { $left <: contains departure_offset(), $right <: contains departure_offset() },
+    register_diagnostic(span=$check, message="departureOffset: ask hasSailed(startsAt, now) or hasReturned(endsAt, now) from @/lib/trips/trips, or a named rung of @/lib/trips/departure-clock, instead of adding an offset to a departure and comparing. Trips run late: a check that forgets the hour of grace does not throw, it tells a diver on the dock that their boat is in the past. An offset that asks a different question says so on the line above with a biome-ignore lint/plugin/departureOffset comment and its reason.", severity="error")
+  },
+  comparison($left, $right) as $check where {
+    not $left <: contains departure_offset(),
+    not $right <: contains departure_offset(),
+    or {
+      and { $left <: JsIdentifierExpression() as $bound, $right <: the_clock() },
+      and { $right <: JsIdentifierExpression() as $bound, $left <: the_clock() },
+      and {
+        $left <: `$bound.getTime()` where { $bound <: JsIdentifierExpression() },
+        $right <: the_clock()
+      },
+      and {
+        $right <: `$bound.getTime()` where { $bound <: JsIdentifierExpression() },
+        $left <: the_clock()
+      }
+    },
+    $check <: within or {
+      JsFunctionBody(),
+      JsModule()
+    } as $body where {
+      $body <: contains JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=$init)) where {
+        $name <: $bound,
+        $init <: contains departure_offset()
+      }
+    },
+    register_diagnostic(span=$check, message="departureOffset: this compares the clock with an offset from a departure bound to a name above. Ask hasSailed(startsAt, now) or hasReturned(endsAt, now) from @/lib/trips/trips, or a named rung of @/lib/trips/departure-clock. An offset that asks a different question says so on the line above with a biome-ignore lint/plugin/departureOffset comment and its reason.", severity="error")
+  },
+  JsVariableDeclarator(id=$name) where {
+    $name <: r"[A-Z0-9_]*BUFFER_MS",
+    register_diagnostic(span=$name, message="departureOffset: the hour of grace is spelled once, in @/lib/trips/departure-clock. Import DEPARTURE_BUFFER_MS or ask hasSailed()/hasReturned() rather than declaring a second *_BUFFER_MS.", severity="error")
+  }
+}

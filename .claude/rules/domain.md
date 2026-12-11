@@ -53,7 +53,7 @@ Today, notifications, offline manifests, auth). What they do not say:
   `new Date()` or `Date.now()`: Biome rule `clock` (`pnpm lint`). Freeze the clock at the harness, never mask
   moving text.
 - **The one-hour departure buffer is asked through `hasSailed()`/`hasReturned()`**, never a second
-  constant or a hand comparison: departure-buffer guard. Those and the push window and recap delay
+  constant or a hand comparison: Biome rule `departureOffset`. Those and the push window and recap delay
   are rungs on one ladder, `src/lib/trips/departure-clock.ts`; a new window measured from a departure is
   a rung there, not an offset of its own.
 - **`src/lib` and `src/db` return codes, not sentences**; a registry feeding the UI holds bundle
