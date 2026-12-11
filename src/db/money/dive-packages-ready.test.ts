@@ -120,7 +120,12 @@ describe("the package dives /ready lists", () => {
       bookingId: booking.id,
       trip: { courseId: null, plannedDives: 2 },
     });
-    const input = { shopId: shop.id, personId: person.id, bookingId: booking.id };
+    const input = {
+      shopId: shop.id,
+      personId: person.id,
+      bookingId: booking.id,
+      timeZone: shop.timezone,
+    };
     expect(await packageDivesForBooking(db, input)).toEqual({
       left: 6,
       usedHere: 2,

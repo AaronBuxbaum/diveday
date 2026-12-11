@@ -1,6 +1,11 @@
 import type { DivePackageScope } from "@/db/schema";
-import { isValidCalendarDate } from "@/lib/time/calendar-date";
+import {
+  calendarDateInTimezone,
+  isValidCalendarDate,
+  shiftCalendarDate,
+} from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { shopDaysBounds } from "@/lib/time/zoned";
 
 /**
  * **What a shop sells when it sells "ten dives", and when one of those dives
@@ -90,18 +95,15 @@ export function validateDivePackage(input: {
 }
 
 /**
- * Resolve an inclusive calendar end date to the final instant of that UTC
- * date. The package policy is date-based, not purchase-time arithmetic, so a
- * purchase at 14:32 remains usable for the whole stated date.
- *
- * Stamped per entitlement at purchase rather than read back through the package,
- * so a later edit to the product cannot retroactively shorten a package somebody
- * already bought — the shape of surprise this whole feature has to avoid.
+ * The instant a package dive stops being usable: the shop's midnight after its
+ * inclusive end date, so "good through 31 December" holds for the whole of the
+ * shop's 31st wherever the shop is. Stamped per entitlement at purchase, so a
+ * later edit to the product cannot shorten a package somebody already bought.
  */
-export function entitlementExpiry(validUntil: string | null): Date | null {
+export function entitlementExpiry(validUntil: string | null, timeZone: string): Date | null {
   if (validUntil === null) return null;
   if (!isValidCalendarDate(validUntil)) throw new Error("invalid package validUntil");
-  return new Date(`${validUntil}T23:59:59.999Z`);
+  return shopDaysBounds(validUntil, validUntil, timeZone).to;
 }
 
 /**
@@ -213,18 +215,22 @@ export type PackageDiveGroup = {
  * Within one end date, fun dives only come before dives that also cover
  * courses. A row says what a dive *may* pay for, never that a seat is held.
  *
- * `useBy` is read back from the stamp {@link entitlementExpiry} wrote (the last
- * instant of that UTC date), so it is the date the shop sold, not a guess.
+ * `useBy` is the shop's day before the stamp {@link entitlementExpiry} wrote,
+ * so it is the date the shop sold, not a guess.
  */
 export function packageDiveGroups(
   held: readonly SpendableEntitlement[],
+  timeZone: string,
   now = nowDate(),
 ): PackageDiveGroup[] {
   const groups = new Map<string, PackageDiveGroup>();
   for (const row of held) {
     if (row.consumedAt !== null) continue;
     if (row.expiresAt !== null && row.expiresAt.getTime() <= now.getTime()) continue;
-    const useBy = row.expiresAt === null ? null : row.expiresAt.toISOString().slice(0, 10);
+    const useBy =
+      row.expiresAt === null
+        ? null
+        : shiftCalendarDate(calendarDateInTimezone(row.expiresAt, timeZone), -1);
     const key = `${row.scope}|${useBy ?? ""}`;
     const group = groups.get(key);
     if (group) group.count += 1;
@@ -250,10 +256,11 @@ export function packageDiveGroups(
  */
 export function packageOnSale(
   pkg: { validUntil: string | null; deletedAt?: Date | null },
+  timeZone: string,
   now = nowDate(),
 ): boolean {
   if (pkg.deletedAt) return false;
-  const expiry = entitlementExpiry(pkg.validUntil);
+  const expiry = entitlementExpiry(pkg.validUntil, timeZone);
   return expiry === null || expiry.getTime() > now.getTime();
 }
 

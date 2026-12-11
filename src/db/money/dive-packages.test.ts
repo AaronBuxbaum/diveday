@@ -337,7 +337,7 @@ describe("selling and spending a package", () => {
     expect(await releaseEntitlementsForBooking(db, shop.id, booking.id)).toEqual([]);
   });
 
-  it("stops counting a dive once it has lapsed", async () => {
+  it("stops counting a dive at the shop's midnight after its last day", async () => {
     const { db, shop, person, order } = await packageContext();
     const pkg = await createDivePackage(db, {
       shopId: shop.id,
@@ -360,7 +360,9 @@ describe("selling and spending a package", () => {
     });
 
     expect(await countSpendableDives(db, shop.id, person.id, purchasedAt)).toBe(3);
-    const afterLapse = new Date("2026-09-01T00:00:00.000Z");
+    const lastEveningInKeyLargo = new Date("2026-09-01T03:59:00.000Z");
+    expect(await countSpendableDives(db, shop.id, person.id, lastEveningInKeyLargo)).toBe(3);
+    const afterLapse = new Date("2026-09-01T04:00:00.000Z");
     expect(await countSpendableDives(db, shop.id, person.id, afterLapse)).toBe(0);
   });
 });
