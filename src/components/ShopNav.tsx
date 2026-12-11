@@ -10,6 +10,7 @@ import {
   type StaffDestinationGates,
   type StaffNavOffers,
   staffDestination,
+  staffDestinationHref,
   staffNavSections,
   staffShopRoot,
 } from "@/lib/platform/staff-destinations";
@@ -150,7 +151,7 @@ export function ShopNav({
               languages={languages}
               setLocaleAction={setLocale}
               tellUs={{ to: SUPPORT_EMAIL }}
-              accountHref={`${root}${staffDestination("security").suffix}`}
+              accountHref={staffDestinationHref(root, staffDestination("security"))}
               copy={{
                 boatMode: t("shared.shopNav.boatMode"),
                 language: t("shared.shopNav.language"),

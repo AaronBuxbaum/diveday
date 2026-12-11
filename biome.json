@@ -601,6 +601,18 @@
     {
       "includes": ["e2e/**/*.ts"],
       "plugins": ["./scripts/lint-rules/screenshotMask.grit"]
+    },
+    {
+      "includes": [
+        "src/components/ShopNav.tsx",
+        "src/components/ShopSectionNav.tsx",
+        "src/components/command-palette-props.ts",
+        "src/components/search/**/*.ts",
+        "src/components/search/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/staffDestination.grit"]
     }
   ],
   "css": {

@@ -109,3 +109,7 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in an `e2e/**/*.spec.ts` 
 ## screenshotMask
 
 Refuses a `mask` or `maskColor` property (keyed, quoted or shorthand) in any object under `e2e/`. Moving text is frozen at its source, never hidden: the harness clock (`TEST_FROZEN_CLOCK`, `page.clock`), a named shop fact or a fixed seed makes a capture pixel-identical, and a masked capture cannot catch a regression in the very text it hides. A longer key (`maskedCount`) and the word in a string pass. This was a line in `.claude/rules/e2e.md` that nothing read. Tests: `scripts/lint-rules/screenshotMask.test.mjs`.
+
+## staffDestination
+
+Refuses, in the staff consumers of the destination registry (`ShopNav.tsx`, `ShopSectionNav.tsx`, `command-palette-props.ts` and `src/components/search/`), tests excluded: a string or template chunk that starts `/shop`, a template that is one substitution followed by static path text (`${root}/settings`), a hand read of a destination's `.suffix`, and `shopPath`. A destination goes in `STAFF_DESTINATIONS` (`src/lib/platform/staff-destinations.ts`) and its URL is `staffDestinationHref(staffShopRoot(shopSlug), staffDestination(id))`, so the nav, the phone dock and the palette cannot drift apart. A link to one record (`${root}/divers/${diver.id}`) passes. Tests: `scripts/lint-rules/staffDestination.test.mjs`.

@@ -17,7 +17,8 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **Where a diver can go**: `src/components/PublicShopNav.tsx`, assembled in
   `src/app/s/[shopSlug]/layout.tsx`; never a per-page cross-link.
 - **Where staff can go**: a destination goes in `src/lib/platform/staff-destinations.ts`, never in a
-  consumer (`src/components/ShopSectionNav.tsx`, `src/components/search/CommandPalette.tsx`).
+  consumer (`src/components/ShopSectionNav.tsx`, `src/components/search/CommandPalette.tsx`):
+  Biome rule `staffDestination`.
 - **Bearer-token pages**: read [the capability runbook](../../docs/engineering/capability-telemetry-runbook.md)
   first; no structured data or telemetry carrying the token.
 - **A staff page opens with** `requireShopSurface` (`src/features/accounts/session.ts`); every refusal throws, a

@@ -18,6 +18,7 @@ import {
   type StaffDestinationTitles,
   staffDestinationHref,
   staffPaletteDestinations,
+  staffShopRoot,
 } from "@/lib/platform/staff-destinations";
 import { PaletteGlyph } from "./PaletteGlyph";
 import { hintKeyClass, PaletteLegend } from "./PaletteLegend";
@@ -426,8 +427,6 @@ function gotoItems({
       icon: <PaletteGlyph name="offline" />,
     });
   }
-  // One list with the nav and the keyboard shortcuts, already filtered for
-  // this viewer's permissions.
   for (const destination of staffPaletteDestinations(gates, switches)) {
     const label = copy.destinationLabels[destination.id];
     const title = copy.destinationTitles[destination.id];
@@ -543,7 +542,7 @@ export function CommandPalette({
   }, [signOutAction]);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const root = `/shop/${shopSlug}`;
+  const root = staffShopRoot(shopSlug);
 
   // 180ms matches .animate-scale-out in globals.css — the two must move
   // together. Restrained on purpose (docs/design/principles.md §5): a short
