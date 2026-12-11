@@ -1,0 +1,167 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b12400ff-93f7-41bd-a98f-c90172ab2161",
+  "prevIds": [
+    "8304df4d-58ad-44be-8e48-4da221255317"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "cards"
+      ],
+      "writes": [
+        "s|ck|public.cards.cards_verified_has_evidence",
+        "n|ck|public.cards.cards_verified_has_evidence",
+        "e|ck|public.cards.cards_verified_has_evidence",
+        "n|con|public.cards.cards_verified_has_evidence"
+      ],
+      "reads": [
+        "n|tbl|public.cards",
+        "n|sch|public",
+        "n|col|public.cards.status",
+        "n|col|public.cards.reviewed_at",
+        "n|col|public.cards.imported_at",
+        "n|col|public.cards.issued_by_shop_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "cards"
+      ],
+      "writes": [
+        "s|ck|public.cards.cards_review_whole",
+        "n|ck|public.cards.cards_review_whole",
+        "e|ck|public.cards.cards_review_whole",
+        "n|con|public.cards.cards_review_whole"
+      ],
+      "reads": [
+        "n|tbl|public.cards",
+        "n|sch|public",
+        "n|col|public.cards.reviewed_at",
+        "n|col|public.cards.reviewed_by_person_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "cards"
+      ],
+      "writes": [
+        "s|ck|public.cards.cards_agency_verdict_whole",
+        "n|ck|public.cards.cards_agency_verdict_whole",
+        "e|ck|public.cards.cards_agency_verdict_whole",
+        "n|con|public.cards.cards_agency_verdict_whole"
+      ],
+      "reads": [
+        "n|tbl|public.cards",
+        "n|sch|public",
+        "n|col|public.cards.agency_check_verdict",
+        "n|col|public.cards.agency_check_verdict_at",
+        "n|col|public.cards.agency_check_verdict_by_person_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "cards"
+      ],
+      "writes": [
+        "s|ck|public.cards.cards_deletion_whole",
+        "n|ck|public.cards.cards_deletion_whole",
+        "e|ck|public.cards.cards_deletion_whole",
+        "n|con|public.cards.cards_deletion_whole"
+      ],
+      "reads": [
+        "n|tbl|public.cards",
+        "n|sch|public",
+        "n|col|public.cards.deleted_at",
+        "n|col|public.cards.deletion_kind",
+        "n|col|public.cards.deleted_by_person_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "cards"
+      ],
+      "writes": [
+        "s|ck|public.cards.cards_issue_whole",
+        "n|ck|public.cards.cards_issue_whole",
+        "e|ck|public.cards.cards_issue_whole",
+        "n|con|public.cards.cards_issue_whole"
+      ],
+      "reads": [
+        "n|tbl|public.cards",
+        "n|sch|public",
+        "n|col|public.cards.issued_by_shop_at",
+        "n|col|public.cards.issued_by_person_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cards",
+        "name": "cards_verified_has_evidence",
+        "value": "\"status\"::text <> 'verified' or \"reviewed_at\" is not null or \"imported_at\" is not null or \"issued_by_shop_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cards",
+        "name": "cards_review_whole",
+        "value": "(\"reviewed_at\" is null) = (\"reviewed_by_person_id\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cards",
+        "name": "cards_agency_verdict_whole",
+        "value": "(\"agency_check_verdict\" is null) = (\"agency_check_verdict_at\" is null) and (\"agency_check_verdict\" is null) = (\"agency_check_verdict_by_person_id\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cards",
+        "name": "cards_deletion_whole",
+        "value": "(\"deleted_at\" is null) = (\"deletion_kind\" is null) and (\"deleted_by_person_id\" is null or \"deleted_at\" is not null) and (\"deletion_kind\"::text is distinct from 'staff' or \"deleted_by_person_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cards",
+        "name": "cards_issue_whole",
+        "value": "(\"issued_by_shop_at\" is null) = (\"issued_by_person_id\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

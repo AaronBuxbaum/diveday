@@ -12,6 +12,7 @@ import {
   staffer,
   unit,
 } from "@/test/substrate-fixtures/db/gear-counter-rentals-test-fixtures";
+import { wholeCard } from "@/test/whole-card";
 import {
   checkOutCounterRental,
   correctCounterTankFill,
@@ -33,15 +34,17 @@ async function nitroxCard(
   personId: string,
   overrides: Partial<typeof cards.$inferInsert> = {},
 ) {
-  await db.insert(cards).values({
-    kind: "nitrox",
-    shopId,
-    personId,
-    agency: "padi",
-    identifier: `EAN-${personId.slice(0, 8)}`,
-    status: "verified",
-    ...overrides,
-  });
+  await db.insert(cards).values(
+    wholeCard({
+      kind: "nitrox",
+      shopId,
+      personId,
+      agency: "padi",
+      identifier: `EAN-${personId.slice(0, 8)}`,
+      status: "verified",
+      ...overrides,
+    }),
+  );
 }
 
 describe("counter tank fills", () => {
@@ -52,7 +55,10 @@ describe("counter tank fills", () => {
     expect(await counterRentalHasNitroxFillCard(db, shop.id, diver.id)).toBe(true);
     await db
       .update(cards)
-      .set({ deletedAt: new Date("2026-10-02T00:00:00Z") })
+      .set({
+        deletionKind: "system" as const,
+        deletedAt: new Date("2026-10-02T00:00:00Z"),
+      })
       .where(and(eq(cards.personId, diver.id), eq(cards.kind, "nitrox")));
     const tank = await unit(db, shop.id, "Tank #1", "tank");
     expect(await lend(db, shop.id, diver.id, [tank.id], { tankFills: { [tank.id]: 32 } })).toEqual({

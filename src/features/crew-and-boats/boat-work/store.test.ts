@@ -1,11 +1,12 @@
 // @vitest-environment node
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, cards, shops } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { wholeCard } from "@/test/whole-card";
 import { readBoatWork } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -42,16 +43,19 @@ async function ungated(seat: Seat) {
 }
 
 function card(seat: Seat, overrides: Partial<typeof cards.$inferInsert> = {}) {
-  return seat.db.insert(cards).values({
-    kind: "nitrox",
-    shopId: seat.shop.id,
-    personId: seat.entry.person.id,
-    agency: "padi",
-    identifier: "NX-1",
-    status: "verified",
-    reviewedAt: nowDate(),
-    ...overrides,
-  });
+  return seat.db.insert(cards).values(
+    wholeCard({
+      reviewedByPersonId: seat.entry.person.id,
+      kind: "nitrox",
+      shopId: seat.shop.id,
+      personId: seat.entry.person.id,
+      agency: "padi",
+      identifier: "NX-1",
+      status: "verified",
+      reviewedAt: nowDate(),
+      ...overrides,
+    }),
+  );
 }
 
 describe("readBoatWork: ungated nitrox", () => {
@@ -88,7 +92,7 @@ describe("readBoatWork: ungated nitrox", () => {
 
     await seat.db
       .update(cards)
-      .set({ reviewedAt: nowDate() })
+      .set({ reviewedByPersonId: sql`person_id`, reviewedAt: nowDate() })
       .where(and(eq(cards.kind, "nitrox"), eq(cards.personId, seat.entry.person.id)));
     expect(await ungated(seat)).toEqual([]);
   });

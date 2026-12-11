@@ -52,8 +52,8 @@ export async function reviewCertification(
     certificationId: string;
     status: "verified";
     reviewNote?: string;
-    /** The active staffer who made this certification decision, if this is a live review. */
-    reviewedByPersonId?: string;
+    /** The active staffer who made this certification decision. */
+    reviewedByPersonId: string;
     /** Required for, and only meaningful on, a still-unsighted self-declaration. */
     sighting?: LevelCardSighting;
     /**
@@ -66,12 +66,12 @@ export async function reviewCertification(
 ): Promise<
   { ok: true; certification: Certification } | { ok: false; reason: CertificationReviewRefusal }
 > {
-  const reviewedByPersonId = input.reviewedByPersonId
-    ? await activeCertificationReviewerId(db, input.shopId, input.reviewedByPersonId)
-    : null;
-  if (input.reviewedByPersonId && !reviewedByPersonId) {
-    return { ok: false, reason: "staff_not_found" };
-  }
+  const reviewedByPersonId = await activeCertificationReviewerId(
+    db,
+    input.shopId,
+    input.reviewedByPersonId,
+  );
+  if (!reviewedByPersonId) return { ok: false, reason: "staff_not_found" };
   // Read first: whether this row needs a sighting is a property of the row, and
   // an update that silently matched nothing is a different failure to report.
   const [existing] = await db
@@ -123,7 +123,7 @@ export async function reviewCertification(
         reviewNote: reviewNoteFor(input.reviewNote),
         reviewedAt: nowDate(),
         agencyCheckedAt: input.agencyChecked ? nowDate() : null,
-        ...(reviewedByPersonId ? { reviewedByPersonId } : undefined),
+        reviewedByPersonId,
         // Only ever written on the sighting path: a normal review must not be
         // able to rewrite the agency, number or level already on a captured
         // card. `level` rides with the other two because all three are read off
@@ -372,8 +372,8 @@ export async function reviewSpecialtyCertification(
     certificationId: string;
     status: "verified";
     reviewNote?: string;
-    /** The active staffer who made this certification decision, if this is a live review. */
-    reviewedByPersonId?: string;
+    /** The active staffer who made this certification decision. */
+    reviewedByPersonId: string;
     /**
      * Required for, and only meaningful on, a still-unsighted self-declaration
      * — the same contract the nitrox and level reviews carry. This tap opens a
@@ -392,12 +392,12 @@ export async function reviewSpecialtyCertification(
   | { ok: true; certification: SpecialtyCertification }
   | { ok: false; reason: CertificationReviewRefusal }
 > {
-  const reviewedByPersonId = input.reviewedByPersonId
-    ? await activeCertificationReviewerId(db, input.shopId, input.reviewedByPersonId)
-    : null;
-  if (input.reviewedByPersonId && !reviewedByPersonId) {
-    return { ok: false, reason: "staff_not_found" };
-  }
+  const reviewedByPersonId = await activeCertificationReviewerId(
+    db,
+    input.shopId,
+    input.reviewedByPersonId,
+  );
+  if (!reviewedByPersonId) return { ok: false, reason: "staff_not_found" };
   // Read first so a missing or deleted card is a `not_found` refusal rather
   // than an update that silently matched no rows.
   const [existing] = await db
@@ -445,7 +445,7 @@ export async function reviewSpecialtyCertification(
       reviewNote: reviewNoteFor(input.reviewNote) ?? existing.reviewNote,
       reviewedAt: nowDate(),
       agencyCheckedAt: input.agencyChecked ? nowDate() : null,
-      ...(reviewedByPersonId ? { reviewedByPersonId } : undefined),
+      reviewedByPersonId,
       ...(sighting
         ? { agency: sighting.agency, identifier: sighting.identifier.trim() }
         : undefined),

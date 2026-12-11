@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cards, courses, diveSites, tripDives, tripRequirements } from "@/db/schema";
 import { changeTripCrew } from "@/db/trips/trips-crew";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { charterContext } from "@/test/training-mark-context";
 import { createCertification, getBookingReadiness, reviewCertification } from "./readiness";
@@ -79,6 +80,7 @@ describe("an Advanced course seat on a Deep-gated site", () => {
     });
     if (!card) throw new Error("Open Water card not created");
     await reviewCertification(ctx.db, {
+      reviewedByPersonId: await cardReviewerId(ctx.db, ctx.shop.id),
       shopId: ctx.shop.id,
       certificationId: card.id,
       status: "verified",

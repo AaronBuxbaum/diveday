@@ -45,6 +45,7 @@ import type { ClaudeProvider } from "@/lib/ai/claude/provider";
 import type { WeeklyDigestEmailSection } from "@/lib/messages/notifications/kinds-messages";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
+import { wholeCards } from "@/test/whole-card";
 import { deleteDiveSite } from "./dive-sites";
 
 const ctx = fileScopedShopContext({ history: true });
@@ -617,36 +618,38 @@ describe("the same-person read", () => {
       ])
       .returning({ id: peopleWithRemoved.id });
     if (!a || !b) throw new Error("people were not inserted");
-    await ctx.db.insert(cards).values([
-      // A card removed as wrong, and a claim nobody checked: neither is a level held.
-      {
-        kind: "level",
-        shopId: ctx.shop.id,
-        personId: a.id,
-        agency: "padi",
-        level: "divemaster",
-        identifier: "DM-1",
-        status: "verified",
-        deletedAt: now,
-      },
-      {
-        kind: "level",
-        shopId: ctx.shop.id,
-        personId: a.id,
-        agency: "padi",
-        level: "rescue",
-        identifier: "R-1",
-      },
-      {
-        kind: "level",
-        shopId: ctx.shop.id,
-        personId: b.id,
-        agency: "padi",
-        level: "open_water",
-        identifier: "OW-1",
-        status: "verified",
-      },
-    ]);
+    await ctx.db.insert(cards).values(
+      wholeCards([
+        // A card removed as wrong, and a claim nobody checked: neither is a level held.
+        {
+          kind: "level",
+          shopId: ctx.shop.id,
+          personId: a.id,
+          agency: "padi",
+          level: "divemaster",
+          identifier: "DM-1",
+          status: "verified",
+          deletedAt: now,
+        },
+        {
+          kind: "level",
+          shopId: ctx.shop.id,
+          personId: a.id,
+          agency: "padi",
+          level: "rescue",
+          identifier: "R-1",
+        },
+        {
+          kind: "level",
+          shopId: ctx.shop.id,
+          personId: b.id,
+          agency: "padi",
+          level: "open_water",
+          identifier: "OW-1",
+          status: "verified",
+        },
+      ]),
+    );
     const pair = await readUnsurePair(ctx.db, ctx.shop.id, a.id, b.id);
     expect(pair?.[0].certifications).toEqual([]);
     expect(pair?.[1].certifications).toEqual(["open_water"]);

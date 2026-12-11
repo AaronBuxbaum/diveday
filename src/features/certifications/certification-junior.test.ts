@@ -180,6 +180,7 @@ describe("junior card sighting", () => {
     const [gas] = await db
       .insert(cards)
       .values({
+        reviewedByPersonId: diver.id,
         kind: "nitrox",
         shopId: shop.id,
         personId: diver.id,

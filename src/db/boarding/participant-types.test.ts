@@ -324,8 +324,6 @@ describe("the gates a non-diver is not asked to clear", () => {
       (candidate) => candidate.booking.id === rider.bookingId,
     );
     expect(row?.readiness.status).toBe("blocked");
-    // Named as a release that lapsed, not one nobody sent, and the fresh link
-    // it asks for is one the shop can actually issue.
     expect(row?.readiness.blockers.map((b) => b.code)).toContain("waiver_lapsed");
     const fresh = await issueWaiverRequest(db, { shopId: shop.id, bookingId: rider.bookingId });
     expect(fresh).toMatchObject({ ok: true });
@@ -516,6 +514,8 @@ async function openWaterCard(db: AppDb, shopId: string, bookingId: string) {
     .where(eq(bookings.id, bookingId));
   if (!row) throw new Error("booking missing");
   await db.insert(cards).values({
+    reviewedAt: nowDate(),
+    reviewedByPersonId: row.personId,
     kind: "level",
     shopId,
     personId: row.personId,
@@ -674,9 +674,6 @@ describe("setBookingParticipantType", () => {
   });
 
   it("boards a diver switched to riding past a referral, and the record still says so (H-20261009-rider-snorkeler-medical)", async () => {
-    // A rider is never held on a medical. The change is not silent: the
-    // governing record still reads as held, which is what the roster shows,
-    // and switching back into the water holds the seat again.
     const { db, shop, trip, staff } = await benwood();
     const ids = { shopId: shop.id, tripId: trip.id, actorPersonId: staff.id };
     await limits(db, trip.id, 8, null);
@@ -825,6 +822,8 @@ async function cardAt(db: AppDb, shopId: string, bookingId: string, level: "adva
     .where(eq(bookings.id, bookingId));
   if (!row) throw new Error("booking missing");
   await db.insert(cards).values({
+    reviewedAt: nowDate(),
+    reviewedByPersonId: row.personId,
     kind: "level",
     shopId,
     personId: row.personId,

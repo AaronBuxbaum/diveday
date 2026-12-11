@@ -17,6 +17,7 @@ import {
 } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { wholeCards } from "@/test/whole-card";
 import { INVITE_SUGGESTIONS_SHOWN } from "./rules";
 import {
   admittedToTrip,
@@ -144,6 +145,8 @@ async function fixture() {
     });
   const card = (personId: string, level: "open_water" | "advanced_open_water") =>
     db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: personId,
       kind: "level",
       shopId: shop.id,
       personId,
@@ -401,6 +404,8 @@ describe("listInviteSuggestions", () => {
     await card(underLevel.id, "open_water");
     for (const p of [advanced, noDeep, deep]) await card(p.id, "advanced_open_water");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: deep.id,
       kind: "specialty",
       shopId: shop.id,
       personId: deep.id,
@@ -463,6 +468,9 @@ describe("admittedToTrip", () => {
     await card(underLevel.id, "open_water");
     await card(advanced.id, "advanced_open_water");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: deletedCard.id,
+      deletionKind: "system" as const,
       kind: "level",
       shopId: shop.id,
       personId: deletedCard.id,
@@ -503,6 +511,8 @@ describe("admittedToTrip", () => {
       requiredSpecialties: ["deep"],
     });
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: advanced.id,
       kind: "specialty",
       shopId: shop.id,
       personId: advanced.id,
@@ -517,6 +527,8 @@ describe("admittedToTrip", () => {
     const referred = await diver("Gate Advanced Referred");
     await card(referred.id, "advanced_open_water");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: referred.id,
       kind: "specialty",
       shopId: shop.id,
       personId: referred.id,
@@ -569,24 +581,26 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
     const verified = await diver("Nitrox Verified");
     const pending = await diver("Nitrox Pending");
     const none = await diver("Nitrox None");
-    await db.insert(cards).values([
-      {
-        kind: "nitrox",
-        shopId: shop.id,
-        personId: verified.id,
-        agency: "padi",
-        status: "verified",
-        identifier: "EAN-V",
-      },
-      {
-        kind: "nitrox",
-        shopId: shop.id,
-        personId: pending.id,
-        agency: "padi",
-        status: "pending",
-        identifier: "EAN-P",
-      },
-    ]);
+    await db.insert(cards).values(
+      wholeCards([
+        {
+          kind: "nitrox",
+          shopId: shop.id,
+          personId: verified.id,
+          agency: "padi",
+          status: "verified",
+          identifier: "EAN-V",
+        },
+        {
+          kind: "nitrox",
+          shopId: shop.id,
+          personId: pending.id,
+          agency: "padi",
+          status: "pending",
+          identifier: "EAN-P",
+        },
+      ]),
+    );
     await db.insert(tripRequirements).values({
       shopId: shop.id,
       tripId: target.id,

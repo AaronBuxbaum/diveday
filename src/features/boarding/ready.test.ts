@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   createCertification,
@@ -36,7 +36,9 @@ import { DIVER_LOCALES } from "@/i18n/settings";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { markArrived } from "@/test/arrivals";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import { wholeCard } from "@/test/whole-card";
 import { carriedPreparationForDiver, getBookedCard, getReadyPageData } from "./ready";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -741,6 +743,7 @@ describe("getBookedCard", () => {
     });
     if (!lowerCard) throw new Error("expected certification to insert");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: lowerCard.id,
       status: "verified",
@@ -805,15 +808,17 @@ describe("getReadyPageData — the nitrox card behind the planning line", () => 
     if (!booking) throw new Error("booking missing");
     const [card] = await db
       .insert(cards)
-      .values({
-        kind: "nitrox",
-        shopId: shop.id,
-        personId: booking.personId,
-        agency: "ssi",
-        identifier: "N-4471",
-        status: "verified",
-        ...values,
-      })
+      .values(
+        wholeCard({
+          kind: "nitrox",
+          shopId: shop.id,
+          personId: booking.personId,
+          agency: "ssi",
+          identifier: "N-4471",
+          status: "verified",
+          ...values,
+        }),
+      )
       .returning();
     if (!card) throw new Error("card missing");
     return { db, bookingId, cardId: card.id };
@@ -832,7 +837,10 @@ describe("getReadyPageData — the nitrox card behind the planning line", () => 
   it("waits for a staffer to confirm an imported card", async () => {
     const { db, bookingId, cardId } = await bookingWithCard({ importedAt: nowDate() });
     expect((await getReadyPageData(db, bookingId))?.nitroxCardVerified).toBe(false);
-    await db.update(cards).set({ reviewedAt: nowDate() }).where(eq(cards.id, cardId));
+    await db
+      .update(cards)
+      .set({ reviewedByPersonId: sql`person_id`, reviewedAt: nowDate() })
+      .where(eq(cards.id, cardId));
     expect((await getReadyPageData(db, bookingId))?.nitroxCardVerified).toBe(true);
   });
 });

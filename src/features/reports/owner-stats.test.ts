@@ -227,6 +227,7 @@ describe("readOwnerStats", () => {
       },
     ] as (typeof interests.$inferInsert)[]);
     await db.insert(cards).values({
+      issuedByPersonId: ana,
       kind: "level",
       shopId: shop.id,
       personId: ana,

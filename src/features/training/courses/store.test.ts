@@ -33,6 +33,7 @@ import { canonicalAgency } from "@/lib/training/courses";
 import { pullAsOwner } from "@/test/course-template-pull";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
+import { wholeCard } from "@/test/whole-card";
 import {
   courseIdsEverOnBoard,
   editCourse,
@@ -461,14 +462,6 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
     });
 
     it("refuses a known diver too young for an age-gated course, by the real gate rather than the fail-open one", async () => {
-      // A booking created against a known `personId` — a staffer seating a
-      // diver, or any caller that already resolved who this is — carries a real
-      // date of birth rather than a free-typed guess, so the age gate applies
-      // outright instead of the fail-open readiness-blocker path an anonymous
-      // public booking gets. Written originally against `rescheduleBooking`,
-      // whose destination booking took this same path; the diver has no move
-      // (ADR 20260821-the-diver-may-release-their-own-seat)
-      // and `createBooking` is the only way to reach the property.
       const startsAt = new Date(nowMs() + OPEN_TEST_SESSION_OFFSET_MS);
       const { db, shop, trip } = await ageContext(15, startsAt);
       const tenYearsAgo = new Date(nowMs() - 10 * 365.25 * 24 * 60 * 60 * 1000)
@@ -815,16 +808,18 @@ describe("course catalog and sessions (in-memory PGlite)", () => {
         .values({ shopId, fullName: `Card Diver ${slug}`, email: `card-${slug}@example.com` })
         .returning();
       if (!person) throw new Error("failed to insert card-state diver");
-      await db.insert(cards).values({
-        kind: "level",
-        shopId,
-        personId: person.id,
-        agency: "padi",
-        level: "open_water",
-        identifier: `CARD-${slug.toUpperCase()}`,
-        status: "verified",
-        ...card,
-      });
+      await db.insert(cards).values(
+        wholeCard({
+          kind: "level",
+          shopId,
+          personId: person.id,
+          agency: "padi",
+          level: "open_water",
+          identifier: `CARD-${slug.toUpperCase()}`,
+          status: "verified",
+          ...card,
+        }),
+      );
       return person;
     }
 

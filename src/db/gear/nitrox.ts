@@ -97,8 +97,8 @@ export async function reviewNitroxCertification(
     certificationId: string;
     status: "verified";
     reviewNote?: string;
-    /** The active staffer who made this certification decision, if this is a live review. */
-    reviewedByPersonId?: string;
+    /** The active staffer who made this certification decision. */
+    reviewedByPersonId: string;
     /** Required for, and only meaningful on, a still-unsighted self-declaration. */
     sighting?: CardSighting;
     /**
@@ -113,12 +113,12 @@ export async function reviewNitroxCertification(
   | { ok: true; certification: NitroxCertification }
   | { ok: false; reason: CertificationReviewRefusal }
 > {
-  const reviewedByPersonId = input.reviewedByPersonId
-    ? await activeCertificationReviewerId(db, input.shopId, input.reviewedByPersonId)
-    : null;
-  if (input.reviewedByPersonId && !reviewedByPersonId) {
-    return { ok: false, reason: "staff_not_found" };
-  }
+  const reviewedByPersonId = await activeCertificationReviewerId(
+    db,
+    input.shopId,
+    input.reviewedByPersonId,
+  );
+  if (!reviewedByPersonId) return { ok: false, reason: "staff_not_found" };
   const [existing] = await db
     .select({
       id: cards.id,
@@ -160,7 +160,7 @@ export async function reviewNitroxCertification(
         reviewNote: reviewNoteFor(input.reviewNote) ?? existing.reviewNote,
         reviewedAt: nowDate(),
         agencyCheckedAt: input.agencyChecked ? nowDate() : null,
-        ...(reviewedByPersonId ? { reviewedByPersonId } : undefined),
+        reviewedByPersonId,
         ...(sighting
           ? { agency: sighting.agency, identifier: sighting.identifier.trim() }
           : undefined),

@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { cardVerdictChecks } from "./card-verdict";
 import { appNowTimestamp } from "./columns";
 import {
   certificationAgency,
@@ -317,6 +318,7 @@ export const cards = pgTable(
       "cards_processed_only_when_issued",
       sql`${table.processedWithAgencyAt} is null or ${table.issuedByShopAt} is not null`,
     ),
+    ...cardVerdictChecks(table),
     // Partial on the live rows only, so archiving a card frees its number for
     // re-entry. Case-insensitive so "ab1234" and "AB1234" can't create two live
     // rows for what is the same physical card (CR-009). A null identifier is

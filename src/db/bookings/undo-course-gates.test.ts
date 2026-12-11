@@ -14,7 +14,7 @@ import {
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
 import { restoreCard } from "@/features/certifications/card-restore";
-import { MINUTE_MS, nowMs } from "@/lib/time/clock";
+import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { cancelBooking, createBooking, restoreBooking } from "./bookings";
 
@@ -84,6 +84,8 @@ async function seatCardedStudent(db: AppDb, shopId: string, tripId: string) {
   const [card] = await db
     .insert(cards)
     .values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: person.id,
       kind: "level",
       shopId,
       personId: person.id,

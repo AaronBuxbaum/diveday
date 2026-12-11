@@ -12,6 +12,7 @@ import {
 import { NOTHING_RENTED, RENTABLE_ITEMS, rentalFitCompleteness } from "@/lib/gear/rentals";
 import { nowDate } from "@/lib/time/clock";
 import { rentalFitLine } from "@/lib/trips/dive-prep";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { createNitroxCertification, reviewNitroxCertification } from "./nitrox";
 import {
@@ -393,19 +394,6 @@ describe("recordRentalFit / getRentalFit", () => {
     it("refuses the save outright when the shop's catalog cannot be read", async () => {
       const { db, shopId, tripId } = await context();
       const { personId } = await bookVisitor(db, shopId, tripId, "Nora Quinn");
-      // The state the reader defends against, and the only way a test can
-      // build it: `people.shop_id` has a foreign key, so no app path can point
-      // a diver at a shop with no row behind it. With the constraint off, the
-      // catalog read comes back empty — and an empty *catalog* is a legitimate
-      // answer ("this shop rents nothing"), which is exactly why an empty
-      // *result* must not be read as one: what the writer would otherwise send
-      // is eleven `false`s and a `fit_stated_at`, a fit claiming nothing on a
-      // diver nobody asked (`dive-domain-expert` review).
-      //
-      // Without the refusal this does not fail quietly either — the same
-      // missing row breaks `rental_fit_profiles_shop_id_shops_id_fkey` and the
-      // caller gets an opaque database error where it already knows how to
-      // render a null.
       const shopWithNoRow = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
       await db.execute(sql`alter table people drop constraint people_shop_id_shops_id_fkey`);
       await db
@@ -807,7 +795,12 @@ describe("listTripPrepDivers", () => {
       identifier: "NX-PREP-1",
     });
     if (!cert) throw new Error("cert insert failed");
-    await reviewNitroxCertification(db, { shopId, certificationId: cert.id, status: "verified" });
+    await reviewNitroxCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shopId),
+      shopId,
+      certificationId: cert.id,
+      status: "verified",
+    });
 
     const rows = await listTripPrepDivers(db, shopId, tripId);
     const fitted = rows.find((r) => r.bookingId === fittedBooking);
@@ -957,7 +950,12 @@ async function heldSeatOnFittedNitroxDiver(
     identifier: `NX-${fullName.replace(/\s+/g, "-")}`,
   });
   if (!cert) throw new Error("cert insert failed");
-  await reviewNitroxCertification(db, { shopId, certificationId: cert.id, status: "verified" });
+  await reviewNitroxCertification(db, {
+    reviewedByPersonId: await cardReviewerId(db, shopId),
+    shopId,
+    certificationId: cert.id,
+    status: "verified",
+  });
   if (bookedAs) {
     await db
       .update(bookings)

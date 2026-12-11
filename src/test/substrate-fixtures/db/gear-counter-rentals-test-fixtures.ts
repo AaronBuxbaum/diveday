@@ -11,6 +11,7 @@ import {
 } from "@/db/schema/index";
 import { createCounterRental } from "@/features/gear/gear-counter-rentals";
 import type { GearItemKind } from "@/lib/gear/gear";
+import { nowDate } from "@/lib/time/clock";
 import { unseededTestDb } from "@/test/db";
 
 /** Shared by `gear-counter-rentals.test.ts` and `gear-counter-rentals.screens.test.ts`. */
@@ -61,6 +62,8 @@ export async function person(
   await db.insert(personRoles).values({ personId: row.id, role: "diver" });
   if (options.card ?? true) {
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: row.id,
       kind: "level",
       shopId,
       personId: row.id,

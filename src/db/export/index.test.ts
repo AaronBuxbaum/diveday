@@ -30,6 +30,7 @@ import {
 } from "@/test/substrate-fixtures/db/export-column-exclusions.test-support";
 import { EXCLUDED_TABLES } from "@/test/substrate-fixtures/db/export-table-classification.test-support";
 import { EXPECTED_FILES, EXPORTED_TABLES } from "@/test/substrate-fixtures/db/export-test-fixtures";
+import { wholeCards } from "@/test/whole-card";
 import { canPersonExportShopData, loadShopExportBundleInput } from ".";
 import { table } from "./bundle-table.test-support";
 
@@ -95,17 +96,6 @@ describe("schema coverage", () => {
         .filter((column) => !(EXCLUDED_COLUMNS[name] ?? []).includes(column));
       if (missing.length > 0) undecided[name] = missing;
     }
-    // The table-level test above passes happily when a *new column* on an
-    // already-exported table never reaches the bundle — and a column missing
-    // from the bundle is a fact a leaving shop loses, whether or not anything
-    // can read it back. That is the whole reason, and it was stated as a
-    // re-import for a year while only contacts had one. Adding a
-    // column now forces a decision here too.
-    //
-    // For `dive_sites.csv` it is now both: a column that never reaches the
-    // bundle cannot be restored either, and `dive-site-import.test.ts` holds
-    // the other end by asserting the importer knows every column this bundle
-    // writes.
     expect(undecided).toEqual({});
   });
 });
@@ -236,26 +226,28 @@ describe("full-shop export dataset", () => {
       .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Lapsed Card Lee", email: "lee@example.com" })
       .returning();
-    await db.insert(cards).values([
-      {
-        kind: "level",
-        shopId: shop.id,
-        personId: diver.id,
-        agency: "padi",
-        level: "rescue",
-        identifier: "PENDING-RESCUE-1",
-        status: "pending",
-      },
-      {
-        kind: "level",
-        shopId: shop.id,
-        personId: diver.id,
-        agency: "padi",
-        level: "open_water",
-        identifier: "CURRENT-OW-1",
-        status: "verified",
-      },
-    ]);
+    await db.insert(cards).values(
+      wholeCards([
+        {
+          kind: "level",
+          shopId: shop.id,
+          personId: diver.id,
+          agency: "padi",
+          level: "rescue",
+          identifier: "PENDING-RESCUE-1",
+          status: "pending",
+        },
+        {
+          kind: "level",
+          shopId: shop.id,
+          personId: diver.id,
+          agency: "padi",
+          level: "open_water",
+          identifier: "CURRENT-OW-1",
+          status: "verified",
+        },
+      ]),
+    );
     const [onlyPending] = await db
       .insert(peopleWithRemoved)
       .values({ shopId: shop.id, fullName: "Only Expired Erin", email: "erin@example.com" })
@@ -330,6 +322,8 @@ describe("full-shop export dataset", () => {
       })
       .returning();
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: carded.id,
       kind: "level",
       shopId: shop.id,
       personId: carded.id,

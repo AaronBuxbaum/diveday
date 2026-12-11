@@ -48,6 +48,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { setDiveOneSite } from "@/test/substrate-fixtures/db/trip-dives-test-fixtures";
 import { draftsOf, halfTypedDrafts } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { diverSignatureFields } from "@/test/waiver-signature";
+import { wholeCard } from "@/test/whole-card";
 import * as bookingCapabilitiesModule from "./booking-capabilities";
 import {
   cancelBooking,
@@ -926,15 +927,6 @@ describe("restoreBooking (undo of a roster removal)", () => {
       const instructor = staff.find((entry) => entry.roles.includes("instructor"));
       if (!instructor) throw new Error("seeded instructor missing");
 
-      // Written straight to the row rather than through `setTripCrew`, which
-      // now refuses this very edit (see the symmetry test below). The booking
-      // gate still has to read such a row correctly: it can arrive from an
-      // import, from a qualification revoked after the roster was set, or from
-      // any future writer. Same person, same qualification, same assignment
-      // row — only the job they are rostered to do differs.
-      // `introSession` already rostered him, so this only rewrites the job on
-      // the existing row — a `setTripCrew` call here would carry the previous
-      // role forward and refuse the very edit being set up.
       const rosterAs = async (tripRole: "instructor" | "divemaster" | "captain" | "crew" | null) =>
         db
           .update(tripAssignments)
@@ -2685,16 +2677,18 @@ describe("createBooking trip admission (the boat's own cert gate, DOM-M6)", () =
     personId: string,
     overrides: Partial<typeof cards.$inferInsert> = {},
   ) {
-    await db.insert(cards).values({
-      kind: "level",
-      shopId,
-      personId,
-      agency: "padi",
-      level: "open_water",
-      identifier: `C-${Math.random().toString(36).slice(2, 10)}`,
-      status: "verified",
-      ...overrides,
-    });
+    await db.insert(cards).values(
+      wholeCard({
+        kind: "level",
+        shopId,
+        personId,
+        agency: "padi",
+        level: "open_water",
+        identifier: `C-${Math.random().toString(36).slice(2, 10)}`,
+        status: "verified",
+        ...overrides,
+      }),
+    );
   }
 
   /** This trip now demands exactly this level and nothing else of its own. */

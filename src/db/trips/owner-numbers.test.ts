@@ -305,6 +305,7 @@ describe("certifiedHere and crewYearFacts (item 32)", () => {
       deleted = false,
     ) =>
       db.insert(cards).values({
+        deletionKind: deleted ? ("system" as const) : null,
         kind: "level",
         shopId,
         personId: await person(db, shopId, `Student ${level} ${at}`),
@@ -322,10 +323,13 @@ describe("certifiedHere and crewYearFacts (item 32)", () => {
     await issue("open_water", "2026-05-02T15:00:00Z", true);
     await issue("open_water", "2025-12-01T15:00:00Z");
     // A card someone else issued, captured rather than issued here.
+    const walkIn = await person(db, shopId, "Walk-in");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: walkIn,
       kind: "level",
       shopId,
-      personId: await person(db, shopId, "Walk-in"),
+      personId: walkIn,
       agency: "padi",
       level: "rescue",
       status: "verified",
