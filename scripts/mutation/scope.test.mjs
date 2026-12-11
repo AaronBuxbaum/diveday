@@ -93,7 +93,9 @@ describe("test selection", () => {
     expect(hub.length).toBeLessThanOrEqual(HUB_TEST_LIMIT);
     expect(hub).toContain("src/db/bookings/bookings.test.ts");
     expect(hub).toContain("src/db/bookings/bookings-capacity.test.ts");
-    expect(hub.every((file) => /^src\/db\/bookings\/bookings[.-]/.test(file))).toBe(true);
+    expect(hub.every((file) => /^src\/db\/bookings\/bookings(?:[.-]|\/create\.)/.test(file))).toBe(
+      true,
+    );
     // Under the limit nothing is narrowed: an importer in another folder still runs.
     const ordinary = select("src/lib/bookings/trip-admission.ts").files;
     expect(ordinary.length).toBeLessThanOrEqual(HUB_TEST_LIMIT);

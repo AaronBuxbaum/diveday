@@ -42,8 +42,7 @@ export const SETTINGS_GROUPS = [
   { id: "data", labelKey: "settings.main.groups.data" },
 ] as const satisfies readonly { id: string; labelKey: StaffMessageKey }[];
 
-export type SettingsGroupId = (typeof SETTINGS_GROUPS)[number]["id"];
-export type SettingsGroupSpec = (typeof SETTINGS_GROUPS)[number];
+type SettingsGroupId = (typeof SETTINGS_GROUPS)[number]["id"];
 
 /**
  * A permission (or shop-shape) condition a rail row shares with the hub row it
@@ -66,7 +65,7 @@ export type SettingsRailGate =
  * sentence: the panel resolves it from the same summary reader the hub row
  * already uses (`canAcceptPayments`), never from a query of the rail's own.
  */
-export type SettingsRailBadgeSource = "payments";
+type SettingsRailBadgeSource = "payments";
 
 /**
  * One row of the rail. `target` is the whole selection model: a `section` row

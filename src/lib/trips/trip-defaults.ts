@@ -17,7 +17,7 @@ export const EMPTY_TRIP_DEFAULTS: TripDefaults = {
   lensId: null,
 };
 
-export const TRIP_DEFAULT_FIELDS = [
+const TRIP_DEFAULT_FIELDS = [
   "depositCents",
   "cancellationWindowHours",
   "minimumBookings",

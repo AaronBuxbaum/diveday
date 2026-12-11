@@ -11,7 +11,7 @@ import type { StructuredCall } from "@/lib/ai/claude/structured";
  */
 
 export const BENCH_NOTE_FEATURE = "bench_note";
-export const BENCH_NOTE_MAX = 1_000;
+const BENCH_NOTE_MAX = 1_000;
 
 export const BENCH_NOTE_SYSTEM = [
   "A dive shop technician's bench notes on a customer's gear service become one or two plain sentences telling the customer what was done and anything they should know.",

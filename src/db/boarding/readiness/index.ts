@@ -2,7 +2,6 @@ export {
   type CardSighting,
   type CertificationReviewRefusal,
   type LevelCardSighting,
-  type ReviewRefusal,
   reverseCertificationReview,
   reverseSpecialtyReview,
   reviewCertification,
@@ -17,8 +16,6 @@ export {
   createSpecialtyCertification,
   deleteCertification,
   deleteSpecialtyCertification,
-  type NewCertification,
-  type NewSpecialtyCertification,
 } from "./certifications";
 export {
   type BookingReadinessDetail,
@@ -27,7 +24,6 @@ export {
   getBookingsReadiness,
   listTripReadiness,
   listTripsReadiness,
-  type ReadinessAsOf,
 } from "./load";
 export {
   getTripMaxDepthMeters,
@@ -42,7 +38,5 @@ export {
   issueShopCertification,
   issueShopNitroxCertification,
   issueShopSpecialtyCertification,
-  type NewShopIssuedCertification,
-  type NewShopIssuedSpecialty,
   studentOnSeat,
 } from "./shop-issued";

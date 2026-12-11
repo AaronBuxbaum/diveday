@@ -20,7 +20,7 @@ import {
 export type ChecklistState = "done" | "action" | "waiting";
 
 /** Reuses the engine's canonical blocker families so no view can diverge. */
-export type ChecklistCategory = BlockerCategory;
+type ChecklistCategory = BlockerCategory;
 
 /**
  * Every distinct sentence the diver checklist can show. Most are a

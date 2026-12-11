@@ -16,7 +16,7 @@ import type { ProcessorErasureTargetInput } from "@/features/records/processor-e
  * Stripe objects the redaction just orphaned. Shared by both sweeps so neither
  * can drift into returning less than the ledger needs.
  */
-export const CHECKOUT_PROCESSOR_HANDLES = {
+const CHECKOUT_PROCESSOR_HANDLES = {
   id: checkoutsOfEitherPurpose.id,
   stripeAccountId: checkoutsOfEitherPurpose.stripeAccountId,
   stripeSessionId: checkoutsOfEitherPurpose.stripeSessionId,
@@ -27,7 +27,7 @@ export const CHECKOUT_PROCESSOR_HANDLES = {
  * The three columns a Checkout Session row carries at Stripe, on a fare's
  * checkout and a tip's alike (one table).
  */
-export type SessionProcessorHandles = {
+type SessionProcessorHandles = {
   stripeAccountId: string;
   stripeSessionId: string;
   stripeCustomerId: string | null;
@@ -43,7 +43,7 @@ export type SessionProcessorHandles = {
  * "if_required"` and an obligation naming an object that never existed is an
  * owner chasing nothing.
  */
-export function pushSessionTargets(
+function pushSessionTargets(
   targets: ProcessorErasureTargetInput[],
   rows: SessionProcessorHandles[],
 ): void {

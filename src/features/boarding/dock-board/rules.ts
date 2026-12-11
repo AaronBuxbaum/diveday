@@ -26,7 +26,7 @@ export function boardName(fullName: string): string {
   return `${first} ${(initial ?? "").toLocaleUpperCase()}.`;
 }
 
-export type BoardMark = "ready" | "see_desk";
+type BoardMark = "ready" | "see_desk";
 
 /** `id` is the seat's, for a stable list key; it is never drawn. */
 export type BoardPerson = { id: string; name: string; mark: BoardMark };

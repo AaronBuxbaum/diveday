@@ -310,7 +310,7 @@ const castHandles = {
   hana: "Hana Kobayashi",
 } as const;
 
-export type CastHandle = keyof typeof castHandles;
+type CastHandle = keyof typeof castHandles;
 
 export type Cast<P extends { id: string; fullName: string }> = Readonly<Record<CastHandle, P>> & {
   /** Every seeded diver, in `customerDefs` order. */

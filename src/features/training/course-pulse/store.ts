@@ -13,7 +13,7 @@ import { readLearningMaterials } from "@/lib/training/courses";
 import { coursePrepItems } from "./rules";
 
 /** Live teaching audience: operations leads or this departure's assigned instructor. */
-export async function canPersonUseCoursePulse(
+async function canPersonUseCoursePulse(
   db: AppDb,
   shopId: string,
   tripId: string,

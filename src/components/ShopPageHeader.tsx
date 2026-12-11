@@ -54,7 +54,7 @@ export const EYEBROW_CLASS = `${EYEBROW_SHAPE} text-primary`;
  * top padding (32px on a phone, 40 from `sm`), and in the trip band it rises
  * inside the 44px row it is centred in.
  */
-export const EYEBROW_TAP_WRAPPER = `${tapTargetOverhangClass.up.line} h-4`;
+const EYEBROW_TAP_WRAPPER = `${tapTargetOverhangClass.up.line} h-4`;
 
 /**
  * `tapTargetLinkClass`'s 44px floor with its content on the box's bottom edge

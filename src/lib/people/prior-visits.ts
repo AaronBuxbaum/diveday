@@ -39,7 +39,7 @@ export function priorVisitStanding(statusLabel: string | null | undefined): Prio
 }
 
 /** A booking DiveDay itself holds — the trip is real and clickable. */
-export type NativeHistoryEntry<TBooking> = {
+type NativeHistoryEntry<TBooking> = {
   kind: "booking";
   /** Shop-local day, the axis both sources share. */
   on: CalendarDate;
@@ -47,7 +47,7 @@ export type NativeHistoryEntry<TBooking> = {
 };
 
 /** A booking record carried across from the prior system. */
-export type PriorHistoryEntry<TVisit> = {
+type PriorHistoryEntry<TVisit> = {
   kind: "prior_visit";
   on: CalendarDate;
   entry: TVisit;

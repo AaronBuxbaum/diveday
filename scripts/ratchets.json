@@ -285,30 +285,6 @@
     "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts, the test files under src, scripts and the workflows under .github/workflows still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
-        "why": "file-length now also measures e2e/, scripts/ and src/worker: today's sizes banked, each may only shrink",
-        "files": {
-          "e2e/agency-check-extension.spec.ts": "0 -> 1040",
-          "e2e/dive-sites.spec.ts": "0 -> 1205",
-          "e2e/fixtures.ts": "0 -> 1088",
-          "e2e/marketing.spec.ts": "0 -> 2278",
-          "e2e/schedule-builder.spec.ts": "0 -> 906",
-          "e2e/staff-nav.spec.ts": "0 -> 1052",
-          "e2e/visual-front-door.spec.ts": "0 -> 1192",
-          "scripts/check-voice.mjs": "0 -> 1645",
-          "scripts/dev-server.mjs": "0 -> 1177",
-          "scripts/migrate-region.mjs": "0 -> 1137",
-          "scripts/migrate-region.test.mjs": "0 -> 1072",
-          "scripts/pixel-probe/analyze.mjs": "0 -> 2042",
-          "scripts/pixel-probe/analyze.test.mjs": "0 -> 1858",
-          "scripts/post-deploy-wizard.test.mjs": "0 -> 1068",
-          "scripts/reg-suit-publish-bundle.mjs": "0 -> 1089",
-          "scripts/reg-suit-publish-bundle.test.mjs": "0 -> 1350",
-          "scripts/visual-affected.mjs": "0 -> 1270",
-          "scripts/visual-affected.test.mjs": "0 -> 1003",
-          "scripts/visual-report-lib.test.mjs": "0 -> 915"
-        }
-      },
-      {
         "why": "Longer @/lib/<area>/ import paths from the src/lib regroup (issue #5145) wrap import lines; no content grew",
         "files": {
           "scripts/visual-affected.test.mjs": "1003 -> 1008",
@@ -379,7 +355,6 @@
           "src/db/after-the-dive/executed-dives.test.ts": "1084 -> 1094",
           "src/db/boarding/participant-types.test.ts": "1191 -> 1196",
           "src/db/people/diver-merge.test.ts": "1154 -> 1158",
-          "src/db/platform/operations.ts": "1125 -> 1137",
           "src/db/safety/incident-reports.test.ts": "966 -> 972",
           "src/db/waivers/waivers-completion.ts": "1509 -> 1515",
           "src/features/boarding/check-in/store.test.ts": "1196 -> 1200",
@@ -456,7 +431,7 @@
     "src/db/bookings/booking-capabilities.ts": 1453,
     "src/db/bookings/bookings.test.ts": 3513,
     "src/db/bookings/interest-offers.ts": 1123,
-    "src/db/bookings/interests.ts": 1225,
+    "src/db/bookings/interests.ts": 1223,
     "src/db/certifications/self-declared-cards.test.ts": 1867,
     "src/db/export/index.test.ts": 936,
     "src/db/export/index.ts": 1643,
@@ -471,7 +446,7 @@
     "src/db/people/diver-merge.test.ts": 1158,
     "src/db/people/diver-merge.ts": 1324,
     "src/db/people/person-columns.ts": 1825,
-    "src/db/platform/operations.ts": 1137,
+    "src/db/platform/operations.ts": 1126,
     "src/db/safety/fly-safe-correction.ts": 1151,
     "src/db/safety/incident-reports.test.ts": 972,
     "src/db/safety/incident-reports.ts": 1618,
@@ -492,7 +467,7 @@
     "src/db/trips/trips-crew.test.ts": 1429,
     "src/db/trips/trips-crew.ts": 1517,
     "src/db/trips/trips-queries.test.ts": 1176,
-    "src/db/trips/trips-queries.ts": 1600,
+    "src/db/trips/trips-queries.ts": 1579,
     "src/db/trips/trips-record.ts": 1528,
     "src/db/trips/trips-series.test.ts": 1265,
     "src/db/trips/trips-series.ts": 1801,
@@ -535,7 +510,7 @@
     "src/i18n/label-maps.test.ts": 1217,
     "src/i18n/today-labels.ts": 1353,
     "src/lib/boarding/manifests.test.ts": 1013,
-    "src/lib/boarding/manifests.ts": 1241,
+    "src/lib/boarding/manifests.ts": 1217,
     "src/lib/boarding/offline-manifests.test.ts": 2045,
     "src/lib/boarding/offline-manifests.ts": 1832,
     "src/lib/boarding/readiness.test.ts": 1554,
@@ -649,7 +624,7 @@
       }
     ],
     "src/app/(token)": 22037,
-    "src/app/s": 21677
+    "src/app/s": 21659
   },
   "unknown-casts": {
     "//": "`as unknown as` casts left in production src, per file. Written by `node scripts/check-unknown-casts.mjs --write`. This number may only go down — see scripts/check-unknown-casts.mjs.",

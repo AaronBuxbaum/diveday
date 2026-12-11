@@ -95,7 +95,7 @@ export function withSeats(types: ("diver" | "snorkeler" | "rider")[]): TripPrep 
   return prep;
 }
 
-export const STATED = new Date("2026-09-01T00:00:00Z");
+const STATED = new Date("2026-09-01T00:00:00Z");
 
 /** A stated fit that rents nothing until an override says it does. */
 function statedFit(overrides: Partial<RentalFit> = {}): RentalFit {

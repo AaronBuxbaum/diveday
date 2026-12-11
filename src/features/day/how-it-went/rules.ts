@@ -36,9 +36,9 @@ import type {
  * Codes and data only; the page and the email say it.
  */
 
-export type HowItWentFixKind = "waiver" | "card" | "rentalFit";
+type HowItWentFixKind = "waiver" | "card" | "rentalFit";
 
-export type HowItWentFix = { kind: HowItWentFixKind; at: string };
+type HowItWentFix = { kind: HowItWentFixKind; at: string };
 
 export type HowItWentCount = {
   checkpoint: RollCallCheckpoint;

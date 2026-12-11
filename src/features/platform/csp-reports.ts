@@ -184,7 +184,7 @@ function normalizeDirective(value: string | undefined): string {
  * a forged report rather than a browser one. Never a path: a blocked URL can
  * carry a query string, and this endpoint is not a place to reconstruct one.
  */
-export function blockedOrigin(value: string | undefined): string {
+function blockedOrigin(value: string | undefined): string {
   if (!value) return "unknown";
   if (!value.includes("://")) {
     return KNOWN_BLOCKED_KEYWORDS.has(value) ? value : "unknown";
@@ -218,7 +218,7 @@ function isExtensionUrl(value: string | undefined): boolean {
  * `source-file` is the document itself, which on `/waivers/<token>` is the
  * credential.
  */
-export function sourceOrigin(value: string | undefined): string {
+function sourceOrigin(value: string | undefined): string {
   if (!value?.includes("://")) return "unknown";
   return httpOrigin(value);
 }
@@ -246,7 +246,7 @@ function httpOrigin(value: string): string {
  * useful for grouping violations, and dropping it removes a whole class of
  * thing that could have been in it.
  */
-export function reportRoute(value: string | undefined): string {
+function reportRoute(value: string | undefined): string {
   if (!value) return "unknown";
   try {
     // A same-origin report still arrives with an absolute `document-uri`.

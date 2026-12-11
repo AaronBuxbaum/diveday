@@ -27,7 +27,7 @@ type DeskNoticeCode = NoticeCodeOf<
   | `turn_away_${TurnAwayRefusal}`
 >;
 
-export type DeskNotice = {
+type DeskNotice = {
   tone: "success" | "danger" | "warning" | "neutral";
   key: StaffMessageKey;
 };
@@ -40,7 +40,7 @@ type DeskNoticeMap = Record<string, DeskNotice> & Record<DeskNoticeCode, DeskNot
  * into (or out of) "Checked in" beside the tap that did it (design principle
  * 9). Every code here is a refusal or an outcome with no row state to land on.
  */
-export const DESK_NOTICES: DeskNoticeMap = {
+const DESK_NOTICES: DeskNoticeMap = {
   "not-ready": { tone: "warning", key: "checkIn.notice.notReady" },
   "not-bookable": { tone: "danger", key: "checkIn.notice.notBookable" },
   // Idempotent outcome: the diver is already in the requested state.

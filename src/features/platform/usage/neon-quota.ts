@@ -28,7 +28,6 @@ const neonQuotaEvidenceSchema = z
       .strict(),
   )
   .max(1_000);
-export type NeonQuotaEvidence = z.infer<typeof neonQuotaEvidenceSchema>;
 
 const DAY_MS = 86_400_000;
 const WARN_FRACTION = 0.8;

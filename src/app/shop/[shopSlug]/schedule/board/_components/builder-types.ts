@@ -6,7 +6,7 @@ import type { TripDiveFieldsCopy } from "@/components/TripDiveFields";
  * `ScheduleBuilder`, and what its add panel (`AddPanel`) reads. Types only, so
  * the server page and the server actions import them without the client code.
  */
-export type BuilderOption = { id: string; title: string };
+type BuilderOption = { id: string; title: string };
 
 /** What the add panel sends to ask about the tide at a chosen site. */
 export type BuilderTideWindowInput = {
@@ -18,7 +18,7 @@ export type BuilderTideWindowInput = {
   diveMode: string;
 };
 export type BuilderCourseOption = BuilderOption & { agency: string; priceLabel: string | null };
-export type BuilderBoatOption = { id: string; name: string; capacity: number };
+type BuilderBoatOption = { id: string; name: string; capacity: number };
 
 /**
  * What the add-a-departure panel's two selects offer. Fetched when the panel

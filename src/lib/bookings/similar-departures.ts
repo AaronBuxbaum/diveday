@@ -37,7 +37,7 @@
  */
 
 /** Why an alternative is being offered. Never a sentence — the surface picks the words. */
-export type SimilarReason = "same_run" | "same_course" | "same_site";
+type SimilarReason = "same_run" | "same_course" | "same_site";
 
 export type SimilarDeparture = {
   tripId: string;

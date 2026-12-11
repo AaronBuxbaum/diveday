@@ -6,7 +6,7 @@
 
 export type ProfileSample = { seconds: number; meters: number };
 
-export type SafetyStop = { fromSeconds: number; toSeconds: number; meters: number };
+type SafetyStop = { fromSeconds: number; toSeconds: number; meters: number };
 
 export type ProfileStats = {
   maxMeters: number;

@@ -359,7 +359,7 @@ export async function activeCourseAgencies(db: AppDb, shopId: string): Promise<s
 }
 
 /** How many courses the staff roster (`/courses`) shows per page. */
-export const COURSE_PAGE_SIZE = PAGE_SIZE.list;
+const COURSE_PAGE_SIZE = PAGE_SIZE.list;
 
 export type CoursePage = {
   courses: Course[];

@@ -115,7 +115,7 @@ export type WeekEntry = WeekDeparture & {
   crew: string[] | null;
 };
 
-export type WeekDay = {
+type WeekDay = {
   dateIso: string;
   /** Preformatted: "Mon", "24", and the whole date for a screen reader. */
   weekday: string;

@@ -31,6 +31,4 @@ export const manifestCheckpoint = manifestTrip.extend({
  */
 export const manifestSighting = manifestCheckpoint.extend({ diveSiteId: z.string() });
 
-export type ManifestTripContext = z.input<typeof manifestTrip>;
 export type ManifestActionContext = z.input<typeof manifestCheckpoint>;
-export type SightingActionContext = z.input<typeof manifestSighting>;

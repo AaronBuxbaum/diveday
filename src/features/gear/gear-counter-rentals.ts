@@ -291,7 +291,7 @@ export async function counterRentalsHeldDuring(
   return byPerson;
 }
 
-export type CounterRentalServiceVerdict = {
+type CounterRentalServiceVerdict = {
   /** Kept back by its service record as of the window's last day. */
   flagged: boolean;
   lifeSupport: boolean;
@@ -338,7 +338,7 @@ async function tankO2CleanOnFillDay(
  * clock read **as of the window's last day**: a regulator whose service lapses
  * on day two of a three-day rental is overdue for the rental.
  */
-export async function counterRentalServiceVerdicts(
+async function counterRentalServiceVerdicts(
   db: DbExecutor,
   shopId: string,
   units: readonly { id: string; kind: GearItemKind }[],

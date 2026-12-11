@@ -8,7 +8,7 @@ export type RollCallTimelineEntry = Extract<IncidentTimelineEntry, { kind: "dive
  * only where the line differs from its heading, so a mark recorded by somebody
  * else, or at another minute, still says who and when on its own line.
  */
-export type TimelineGroupLine = {
+type TimelineGroupLine = {
   /** Where the entry sits in the timeline as read: a stable key, never a reorder. */
   order: number;
   entry: RollCallTimelineEntry;

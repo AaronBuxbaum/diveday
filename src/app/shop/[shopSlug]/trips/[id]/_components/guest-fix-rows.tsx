@@ -93,7 +93,7 @@ const REMEDY_KEYS: Readonly<Record<Exclude<FixRemedy, "send_waiver">, StaffMessa
 };
 
 /** `waiver_not_sent` → `trips.fixList.reason.waiverNotSent`. */
-export function reasonKey(reason: FixReason): StaffMessageKey {
+function reasonKey(reason: FixReason): StaffMessageKey {
   const camel = reason.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
   return `trips.fixList.reason.${camel}` as StaffMessageKey;
 }

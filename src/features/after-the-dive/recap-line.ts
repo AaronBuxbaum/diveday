@@ -20,7 +20,7 @@ import type { StructuredCall } from "@/lib/ai/claude/structured";
  */
 
 export const RECAP_LINE_FEATURE = "recap_line";
-export const RECAP_LINE_MAX = 400;
+const RECAP_LINE_MAX = 400;
 
 export const RECAP_LINE_SYSTEM = [
   "You write the two-sentence highlight a dive shop sends divers after a day on the boat.",
@@ -33,7 +33,7 @@ export const RECAP_LINE_SYSTEM = [
 
 const Line = z.object({ text: z.string() });
 
-export type RecapSighting = { slug: string; name: string; count: number };
+type RecapSighting = { slug: string; name: string; count: number };
 
 export type RecapLog = {
   readonly locale: string;

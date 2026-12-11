@@ -244,8 +244,6 @@ export const EXPORT_FILE_NOTES = {
     "The shop's own Spanish for its trip descriptions, course summaries and dive-site briefings, as staff saved it. subject_kind says which file subject_id points into (trips.csv, courses.csv or dive_sites.csv) and field which column it translates. A row whose original has changed since it was saved is not shown to divers until staff save it again; an empty text is a translation the shop cleared.",
 } as const;
 
-export type ExportFileName = keyof typeof EXPORT_FILE_NOTES;
-
 /** "1999-07-22" in the shop's own timezone — the date a human would say it is. */
 export function exportDateStamp(now: Date, timezone: string): string {
   return cachedFormatter("dt", Intl.DateTimeFormat, "en-CA", {
@@ -468,7 +466,7 @@ export function zipExportBundle(
   return zipSync(entries);
 }
 
-export type ExportPhoto = { path: string; bytes: Uint8Array };
+type ExportPhoto = { path: string; bytes: Uint8Array };
 
 const PHOTO_FETCH_TIMEOUT_MS = 10_000;
 
@@ -481,7 +479,7 @@ export function exportPhotoPath(url: string): string {
   return `photos${new URL(url).pathname}`;
 }
 
-export type ExportMediaEntry =
+type ExportMediaEntry =
   | { path: string; status: "included"; bytes: number; sha256: string }
   | {
       path: string;
@@ -495,7 +493,7 @@ export type ExportMediaEntry =
         | "resource_limit";
     };
 
-export type ExportMediaManifest = {
+type ExportMediaManifest = {
   version: 1;
   expected: number;
   included: number;

@@ -127,7 +127,7 @@ import type { CustomerProvider } from "@/lib/money/payments/customers";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
-export type AnonymizeDiverRefusal =
+type AnonymizeDiverRefusal =
   /** No live person with this id at this shop. */
   | "not_found"
   /** The actor is not a current, active owner of this shop. */

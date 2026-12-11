@@ -102,3 +102,18 @@ it("opens the add panel again from the header after a Cancel", async () => {
 
   expect(screen.getByPlaceholderText(COPY.titlePlaceholder)).toBeInTheDocument();
 });
+
+it("keeps a row's action list open when the Cancel before it finishes clearing the link", async () => {
+  const { rerender } = render(builder("quick"));
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: /^Move, copy, or remove Two-Tank Reef/ }),
+  );
+  expect(screen.getByRole("button", { name: /^Move Two-Tank Reef/ })).toBeInTheDocument();
+
+  rerender(builder("closed"));
+
+  expect(screen.getByRole("button", { name: /^Move Two-Tank Reef/ })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: /^Move Two-Tank Reef/ }));
+  expect(screen.getByLabelText(COPY.newDate)).toBeInTheDocument();
+});

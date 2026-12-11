@@ -87,7 +87,7 @@ export async function upsertTripRequirements(
  * trip it is attached to. The choice is inherited from the depth advisory
  * rather than decided here — change both together or neither.
  */
-export function tripVisitedSites(db: DbExecutor, shopId: string, tripId: string) {
+function tripVisitedSites(db: DbExecutor, shopId: string, tripId: string) {
   return (
     db
       .select({
