@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { daysFromNow, openDeckDetails, tripPathByTitle } from "./helpers";
-import { seedFacts } from "./shop-facts";
 
 const REEF = "Two-Tank Reef — Molasses & French";
 const BOAT = "Mantis I";
@@ -232,15 +231,15 @@ test.describe("a seeded lapse on the demo's reef boat", () => {
   signedInAsOwner();
 
   // story: ROLL-09
+  test.use({ privateShopFacts: ["troublePanels", "boatSafety"] });
   test("names the missing oxygen, the expired flares and the AED pads coming due", async ({
     page,
-    request,
+    privateShop,
   }) => {
-    const seeded = await seedFacts(request, ["troublePanels", "boatSafety"]);
-    const { boatSafety } = seeded as { boatSafety?: { tripId: string } };
+    const boatSafety = privateShop.values.boatSafety as { tripId: string } | undefined;
     if (!boatSafety) throw new Error("the fact found no reef departure on a boat");
 
-    await page.goto(`/shop/blue-mantis/trips/${boatSafety.tripId}/manifest`);
+    await page.goto(`/shop/${privateShop.slug}/trips/${boatSafety.tripId}/manifest`);
     await openDeckDetails(page);
     const section = page.getByRole("region", { name: `${BOAT}: papers and safety kit` });
     await expect(section.getByText("No emergency oxygen aboard")).toBeVisible();

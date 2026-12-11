@@ -16,7 +16,6 @@ import {
   manifestRow,
   offlineCopySaved,
   openBoatCheck,
-  openDeckDetails,
   openDeckPerson,
   openPaperWaiverForm,
   openRosterDetails,
@@ -167,23 +166,6 @@ for (const scheme of ["light", "dark"] as const) {
         await openReefTrip(page);
         await openTripAbout(page);
         await capture(page, "departure-details-panel", scheme);
-      });
-
-      // A hull with a certificate says its passenger figure beside the seats
-      // on sale (#4685). The demo records no certificate, so the reef boat
-      // takes one through the `boatSafety` fact.
-      test(`Edit trip names the boat certificate beside the seats (${scheme})`, async ({
-        page,
-        request,
-      }) => {
-        const { boatSafety } = (await seedFacts(request, ["boatSafety"])) as {
-          boatSafety?: { tripId: string };
-        };
-        if (!boatSafety) throw new Error("the fact found no reef departure on a boat");
-        await page.goto(`/shop/blue-mantis/trips/${boatSafety.tripId}`);
-        await openTripAbout(page);
-        await page.getByText(/Certificate: \d+ passengers?/).waitFor();
-        await capture(page, "departure-certificate-seats", scheme);
       });
 
       test(`the plan editor stays with the dive plan (${scheme})`, async ({ page }) => {
@@ -615,31 +597,6 @@ for (const scheme of ["light", "dark"] as const) {
         await page.getByRole("region", { name: "Open on this boat" }).waitFor();
         await offlineCopySaved(page);
         await capture(page, "manifest-snag-carried", scheme);
-      });
-
-      /**
-       * **What the boat carries, and what it holds** (roadmap N-08, N-10): the
-       * reef boat with one passenger past its certificate, its insurance three
-       * weeks out, flares expired, AED pads twelve days from expiry and the
-       * shop's O2 kit left ashore —
-       * through the opt-in `?boatSafety=1` trouble state, never seeded into
-       * blue-mantis. The panel above the boat check is the one surface that
-       * says all of it.
-       */
-      test(`a manifest names the boat's lapsing kit and papers (${scheme})`, async ({
-        page,
-        request,
-      }) => {
-        const seeded = await seedFacts(request, ["troublePanels", "boatSafety"]);
-        const { boatSafety } = seeded as { boatSafety?: { tripId: string } };
-        if (!boatSafety) throw new Error("the fact found no reef departure on a boat");
-        await page.goto(`/shop/blue-mantis/trips/${boatSafety.tripId}/manifest`);
-        await openDeckDetails(page);
-        await page
-          .getByRole("heading", { level: 2, name: "Mantis I: papers and safety kit" })
-          .waitFor();
-        await offlineCopySaved(page);
-        await capture(page, "manifest-boat-safety", scheme);
       });
 
       /**

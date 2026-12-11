@@ -488,7 +488,7 @@
     "e2e/visual-harness.ts": 2709,
     "e2e/visual-staff-divers.spec.ts": 917,
     "e2e/visual-staff-today.spec.ts": 1029,
-    "e2e/visual-staff-trips.spec.ts": 1145,
+    "e2e/visual-staff-trips.spec.ts": 1102,
     "scripts/check-voice.mjs": 1645,
     "scripts/dev-server.mjs": 1177,
     "scripts/e2e-affected.mjs": 954,

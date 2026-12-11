@@ -487,28 +487,38 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       if (scheme === "light") {
-        test("the manifest keeps both capacity warnings distinct", async ({ page, request }) => {
-          const seeded = await seedFacts(request, ["troublePanels", "manifestOverCapacity"]);
-          const { manifestOverCapacity } = seeded as {
-            manifestOverCapacity?: { tripId: string };
-          };
-          if (!manifestOverCapacity) {
-            throw new Error("the fact could not create both manifest capacity warnings");
-          }
+        test.describe("a manifest past both capacities", () => {
+          test.use({
+            privateShopSlug: "manifest-over-capacity-visual",
+            privateShopFacts: ["troublePanels", "manifestOverCapacity"],
+          });
+          test("the manifest keeps both capacity warnings distinct", async ({
+            page,
+            privateShop,
+          }) => {
+            const manifestOverCapacity = privateShop.values.manifestOverCapacity as
+              | { tripId: string }
+              | undefined;
+            if (!manifestOverCapacity) {
+              throw new Error("the fact could not create both manifest capacity warnings");
+            }
 
-          const confirmed = liveRosterConfirmation(page);
-          await page.goto(`/shop/blue-mantis/trips/${manifestOverCapacity.tripId}/manifest`);
-          await page
-            .getByRole("button", { name: staffCopy("manifest.deck.attention"), exact: true })
-            .click();
-          await expect(
-            page.getByText(/beyond the passenger capacity set for this trip/),
-          ).toBeVisible();
-          await expect(
-            page.getByText(/beyond the total capacity set for this boat, crew included/),
-          ).toBeVisible();
-          await confirmed;
-          await capture(page, "manifest-over-capacity-warnings", scheme);
+            const confirmed = liveRosterConfirmation(page);
+            await page.goto(
+              `/shop/${privateShop.slug}/trips/${manifestOverCapacity.tripId}/manifest`,
+            );
+            await page
+              .getByRole("button", { name: staffCopy("manifest.deck.attention"), exact: true })
+              .click();
+            await expect(
+              page.getByText(/beyond the passenger capacity set for this trip/),
+            ).toBeVisible();
+            await expect(
+              page.getByText(/beyond the total capacity set for this boat, crew included/),
+            ).toBeVisible();
+            await confirmed;
+            await capture(page, "manifest-over-capacity-warnings", scheme);
+          });
         });
       }
 
