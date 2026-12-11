@@ -20,7 +20,7 @@ import {
   checkoutsOfEitherPurpose,
   fareCheckouts,
   paymentOperationIntents,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import {
   checkoutRefundKey,
@@ -402,9 +402,9 @@ export async function refundBookingOnCancellation(
   const now = input.now ?? nowDate();
 
   const [row] = await db
-    .select({ trip: trips, turnedAwayAt: bookings.turnedAwayAt })
+    .select({ trip: tripsWithDeleted, turnedAwayAt: bookings.turnedAwayAt })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   if (!row) return { status: "failed" };

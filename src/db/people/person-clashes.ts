@@ -1,9 +1,8 @@
 import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
-import { bookings, people, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
+import { bookings, people, tripAssignments, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import { legWindow, windowsOverlap } from "@/db/trips/trips-clashes";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
@@ -73,7 +72,7 @@ export async function personClashesByTrip(
     ).as(name);
   const here = presence("presence_here");
   const there = presence("presence_there");
-  const subject = alias(trips, "subject_trip");
+  const subject = alias(tripsWithDeleted, "subject_trip");
   const subjectDay = alias(tripScheduleDays, "subject_day");
 
   const rows = await db
@@ -83,17 +82,17 @@ export async function personClashesByTrip(
       personId: here.personId,
       fullName: people.fullName,
       here: here.role,
-      otherTripId: trips.id,
-      otherTitle: trips.title,
-      otherStartsAt: trips.startsAt,
+      otherTripId: tripsWithDeleted.id,
+      otherTitle: tripsWithDeleted.title,
+      otherStartsAt: tripsWithDeleted.startsAt,
       there: there.role,
     })
     .from(here)
     .innerJoin(subject, eq(subject.id, here.tripId))
     .leftJoin(subjectDay, eq(subjectDay.tripId, subject.id))
     .innerJoin(there, and(eq(there.personId, here.personId), ne(there.tripId, here.tripId)))
-    .innerJoin(trips, eq(trips.id, there.tripId))
-    .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, trips.id))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, there.tripId))
+    .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, tripsWithDeleted.id))
     .innerJoin(people, eq(people.id, here.personId))
     .where(
       and(
@@ -101,16 +100,24 @@ export async function personClashesByTrip(
         eq(subject.shopId, shopId),
         eq(subject.status, "scheduled"),
         isNull(subject.deletedAt),
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
+        isNull(tripsWithDeleted.deletedAt),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
         eq(people.shopId, shopId),
         // Crew on both is `crewClashes`'; every other pairing is this read's.
         or(eq(here.role, "diver"), eq(there.role, "diver")),
-        windowsOverlap(legWindow(tripScheduleDays, trips), legWindow(subjectDay, subject)),
+        windowsOverlap(
+          legWindow(tripScheduleDays, tripsWithDeleted),
+          legWindow(subjectDay, subject),
+        ),
       ),
     )
-    .orderBy(asc(people.fullName), asc(trips.startsAt), asc(trips.title), asc(trips.id));
+    .orderBy(
+      asc(people.fullName),
+      asc(tripsWithDeleted.startsAt),
+      asc(tripsWithDeleted.title),
+      asc(tripsWithDeleted.id),
+    );
 
   const seen = new Set<string>();
   for (const row of rows) {

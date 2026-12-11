@@ -7,7 +7,7 @@
  * The lookup returns both route existence and shop existence so a refusal can
  * render that shop's own 404. It uses each page's reader and scope;
  * canceled or private trips retain their public soft landing, while removed
- * trips are excluded by `liveTrip()`.
+ * trips are excluded by the `trips` view.
  *
  * Hidden courses are reported to the proxy. After a successful existence
  * lookup reports one hidden, the proxy refuses it unless the URL carries the

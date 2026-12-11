@@ -7,7 +7,7 @@ import {
   interests,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
@@ -26,7 +26,7 @@ describePostgres("date-request offer booking association under real concurrency"
     if (!shop) throw new Error("setup: shop missing");
     const startsAt = new Date(nowDate().getTime() + 24 * 60 * 60_000);
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Offer erasure departure",
@@ -118,7 +118,7 @@ describePostgres("date-request offer booking association under real concurrency"
     if (!shop) throw new Error("setup: shop missing");
     const startsAt = new Date(nowDate().getTime() + 24 * 60 * 60_000);
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Offer race departure",
@@ -207,7 +207,7 @@ describePostgres("date-request offer booking association under real concurrency"
       .returning();
     if (!foreignShop) throw new Error("setup: foreign shop missing");
     const [foreignTrip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: foreignShop.id,
         title: "Foreign offer trip",
@@ -263,7 +263,7 @@ describePostgres("date-request offer booking association under real concurrency"
     if (!shop) throw new Error("setup: shop missing");
     const startsAt = new Date(nowDate().getTime() + 24 * 60 * 60_000);
     const tripsMade = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values([
         {
           shopId: shop.id,
@@ -371,7 +371,7 @@ describePostgres("date-request offer booking association under real concurrency"
     if (!shop) throw new Error("setup: shop missing");
     const startsAt = new Date(nowDate().getTime() + 24 * 60 * 60_000);
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Offered party departure",
@@ -469,7 +469,7 @@ describePostgres("date-request offer booking association under real concurrency"
     if (!shop) throw new Error("setup: shop missing");
     const startsAt = new Date(nowDate().getTime() + 24 * 60 * 60_000);
     const departures = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values([
         {
           shopId: shop.id,
@@ -589,7 +589,7 @@ describePostgres("date-request offer booking association under real concurrency"
     if (!shop) throw new Error("setup: shop missing");
     const startsAt = new Date(nowDate().getTime() + 24 * 60 * 60_000);
     const departures = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values([
         {
           shopId: shop.id,

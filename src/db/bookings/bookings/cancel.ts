@@ -11,7 +11,6 @@ import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordDeskLine, recordSeatChange } from "@/db/platform/operations";
 import { bookings, peopleWithRemoved, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { hasArrived } from "@/lib/boarding/presence";
 import { seatName } from "@/lib/bookings/held-seat";
@@ -287,7 +286,7 @@ export async function selfCancelBooking(
     const [trip] = await tx
       .select({ startsAt: trips.startsAt })
       .from(trips)
-      .where(and(eq(trips.id, row.tripId), liveTrip()))
+      .where(eq(trips.id, row.tripId))
       .limit(1);
     if (trip && hasSailed(trip.startsAt, now)) {
       return { ok: false, reason: "trip_departed" };

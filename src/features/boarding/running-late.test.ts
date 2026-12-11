@@ -6,7 +6,7 @@ import {
   bookings,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -155,7 +155,10 @@ describe("markBookingRunningLate", () => {
       status: "closed",
     });
     await markArrived(db, bookingId, { status: "cleared" });
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await markBookingRunningLate(db, { shopId: shop.id, bookingId, now })).toEqual({
       status: "closed",
     });
@@ -343,9 +346,9 @@ describe("a message from a sender holding two seats in the window", () => {
     // The second boat sails eight hours after the first, inside the same day.
     const startsAt = new Date(trip.startsAt.getTime() + 8 * HOUR_MS);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 3 * HOUR_MS) })
-      .where(eq(trips.id, other.id));
+      .where(eq(tripsWithDeleted.id, other.id));
     return { ...base, secondBookingId: second.bookingId, secondTripId: other.id };
   }
 
@@ -413,9 +416,9 @@ describe("a message from a sender holding two seats in the window", () => {
     const receivedAt = new Date(trip.startsAt.getTime() - 20 * HOUR_MS);
     const later = new Date(receivedAt.getTime() + 30 * HOUR_MS);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: later, endsAt: new Date(later.getTime() + 3 * HOUR_MS) })
-      .where(eq(trips.id, secondTripId));
+      .where(eq(tripsWithDeleted.id, secondTripId));
     expect(
       await markMessageRunningLate(db, {
         shopId: shop.id,

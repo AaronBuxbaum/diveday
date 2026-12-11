@@ -8,7 +8,7 @@ import {
   paymentOperationIntents,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/money/payments/checkout";
 import type { InvoicingProvider, RefundInvoiceResult } from "@/lib/money/payments/invoicing";
@@ -340,7 +340,7 @@ async function paidPartyOfTwo(db: AppDb) {
   // diver-cancel path reaches Stripe rather than answering `forfeit`.
   const startsAt = new Date(nowMs() + 30 * 24 * 60 * 60 * 1000);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Two-Tank Reef",

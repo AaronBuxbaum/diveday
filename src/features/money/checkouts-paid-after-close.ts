@@ -19,7 +19,7 @@ import {
   checkoutsOfEitherPurpose,
   paymentOperationIntents,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
@@ -65,17 +65,19 @@ export async function listPaidAfterCloseCheckouts(
   const rows = await db
     .select({
       checkoutId: fareCheckouts.id,
-      tripId: trips.id,
-      tripTitle: trips.title,
-      tripStartsAt: trips.startsAt,
+      tripId: tripsWithDeleted.id,
+      tripTitle: tripsWithDeleted.title,
+      tripStartsAt: tripsWithDeleted.startsAt,
       capturedCents: fareCheckouts.paidAfterCloseCents,
       refundedCents: fareCheckouts.refundedCents,
       currency: fareCheckouts.currency,
       paidAt: fareCheckouts.paidAfterCloseAt,
     })
     .from(fareCheckouts)
-    // diveday:allow-deleted-trips: money captured for a departure since deleted is still owed back.
-    .innerJoin(trips, and(eq(trips.id, fareCheckouts.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(
       and(eq(fareCheckouts.shopId, shopId), isNotNull(fareCheckouts.paidAfterCloseAt), stillOwed),
     )

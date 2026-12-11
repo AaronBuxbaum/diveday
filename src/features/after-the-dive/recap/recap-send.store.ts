@@ -17,8 +17,9 @@ import {
   peopleWithRemoved,
   shops,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
+import { notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import { tripsWithSomebodyMissing } from "@/features/boarding/roll-call-gaps";
 import { shopClock } from "@/features/day/shop-clock";
 import { recapLinkPath } from "@/lib/after-the-dive/recap-links";
@@ -92,10 +93,10 @@ export async function setTripRecapShoutout(
 ): Promise<boolean> {
   if (await hasSentTripRecap(db, shopId, tripId)) return false;
   const [trip] = await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ recapShoutout: shoutout.trim() || null })
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
-    .returning({ id: trips.id });
+    .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
+    .returning({ id: tripsWithDeleted.id });
   return Boolean(trip);
 }
 
@@ -153,9 +154,9 @@ export async function pauseTripRecapAutoSend(
   tripId: string,
 ): Promise<boolean> {
   const result = await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ recapAutoSendPaused: true })
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)));
+    .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
   return (result.rowCount ?? 0) > 0;
 }
 
@@ -172,7 +173,7 @@ export async function unpauseTripRecapAutoSend(
   const [trip] = await db
     .select({ id: trips.id, endsAt: trips.endsAt, status: trips.status })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
 
   if (trip?.status !== "scheduled") {
@@ -181,9 +182,9 @@ export async function unpauseTripRecapAutoSend(
 
   const nextAutoSendAt = unpauseRecapAutoSendAt(trip.endsAt, unpausedAt);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ recapAutoSendPaused: false, recapAutoSendAt: nextAutoSendAt })
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)));
+    .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
 
   return { ok: true, autoSendAt: nextAutoSendAt };
 }
@@ -206,7 +207,7 @@ export async function sendTripRecaps(
   const [trip] = await db
     .select({ id: trips.id, endsAt: trips.endsAt, status: trips.status })
     .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (trip?.status !== "scheduled") return { ok: false, reason: "not_found" };
   if ((await tripsWithSomebodyMissing(db, input.shopId, [input.tripId], now)).size > 0) {
@@ -259,12 +260,12 @@ async function sendRecaps(
     .select({
       booking: bookings,
       person: bookingRecipient(peopleWithRemoved),
-      trip: trips,
+      trip: tripsWithDeleted,
       shop: shops,
     })
     .from(bookings)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(
       and(
@@ -276,23 +277,29 @@ async function sendRecaps(
         // A held seat waits for staff to confirm who took it: the
         // recap is about the matched diver record, sent to its address.
         isNull(bookings.identityUnconfirmedAt),
-        eq(trips.status, "scheduled"),
+        eq(tripsWithDeleted.status, "scheduled"),
         // A rehearsal's test divers get no recap, by any channel (ADR
         // 20261012-rehearsal-departures).
-        notRehearsal(),
-        ...(scope.shopId ? [eq(trips.shopId, scope.shopId)] : []),
+        notRehearsal(tripsWithDeleted),
+        ...(scope.shopId ? [eq(tripsWithDeleted.shopId, scope.shopId)] : []),
         ...(scope.tripId
-          ? [eq(trips.id, scope.tripId)]
+          ? [eq(tripsWithDeleted.id, scope.tripId)]
           : [
-              eq(trips.recapAutoSendPaused, false),
-              isNotNull(trips.endsAt),
+              eq(tripsWithDeleted.recapAutoSendPaused, false),
+              isNotNull(tripsWithDeleted.endsAt),
               // A recap a staffer released late (`unpauseTripRecapAutoSend`) —
               // a hold on a missing diver can outlast the lookback —
               // is in the window by its rescheduled time, not lost to it.
-              or(gt(trips.endsAt, since), gt(trips.recapAutoSendAt, since)),
+              or(gt(tripsWithDeleted.endsAt, since), gt(tripsWithDeleted.recapAutoSendAt, since)),
               or(
-                and(isNotNull(trips.recapAutoSendAt), lte(trips.recapAutoSendAt, now)),
-                and(isNull(trips.recapAutoSendAt), lte(trips.endsAt, eligibleBefore)),
+                and(
+                  isNotNull(tripsWithDeleted.recapAutoSendAt),
+                  lte(tripsWithDeleted.recapAutoSendAt, now),
+                ),
+                and(
+                  isNull(tripsWithDeleted.recapAutoSendAt),
+                  lte(tripsWithDeleted.endsAt, eligibleBefore),
+                ),
               ),
             ]),
       ),

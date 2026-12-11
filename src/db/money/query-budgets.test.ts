@@ -2,8 +2,14 @@ import { and, asc, eq, gt, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripsReadiness } from "@/db/boarding/readiness";
 import { pagedOrdersByDay } from "@/db/money/orders";
-import { bookings, peopleWithRemoved, personRoles, shops, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import {
+  bookings,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { getDiverRecord } from "@/features/people/diver-record";
 import { getTripDetails, getTripManifest } from "@/features/trips/trip-page";
 import { nowDate } from "@/lib/time/clock";
@@ -49,10 +55,10 @@ describe("what the assembly readers cost", () => {
   it("reads readiness for many departures in the same number of queries as for one", async () => {
     const ctx = await countingShopContext();
     const rows = await ctx.uncounted
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, ctx.shop.id))
-      .orderBy(asc(trips.startsAt))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, ctx.shop.id))
+      .orderBy(asc(tripsWithDeleted.startsAt))
       .limit(4);
     const ids = rows.map((row) => row.id);
     expect(ids.length).toBe(4);
@@ -116,7 +122,7 @@ describe("what the assembly readers cost", () => {
     const [trip] = await ctx.uncounted
       .select({ id: trips.id })
       .from(trips)
-      .where(and(eq(trips.shopId, ctx.shop.id), liveTrip(), gt(trips.startsAt, nowDate())))
+      .where(and(eq(trips.shopId, ctx.shop.id), gt(trips.startsAt, nowDate())))
       .orderBy(asc(trips.startsAt))
       .limit(1);
     if (!trip) throw new Error("the seeded shop has no upcoming departure");
@@ -139,7 +145,7 @@ describe("what the assembly readers cost", () => {
     const [trip] = await ctx.uncounted
       .select({ id: trips.id })
       .from(trips)
-      .where(and(eq(trips.shopId, ctx.shop.id), liveTrip(), ne(trips.status, "cancelled")))
+      .where(and(eq(trips.shopId, ctx.shop.id), ne(trips.status, "cancelled")))
       .limit(1);
     if (!trip) throw new Error("no seeded departure");
     for (const enabled of [true, false]) {

@@ -1,7 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { crewWithScheduledShifts } from "@/db/crew-and-boats/crew-shift-scheduling";
-import { boats, diveSites, shops, tripAssignments, tripSeriesCrew, trips } from "@/db/schema";
+import {
+  boats,
+  diveSites,
+  shops,
+  tripAssignments,
+  tripSeriesCrew,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { createTripSeries, deleteTrip } from "@/db/trips/trips";
 import { crewBusyElsewhere } from "@/db/trips/trips-crew";
 import {
@@ -245,16 +252,25 @@ export async function seedWeeklyRun(
         // No guide free at all sells nothing, and a trip holds at least one
         // seat (trips_capacity_range), so the date is called off instead.
         if (seats === null) calledOff.push(trip.id);
-        else await db.update(trips).set({ capacity: seats }).where(eq(trips.id, trip.id));
+        else
+          await db
+            .update(tripsWithDeleted)
+            .set({ capacity: seats })
+            .where(eq(tripsWithDeleted.id, trip.id));
       }
     }
   }
 
   const closed = surveySaturday(firstRun);
   const [survey] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.seriesId, series.id), eq(trips.seriesOccurrenceDate, closed)))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(
+      and(
+        eq(tripsWithDeleted.seriesId, series.id),
+        eq(tripsWithDeleted.seriesOccurrenceDate, closed),
+      ),
+    )
     .limit(1);
   for (const tripId of new Set([...calledOff, ...(survey ? [survey.id] : [])])) {
     const outcome = await deleteTrip(app, shopId, tripId);

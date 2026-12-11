@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { getBookingPayment, setBookingPaymentIfNotFinal } from "@/db/money/payments";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { walkEveryState } from "@/test/model-walk";
@@ -224,7 +224,10 @@ async function walkPayments(doors: readonly Door[], maxDepth: number) {
     capacity: 4,
   });
   if (!trip) throw new Error("model departure not created");
-  await db.update(trips).set({ priceCents: PRICE_CENTS }).where(eq(trips.id, trip.id));
+  await db
+    .update(tripsWithDeleted)
+    .set({ priceCents: PRICE_CENTS })
+    .where(eq(tripsWithDeleted.id, trip.id));
   const seated = await createBooking(db, {
     actor: "staff",
     shopId: shop.id,

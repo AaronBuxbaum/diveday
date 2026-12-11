@@ -3,7 +3,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, people, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 import { HOUR_MS } from "@/lib/time/clock";
 import { type CheckInQueueRow, hasArrivals, listCheckInQueue } from "./store";
@@ -60,7 +60,6 @@ export async function arrivalElsewhere(
           matched.map((person) => person.id),
         ),
         seatNotCancelled,
-        liveTrip(),
         eq(trips.status, "scheduled"),
         // The palette's "next" reads the same hour back: a boat boarding now
         // is still the seat a caller means.

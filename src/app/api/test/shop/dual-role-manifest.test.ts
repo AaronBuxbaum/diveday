@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
-import { peopleWithRemoved, trips } from "@/db/schema";
+import { peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { listStaff } from "@/db/trips/trips";
 import { seededShopContext } from "@/test/db";
@@ -32,9 +32,9 @@ it("builds the private cloned shop fact even when the route's generic actor is a
   const { db, shop: canonical } = await seededShopContext();
   vi.mocked(getDb).mockResolvedValue(db);
   const before = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(eq(trips.shopId, canonical.id));
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, canonical.id));
   expect((await POST(request({ facts: ["dualRoleManifest"] }))).status).toBe(404);
   const mint = await POST(
     request({ mint: { slug: "dual-role-actor-private", demo: true }, facts: [] }),
@@ -69,6 +69,9 @@ it("builds the private cloned shop fact even when the route's generic actor is a
   expect(conflict?.crew.find((row) => row.id === fact.personId)?.rollCall?.state).toBe("boarded");
   expect(conflict?.completeness.complete).toBe(false);
   expect(
-    await db.select({ id: trips.id }).from(trips).where(eq(trips.shopId, canonical.id)),
+    await db
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, canonical.id)),
   ).toEqual(before);
 });

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { getTripManifests } from "@/db/boarding/manifests";
 import type { AppDb, DbExecutor } from "@/db/client";
@@ -10,9 +10,9 @@ import {
   tripAssignments,
   tripScheduleDays,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
-import { liveTrip } from "@/db/trips/trips";
 import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
   offlineRollCallWitnessEnabled,
@@ -26,9 +26,15 @@ import {
  */
 async function lockOwnedTrip(db: DbExecutor, shopId: string, tripId: string): Promise<boolean> {
   const [ownedTrip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(
+      and(
+        eq(tripsWithDeleted.id, tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
     .for("share")
     .limit(1);
   return ownedTrip !== undefined;
@@ -71,7 +77,7 @@ export async function nextOfflineManifestSnapshotWithWindows(
     })
     .returning({
       revision: revisions.revision,
-      meetingGeneration: sql<number>`(select ${trips.offlineMeetingGeneration} from ${trips} where ${trips.id} = ${tripId})`,
+      meetingGeneration: sql<number>`(select ${tripsWithDeleted.offlineMeetingGeneration} from ${tripsWithDeleted} where ${tripsWithDeleted.id} = ${tripId})`,
       meetingWindows: sql<{ startsAt: string; endsAt: string }[]>`coalesce((
         select json_agg(json_build_object('startsAt', d.starts_at, 'endsAt', d.ends_at) order by d.starts_at)
         from ${tripScheduleDays} d where d.trip_id = ${tripId}
@@ -211,7 +217,7 @@ export async function readOfflineManifestRosterWithWindows(
           revisions,
           and(eq(revisions.tripId, trips.id), eq(revisions.shopId, trips.shopId)),
         )
-        .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId), liveTrip()))
+        .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId)))
         .limit(1);
       if (!state) return null;
       await options?.afterScheduleRead?.();
@@ -382,7 +388,7 @@ async function issueOfflineManifestSnapshotInternal(
         ), '[]'::json)`,
         })
         .from(trips)
-        .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId), liveTrip()))
+        .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId)))
         .limit(1);
       const normalized = (windows: { startsAt: string; endsAt: string }[]) =>
         windows

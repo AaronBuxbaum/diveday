@@ -20,7 +20,7 @@ import {
   peopleWithRemoved,
   shops,
 } from "./core";
-import { trips } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * A diver's evidence: certification, specialty and nitrox cards, and prior
@@ -230,7 +230,7 @@ export const cards = pgTable(
      * (`resetDemoSchedule`) hard-deletes trips, and the card is the diver's
      * permanent evidence, so it outlives the sailing that earned it.
      */
-    issuedFromTripId: uuid("issued_from_trip_id").references(() => trips.id, {
+    issuedFromTripId: uuid("issued_from_trip_id").references(() => tripsWithDeleted.id, {
       onDelete: "set null",
     }),
     /** The live staff member whose tap issued this card. Set only alongside `issuedByShopAt`. */

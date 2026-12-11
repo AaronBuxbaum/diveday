@@ -2,8 +2,13 @@ import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { diveSites, executedDives, peopleWithRemoved, tripDives, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import {
+  diveSites,
+  executedDives,
+  peopleWithRemoved,
+  tripDives,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { observedWords, type SiteHistory, type SiteHistoryRecord, siteHistoryOf } from "./rules";
 
 const actualSite = alias(diveSites, "actual_site");
@@ -26,13 +31,14 @@ export async function lastAtSites(
   if (siteIds.length === 0) return new Map();
   const earlier = () =>
     and(
-      eq(trips.shopId, input.shopId),
-      lt(trips.startsAt, input.before),
-      ne(trips.id, input.excludeTripId),
+      eq(tripsWithDeleted.shopId, input.shopId),
+      lt(tripsWithDeleted.startsAt, input.before),
+      ne(tripsWithDeleted.id, input.excludeTripId),
     );
-  const divedAt = sql<Date>`coalesce(${executedDives.enteredAt}, ${trips.startsAt})`.mapWith(
-    trips.startsAt,
-  );
+  const divedAt =
+    sql<Date>`coalesce(${executedDives.enteredAt}, ${tripsWithDeleted.startsAt})`.mapWith(
+      tripsWithDeleted.startsAt,
+    );
   const [dived, movedAway] = await queryAll(db, [
     () =>
       db
@@ -44,7 +50,7 @@ export async function lastAtSites(
           actualSiteName: actualSite.name,
         })
         .from(executedDives)
-        .innerJoin(trips, eq(trips.id, executedDives.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, executedDives.tripId))
         .innerJoin(actualSite, eq(actualSite.id, executedDives.actualSiteId))
         .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, executedDives.recordedByPersonId))
         .where(
@@ -53,7 +59,7 @@ export async function lastAtSites(
             isNull(executedDives.deletedAt),
             inArray(executedDives.actualSiteId, siteIds),
             earlier(),
-            liveTrip(),
+            isNull(tripsWithDeleted.deletedAt),
           ),
         )
         .orderBy(executedDives.actualSiteId, desc(divedAt), desc(executedDives.diveNumber)),
@@ -67,7 +73,7 @@ export async function lastAtSites(
           actualSiteName: actualSite.name,
         })
         .from(tripDives)
-        .innerJoin(trips, eq(trips.id, tripDives.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripDives.tripId))
         .innerJoin(
           executedDives,
           and(
@@ -85,7 +91,7 @@ export async function lastAtSites(
             isNotNull(executedDives.actualSiteId),
             ne(executedDives.actualSiteId, tripDives.diveSiteId),
             earlier(),
-            liveTrip(),
+            isNull(tripsWithDeleted.deletedAt),
           ),
         )
         .orderBy(tripDives.diveSiteId, desc(divedAt), desc(tripDives.diveNumber)),

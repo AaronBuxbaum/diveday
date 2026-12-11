@@ -9,7 +9,7 @@ import {
   tripDives,
   tripRequirements,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { TripDefaultField } from "@/lib/trips/trip-defaults";
@@ -135,9 +135,9 @@ export async function replaceTripDives(
   await db.insert(tripDives).values(drafts.map((draft) => ({ tripId, ...draft })));
   if (tripSiteListChanged(tripSiteList(existing), tripSiteList(drafts))) {
     await db
-      .update(trips)
-      .set({ revision: sql`${trips.revision} + 1` })
-      .where(eq(trips.id, tripId));
+      .update(tripsWithDeleted)
+      .set({ revision: sql`${tripsWithDeleted.revision} + 1` })
+      .where(eq(tripsWithDeleted.id, tripId));
   }
 }
 
@@ -310,7 +310,7 @@ export async function insertTripInstances(tx: AppTransaction, list: TripInstance
   }
   const planned = list.map((params) => ({ id: crypto.randomUUID(), params }));
   const inserted = await tx
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values(
       planned.map(({ id, params }) => {
         const rehearsal = params.isRehearsal === true;

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createTrip, pagedUpcomingTripsWithCounts } from "./trips";
@@ -40,7 +40,10 @@ describe("paged schedule, reading backward", () => {
     // Titles dealt against id order, so the title key decides the tie.
     const titles = ["Delta drift", "Charlie wall", "Bravo reef", "Alpha wreck"];
     for (const [index, id] of [...created].sort().entries()) {
-      await db.update(trips).set({ title: titles[index] }).where(eq(trips.id, id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ title: titles[index] })
+        .where(eq(tripsWithDeleted.id, id));
     }
 
     for (let limit = 1; limit <= 5; limit++) {

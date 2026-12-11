@@ -7,7 +7,7 @@ import {
   personRoles,
   tripAssignments,
   tripHelpRequests,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { setTripCrew } from "@/db/trips/trips";
@@ -34,7 +34,7 @@ async function requestedHelp(db: AppDb) {
     .insert(userAccounts)
     .values({ personId: helper.id, email: `${helper.id}@example.invalid` });
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Helper race charter",

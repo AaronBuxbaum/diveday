@@ -10,7 +10,7 @@ import {
   notificationSendQueue,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { offerBookingHandoffByEmail } from "@/features/bookings/booking-handoff/store";
 import type { NotificationProvider } from "@/lib/messages/notifications";
@@ -45,7 +45,7 @@ async function fixture(existingPg?: PostgresTestDatabase) {
   if (!shop) throw new Error("shop insert returned no row");
   const startsAt = new Date("2035-03-12T12:00:00Z");
   const [trip] = await pg.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Race trip",
@@ -56,7 +56,7 @@ async function fixture(existingPg?: PostgresTestDatabase) {
     .returning();
   if (!trip) throw new Error("trip insert returned no row");
   const [handoffTrip] = await pg.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Public booking trip",
@@ -330,12 +330,12 @@ describePostgres("reschedule and handoff notice fences", () => {
     // the trip revision twice before the delayed retry is drained.
     for (const offset of [2, 3]) {
       await pg.db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
           startsAt: new Date(trip.startsAt.getTime() + offset * 60 * 60_000),
           endsAt: new Date(trip.endsAt.getTime() + offset * 60 * 60_000),
         })
-        .where(and(eq(trips.id, trip.id), eq(trips.shopId, shop.id)));
+        .where(and(eq(tripsWithDeleted.id, trip.id), eq(tripsWithDeleted.shopId, shop.id)));
     }
 
     // The drain's outcome must read as the latest send.

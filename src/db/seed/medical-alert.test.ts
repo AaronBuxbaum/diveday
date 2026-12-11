@@ -4,7 +4,7 @@ import { canPersonReadMedicalAlertOnTrip } from "@/db/accounts/authz";
 import { getTripManifests } from "@/db/boarding/manifests";
 import { listTripReadiness } from "@/db/boarding/readiness";
 import { medicalAlertsForTrip } from "@/db/safety/medical-alerts";
-import { tripAssignments, trips, waiverRecords } from "@/db/schema";
+import { tripAssignments, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { seededShopContext } from "@/test/db";
 import {
@@ -28,9 +28,14 @@ describe("the seeded medical alert", () => {
     expect(verifyWaiverIntegrity(record)).toBe("valid");
 
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, DEMO_MEDICAL_ALERT_TRIP)));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, DEMO_MEDICAL_ALERT_TRIP),
+        ),
+      );
     if (!trip) throw new Error("seeded departure missing");
     const crew = await db.select().from(tripAssignments).where(eq(tripAssignments.tripId, trip.id));
     expect(crew.length).toBeGreaterThan(0);

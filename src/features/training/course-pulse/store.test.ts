@@ -6,7 +6,7 @@ import {
   personRoles,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -178,10 +178,16 @@ describe("private course preparation", () => {
     expect(await recordCourseTeachingNote(db, { ...input, personId: crypto.randomUUID() })).toEqual(
       { ok: false, reason: "forbidden" },
     );
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, course.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, course.id));
     expect(await getCoursePulse(db, shop.id, course.id, personId)).toBeNull();
     expect(await recordCourseTeachingNote(db, input)).toEqual({ ok: false, reason: "cancelled" });
-    await db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, course.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, course.id));
     expect(await recordCourseTeachingNote(db, input)).toEqual({ ok: false, reason: "not_found" });
   });
 });

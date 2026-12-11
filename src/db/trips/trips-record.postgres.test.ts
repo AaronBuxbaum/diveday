@@ -3,10 +3,9 @@ import { and, count, eq, ne, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, shops, trips } from "@/db/schema";
+import { bookings, shops, trips, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { liveTrip } from "./trips-live";
 import { editTrip, editTripSection } from "./trips-record";
 
 /**
@@ -39,7 +38,7 @@ async function tripWithTwoOfThreeTaken(db: AppDb) {
   const startsAt = new Date(nowDate().getTime() + 24 * HOUR_MS);
   const endsAt = new Date(startsAt.getTime() + 4 * HOUR_MS);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({ shopId: shop.id, title: "Two-Tank Reef", startsAt, endsAt, capacity: 3 })
     .returning();
   if (!trip) throw new Error("trip insert returned no row");
@@ -62,9 +61,9 @@ async function seatsAndCapacity(db: AppDb, tripId: string) {
     .from(bookings)
     .where(and(eq(bookings.tripId, tripId), ne(bookings.status, "cancelled")));
   const [row] = await db
-    .select({ capacity: trips.capacity })
-    .from(trips)
-    .where(eq(trips.id, tripId));
+    .select({ capacity: tripsWithDeleted.capacity })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, tripId));
   return { seats: held?.seats ?? 0, capacity: row?.capacity ?? 0 };
 }
 
@@ -115,7 +114,7 @@ describePostgres("independent departure section saves (#3141)", () => {
     const [saved] = await pg.db
       .select({ title: trips.title, priceCents: trips.priceCents, startsAt: trips.startsAt })
       .from(trips)
-      .where(and(eq(trips.id, trip.id), eq(trips.shopId, shopId), liveTrip()));
+      .where(and(eq(trips.id, trip.id), eq(trips.shopId, shopId)));
     expect(saved).toEqual({
       title: "Renamed departure",
       priceCents: 16500,
@@ -131,7 +130,10 @@ describePostgres("final Home against a stale departure Details save", () => {
     // This fixture is currently out, rather than tomorrow's unstarted trip.
     const startsAt = new Date(nowDate().getTime() - 2 * HOUR_MS);
     const endsAt = new Date(nowDate().getTime() + 2 * HOUR_MS);
-    await pg.db.update(trips).set({ startsAt, endsAt }).where(eq(trips.id, trip.id));
+    await pg.db
+      .update(tripsWithDeleted)
+      .set({ startsAt, endsAt })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const [seat] = await pg.db
       .select({ personId: bookings.personId })
       .from(bookings)
@@ -155,9 +157,9 @@ describePostgres("final Home against a stale departure Details save", () => {
     await gate.release();
     expect(await save).toEqual({ ok: false, reason: "finished" });
     const [after] = await pg.db
-      .select({ title: trips.title })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ title: tripsWithDeleted.title })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(after.title).toBe(trip.title);
   });
 });
@@ -181,9 +183,9 @@ describePostgres("decompression evidence against a stale open safety form", () =
     await gate.release();
     expect(await stale).toEqual({ ok: false, reason: "stale_safety_record" });
     const [after] = await pg.db
-      .select({ decompression: trips.exceedsNoDecoLimits })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ decompression: tripsWithDeleted.exceedsNoDecoLimits })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(after.decompression).toBe(true);
   });
 });

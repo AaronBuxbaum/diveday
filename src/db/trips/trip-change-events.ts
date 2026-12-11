@@ -9,7 +9,6 @@ import {
   tripChangeSnapshotsEqual,
   tripSitesSnapshot,
 } from "@/lib/trips/trip-change-events";
-import { liveTrip } from "./trips-live";
 
 export type TripChangeKind = (typeof tripChangeEvents.kind.enumValues)[number];
 export type TripChangeSource = (typeof tripChangeEvents.source.enumValues)[number];
@@ -125,7 +124,6 @@ export async function listTripChangeEvents(
         eq(tripChangeEvents.tripId, tripId),
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
-        liveTrip(),
         since ? gte(tripChangeEvents.occurredAt, since) : undefined,
       ),
     )

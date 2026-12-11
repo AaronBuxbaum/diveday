@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, checkoutsOfEitherPurpose, shops, trips } from "@/db/schema";
+import { bookings, checkoutsOfEitherPurpose, shops, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fakeCheckout } from "@/test/fakes";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -55,7 +55,7 @@ async function pendingCheckout(db: AppDb) {
   if (!shop) throw new Error("shop insert returned no row");
   const startsAt = new Date(nowDate().getTime() + 24 * HOUR_MS);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Two-Tank Reef",

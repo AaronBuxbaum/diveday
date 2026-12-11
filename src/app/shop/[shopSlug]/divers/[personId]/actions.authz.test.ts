@@ -9,7 +9,7 @@ import {
   peopleWithRemoved,
   personRoles,
   staffReplies,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
   waiverTemplates,
@@ -285,9 +285,9 @@ describe("erasing a diver's personal and medical data", () => {
     signIn(shop, owner);
     await redirectedTo(() => deletePersonAction(diver, new FormData()));
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!trip) throw new Error("seeded shop has no departure");
     const [report] = await db

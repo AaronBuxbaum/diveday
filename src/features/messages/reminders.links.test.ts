@@ -2,7 +2,12 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
-import { bookingCapabilities, bookings, peopleWithRemoved, trips } from "@/db/schema/index";
+import {
+  bookingCapabilities,
+  bookings,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
@@ -119,9 +124,9 @@ describe("the trip-prep link on a reminder that does not go", () => {
 
     // The night-before reminder bounces: the 7-day link in the diver's inbox stays live.
     const [trip] = await db
-      .select({ startsAt: trips.startsAt })
+      .select({ startsAt: tripsWithDeleted.startsAt })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(eq(bookings.id, bookingId));
     await sendDueReminders(db, {
       now: new Date(trip.startsAt.getTime() - 30 * 60 * 60 * 1000),

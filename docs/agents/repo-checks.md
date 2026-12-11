@@ -78,7 +78,6 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [voice](repo-checks/voice.md)
 - [logical-property](repo-checks/logical-properties.md)
 - [image-sizes](repo-checks/image-sizes.md)
-- [live-trip-read](repo-checks/live-trips.md)
 - [event-scope](repo-checks/event-scope.md)
 - [roll-call-order](repo-checks/roll-call-order.md)
 - [slug-action](repo-checks/slug-actions.md)

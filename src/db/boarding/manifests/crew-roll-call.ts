@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import {
@@ -30,9 +30,9 @@ import {
   rollCallEventsBothSubjects,
   tripAssignments,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { invalidateTrainingPlansForCrewChange } from "@/db/training/training-plan-crew";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import {
@@ -147,7 +147,6 @@ async function currentRollCallCrew(
     )
     .where(
       and(
-        liveTrip(),
         eq(tripAssignments.tripId, tripId),
         eq(tripAssignments.personId, personId),
         eq(trips.shopId, shopId),
@@ -299,21 +298,25 @@ export async function recordCrewRollCall(
         await boundLockWaits(tx);
         const [trip] = await tx
           .select({
-            id: trips.id,
-            plannedDives: trips.plannedDives,
-            offlineMeetingGeneration: trips.offlineMeetingGeneration,
+            id: tripsWithDeleted.id,
+            plannedDives: tripsWithDeleted.plannedDives,
+            offlineMeetingGeneration: tripsWithDeleted.offlineMeetingGeneration,
           })
-          .from(trips)
+          .from(tripsWithDeleted)
           .where(
             and(
-              liveTrip(),
-              eq(trips.id, input.tripId),
-              eq(trips.shopId, input.shopId),
-              scheduledOrCountingHeads(input.tripId, source === "offline" ? occurredAt : null),
+              isNull(tripsWithDeleted.deletedAt),
+              eq(tripsWithDeleted.id, input.tripId),
+              eq(tripsWithDeleted.shopId, input.shopId),
+              scheduledOrCountingHeads(
+                tripsWithDeleted,
+                input.tripId,
+                source === "offline" ? occurredAt : null,
+              ),
             ),
           )
           .limit(1)
-          .for("no key update", { of: trips });
+          .for("no key update", { of: tripsWithDeleted });
         // Asked again under the trip lock, for `recordRollCall`'s reason: a resent
         // sync can overlap the request it replaced, and only now does that
         // request's commit show.

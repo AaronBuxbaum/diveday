@@ -26,8 +26,7 @@ import { markKindIs, markSubjectId } from "@/db/boarding/roll-call-subject";
 import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
-import { bookings, rollCallEventsBothSubjects, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import { bookings, rollCallEventsBothSubjects, trips, tripsWithDeleted } from "@/db/schema";
 import { heldSeatCounts, seatNotCancelled, sellableCapacity } from "@/db/trips/trips-queries";
 import {
   isRollCallCheckpoint,
@@ -71,12 +70,7 @@ export async function rollCallOpenOnTrip(
     .select({ id: trips.id })
     .from(trips)
     .where(
-      and(
-        liveTrip(),
-        eq(trips.id, tripId),
-        eq(trips.shopId, shopId),
-        scheduledOrCountingHeads(tripId),
-      ),
+      and(eq(trips.id, tripId), eq(trips.shopId, shopId), scheduledOrCountingHeads(trips, tripId)),
     )
     .limit(1);
   return row !== undefined;
@@ -311,6 +305,7 @@ async function writeRollCall(
 ): Promise<RecordRollCallOutcome> {
   const checkpoint = input.checkpoint ?? "departure";
   const source = input.source ?? "live";
+  const offlineAt = source === "offline" ? occurredAt : null;
   // This checks the event author; crew and divers remain historical subjects of the manifest.
   const staffId = await requireActiveStaffId(tx, input.shopId, input.recordedByPersonId);
   if (!staffId) return { ok: false, reason: "staff_not_found" };
@@ -408,23 +403,23 @@ async function writeRollCall(
       participantType: bookings.participantType,
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
       turnedAwayAt: bookings.turnedAwayAt,
-      plannedDives: trips.plannedDives,
-      shopId: trips.shopId,
-      boatId: trips.boatId,
-      capacity: trips.capacity,
-      diverCapacity: trips.diverCapacity,
-      offlineMeetingGeneration: trips.offlineMeetingGeneration,
+      plannedDives: tripsWithDeleted.plannedDives,
+      shopId: tripsWithDeleted.shopId,
+      boatId: tripsWithDeleted.boatId,
+      capacity: tripsWithDeleted.capacity,
+      diverCapacity: tripsWithDeleted.diverCapacity,
+      offlineMeetingGeneration: tripsWithDeleted.offlineMeetingGeneration,
       offlineAssignmentGeneration: bookings.offlineAssignmentGeneration,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.id, input.bookingId),
         eq(bookings.shopId, input.shopId),
         eq(bookings.tripId, input.tripId),
         seatNotCancelled,
-        scheduledOrCountingHeads(input.tripId, source === "offline" ? occurredAt : null),
+        scheduledOrCountingHeads(tripsWithDeleted, input.tripId, offlineAt),
       ),
     )
     .limit(1)

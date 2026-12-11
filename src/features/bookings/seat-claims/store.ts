@@ -39,10 +39,11 @@ import {
   type Shop,
   shops,
   trips,
+  tripsWithDeleted,
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 import { confirmClaimedSeat } from "@/db/waivers/waiver-issue";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
@@ -120,9 +121,9 @@ export async function getClaimPageData(
   });
   if (!capability) return null;
   const [row] = await db
-    .select({ booking: bookings, trip: trips, shop: shops, person: peopleWithRemoved })
+    .select({ booking: bookings, trip: tripsWithDeleted, shop: shops, person: peopleWithRemoved })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, capability.bookingId), eq(bookings.shopId, capability.shopId)))
@@ -243,7 +244,7 @@ function claimableNow(
   booking: Pick<typeof bookings.$inferSelect, "status" | "partyLeadBookingId" | "claimedAt"> & {
     groupHoldUntil?: Date | null;
   },
-  trip: Pick<typeof trips.$inferSelect, "status" | "startsAt">,
+  trip: Pick<typeof tripsWithDeleted.$inferSelect, "status" | "startsAt">,
   now: Date,
 ): boolean {
   return (
@@ -326,7 +327,7 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
   const [trip] = await tx
     .select()
     .from(trips)
-    .where(and(eq(trips.id, booking.tripId), eq(trips.shopId, capability.shopId), liveTrip()))
+    .where(and(eq(trips.id, booking.tripId), eq(trips.shopId, capability.shopId)))
     .limit(1);
   if (!trip || !claimableNow(booking, trip, now) || (await seatSeenAtDesk(tx, booking))) {
     return { ok: false, reason: "invalid" };
@@ -734,13 +735,13 @@ export async function issuePartySeatClaims(
         anonymizedAt: peopleWithRemoved.anonymizedAt,
       },
       trip: {
-        status: trips.status,
-        startsAt: trips.startsAt,
-        endsAt: trips.endsAt,
+        status: tripsWithDeleted.status,
+        startsAt: tripsWithDeleted.startsAt,
+        endsAt: tripsWithDeleted.endsAt,
         // What `seatListPriceCents` reads for `payable`, and nothing else of the pricing.
-        priceCents: trips.priceCents,
-        snorkelerPriceCents: trips.snorkelerPriceCents,
-        riderPriceCents: trips.riderPriceCents,
+        priceCents: tripsWithDeleted.priceCents,
+        snorkelerPriceCents: tripsWithDeleted.snorkelerPriceCents,
+        riderPriceCents: tripsWithDeleted.riderPriceCents,
       },
       waiver: WAIVER_STATE_COLUMNS,
       // The shop's current material terms, in the same statement
@@ -758,8 +759,8 @@ export async function issuePartySeatClaims(
     })
     .from(bookings)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .leftJoin(courses, eq(courses.id, trips.courseId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .leftJoin(
       bookingPayments,
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, input.shopId)),
@@ -1056,12 +1057,13 @@ async function minorSeatForLead(
   input: { shopId: string; leadBookingId: string; seatBookingId: string; now: Date },
 ) {
   const [row] = await db
-    .select({ booking: bookings, trip: trips, person: getViewSelectedFields(people) })
+    .select({
+      booking: bookings,
+      trip: getViewSelectedFields(trips),
+      person: getViewSelectedFields(people),
+    })
     .from(bookings)
-    .innerJoin(
-      trips,
-      and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId), liveTrip()),
-    )
+    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
     .innerJoin(
       people,
       and(

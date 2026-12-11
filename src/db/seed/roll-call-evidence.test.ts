@@ -9,7 +9,7 @@ import {
   rollCallEventsBothSubjects,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import {
   canonicalRollCallEvidenceId,
@@ -82,7 +82,7 @@ describe("fixture evidence authorship", () => {
     const counted = await countingShopContext();
     const at = nowDate();
     const [trip] = await counted.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: counted.shop.id,
         title: "Deleted fixture lock boundary",
@@ -125,7 +125,7 @@ describe("fixture evidence authorship", () => {
     const counted = await countingShopContext();
     const at = nowDate();
     const [trip] = await counted.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: counted.shop.id,
         title: "Fresh scope query budget",

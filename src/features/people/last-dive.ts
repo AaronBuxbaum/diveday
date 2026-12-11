@@ -1,7 +1,13 @@
 import { and, eq, isNull, lt, max, ne } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, peopleWithRemoved, priorVisits, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  priorVisits,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { numberedDiveDay } from "@/db/trips/dive-days";
 import { priorVisitStanding } from "@/lib/people/prior-visits";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -67,16 +73,22 @@ async function shopEvidence(
   const [[dived], visits] = await queryAll(db, [
     () =>
       db
-        .select({ endsAt: max(trips.endsAt) })
+        .select({ endsAt: max(tripsWithDeleted.endsAt) })
         .from(bookings)
-        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+        .innerJoin(
+          tripsWithDeleted,
+          and(
+            eq(tripsWithDeleted.id, bookings.tripId),
+            eq(tripsWithDeleted.shopId, bookings.shopId),
+          ),
+        )
         .where(
           and(
             eq(bookings.shopId, input.shopId),
             eq(bookings.personId, input.personId),
-            lt(trips.endsAt, input.now),
-            ne(trips.diveMode, "pool"),
-            numberedDiveDay(),
+            lt(tripsWithDeleted.endsAt, input.now),
+            ne(tripsWithDeleted.diveMode, "pool"),
+            numberedDiveDay(tripsWithDeleted),
           ),
         ),
     () =>

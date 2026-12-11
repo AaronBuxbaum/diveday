@@ -15,8 +15,8 @@ import {
   shops,
   tripAssignments,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
   type PartyDeparture,
@@ -128,14 +128,14 @@ async function requireScheduledTrip(tx: Tx, shopId: string, tripId: string): Pro
   // shared lock each could read the other's "before" and both commit, leaving
   // a snorkeler on a buddy team (ADR 20261007-participant-types).
   const [trip] = await tx
-    .select({ id: trips.id })
-    .from(trips)
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
     .where(
       and(
-        eq(trips.id, tripId),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        liveTrip(),
+        eq(tripsWithDeleted.id, tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
     .limit(1)
@@ -146,10 +146,9 @@ async function requireScheduledTrip(tx: Tx, shopId: string, tripId: string): Pro
 /** Lock even a cancelled or deleted departure before changing an existing team. */
 async function lockTeamTrip(tx: Tx, shopId: string, tripId: string): Promise<boolean> {
   const [trip] = await tx
-    .select({ id: trips.id })
-    .from(trips)
-    // diveday:allow-deleted-trips: existing teams must remain correctable on deleted departures.
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
     .for("update");
   return Boolean(trip);
 }
@@ -309,7 +308,6 @@ async function resolveMembers(
           .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
           .where(
             and(
-              liveTrip(),
               inArray(tripAssignments.personId, crewIds),
               eq(tripAssignments.tripId, tripId),
               eq(trips.shopId, shopId),
@@ -588,7 +586,7 @@ export async function planPartyTeams(
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
     .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, trips.shopId)))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   const plan: PartyTeamPlan = {
     departure: {

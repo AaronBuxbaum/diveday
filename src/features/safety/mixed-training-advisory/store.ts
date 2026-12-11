@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, lt } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, gt, inArray, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
@@ -9,7 +9,7 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
-import { liveTrip, seatHeld } from "@/db/trips/trips";
+import { seatHeld } from "@/db/trips/trips";
 import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { courseRatioKind } from "@/lib/training/course-ratios";
 import { mixedTrainingCandidates, type TrainingSession } from "./rules";
@@ -17,7 +17,7 @@ import { mixedTrainingCandidates, type TrainingSession } from "./rules";
 /** A possible overlap, not evidence that these students are on the same boat or in one group. */
 export async function mixedTrainingAdvisories(db: AppDb, shopId: string, tripId: string) {
   const [target] = await db
-    .select({ trip: trips, course: courses })
+    .select({ trip: getViewSelectedFields(trips), course: courses })
     .from(trips)
     .innerJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
     .where(
@@ -26,13 +26,12 @@ export async function mixedTrainingAdvisories(db: AppDb, shopId: string, tripId:
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         eq(trips.isRehearsal, false),
-        liveTrip(),
       ),
     )
     .limit(1);
   if (!target || !courseRatioKind(target.course)) return [];
   const sessions = await db
-    .select({ trip: trips, course: courses })
+    .select({ trip: getViewSelectedFields(trips), course: courses })
     .from(trips)
     .innerJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
     .where(
@@ -40,7 +39,6 @@ export async function mixedTrainingAdvisories(db: AppDb, shopId: string, tripId:
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         eq(trips.isRehearsal, false),
-        liveTrip(),
         lt(trips.startsAt, target.trip.endsAt),
         gt(trips.endsAt, target.trip.startsAt),
       ),

@@ -1,6 +1,12 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, tripAssignments, tripScheduleDays, trips } from "@/db/schema";
+import {
+  bookings,
+  peopleWithRemoved,
+  tripAssignments,
+  tripScheduleDays,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { calledOffColumns } from "@/test/called-off";
@@ -87,7 +93,10 @@ describe("listFeedTrips", () => {
 
   it("drops a canceled trip, because a subscriber's calendar removes it by absence", async () => {
     const { db, shop, personId, trip } = await context();
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     const feed = await listFeedTrips(db, { shopId: shop.id, personId, scope: "shop_trips" });
     expect(feed.some((row) => row.tripId === trip.id)).toBe(false);
@@ -162,9 +171,9 @@ describe("listFeedTrips", () => {
   it("locates a departure by its own meeting point over the dive site, when one is set", async () => {
     const { db, shop, personId, trip } = await context();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ meetingPointLabel: "North Jetty Marina", meetingPointAddress: "12 Dock Rd" })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     const feed = await listFeedTrips(db, { shopId: shop.id, personId, scope: "shop_trips" });
     const entry = feed.find((row) => row.tripId === trip.id);
@@ -174,9 +183,9 @@ describe("listFeedTrips", () => {
   it("names the meeting point alone when no address is on file", async () => {
     const { db, shop, personId, trip } = await context();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ meetingPointLabel: "North Jetty Marina", meetingPointAddress: null })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     const feed = await listFeedTrips(db, { shopId: shop.id, personId, scope: "shop_trips" });
     const entry = feed.find((row) => row.tripId === trip.id);
@@ -186,9 +195,9 @@ describe("listFeedTrips", () => {
   it("falls back to the dive site when the departure has no meeting point of its own", async () => {
     const { db, shop, personId, trip } = await context();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ meetingPointLabel: null, meetingPointAddress: null })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     const feed = await listFeedTrips(db, { shopId: shop.id, personId, scope: "shop_trips" });
     const entry = feed.find((row) => row.tripId === trip.id);
@@ -222,7 +231,7 @@ describe("listFeedTrips", () => {
     // `trips-schedule.test.ts`: what this asserts is that the feed reads the
     // column, and that both days of one departure publish the same number —
     // a `starts_at` move shifts every one of them.
-    await db.update(trips).set({ revision: 5 }).where(eq(trips.id, trip.id));
+    await db.update(tripsWithDeleted).set({ revision: 5 }).where(eq(tripsWithDeleted.id, trip.id));
     const after = await listFeedTrips(db, { shopId: shop.id, personId, scope: "shop_trips" });
     expect(after.filter((row) => row.tripId === trip.id).map((row) => row.revision)).toEqual([
       5, 5,

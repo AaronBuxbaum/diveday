@@ -19,7 +19,6 @@ import {
   type WaiverRecord,
   waiverRecords,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatHeld, seatNotCancelled } from "@/db/trips/trips-queries";
 import { canRetireMedicalRefusal } from "@/lib/accounts/authz";
 import { guardianSignatureRequired } from "@/lib/people/guardian";
@@ -931,7 +930,6 @@ async function heldPersonForDoctor(db: DbExecutor, record: HeldRecord, now: Date
         eq(bookings.shopId, record.shopId),
         seatHeld,
         eq(trips.status, "scheduled"),
-        liveTrip(),
       ),
     )
     .limit(1);

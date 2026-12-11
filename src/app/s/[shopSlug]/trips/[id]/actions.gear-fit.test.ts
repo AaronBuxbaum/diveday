@@ -8,7 +8,7 @@ import {
   peopleWithRemoved,
   rentalFitProfiles,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips-create";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
@@ -308,9 +308,14 @@ describe("gear on a course whose fee includes it", () => {
     // The seed's Discover Scuba session: its course includes the gear, and its
     // instructor is already on the crew.
     const [session] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, "Discover Scuba — Pool & Reef")));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, "Discover Scuba — Pool & Reef"),
+        ),
+      );
     expect(session, "the seeded Discover Scuba session").toBeDefined();
     const stripe = fakeStripe();
     const email = "nora.student@example.com";

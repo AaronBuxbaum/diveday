@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { count, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, interests, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, interests, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import type { CsvValue, ExportTable } from "@/lib/records/export";
 import { fileScopedShopContext } from "@/test/db";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from ".";
@@ -164,10 +164,10 @@ describe("the export bundle, pinned", () => {
       .orderBy(desc(count(bookings.id)), peopleWithRemoved.fullName)
       .limit(1);
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
-      .orderBy(desc(trips.startsAt))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
+      .orderBy(desc(tripsWithDeleted.startsAt))
       .limit(1);
     if (!diver || !trip) throw new Error("seeded diver or trip missing");
     const askedAt = new Date("2026-05-01T12:00:00Z");

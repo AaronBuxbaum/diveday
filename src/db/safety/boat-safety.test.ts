@@ -7,7 +7,7 @@ import {
   recordGearService,
   setGearItemStatus,
 } from "@/db/gear/gear";
-import { shops, trips } from "@/db/schema";
+import { shops, tripsWithDeleted } from "@/db/schema";
 import { createBoat, deleteBoat, getBoatById } from "@/features/crew-and-boats/boats/store";
 import { editBoat } from "@/features/crew-and-boats/boats/store.test-support";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
@@ -491,7 +491,7 @@ describe("departureBoatSafetyFor", () => {
 
   async function departure(db: AppDb, shopId: string, boatId: string, startsAt: string) {
     const [trip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId,
         boatId,
@@ -583,7 +583,7 @@ describe("departureBoatSafetyFor", () => {
 describe("the kit record the printed packet reads (fourth review, item 17)", () => {
   async function departureOn(db: AppDb, shopId: string, boatId: string | null) {
     const [trip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId,
         title: "Two-Tank Reef",

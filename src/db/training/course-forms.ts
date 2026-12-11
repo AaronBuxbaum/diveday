@@ -24,8 +24,8 @@ import {
   shops,
   tripAssignments,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { authSecret } from "@/lib/accounts/auth-secret";
 import { canManageWaiverTemplates, isStaff } from "@/lib/accounts/authz";
@@ -769,7 +769,6 @@ export async function requiredCourseFormsForTrips(
       and(
         eq(trips.shopId, shopId),
         inArray(trips.id, [...tripIds]),
-        liveTrip(),
         eq(courseFormRequirements.shopId, shopId),
         isNull(courseFormRequirements.deletedAt),
         eq(courseForms.shopId, shopId),
@@ -923,7 +922,6 @@ async function sessionInstructorNames(
         eq(trips.shopId, shopId),
         eq(tripAssignments.tripId, tripId),
         eq(peopleWithRemoved.shopId, shopId),
-        liveTrip(),
       ),
     )
     .orderBy(asc(peopleWithRemoved.fullName));
@@ -973,7 +971,6 @@ async function enrollmentRow(db: DbExecutor, shopId: string, bookingId: string) 
         eq(peopleWithRemoved.shopId, shopId),
         eq(trips.shopId, shopId),
         ne(trips.status, "cancelled"),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -1449,10 +1446,9 @@ export async function lockCourseFormSeatRows(
   ].sort();
   for (const tripId of tripIds) {
     const [trip] = await tx
-      .select({ id: trips.id })
-      .from(trips)
-      // diveday:allow-deleted-trips: a lock; live state is checked below.
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .limit(1)
       .for("no key update");
     if (!trip) return null;
@@ -1461,17 +1457,17 @@ export async function lockCourseFormSeatRows(
     .select({
       tripId: bookings.tripId,
       enrollmentId: bookings.trainingEnrollmentBookingId,
-      courseId: trips.courseId,
+      courseId: tripsWithDeleted.courseId,
       personId: bookings.personId,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.id, bookingId),
         eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
-        liveTrip(),
+        eq(tripsWithDeleted.shopId, shopId),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
     .limit(1)
@@ -1559,9 +1555,14 @@ async function lockCourseFormInputs(
   const [course] = await tx
     .select({ id: courses.id })
     .from(courses)
-    .innerJoin(trips, eq(trips.courseId, courses.id))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.courseId, courses.id))
     .where(
-      and(eq(courses.shopId, shopId), eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()),
+      and(
+        eq(courses.shopId, shopId),
+        eq(tripsWithDeleted.id, tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
     )
     .limit(1)
     .for("share", { of: courses });
@@ -1906,7 +1907,6 @@ export async function courseFormResignImpact(
         seatNotCancelled,
         eq(trips.shopId, shopId),
         ne(trips.status, "cancelled"),
-        liveTrip(),
         gt(trips.startsAt, now),
         eq(courseFormRequirements.shopId, shopId),
         isNull(courseFormRequirements.deletedAt),
@@ -1949,7 +1949,6 @@ export async function courseUpcomingEnrollment(
         eq(trips.shopId, shopId),
         eq(trips.courseId, courseId),
         ne(trips.status, "cancelled"),
-        liveTrip(),
         gt(trips.startsAt, now),
       ),
     );

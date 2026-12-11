@@ -6,7 +6,7 @@ import {
   personRoles,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -194,9 +194,9 @@ describe("showSeatMedicalAlertAction", () => {
   it("refuses a seat that is not on the departure named, even to its crew", async () => {
     const { db, shop, trip, booking, person, captain, owner } = await alerted();
     const [other] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), ne(trips.id, trip.id)))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), ne(tripsWithDeleted.id, trip.id)))
       .limit(1);
     if (!other) throw new Error("expected a second seeded departure");
     const elsewhere = other.id;
@@ -300,9 +300,9 @@ describe("emergencyShowSeatMedicalAlertAction", () => {
     at: Date,
   ) {
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: at, endsAt: new Date(at.getTime() + 4 * 60 * 60 * 1000) })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
   }
 
   it("hands a captain off the crew the words today and records both of two reads in a row", async () => {

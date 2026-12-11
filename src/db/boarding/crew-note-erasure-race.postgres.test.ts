@@ -10,7 +10,7 @@ import {
   rollCallEventsBothSubjects,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -55,7 +55,7 @@ async function fixture() {
     status: "active",
   });
   const [trip] = await pg.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Crew note erasure race",

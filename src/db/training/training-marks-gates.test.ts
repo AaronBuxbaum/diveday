@@ -15,7 +15,7 @@ import {
   peopleWithRemoved,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { changeTripCrew } from "@/db/trips/trips-crew";
 import { moveTrip } from "@/db/trips/trips-schedule";
@@ -450,7 +450,7 @@ describe("training marks — the gates the build review closed (in-memory PGlite
       .values({ shopId: other.id, fullName: ctx.course.fullName })
       .returning({ id: peopleWithRemoved.id });
     const [trip] = await ctx.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: other.id,
         title: "Their course",
@@ -458,7 +458,7 @@ describe("training marks — the gates the build review closed (in-memory PGlite
         endsAt: ctx.course.endsAt,
         capacity: 6,
       })
-      .returning({ id: trips.id });
+      .returning({ id: tripsWithDeleted.id });
     if (!person || !trip) throw new Error("fixture insert failed");
     const [theirs] = await ctx.db
       .insert(bookings)

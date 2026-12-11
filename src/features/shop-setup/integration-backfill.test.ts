@@ -9,7 +9,7 @@ import {
   integrationEvents,
   shopIntegrations,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { enqueueCheckoutIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { editTrip } from "@/db/trips/trips";
@@ -331,9 +331,9 @@ describe("integration backfill (issue #2606)", () => {
     const f = await priced();
     await completedCheckout(f, 2);
     await f.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ isRehearsal: true, isPrivate: true })
-      .where(eq(trips.id, f.trip.id));
+      .where(eq(tripsWithDeleted.id, f.trip.id));
     const zap = await connect(f.shop.id, "zapier");
     const preview = await previewIntegrationBackfill(f.db, {
       shopId: f.shop.id,

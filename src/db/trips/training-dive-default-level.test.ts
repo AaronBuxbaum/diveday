@@ -8,7 +8,7 @@ import {
   tripAssignments,
   tripDives,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training/training-mark-resolve";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
@@ -72,7 +72,10 @@ async function defaultLevelCharter(
   await ctx.db
     .insert(tripDives)
     .values({ tripId: ctx.charter.id, diveNumber: 1, diveSiteId: site.id });
-  await ctx.db.update(trips).set({ plannedDives: 1 }).where(eq(trips.id, ctx.charter.id));
+  await ctx.db
+    .update(tripsWithDeleted)
+    .set({ plannedDives: 1 })
+    .where(eq(tripsWithDeleted.id, ctx.charter.id));
   for (const tripId of [ctx.course.tripId, ctx.charter.id]) {
     await ctx.db
       .delete(tripAssignments)
@@ -226,7 +229,10 @@ describe("a training mark on a two-tank charter (issue #3910, in-memory PGlite)"
     await ctx.db
       .insert(tripDives)
       .values({ tripId: ctx.charter.id, diveNumber: 2, diveSiteId: second.id });
-    await ctx.db.update(trips).set({ plannedDives: 2 }).where(eq(trips.id, ctx.charter.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ plannedDives: 2 })
+      .where(eq(tripsWithDeleted.id, ctx.charter.id));
     return ctx;
   }
 
@@ -395,10 +401,10 @@ describe("who writes the default flag (issue #3872)", () => {
     );
     expect(rolled?.created).toBeGreaterThan(0);
     const [next] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.seriesId, created.series.id))
-      .orderBy(desc(trips.startsAt))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.seriesId, created.series.id))
+      .orderBy(desc(tripsWithDeleted.startsAt))
       .limit(1);
     if (!next || next.id === last.id) throw new Error("nothing rolled");
     expect(await getTripRequirements(db, shop.id, next.id)).toMatchObject({

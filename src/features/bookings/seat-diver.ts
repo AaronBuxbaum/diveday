@@ -21,7 +21,6 @@ import {
 } from "@/db/safety/fly-safe-correction";
 import { peopleWithRemoved, trips } from "@/db/schema/index";
 import { type SendRescheduleNoticesOptions, sendSeatMoveNotice } from "@/db/trips/trip-rescheduled";
-import { liveTrip } from "@/db/trips/trips";
 import {
   type IssueAndDeliverWaiverResult,
   issueWaiverOnJoin,
@@ -574,7 +573,7 @@ async function departureOwesConfirmation(
   const [row] = await db
     .select({ startsAt: trips.startsAt })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   return Boolean(row) && !hasSailed(row.startsAt, now);
 }

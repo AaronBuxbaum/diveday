@@ -1,6 +1,6 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, tripAssignments, trips } from "@/db/schema";
+import { bookings, tripAssignments, tripsWithDeleted } from "@/db/schema";
 
 /** Remove plans involving these identities; retain no stale staff attribution. */
 export async function forgetTrainingPlanPeople(tx: DbExecutor, shopId: string, ids: string[]) {
@@ -24,10 +24,9 @@ export async function forgetTrainingPlanPeople(tx: DbExecutor, shopId: string, i
       ),
     );
   const shopTrips = tx
-    .select({ id: trips.id })
-    .from(trips)
-    // diveday:allow-deleted-trips: erasure also clears plans on deleted departures.
-    .where(eq(trips.shopId, shopId));
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shopId));
   await tx
     .update(tripAssignments)
     .set(cleared)

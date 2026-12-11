@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
-import { trips } from "@/db/schema/index";
+import { tripsWithDeleted } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
@@ -60,8 +60,14 @@ describe("publicAvailabilityTrips (in-memory PGlite)", () => {
       fullName: "Probe Diver",
       email: "probe-diver@example.com",
     });
-    await ctx.db.update(trips).set({ conditionsHold: true }).where(eq(trips.id, heldId));
-    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, cancelledId));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ conditionsHold: true })
+      .where(eq(tripsWithDeleted.id, heldId));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, cancelledId));
 
     const ids = (await publicAvailabilityTrips(ctx.db, ctx.shop)).map((trip) => trip.id);
     expect(ids).not.toContain(privateId);

@@ -1,6 +1,12 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { peopleWithRemoved, personRoles, tripAssignments, trips } from "@/db/schema";
+import {
+  peopleWithRemoved,
+  personRoles,
+  tripAssignments,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -71,7 +77,6 @@ async function anUpcomingTrip() {
     .where(
       and(
         eq(trips.shopId, ctx.shop.id),
-        isNull(trips.deletedAt),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, nowDate()),
       ),
@@ -107,9 +112,9 @@ describe("removing a person who also holds a staff role", () => {
     const tripId = await anUpcomingTrip();
     const now = nowDate().getTime();
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 2 * HOUR_MS), endsAt: new Date(now + 2 * HOUR_MS) })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
     await ctx.db.insert(tripAssignments).values({ tripId, personId });
 
     const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
@@ -123,9 +128,9 @@ describe("removing a person who also holds a staff role", () => {
     const tripId = await anUpcomingTrip();
     const now = nowDate().getTime();
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 30 * HOUR_MS), endsAt: new Date(now - 26 * HOUR_MS) })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
     await ctx.db.insert(tripAssignments).values({ tripId, personId });
 
     const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));

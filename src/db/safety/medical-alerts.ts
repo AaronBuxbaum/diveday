@@ -25,7 +25,6 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { activityEventsAllAudiences, bookings, people, trips, waiverRecords } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
 import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 
@@ -295,7 +294,7 @@ export async function medicalAlertsForOfflineSave(
   const [trip] = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip) return { ok: false, reason: "not_found" };
   if (!(await canPersonReadMedicalAlertOnTrip(db, input.shopId, input.readerId, trip.id))) {
@@ -363,7 +362,7 @@ export async function readMedicalAlertsForPrint(
   const [trip] = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip) return { ok: false, reason: "not_found" };
   if (!(await canPersonPrintMedicalAlerts(db, input.shopId, input.printerId))) {

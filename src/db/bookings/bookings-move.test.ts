@@ -16,7 +16,7 @@ import {
   peopleWithRemoved,
   tripHelpRequests,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { listCatchUpSince, markTripCaughtUp } from "@/db/trips/trip-read-marks";
 import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/trips";
@@ -408,9 +408,9 @@ describe("moveBooking", () => {
     // The new departure's conditions were posted before the diver had any
     // reason to read them: a stamp carried over would say they had.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ conditionsUpdatedAt: new Date(nowMs() - DAY_MS) })
-      .where(eq(trips.id, to.id));
+      .where(eq(tripsWithDeleted.id, to.id));
     await db
       .update(bookings)
       .set({
@@ -501,7 +501,10 @@ describe("moveSeat (the consequence path)", () => {
       hours: 24,
       recipientEmail: "ada-other@example.com",
     });
-    await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, to.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ exceedsNoDecoLimits: true })
+      .where(eq(tripsWithDeleted.id, to.id));
     const email = fakeEmail();
     const moved = await moveSeat(
       db,
@@ -639,9 +642,9 @@ describe("listSeatMoveTargets", () => {
     expect(ids).toContain(to.id);
     expect(ids).not.toContain(from.id);
     const sessions = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), isNotNull(trips.courseId)));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), isNotNull(tripsWithDeleted.courseId)));
     for (const session of sessions) expect(ids).not.toContain(session.id);
     expect(targets.map((target) => target.startsAt.getTime())).toEqual(
       [...targets.map((target) => target.startsAt.getTime())].sort((a, b) => a - b),

@@ -74,8 +74,9 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   every live read (ADR 20260820-every-delete-is-soft). On screen the word is still "Delete"
   (the `softDelete` lint rule); a publish toggle is "Hidden". The exceptions are legal erasure
   (`people.anonymized_at`) and machinery nobody pointed at.
-- **Every read of `trips` carries `liveTrip()`** or says `diveday:allow-deleted-trips: <why>`:
-  live-trip-read guard (`scripts/check-live-trips.mjs`).
+- **`people` and `trips` are views of live rows** (`live_people`, `live_trips`). The tables are
+  `peopleWithRemoved` and `tripsWithDeleted`: writes, row locks, and reads that mean removed rows.
+  A new read of a table outside today's readers fails the `removedRowsRead` lint rule.
 - **A db test runs on a real database**: mock the framework edge (`next/*`, the session, provider
   HTTP via `src/test/fakes.ts`), never `@/db/*`; a lock or race guard gets a `*.postgres.test.ts`
   ([testing.md](../../docs/engineering/testing.md#what-each-layer-is-for)).

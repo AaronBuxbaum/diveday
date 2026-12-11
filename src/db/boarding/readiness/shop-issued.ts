@@ -16,7 +16,6 @@ import {
   peopleWithRemoved,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { asLevelCard, asNitroxCard, asSpecialtyCard } from "@/lib/certifications/card-ledger";
@@ -119,7 +118,7 @@ export async function courseCertifiesOnTrip(
     .select({ isIntroCourse: courses.isIntroCourse })
     .from(trips)
     .innerJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, trips.shopId)))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!row) return "unknown";
   return row.isIntroCourse ? "not_a_certifying_course" : "certifies";
@@ -212,7 +211,7 @@ export async function issueShopCertification(
     const [trip] = await tx
       .select({ id: trips.id, courseId: trips.courseId })
       .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
       .limit(1);
     if (!trip?.courseId) return null;
     const [course] = await tx
@@ -466,7 +465,7 @@ async function shopIssuedCourseContext(
   const [trip] = await tx
     .select({ id: trips.id, courseId: trips.courseId })
     .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip?.courseId) return null;
   const [course] = await tx

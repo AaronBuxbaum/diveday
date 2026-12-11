@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 
 /**
  * **Lock a seat's departure before the seat** — the one order every seat
@@ -31,11 +31,9 @@ export async function lockSeatDeparture(
     .limit(1);
   if (!seat) return null;
   const [trip] = await tx
-    .select({ id: trips.id })
-    .from(trips)
-    // diveday:allow-deleted-trips: a lock, not a read — each caller's own
-    // query decides whether a deleted departure is found.
-    .where(and(eq(trips.id, seat.tripId), eq(trips.shopId, shopId)))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.id, seat.tripId), eq(tripsWithDeleted.shopId, shopId)))
     .limit(1)
     .for("no key update");
   return trip?.id ?? null;

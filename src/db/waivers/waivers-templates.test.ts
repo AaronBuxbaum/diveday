@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   bookings,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
   waiverMaterialityDecisions,
   waiverRecords,
   waiverTemplates,
@@ -330,10 +330,10 @@ describe("saving the waiver template", () => {
     });
 
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), gte(trips.startsAt, now)))
-      .orderBy(asc(trips.startsAt))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), gte(tripsWithDeleted.startsAt, now)))
+      .orderBy(asc(tripsWithDeleted.startsAt))
       .limit(1);
     if (!trip) throw new Error("expected a forward departure");
     await setTripCrew(db, shop.id, trip.id, [staff.person.id]);
@@ -676,7 +676,7 @@ describe("saving the waiver template", () => {
   });
 
   /**
-   * **A called-off Saturday has nobody boarding on it.** `liveTrip()` is only
+   * **A called-off Saturday has nobody boarding on it.** the `trips` view is only
    * `deleted_at is null`; a blow-out sets `status = 'cancelled'` and leaves the
    * bookings alone until staff work the cascade per seat, so without the status
    * filter a cancelled departure still counted a boatload.
@@ -720,7 +720,10 @@ describe("saving the waiver template", () => {
     });
 
     const sailing = await standingWaiverExposure(db, shop.id, now);
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     const calledOff = await standingWaiverExposure(db, shop.id, now);
 
     // Still owed a signature — the departure went away, the void one did not.

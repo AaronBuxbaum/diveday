@@ -37,7 +37,7 @@ import {
   rollCallEventsBothSubjects,
   shops,
   tripReviews,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema/index";
@@ -857,7 +857,7 @@ describe("roster search and pagination", () => {
     // about the shop's calendar day rather than the server's.
     const now = new Date("2026-08-03T16:00:00Z");
     const [trip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Diving-today probe",
@@ -903,7 +903,10 @@ describe("roster search and pagination", () => {
     expect(tomorrow.divers.some((row) => row.id === target.id)).toBe(false);
 
     // Nor is a cancelled departure a dive.
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     const cancelled = await listDiverSummaries(db, shop.id, {
       filter: "diving_today",
       timeZone: shop.timezone,
@@ -2178,7 +2181,11 @@ describe("diver erasure", () => {
       const captainId = await personIdByName(db, shop.id, "Sal Moretti");
       const diver = await createDiver(db, { shopId: shop.id, fullName });
       if (!diver) throw new Error("diver insert failed");
-      const [trip] = await db.select().from(trips).where(eq(trips.shopId, shop.id)).limit(1);
+      const [trip] = await db
+        .select()
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.shopId, shop.id))
+        .limit(1);
       if (!trip) throw new Error("no trip");
       // Scoped to this team's own `pair_id`: the demo seed writes `formed`
       // entries of its own, and the sweep is shop-wide by design.

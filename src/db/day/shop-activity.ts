@@ -12,7 +12,7 @@ import {
   reviewModerationEvents,
   tripChangeEvents,
   tripReviews,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { log } from "@/lib/platform/log";
@@ -242,11 +242,13 @@ export async function pagedShopActivity(
       : Promise.resolve([]),
     tripIds.length > 0
       ? db
-          .select({ id: trips.id, title: trips.title, deletedAt: trips.deletedAt })
-          .from(trips)
-          // diveday:allow-deleted-trips: the log keeps naming a departure after
-          // it is deleted ("Ana deleted the departure"), and says it has no page.
-          .where(and(eq(trips.shopId, shopId), inArray(trips.id, tripIds)))
+          .select({
+            id: tripsWithDeleted.id,
+            title: tripsWithDeleted.title,
+            deletedAt: tripsWithDeleted.deletedAt,
+          })
+          .from(tripsWithDeleted)
+          .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.id, tripIds)))
       : Promise.resolve([]),
   ]);
   const actorName = new Map(actors.map((actor) => [actor.id, actor.name]));
@@ -551,11 +553,9 @@ async function writeShopActivity(
   } else if ("tripId" in write) {
     if (!isUuid(write.tripId)) return false;
     const [departure] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      // diveday:allow-deleted-trips: `departure_deleted` is written after the
-      // delete it records, so the row it names is already off the board.
-      .where(and(eq(trips.id, write.tripId), eq(trips.shopId, shopId)))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.id, write.tripId), eq(tripsWithDeleted.shopId, shopId)))
       .limit(1);
     if (!departure) return false;
     values = {

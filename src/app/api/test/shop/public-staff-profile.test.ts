@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { shops, trips } from "@/db/schema";
+import { shops, tripsWithDeleted } from "@/db/schema";
 import {
   assignedPublicStaffProfiles,
   listPublicStaffProfiles,
@@ -47,7 +47,10 @@ it("publishes explicit fictional content from an available assigned instructor i
     description: string;
   };
   expect(fact.courseSlug).toBeTruthy();
-  const [trip] = await ctx.db.select().from(trips).where(eq(trips.id, fact.tripId));
+  const [trip] = await ctx.db
+    .select()
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, fact.tripId));
   if (!trip) throw new Error("fixture trip missing");
   const published = await listPublicStaffProfiles(ctx.db, ctx.shop.id);
   expect(published).toContainEqual(

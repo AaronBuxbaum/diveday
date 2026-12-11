@@ -9,7 +9,7 @@ import {
   computerImportBatches,
   type peopleWithRemoved,
   recapPhotos,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
@@ -137,7 +137,7 @@ export async function seedBookings(
   shopId: string,
   ctx: {
     cast: Cast<typeof peopleWithRemoved.$inferSelect>;
-    tripRows: (typeof trips.$inferSelect)[];
+    tripRows: (typeof tripsWithDeleted.$inferSelect)[];
     pinRecapBooking: boolean;
     /** The staffer who took the paper releases at the counter. */
     recordedById: string;
@@ -341,12 +341,12 @@ export async function seedBookings(
   // 20260815-per-test-private-shops), so a shop name baked in here turns up on a
   // recap belonging to a shop of another name.
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       recapShoutout:
         "What a day on the water — glassy surface and a curious green turtle on the second tank. Thanks for diving with us, and tag us in your shots!",
     })
-    .where(eq(trips.id, reef.id));
+    .where(eq(tripsWithDeleted.id, reef.id));
   // The first reef booking carries the recap photos. On the canonical demo this
   // is the pinned id; on a minted demo it's whatever random id that booking got.
   const recapBookingId = bookingRows_.find(

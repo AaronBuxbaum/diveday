@@ -15,7 +15,7 @@ import {
   notificationDeliveries,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { setShopDockDayRhythm } from "@/db/shop-setup/shops";
 import { editTrip, listStaff, moveTrip } from "@/db/trips/trips";
@@ -169,13 +169,13 @@ describe("sendDueReminders", () => {
       .set({ phone: PHONE })
       .where(eq(peopleWithRemoved.id, personId));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         meetingPointLabel: "North Pier",
         meetingPointAddress: "1 Dock St",
         arrivalLandmark: "Blue awning",
       })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const sms = fakeSms();
     const email = fakeEmail();
     await sendDueReminders(db, {
@@ -401,7 +401,7 @@ describe("sendDueReminders", () => {
 describe("a moved departure's reminders", () => {
   const DAY = 24 * 60 * 60 * 1000;
   /** The minimum patch `editTrip` takes: everything as it stands. */
-  const tripPatchOf = (trip: typeof trips.$inferSelect) => ({
+  const tripPatchOf = (trip: typeof tripsWithDeleted.$inferSelect) => ({
     title: trip.title,
     startsAt: trip.startsAt,
     endsAt: trip.endsAt,
@@ -456,7 +456,7 @@ describe("a moved departure's reminders", () => {
     await send(nightBefore);
     expect(await rowsFor(db, bookingId)).toHaveLength(1);
 
-    const [trip] = await db.select().from(trips).where(eq(trips.id, reef.id));
+    const [trip] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, reef.id));
     const outcome = await editTrip(db, shop.id, reef.id, {
       ...tripPatchOf(trip),
       startsAt: new Date(reef.startsAt.getTime() + 2 * DAY),
@@ -476,7 +476,7 @@ describe("a moved departure's reminders", () => {
       whatsAppProviders: new Map(),
       appOrigin: null,
     });
-    const [trip] = await db.select().from(trips).where(eq(trips.id, reef.id));
+    const [trip] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, reef.id));
     const outcome = await editTrip(db, shop.id, reef.id, {
       ...tripPatchOf(trip),
       title: "Renamed reef",
@@ -557,7 +557,10 @@ describe("sendDueReminders locale (docs ADR 20260731-per-person-notification-loc
       .update(peopleWithRemoved)
       .set({ email: null, phone: PHONE })
       .where(eq(peopleWithRemoved.id, personId));
-    await db.update(trips).set({ diveMode: "shore" }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ diveMode: "shore" })
+      .where(eq(tripsWithDeleted.id, reef.id));
     const day = fakeSms();
     await sendDueReminders(db, {
       now: new Date(reef.startsAt.getTime() - 6 * 60 * 60 * 1000),
@@ -826,7 +829,10 @@ describe("sendDueReminders and the reminder rhythm", () => {
         .where(and(eq(courses.shopId, ctx.shop.id), eq(courses.title, "Open Water Diver")))
         .returning({ id: courses.id });
       if (!course) throw new Error("the seeded shop has no Open Water course");
-      await ctx.db.update(trips).set({ courseId: course.id }).where(eq(trips.id, ctx.reef.id));
+      await ctx.db
+        .update(tripsWithDeleted)
+        .set({ courseId: course.id })
+        .where(eq(tripsWithDeleted.id, ctx.reef.id));
     }
 
     it("still nudges a ready student whose materials are not done, and lists them", async () => {

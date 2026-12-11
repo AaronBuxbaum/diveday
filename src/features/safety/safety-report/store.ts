@@ -13,7 +13,7 @@ import {
   tripAssignments,
   trips,
 } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { shopMonthBounds } from "@/lib/time/zoned";
 import { hasReturned } from "@/lib/trips/trips";
@@ -58,7 +58,6 @@ export async function getSafetyMonth(
       .from(trips)
       .where(
         and(
-          liveTrip(),
           eq(trips.shopId, shopId),
           eq(trips.status, "scheduled"),
           gte(trips.startsAt, from),

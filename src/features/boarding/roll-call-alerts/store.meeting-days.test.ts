@@ -1,6 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, shops, tripScheduleDays, trips } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  shops,
+  tripScheduleDays,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
@@ -41,7 +47,7 @@ async function course(days = [DAY_ONE, DAY_TWO], divers = 1) {
   const { db, shop } = ctx;
   await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Open Water, two Saturdays",

@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, orders, peopleWithRemoved, priorVisits, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { type AboardBlockerKind, aboardBlockerKind } from "@/lib/boarding/readiness";
 import { nowDate } from "@/lib/time/clock";
@@ -97,7 +97,6 @@ export async function rosterFacts(
           // A cancelled departure is not a visit and not a booking ahead —
           // it is the thing that stopped being either.
           eq(trips.status, "scheduled"),
-          liveTrip(),
         ),
       ),
     db

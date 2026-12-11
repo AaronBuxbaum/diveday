@@ -1,7 +1,13 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { activityEventsAllAudiences, bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -752,9 +758,9 @@ describe("a diver's own cancellation on the departure's trail (UX review 2026-10
     const [entry] = await getTripRoster(db, shop.id, trip.id);
     if (!entry) throw new Error("expected a seat");
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ status: "cancelled", cancelledAt: nowDate() })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(
       await recordDiverSelfCancel(db, {
@@ -775,7 +781,10 @@ describe("a diver's own cancellation on the departure's trail (UX review 2026-10
     if (!trip) throw new Error("expected a booked trip");
     const [entry] = await getTripRoster(db, shop.id, trip.id);
     if (!entry) throw new Error("expected a seat");
-    await db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     // A deleted departure is off every trail a staffer reads, so the line has
     // nowhere to be seen; the caller logs the null instead of dropping it.

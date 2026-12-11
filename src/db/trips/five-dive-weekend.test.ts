@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listExecutedDives, upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
-import { bookings, courses, peopleWithRemoved, tripDives, trips } from "@/db/schema";
+import { bookings, courses, peopleWithRemoved, tripDives, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
@@ -61,7 +61,7 @@ describe("five-dive course sessions", () => {
   it("accepts a five-dive course at the database boundary", async () => {
     const { db, shop } = ctx;
     const [trip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         ...tripDetails,
         shopId: shop.id,
@@ -216,7 +216,7 @@ describe("five-dive course sessions", () => {
     ]) {
       await expect(
         db.transaction(async (tx) => {
-          await tx.insert(trips).values({ ...tripDetails, shopId: shop.id, ...invalid });
+          await tx.insert(tripsWithDeleted).values({ ...tripDetails, shopId: shop.id, ...invalid });
         }),
       ).rejects.toThrow();
     }

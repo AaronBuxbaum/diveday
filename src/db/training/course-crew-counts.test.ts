@@ -7,7 +7,7 @@ import {
   shops,
   staffCredentials,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
@@ -125,9 +125,9 @@ describe("courseCrewCountsByTrip", () => {
       { personId: await staffer(db, shop.id, "Eve", "instructor") },
     ]);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ deletedAt: new Date(nowMs()) })
-      .where(eq(trips.id, ours));
+      .where(eq(tripsWithDeleted.id, ours));
     const counts = await courseCrewCountsByTrip(db, shop.id, [theirs, ours]);
     expect(counts.get(theirs)).toEqual(NO_SUPERVISION);
     expect(counts.get(ours)).toEqual(NO_SUPERVISION);

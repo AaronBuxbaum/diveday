@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { onTheWaterByRollCall } from "@/db/boarding/manifests";
@@ -7,8 +7,13 @@ import { getBookingReadiness } from "@/db/boarding/readiness";
 import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
-import { activityEventsAllAudiences, bookings, peopleWithRemoved, trips } from "@/db/schema/index";
-import { liveTrip, seatHeld, seatNotCancelled } from "@/db/trips/trips";
+import {
+  activityEventsAllAudiences,
+  bookings,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema/index";
+import { seatHeld, seatNotCancelled } from "@/db/trips/trips";
 import { activeStaffRecorderId } from "@/features/boarding/no-show";
 import { isCheckedIn } from "@/lib/boarding/presence";
 import { type TurnAwayGate, type TurnAwayReason, turnAwayGate } from "@/lib/boarding/turn-away";
@@ -85,16 +90,19 @@ export async function turnBookingAway(
       .select({
         id: bookings.id,
         status: bookings.status,
-        tripId: trips.id,
-        tripStatus: trips.status,
-        startsAt: trips.startsAt,
+        tripId: tripsWithDeleted.id,
+        tripStatus: tripsWithDeleted.status,
+        startsAt: tripsWithDeleted.startsAt,
         personId: bookings.personId,
         fullName: peopleWithRemoved.fullName,
         identityUnconfirmedAt: bookings.identityUnconfirmedAt,
         identityBookedAs: bookings.identityBookedAs,
       })
       .from(bookings)
-      .innerJoin(trips, and(eq(trips.id, bookings.tripId), liveTrip()))
+      .innerJoin(
+        tripsWithDeleted,
+        and(eq(tripsWithDeleted.id, bookings.tripId), isNull(tripsWithDeleted.deletedAt)),
+      )
       .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(

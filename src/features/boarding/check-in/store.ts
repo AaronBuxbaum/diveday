@@ -19,8 +19,9 @@ import {
   peopleWithRemoved,
   priorVisits,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 import { ARRIVAL_RETRACTION_SUPERSEDED } from "@/lib/boarding/arrival";
 import {
@@ -158,7 +159,6 @@ export async function hasArrivals(db: AppDb, shopId: string, now: Date = nowDate
       and(
         eq(bookings.shopId, shopId),
         eq(trips.shopId, shopId),
-        liveTrip(),
         eq(trips.status, "scheduled"),
         seatNotCancelled,
         gte(trips.startsAt, arrivals.from),
@@ -205,10 +205,10 @@ export async function listCheckInQueue(
       email: peopleWithRemoved.email,
       dateOfBirth: peopleWithRemoved.dateOfBirth,
       identityBookedAs: bookings.identityBookedAs,
-      tripId: trips.id,
-      tripTitle: trips.title,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
+      tripId: tripsWithDeleted.id,
+      tripTitle: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
       bookingStatus: bookings.status,
       checkedIn: seatCheckedIn,
       turnedAwayReason: bookings.turnedAwayReason,
@@ -219,20 +219,20 @@ export async function listCheckInQueue(
     })
     .from(bookings)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
         seatNotCancelled,
-        gte(trips.startsAt, arrivals.from),
-        lte(trips.startsAt, arrivals.to),
-        options.tripId ? eq(trips.id, options.tripId) : undefined,
+        gte(tripsWithDeleted.startsAt, arrivals.from),
+        lte(tripsWithDeleted.startsAt, arrivals.to),
+        options.tripId ? eq(tripsWithDeleted.id, options.tripId) : undefined,
         queryFilter,
       ),
     )
-    .orderBy(asc(trips.startsAt), asc(peopleWithRemoved.fullName));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(peopleWithRemoved.fullName));
 
   const tripIds = [...new Set(rows.map((row) => row.tripId))];
   const readinessByBooking = new Map<string, ReadinessResult>();
@@ -313,7 +313,6 @@ async function queueVisitHistory(
           inArray(bookings.personId, personIds),
           seatNotCancelled,
           ne(bookings.status, "no_show"),
-          liveTrip(),
           lte(trips.startsAt, through),
         ),
       ),
@@ -646,14 +645,14 @@ export async function checkInBooking(
         arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
         claimedAt: bookings.claimedAt,
         seatReopenedAt: bookings.seatReopenedAt,
-        tripStartsAt: trips.startsAt,
-        tripId: trips.id,
-        tripStatus: trips.status,
+        tripStartsAt: tripsWithDeleted.startsAt,
+        tripId: tripsWithDeleted.id,
+        tripStatus: tripsWithDeleted.status,
         personId: peopleWithRemoved.id,
         personName: peopleWithRemoved.fullName,
       })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
@@ -840,12 +839,12 @@ export async function undoCheckInBooking(
         arrivalTrailAfterSeq: bookings.arrivalTrailAfterSeq,
         claimedAt: bookings.claimedAt,
         seatReopenedAt: bookings.seatReopenedAt,
-        tripStartsAt: trips.startsAt,
-        tripId: trips.id,
+        tripStartsAt: tripsWithDeleted.startsAt,
+        tripId: tripsWithDeleted.id,
         personName: peopleWithRemoved.fullName,
       })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(

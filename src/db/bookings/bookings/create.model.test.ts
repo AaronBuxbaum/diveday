@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { seatHeld } from "@/db/trips/trips-queries";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
@@ -95,9 +95,9 @@ async function walkTheParties() {
   });
   if (!trip) throw new Error("model departure not created");
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ diverCapacity: DIVER_PLACES, snorkelerPriceCents: 0 })
-    .where(eq(trips.id, trip.id));
+    .where(eq(tripsWithDeleted.id, trip.id));
   const world: World = { shopId: shop.id, tripId: trip.id };
   const nobody: State = UNITS.map(() => false);
   return walkEveryState<State, Step, Real>({

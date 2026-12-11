@@ -10,7 +10,7 @@ import {
   peopleWithRemoved,
   rollCallEventsBothSubjects,
   tripAssignments,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
 } from "@/db/schema";
 import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";

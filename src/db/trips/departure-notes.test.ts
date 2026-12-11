@@ -10,7 +10,7 @@ import {
   peopleWithRemoved,
   shops,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_NOTES_PER_DEPARTURE } from "@/lib/trips/departure-notes";
@@ -169,7 +169,10 @@ describe("sendDepartureNote", () => {
   it("refuses a rehearsal: nothing about one is sent", async () => {
     const { db, shop } = ctx;
     const trip = await departure(db, shop.id);
-    await db.update(trips).set({ isRehearsal: true, isPrivate: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await checkDepartureNote(db, { shopId: shop.id, tripId: trip.id, body: NOTE })).toEqual({
       ok: false,
       reason: "not_found",
@@ -237,9 +240,9 @@ describe("sendDepartureNote", () => {
     await book(db, shop.id, course.id, { email: "note-day-three@example.com" });
     const dayOne = new Date(nowDate().getTime() - 30 * HOUR);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: dayOne, endsAt: new Date(dayOne.getTime() + 52 * HOUR) })
-      .where(eq(trips.id, course.id));
+      .where(eq(tripsWithDeleted.id, course.id));
     for (const day of days(dayOne)) {
       await db
         .update(tripScheduleDays)

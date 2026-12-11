@@ -11,7 +11,7 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import {
   manifestChangedPush,
@@ -188,7 +188,7 @@ function followersOf(db: AppDb, shopId: string, tripId: string) {
       db
         .select({ one: sql`1` })
         .from(trips)
-        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip(), notRehearsal())),
+        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), notRehearsal(trips))),
     ),
     exists(
       db
@@ -349,7 +349,7 @@ export async function pushManifestChanged(
       .select({ startsAt: trips.startsAt, endsAt: trips.endsAt })
       .from(trips)
       // A rehearsal pushes nothing to anyone (ADR 20261012-rehearsal-departures).
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip(), notRehearsal()))
+      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), notRehearsal(trips)))
       .limit(1);
     if (!trip) return;
     // Read as typed columns and compared in JS rather than as one `greatest(…)`

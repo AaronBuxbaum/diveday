@@ -8,7 +8,7 @@ import {
   orders,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import { pagedOrdersByDay } from "./orders";
@@ -43,7 +43,7 @@ async function person(db: AppDb, shopId: string, fullName: string) {
 
 async function trip(db: AppDb, shopId: string, startsAt: Date, priceCents = 9_500) {
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Two-Tank Reef",

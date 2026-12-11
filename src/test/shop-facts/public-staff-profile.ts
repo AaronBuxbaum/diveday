@@ -22,8 +22,8 @@ export async function introduceAssignedInstructor({ db, shop, now }: FactContext
     .innerJoin(userAccounts, eq(userAccounts.personId, people.id))
     .where(
       and(
-        livePublicTripForShop(shop.id),
-        notRehearsal(),
+        livePublicTripForShop(trips, shop.id),
+        notRehearsal(trips),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, now),
         eq(courses.isActive, true),

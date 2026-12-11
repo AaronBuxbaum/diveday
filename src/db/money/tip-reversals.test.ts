@@ -9,7 +9,7 @@ import {
   peopleWithRemoved,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { crewTipShare, tipsByDeparture } from "@/features/after-the-dive/crew-tips";
 import { assembleCrewSheet } from "@/features/crew-and-boats/crew-sheet/rules";
@@ -45,7 +45,7 @@ async function setup(db: AppDb) {
   if (!ana || !ben || !diver) throw new Error("people insert failed");
   const startsAt = new Date("2026-10-07T13:00:00Z");
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Reef",

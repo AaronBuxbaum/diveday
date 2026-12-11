@@ -8,9 +8,9 @@ import {
   people,
   peopleWithRemoved,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { startReadMark } from "@/db/trips/trip-read-marks";
-import { liveTrip } from "@/db/trips/trips-live";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import { seatName } from "@/lib/bookings/held-seat";
 import { isUuid } from "@/lib/platform/uuid";
@@ -120,14 +120,14 @@ export async function addInternalNote(
         diverName: peopleWithRemoved.fullName,
       })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
           eq(bookings.tripId, input.tripId),
           eq(bookings.shopId, input.shopId),
-          eq(trips.shopId, input.shopId),
+          eq(tripsWithDeleted.shopId, input.shopId),
         ),
       )
       .limit(1);
@@ -704,14 +704,17 @@ export async function listDiverRecordNotes(db: AppDb, shopId: string, personId: 
     .select({
       note: internalNotes,
       authorName: peopleWithRemoved.fullName,
-      tripId: trips.id,
-      tripTitle: trips.title,
-      tripStartsAt: trips.startsAt,
+      tripId: tripsWithDeleted.id,
+      tripTitle: tripsWithDeleted.title,
+      tripStartsAt: tripsWithDeleted.startsAt,
     })
     .from(internalNotes)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, internalNotes.createdByPersonId))
     .leftJoin(bookings, eq(bookings.id, internalNotes.bookingId))
-    .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .leftJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(
       and(
         eq(internalNotes.shopId, shopId),
@@ -971,7 +974,6 @@ export async function recordTripActivity(db: DbExecutor, input: TripActivityInpu
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, input.actorPersonId))
     .where(
       and(
-        liveTrip(),
         eq(trips.id, input.tripId),
         eq(trips.shopId, input.shopId),
         eq(peopleWithRemoved.shopId, input.shopId),
@@ -1048,10 +1050,9 @@ export async function recordSystemTripActivity(
   input: { shopId: string; tripId: string; reason: SystemReason },
 ) {
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    // diveday:allow-deleted-trips: the call-off line is written as the departure is called off.
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.id, input.tripId), eq(tripsWithDeleted.shopId, input.shopId)))
     .limit(1);
   if (!trip) return null;
   const [event] = await db

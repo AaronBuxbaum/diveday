@@ -36,7 +36,6 @@ import type { AppDb } from "@/db/client";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { withExplicitSslMode } from "@/db/platform/connection-string";
 import { people, personRoles, shops, trips, userAccounts } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { listShopDayDepartures } from "@/db/trips/trips-queries";
 import { tomorrowNoon } from "@/features/day/today";
 import { isStaff, type Role } from "@/lib/accounts/authz";
@@ -79,14 +78,7 @@ async function departuresToRead(
   const next = await db
     .select({ id: trips.id, startsAt: trips.startsAt })
     .from(trips)
-    .where(
-      and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        gte(trips.startsAt, now),
-      ),
-    )
+    .where(and(eq(trips.shopId, shopId), eq(trips.status, "scheduled"), gte(trips.startsAt, now)))
     .orderBy(asc(trips.startsAt))
     .limit(1);
   return { which: "next", departures: next };

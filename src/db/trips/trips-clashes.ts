@@ -14,10 +14,9 @@ import {
 } from "drizzle-orm";
 import { type AnyPgColumn, alias } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
-import { boats, tripScheduleDays, trips } from "@/db/schema";
+import { boats, tripScheduleDays, trips, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
-import { liveTrip } from "./trips-live";
 import { tripShiftPlan } from "./trips-schedule";
 
 /**
@@ -110,7 +109,7 @@ export async function proposedDepartureWindows(
   const [trip] = await db
     .select({ startsAt: trips.startsAt, endsAt: trips.endsAt })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!trip) return null;
   const shift = tripShiftPlan(trip.startsAt, newStartsAt, timeZone);
@@ -159,25 +158,29 @@ export async function boatClashesByTrip(
   const byTrip = new Map<string, BoatClash[]>();
   if (tripIds.length === 0) return byTrip;
 
-  const subject = alias(trips, "subject_trip");
+  const subject = alias(tripsWithDeleted, "subject_trip");
   const subjectDay = alias(tripScheduleDays, "subject_day");
   const rows = await db
     .select({
       tripId: subject.id,
       subjectStartsAt: subject.startsAt,
       subjectLegStartsAt: subjectDay.startsAt,
-      otherTripId: trips.id,
-      otherTitle: trips.title,
+      otherTripId: tripsWithDeleted.id,
+      otherTitle: tripsWithDeleted.title,
       boatName: boats.name,
     })
     .from(subject)
     .leftJoin(subjectDay, eq(subjectDay.tripId, subject.id))
     .innerJoin(boats, and(eq(boats.id, subject.boatId), eq(boats.shopId, shopId)))
     .innerJoin(
-      trips,
-      and(eq(trips.boatId, subject.boatId), ne(trips.id, subject.id), eq(trips.shopId, shopId)),
+      tripsWithDeleted,
+      and(
+        eq(tripsWithDeleted.boatId, subject.boatId),
+        ne(tripsWithDeleted.id, subject.id),
+        eq(tripsWithDeleted.shopId, shopId),
+      ),
     )
-    .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, trips.id))
+    .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, tripsWithDeleted.id))
     .where(
       and(
         inArray(subject.id, [...tripIds]),
@@ -185,12 +188,15 @@ export async function boatClashesByTrip(
         eq(subject.status, "scheduled"),
         isNull(subject.deletedAt),
         isNotNull(subject.boatId),
-        liveTrip(),
-        eq(trips.status, "scheduled"),
-        windowsOverlap(legWindow(tripScheduleDays, trips), legWindow(subjectDay, subject)),
+        isNull(tripsWithDeleted.deletedAt),
+        eq(tripsWithDeleted.status, "scheduled"),
+        windowsOverlap(
+          legWindow(tripScheduleDays, tripsWithDeleted),
+          legWindow(subjectDay, subject),
+        ),
       ),
     )
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
 
   const seen = new Set<string>();
   for (const row of rows) {
@@ -235,7 +241,7 @@ export async function boatMoveClashes(
     .select({ boatId: trips.boatId, boatName: boats.name })
     .from(trips)
     .innerJoin(boats, and(eq(boats.id, trips.boatId), eq(boats.shopId, shopId)))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!trip?.boatId) return [];
   const proposed = await proposedDepartureWindows(db, shopId, tripId, newStartsAt, timeZone);
@@ -247,7 +253,6 @@ export async function boatMoveClashes(
     .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, trips.id))
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         eq(trips.boatId, trip.boatId),

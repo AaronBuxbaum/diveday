@@ -6,10 +6,10 @@ import {
   bookings,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import { staffLogins } from "@/features/messages/desk-pings";
 import {
   type NotificationProvider,
@@ -52,19 +52,25 @@ export type SeatSoldSummary = { shops: number; sent: number; failed: number; sea
 /** The departures that sold seats in `(since, through]`, soonest first. */
 async function seatsSoldBetween(db: AppDb, shopId: string, since: Date, through: Date) {
   return db
-    .select({ title: trips.title, startsAt: trips.startsAt, seats: count(bookings.id) })
+    .select({
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      seats: count(bookings.id),
+    })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), isNull(tripsWithDeleted.deletedAt)),
+    )
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
+        eq(tripsWithDeleted.shopId, shopId),
         eq(bookings.status, "booked"),
-        eq(trips.status, "scheduled"),
+        eq(tripsWithDeleted.status, "scheduled"),
         gt(bookings.createdAt, since),
         lte(bookings.createdAt, through),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(tripsWithDeleted),
         notExists(
           db
             .select({ one: activityEventsAllAudiences.id })
@@ -80,8 +86,8 @@ async function seatsSoldBetween(db: AppDb, shopId: string, since: Date, through:
         ),
       ),
     )
-    .groupBy(trips.id, trips.title, trips.startsAt)
-    .orderBy(trips.startsAt, trips.title, trips.id);
+    .groupBy(tripsWithDeleted.id, tripsWithDeleted.title, tripsWithDeleted.startsAt)
+    .orderBy(tripsWithDeleted.startsAt, tripsWithDeleted.title, tripsWithDeleted.id);
 }
 
 /** Owners and managers are sent the seat-sold email; nobody else. */

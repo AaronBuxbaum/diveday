@@ -9,7 +9,7 @@ import {
   personRoles,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -43,7 +43,7 @@ async function departureWithCrew(db: AppDb) {
   if (!shop) throw new Error("shop insert returned no row");
   const startsAt = new Date(nowDate().getTime() - HOUR_MS);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Two-Tank Reef",

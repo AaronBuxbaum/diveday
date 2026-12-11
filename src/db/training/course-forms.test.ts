@@ -14,7 +14,7 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -64,19 +64,19 @@ async function courseContext() {
       bookingId: bookings.id,
       personId: peopleWithRemoved.id,
       fullName: peopleWithRemoved.fullName,
-      tripId: trips.id,
-      courseId: trips.courseId,
+      tripId: tripsWithDeleted.id,
+      courseId: tripsWithDeleted.courseId,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
-        isNotNull(trips.courseId),
+        isNotNull(tripsWithDeleted.courseId),
         ne(bookings.status, "cancelled"),
-        ne(trips.status, "cancelled"),
-        gt(trips.startsAt, now),
+        ne(tripsWithDeleted.status, "cancelled"),
+        gt(tripsWithDeleted.startsAt, now),
       ),
     )
     .limit(1);
@@ -948,12 +948,12 @@ async function retime(
 ) {
   const day = 24 * 60 * 60 * 1000;
   await ctx.db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       startsAt: new Date(ctx.now.getTime() + startDays * day),
       endsAt: new Date(ctx.now.getTime() + endDays * day),
     })
-    .where(eq(trips.id, ctx.seat.tripId));
+    .where(eq(tripsWithDeleted.id, ctx.seat.tripId));
 }
 
 /** Backdate a form's requirement and its first version to before the session began. */

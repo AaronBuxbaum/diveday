@@ -5,7 +5,7 @@ import {
   deals,
   paymentOperationIntents,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -62,9 +62,9 @@ describe("reserveDiscountUse", () => {
       .set({ stripeObjectId: "cs_caps_first" })
       .where(eq(paymentOperationIntents.id, first.id));
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!trip) throw new Error("seeded shop has no trip");
     await db.insert(checkoutsOfEitherPurpose).values({
@@ -89,9 +89,9 @@ describe("reserveDiscountUse", () => {
   ] as const)("%s", async (_name, minutesLeft, outcome) => {
     const { db, shop, promo } = await cappedCode(1);
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!trip) throw new Error("seeded shop has no trip");
     await db.insert(checkoutsOfEitherPurpose).values({
@@ -164,9 +164,9 @@ describe("reserveDiscountUse", () => {
 async function tripDeal(maxRedemptions: number) {
   const { db, shop } = ctx;
   const [trip] = await db
-    .select({ id: trips.id, startsAt: trips.startsAt })
-    .from(trips)
-    .where(eq(trips.shopId, shop.id))
+    .select({ id: tripsWithDeleted.id, startsAt: tripsWithDeleted.startsAt })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shop.id))
     .limit(1);
   if (!trip) throw new Error("seeded shop has no trip");
   const [deal] = await db

@@ -79,7 +79,6 @@ async function source(tx: DbExecutor, input: Context) {
         eq(tripBlowouts.shopId, input.shopId),
         eq(trips.id, input.tripId),
         eq(trips.status, "cancelled"),
-        isNull(trips.deletedAt),
       ),
     );
   return row;

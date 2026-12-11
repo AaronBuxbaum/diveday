@@ -15,7 +15,7 @@ import {
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
-import { trips } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * After the dive: recap photos, reviews and their moderation, recap pulses.
@@ -41,7 +41,7 @@ export const recapPhotos = pgTable(
       .references(() => bookings.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     imageUrl: text("image_url").notNull(),
     caption: text("caption"),
     /**
@@ -75,7 +75,7 @@ export const tripRecapPhotos = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     imageUrl: text("image_url").notNull(),
     uploadedByPersonId: uuid("uploaded_by_person_id")
       .notNull()
@@ -115,7 +115,7 @@ export const tripReviews = pgTable(
       .references(() => bookings.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     personId: uuid("person_id")
       .notNull()
       .references(() => peopleWithRemoved.id),
@@ -343,7 +343,7 @@ export const recapPulses = pgTable(
       .references(() => bookings.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     personId: uuid("person_id")
       .notNull()
       .references(() => peopleWithRemoved.id),

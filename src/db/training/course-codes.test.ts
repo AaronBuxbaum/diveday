@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, courseElearningCodes, trips } from "@/db/schema/index";
+import { bookings, courseElearningCodes, tripsWithDeleted } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -27,9 +27,9 @@ async function courseContext() {
   const funDive = upcoming.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
   if (!session || !funDive) throw new Error("the seeded shop is missing a course session");
   const [courseRow] = await db
-    .select({ courseId: trips.courseId })
-    .from(trips)
-    .where(eq(trips.id, session.id));
+    .select({ courseId: tripsWithDeleted.courseId })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, session.id));
   const courseId = courseRow?.courseId;
   if (!courseId) throw new Error("the course session has no course");
   const students = await getTripRoster(db, shop.id, session.id);

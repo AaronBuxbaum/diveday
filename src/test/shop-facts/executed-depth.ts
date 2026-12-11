@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import type { AppDb } from "@/db/client";
-import { shops, trips } from "@/db/schema/index";
+import { shops, tripsWithDeleted } from "@/db/schema/index";
 import { DEMO_TODAY_TRIP_TITLE } from "@/db/seed/trips";
 import { listStaff } from "@/db/trips/trips";
 import { FactRefused } from "./refusal";
@@ -19,9 +19,11 @@ export async function seedExecutedDepth(
   args: z.infer<typeof executedDepthArgs>,
 ) {
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, DEMO_TODAY_TRIP_TITLE)))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(
+      and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, DEMO_TODAY_TRIP_TITLE)),
+    )
     .limit(1);
   const owner = (await listStaff(db, shopId)).find((staff) => staff.roles.includes("owner"));
   if (!trip || !owner) throw new FactRefused("no_trip_or_owner");

@@ -17,7 +17,7 @@ import {
   courses,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { seatNotCancelled, tripRosterOrder, tripRosterWhere } from "@/db/trips/trips";
 
@@ -55,9 +55,9 @@ const markRecorder = alias(peopleWithRemoved, "payment_mark_recorder");
 const markColumns = {
   participantType: bookings.participantType,
   trip: {
-    priceCents: trips.priceCents,
-    snorkelerPriceCents: trips.snorkelerPriceCents,
-    riderPriceCents: trips.riderPriceCents,
+    priceCents: tripsWithDeleted.priceCents,
+    snorkelerPriceCents: tripsWithDeleted.snorkelerPriceCents,
+    riderPriceCents: tripsWithDeleted.riderPriceCents,
   },
   courseTitle: courses.title,
   coursePriceCents: courses.priceCents,
@@ -135,9 +135,12 @@ export async function paymentMarkFactsForTrip(
   const rows = await db
     .select({ bookingId: bookings.id, ...markColumns })
     .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
+    .leftJoin(courses, and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, shopId)))
     .leftJoin(
       bookingPayments,
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, shopId)),
@@ -146,7 +149,6 @@ export async function paymentMarkFactsForTrip(
       markRecorder,
       and(eq(markRecorder.id, bookingPayments.recordedByPersonId), eq(markRecorder.shopId, shopId)),
     )
-    // diveday:allow-deleted-trips: read for a departure the roster page has already resolved.
     .where(and(eq(bookings.tripId, tripId), eq(bookings.shopId, shopId)));
   return new Map(rows.map((row) => [row.bookingId, markFacts(row)]));
 }
@@ -167,9 +169,12 @@ export async function getTripRosterWithPaymentMarks(db: AppDb, shopId: string, t
     })
     .from(bookings)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, shopId)))
+    .leftJoin(courses, and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, shopId)))
     .leftJoin(
       bookingPayments,
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, shopId)),
@@ -178,7 +183,6 @@ export async function getTripRosterWithPaymentMarks(db: AppDb, shopId: string, t
       markRecorder,
       and(eq(markRecorder.id, bookingPayments.recordedByPersonId), eq(markRecorder.shopId, shopId)),
     )
-    // diveday:allow-deleted-trips: read for a departure the roster page has already resolved.
     .where(tripRosterWhere(shopId, tripId))
     .orderBy(...tripRosterOrder);
   return {

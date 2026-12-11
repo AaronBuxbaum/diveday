@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { setBookingPayment } from "@/db/money/payments";
 import { listUnfinished } from "@/db/platform/unfinished";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
 import { reinstateTrip } from "@/db/trips/trips-minimum";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -27,14 +27,20 @@ describe("a departure's cancellation time", () => {
   it("is refused missing on a cancelled departure", async () => {
     const { db, tripId } = await departure();
     await expect(
-      db.update(trips).set({ status: "cancelled" }).where(eq(trips.id, tripId)),
+      db
+        .update(tripsWithDeleted)
+        .set({ status: "cancelled" })
+        .where(eq(tripsWithDeleted.id, tripId)),
     ).rejects.toMatchObject(checkViolation);
   });
 
   it("is refused on a departure that still sails", async () => {
     const { db, tripId } = await departure();
     await expect(
-      db.update(trips).set({ cancelledAt: nowDate() }).where(eq(trips.id, tripId)),
+      db
+        .update(tripsWithDeleted)
+        .set({ cancelledAt: nowDate() })
+        .where(eq(tripsWithDeleted.id, tripId)),
     ).rejects.toMatchObject(checkViolation);
   });
 

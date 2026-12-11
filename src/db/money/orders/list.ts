@@ -3,7 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { personNameMatch } from "@/db/people/person-search";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import type { OrderStatus } from "@/db/schema";
-import { bookings, orderLineItems, orders, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, orderLineItems, orders, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { containsPattern } from "@/lib/platform/like-pattern";
 
@@ -68,7 +68,7 @@ export function shopOrderWhere(shopId: string, filter: ShopOrderFilter) {
     // not — the non-null assertion is the shape drizzle's own types force here.
     const matches = or(
       personNameMatch(peopleWithRemoved, filter.q),
-      ilike(trips.title, containsPattern(filter.q)),
+      ilike(tripsWithDeleted.title, containsPattern(filter.q)),
       ilike(orders.description, containsPattern(filter.q)),
     );
     if (matches) conditions.push(matches);
@@ -134,17 +134,17 @@ export async function listShopOrders(
         // And the departure, because `?q=` matches its title: a join the row
         // query makes and the count does not is precisely the pager promising
         // pages that render nothing.
-        .leftJoin(trips, eq(trips.id, bookings.tripId))
+        .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
         .where(where);
       return counted?.total ?? 0;
     },
     fetchRows: async (offset, limit) =>
       db
-        .select({ order: orders, person: peopleWithRemoved, trip: trips })
+        .select({ order: orders, person: peopleWithRemoved, trip: tripsWithDeleted })
         .from(orders)
         .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
         .leftJoin(bookings, eq(bookings.id, orders.bookingId))
-        .leftJoin(trips, eq(trips.id, bookings.tripId))
+        .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
         .where(where)
         // The diver's name, then `orders.id`, break ties on the non-unique
         // timestamp: the id so a row can never land on two pages (or on none)
@@ -278,7 +278,7 @@ export async function countShopOrders(
     .from(orders)
     .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
     .leftJoin(bookings, eq(bookings.id, orders.bookingId))
-    .leftJoin(trips, eq(trips.id, bookings.tripId))
+    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(shopOrderWhere(shopId, filter));
   return counted?.total ?? 0;
 }
@@ -298,10 +298,10 @@ export const ORDER_DEFAULT_RANGE_DAYS = 90;
 /** Payment records for one diver, used by the person-first diver workspace. */
 export async function listOrdersForPerson(db: DbExecutor, shopId: string, personId: string) {
   return db
-    .select({ order: orders, trip: trips })
+    .select({ order: orders, trip: tripsWithDeleted })
     .from(orders)
     .leftJoin(bookings, eq(bookings.id, orders.bookingId))
-    .leftJoin(trips, eq(trips.id, bookings.tripId))
+    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(orders.shopId, shopId), eq(orders.personId, personId)))
     .orderBy(desc(orders.createdAt));
 }

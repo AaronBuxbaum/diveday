@@ -25,7 +25,6 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -169,7 +168,7 @@ export async function listOutstandingLastMinutePromos(
         .select({ total: count() })
         .from(deals)
         .innerJoin(trips, and(eq(trips.id, deals.tripId), eq(trips.shopId, deals.shopId)))
-        .where(and(scope, liveTrip()));
+        .where(scope);
       return counted?.total ?? 0;
     },
     fetchRows: async (offset, limit) =>
@@ -181,7 +180,7 @@ export async function listOutstandingLastMinutePromos(
         })
         .from(deals)
         .innerJoin(trips, and(eq(trips.id, deals.tripId), eq(trips.shopId, deals.shopId)))
-        .where(and(scope, liveTrip()))
+        .where(scope)
         .orderBy(asc(deals.expiresAt), asc(trips.startsAt), asc(trips.title), asc(deals.id))
         .limit(limit)
         .offset(offset),
@@ -274,7 +273,6 @@ export async function tripIdsSuitedToADeal(
         eq(trips.diveMode, "boat"),
         eq(trips.isPrivate, false),
         isNull(trips.courseId),
-        liveTrip(),
       ),
     );
   return new Set(rows.map((row) => row.id));

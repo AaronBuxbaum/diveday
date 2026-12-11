@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema/index";
@@ -52,7 +52,6 @@ export async function countHeadsOnADepartureNobodyWillMove(
         eq(bookings.shopId, shopId),
         eq(bookings.status, "booked"),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         // Still ahead: the board's stream is a keyset page of *upcoming*
         // departures, so a past one would be marked and then not be there to
         // open the panel from.

@@ -3,7 +3,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { crewNotices, trips } from "@/db/schema";
+import { crewNotices, tripsWithDeleted } from "@/db/schema";
 import { CALLER_CHECKED_LINKS } from "@/test/cross-shop/caller-checked-links";
 import {
   type DbFunction,
@@ -77,13 +77,13 @@ const CANARIES: Record<string, Callable> = {
   leakyRead: (db, _shopId, tripId) =>
     db
       .select()
-      .from(trips)
-      .where(eq(trips.id, tripId as string)),
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId as string)),
   leakyWrite: async (db, input) => {
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ title: "Renamed by shop B" })
-      .where(eq(trips.id, (input as { tripId: string }).tripId));
+      .where(eq(tripsWithDeleted.id, (input as { tripId: string }).tripId));
   },
   // The row is shop B's own, so shop A's rows do not change: only the link shows.
   leakyLink: async (db, shopId, tripId, actorPersonId) => {
@@ -98,8 +98,8 @@ const CANARIES: Record<string, Callable> = {
     const { shopId, tripId } = input as { shopId: string; tripId: string };
     return db
       .select()
-      .from(trips)
-      .where(eq(trips.id, tripId))
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId))
       .then((rows) => rows.filter((row) => row.shopId === shopId));
   },
 };

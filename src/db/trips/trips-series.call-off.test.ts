@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
@@ -65,7 +65,7 @@ async function occurrenceDatesOf(
   const rows = await db
     .select({ date: trips.seriesOccurrenceDate })
     .from(trips)
-    .where(and(eq(trips.seriesId, seriesId), isNull(trips.deletedAt)));
+    .where(eq(trips.seriesId, seriesId));
   return rows
     .map((row) => row.date)
     .filter((date): date is string => date !== null)

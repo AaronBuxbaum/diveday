@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, trips } from "@/db/schema/index";
+import { boats, tripsWithDeleted } from "@/db/schema/index";
 import { listBoats } from "@/features/crew-and-boats/boats/store";
 import { fileScopedShopContext } from "@/test/db";
 import { FIRST_BOAT_CAPACITY } from "./rules";
@@ -47,7 +47,10 @@ describe("createFirstDay", () => {
     expect(boat?.capacity).toBe(FIRST_BOAT_CAPACITY);
     expect(boat?.shopId).toBe(shop.id);
 
-    const [trip] = await db.select().from(trips).where(eq(trips.id, created.tripId));
+    const [trip] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, created.tripId));
     expect(trip?.boatId).toBe(created.boatId);
     expect(trip?.diveMode).toBe("boat");
     expect(trip?.capacity).toBe(FIRST_BOAT_CAPACITY);
@@ -67,7 +70,10 @@ describe("createFirstDay", () => {
       now: new Date("2026-09-01T21:00:00Z"),
     });
     if (!created) throw new Error("createFirstDay refused a well-formed first day");
-    const [trip] = await db.select().from(trips).where(eq(trips.id, created.tripId));
+    const [trip] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, created.tripId));
     expect(trip?.isPrivate).toBe(true);
     expect(trip?.priceCents).toBeNull();
   });
@@ -81,7 +87,10 @@ describe("createFirstDay", () => {
       now: new Date("2026-09-02T03:00:00Z"),
     });
     if (!created) throw new Error("createFirstDay refused a well-formed first day");
-    const [trip] = await db.select().from(trips).where(eq(trips.id, created.tripId));
+    const [trip] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, created.tripId));
     expect(trip?.startsAt.toISOString()).toBe("2026-09-02T12:00:00.000Z");
   });
 
@@ -93,7 +102,10 @@ describe("createFirstDay", () => {
       now: new Date("2026-09-01T15:00:00Z"),
     });
     if (!created) throw new Error("a late departure should still be created");
-    const [trip] = await db.select().from(trips).where(eq(trips.id, created.tripId));
+    const [trip] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, created.tripId));
     expect(trip?.startsAt.toISOString()).toBe("2026-09-03T02:00:00.000Z");
     expect(trip?.endsAt.toISOString()).toBe("2026-09-03T03:59:00.000Z");
   });

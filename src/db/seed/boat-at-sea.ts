@@ -28,11 +28,11 @@ import {
   tripLenses,
   tripRequirements,
   trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { liveTrip } from "@/db/trips/trips-live";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { depthToMeters } from "@/lib/sites/depth-units";
 import { nowDate } from "@/lib/time/clock";
@@ -162,7 +162,7 @@ async function seedBoatAtSeaWithinTransaction(db: DbExecutor, shopId: string): P
     .limit(1);
 
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       boatId: await freeHull(db, shopId, plan),
@@ -300,7 +300,7 @@ type Diver = { personId: string; fullName: string; bookingId: string };
 async function seatTheDivers(
   db: DbExecutor,
   shopId: string,
-  trip: typeof trips.$inferSelect,
+  trip: typeof tripsWithDeleted.$inferSelect,
   plan: DemoAtSeaDeparture,
   recorderId: string,
 ): Promise<Diver[]> {
@@ -310,8 +310,8 @@ async function seatTheDivers(
   const seated = db
     .selectDistinct({ personId: bookings.personId })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(and(eq(bookings.shopId, shopId), gte(trips.startsAt, today.from)));
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .where(and(eq(bookings.shopId, shopId), gte(tripsWithDeleted.startsAt, today.from)));
   const carded = db
     .select({ personId: cards.personId })
     .from(cards)
@@ -368,7 +368,7 @@ async function seatTheDivers(
 async function writeSeats(
   db: DbExecutor,
   shopId: string,
-  trip: typeof trips.$inferSelect,
+  trip: typeof tripsWithDeleted.$inferSelect,
   plan: DemoAtSeaDeparture,
   recorderId: string,
   template: NonNullable<Awaited<ReturnType<typeof getCurrentWaiverTemplate>>>,
@@ -454,7 +454,7 @@ async function writeTheRecord(
   db: DbExecutor,
   shopId: string,
   ctx: {
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     plan: DemoAtSeaDeparture | DemoFinishedDuskDeparture;
     divers: Diver[];
     crew: { personId: string; tripRole: TripAssignmentRole }[];
@@ -688,7 +688,6 @@ export async function bringDemoBoatsAtSeaHome(
         // would turn a cancelled departure into a dive day for every seat.
         eq(trips.status, "scheduled"),
         lte(trips.endsAt, now),
-        liveTrip(),
       ),
     );
   let home = 0;
@@ -716,9 +715,15 @@ async function bringBoatHome(
   // avoids a trip→shop / shop→trip deadlock with an overlapping hourly pass.
   if (!(await isDemoShopWithDemoOwnerOrCaptainAccount(db, trip.shopId))) return false;
   const [locked] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.id, trip.id), eq(trips.status, "scheduled"), liveTrip()))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(
+      and(
+        eq(tripsWithDeleted.id, trip.id),
+        eq(tripsWithDeleted.status, "scheduled"),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
     .limit(1)
     .for("update");
   if (!locked) return false;

@@ -1,7 +1,6 @@
-import { and, eq, inArray, isNull, notExists } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray, isNull, notExists } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { incidentReports, shops, tripSightings, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import { incidentReports, shops, tripSightings, trips, tripsWithDeleted } from "@/db/schema/index";
 import {
   RECAP_LINE_FEATURE,
   type RecapLog,
@@ -46,10 +45,10 @@ export async function recapLogFor(
   namesIn: MarineLifeNamesIn,
 ): Promise<RecapLog | null> {
   const [row] = await db
-    .select({ trip: trips, shop: shops })
+    .select({ trip: getViewSelectedFields(trips), shop: shops })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   // Sightings switched off on Features: nothing logged is read into a line,
   // so neither "Draft it" nor the send-time highlight has facts to write from.
@@ -180,13 +179,13 @@ export async function autoFillRecapLine(
     // Asked again in the write itself: the call above takes seconds, and a
     // report filed meanwhile must still keep the line off this departure.
     const [written] = await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ recapShoutout: line })
       .where(
         and(
-          eq(trips.id, trip.id),
-          eq(trips.shopId, trip.shopId),
-          isNull(trips.recapShoutout),
+          eq(tripsWithDeleted.id, trip.id),
+          eq(tripsWithDeleted.shopId, trip.shopId),
+          isNull(tripsWithDeleted.recapShoutout),
           notExists(
             db
               .select({ id: incidentReports.id })
@@ -201,7 +200,7 @@ export async function autoFillRecapLine(
           ),
         ),
       )
-      .returning({ id: trips.id });
+      .returning({ id: tripsWithDeleted.id });
     return Boolean(written);
   } catch {
     return false;
@@ -212,10 +211,9 @@ export async function autoFillRecapLine(
 export async function recapHighlights(db: AppDb, tripIds: string[]): Promise<Map<string, string>> {
   if (tripIds.length === 0) return new Map();
   const rows = await db
-    .select({ id: trips.id, line: trips.recapShoutout })
-    .from(trips)
-    // diveday:allow-deleted-trips: ids the recap scan already read as live.
-    .where(inArray(trips.id, tripIds));
+    .select({ id: tripsWithDeleted.id, line: tripsWithDeleted.recapShoutout })
+    .from(tripsWithDeleted)
+    .where(inArray(tripsWithDeleted.id, tripIds));
   return new Map(
     rows.flatMap((row) => (row.line?.trim() ? [[row.id, row.line.trim()] as const] : [])),
   );

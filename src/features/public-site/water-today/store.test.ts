@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { executedDives, shops, trips } from "@/db/schema";
+import { executedDives, shops, tripsWithDeleted } from "@/db/schema";
 import { LISTED_SHOP_SLUGS } from "@/db/seed/listed-shops";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { waterArea } from "@/features/public-site/water-areas";
@@ -32,7 +32,7 @@ async function listedShop(slug: string) {
 async function loggedYesterday(shopId: string, visibility: string) {
   const endsAt = new Date(nowMs() - 24 * HOUR);
   const [trip] = await ctx.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: `Yesterday ${visibility}`,
@@ -42,7 +42,7 @@ async function loggedYesterday(shopId: string, visibility: string) {
       plannedDives: 1,
       priceCents: 13000,
     })
-    .returning({ id: trips.id });
+    .returning({ id: tripsWithDeleted.id });
   if (!trip) throw new Error("trip insert returned no row");
   await ctx.db.insert(executedDives).values({
     shopId,

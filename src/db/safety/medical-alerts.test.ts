@@ -9,7 +9,7 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -477,16 +477,19 @@ describe("the medical alerts print", () => {
     const { db, shop, trip, person } = await signedWith(alert);
     const owner = await staffer(db, shop.id, ["owner"]);
     const [otherShopTrip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(ne(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(ne(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (otherShopTrip) {
       await expect(
         printMedicalAlerts(db, { shopId: shop.id, tripId: otherShopTrip.id, printerId: owner }),
       ).resolves.toEqual({ ok: false, reason: "not_found" });
     }
-    await db.update(trips).set({ deletedAt: now }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: now })
+      .where(eq(tripsWithDeleted.id, trip.id));
     await expect(
       printMedicalAlerts(db, { shopId: shop.id, tripId: trip.id, printerId: owner }),
     ).resolves.toEqual({ ok: false, reason: "not_found" });
@@ -518,9 +521,9 @@ describe("the medical alerts print", () => {
 describe("emergencyReadMedicalAlert", () => {
   async function leavingAt(db: AppDb, tripId: string, startsAt: Date) {
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 4 * 60 * 60 * 1000) })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
   }
   const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -587,9 +590,9 @@ describe("emergencyReadMedicalAlert", () => {
     }
     // Today's other departure, named with this seat, reads nothing.
     const [other] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), ne(trips.id, trip.id)))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), ne(tripsWithDeleted.id, trip.id)))
       .limit(1);
     if (!other) throw new Error("expected a second departure");
     await leavingAt(db, other.id, nowDate());

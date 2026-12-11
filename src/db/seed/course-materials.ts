@@ -1,7 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, courses, peopleWithRemoved, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CourseLearningMaterial } from "@/lib/training/courses";
 import { at } from "./clock";
@@ -73,7 +72,6 @@ export async function seedCourseMaterials(
         eq(trips.courseId, advanced.id),
         seatNotCancelled,
         eq(trips.status, "scheduled"),
-        liveTrip(),
       ),
     )
     // By name before the id: under the frozen clock every seat shares one

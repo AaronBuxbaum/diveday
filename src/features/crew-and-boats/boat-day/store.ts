@@ -1,7 +1,6 @@
 import { and, asc, eq, gt, inArray, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { boats, people, tripAssignments, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips";
 import { shopDaysBounds } from "@/lib/time/zoned";
 import { type DayCollision, dayCollisions } from "./rules";
 
@@ -40,7 +39,6 @@ export async function getBoatDay(
     .leftJoin(boats, eq(boats.id, trips.boatId))
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, input.shopId),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, new Date(from.getTime() - 1)),

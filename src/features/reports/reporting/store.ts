@@ -40,9 +40,10 @@ import {
   tripDives,
   tripLenses,
   trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import { buddyReferredSeatsForWindow } from "@/features/bookings/buddy-referrals";
 import type { ShopYearDay, ShopYearInput } from "@/features/reports/shop-year";
 import { canViewShopReports } from "@/lib/accounts/authz";
@@ -112,37 +113,40 @@ async function monthTripSpine(db: DbExecutor, shopId: string, where: SQL | undef
   return (
     db
       .select({
-        tripId: trips.id,
-        title: trips.title,
-        startsAt: trips.startsAt,
-        capacity: trips.capacity,
+        tripId: tripsWithDeleted.id,
+        title: tripsWithDeleted.title,
+        startsAt: tripsWithDeleted.startsAt,
+        capacity: tripsWithDeleted.capacity,
         activeBookings: count(bookings.id),
         boatName: boats.name,
         lensName: tripLenses.name,
-        courseId: trips.courseId,
+        courseId: tripsWithDeleted.courseId,
       })
-      .from(trips)
+      .from(tripsWithDeleted)
       .leftJoin(
         bookings,
         and(
-          eq(bookings.tripId, trips.id),
+          eq(bookings.tripId, tripsWithDeleted.id),
           eq(bookings.shopId, shopId),
           inArray(bookings.status, [...ACTIVE_BOOKING_STATUSES]),
         ),
       )
-      .leftJoin(boats, and(eq(boats.id, trips.boatId), eq(boats.shopId, shopId)))
-      .leftJoin(tripLenses, and(eq(tripLenses.id, trips.lensId), eq(tripLenses.shopId, shopId)))
+      .leftJoin(boats, and(eq(boats.id, tripsWithDeleted.boatId), eq(boats.shopId, shopId)))
+      .leftJoin(
+        tripLenses,
+        and(eq(tripLenses.id, tripsWithDeleted.lensId), eq(tripLenses.shopId, shopId)),
+      )
       // `notRehearsal()` here too, not only in the caller's window: a practice
       // run is never a month's departure, whoever asks for the spine.
-      .where(and(where, liveTrip(), notRehearsal()))
+      .where(and(where, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)))
       .groupBy(
-        trips.id,
-        trips.title,
-        trips.startsAt,
-        trips.capacity,
+        tripsWithDeleted.id,
+        tripsWithDeleted.title,
+        tripsWithDeleted.startsAt,
+        tripsWithDeleted.capacity,
         boats.name,
         tripLenses.name,
-        trips.courseId,
+        tripsWithDeleted.courseId,
       )
   );
 }
@@ -212,12 +216,12 @@ async function partnerReferredSeatsForWindow(
   const [totals] = await db
     .select({ seats: count(bookings.id) })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(shops, and(eq(shops.id, bookings.shopId), eq(shops.partnerLinksEnabled, true)))
     .where(
       and(
         inWindow,
-        liveTrip(),
+        isNull(tripsWithDeleted.deletedAt),
         eq(bookings.shopId, shopId),
         isNotNull(bookings.referralSource),
         inArray(bookings.status, [...ACTIVE_BOOKING_STATUSES]),
@@ -249,7 +253,7 @@ async function monthTipTotals(db: DbExecutor, shopId: string, inWindow: SQL | un
   const [row] = await db
     .select({ total: sum(tipNetCents), tipCount: count(tipCheckouts.id) })
     .from(tipCheckouts)
-    .innerJoin(trips, eq(trips.id, tipCheckouts.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tipCheckouts.tripId))
     .where(
       and(
         inWindow,
@@ -271,14 +275,14 @@ async function monthTipTotals(db: DbExecutor, shopId: string, inWindow: SQL | un
 async function monthlyWaiverRows(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
   return db
     .select({
-      tripId: trips.id,
+      tripId: tripsWithDeleted.id,
       waiverComplete: countDistinct(bookings.id),
     })
-    .from(trips)
+    .from(tripsWithDeleted)
     .innerJoin(
       bookings,
       and(
-        eq(bookings.tripId, trips.id),
+        eq(bookings.tripId, tripsWithDeleted.id),
         eq(bookings.shopId, shopId),
         inArray(bookings.status, [...ACTIVE_BOOKING_STATUSES]),
       ),
@@ -292,8 +296,8 @@ async function monthlyWaiverRows(db: DbExecutor, shopId: string, inWindow: SQL |
         isNull(waiverRecords.supersededAt),
       ),
     )
-    .where(and(inWindow, liveTrip()))
-    .groupBy(trips.id);
+    .where(and(inWindow, isNull(tripsWithDeleted.deletedAt)))
+    .groupBy(tripsWithDeleted.id);
 }
 
 // Money collected on this month's trips. The base is each booking's current
@@ -306,13 +310,13 @@ async function monthlyWaiverRows(db: DbExecutor, shopId: string, inWindow: SQL |
 // to both, so this never trusts a child row's own shop_id alone (CR-007).
 async function monthlyBaseRevenue(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
   return db
-    .select({ tripId: trips.id, total: sum(bookingPayments.amountCents) })
+    .select({ tripId: tripsWithDeleted.id, total: sum(bookingPayments.amountCents) })
     .from(bookingPayments)
     .innerJoin(
       bookings,
       and(eq(bookings.id, bookingPayments.bookingId), eq(bookings.shopId, shopId)),
     )
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         inWindow,
@@ -320,7 +324,7 @@ async function monthlyBaseRevenue(db: DbExecutor, shopId: string, inWindow: SQL 
         inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES]),
       ),
     )
-    .groupBy(trips.id);
+    .groupBy(tripsWithDeleted.id);
 }
 
 /**
@@ -332,11 +336,11 @@ async function monthlySeatsByType(db: DbExecutor, shopId: string, inWindow: SQL 
   const rows = await db
     .select({ participantType: bookings.participantType, seats: count(bookings.id) })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         inWindow,
-        liveTrip(),
+        isNull(tripsWithDeleted.deletedAt),
         eq(bookings.shopId, shopId),
         inArray(bookings.status, [...ACTIVE_BOOKING_STATUSES]),
       ),
@@ -365,9 +369,9 @@ async function monthlyBilledCents(db: DbExecutor, shopId: string, inWindow: SQL 
   const rows = await db
     .select({
       participantType: bookings.participantType,
-      priceCents: trips.priceCents,
-      snorkelerPriceCents: trips.snorkelerPriceCents,
-      riderPriceCents: trips.riderPriceCents,
+      priceCents: tripsWithDeleted.priceCents,
+      snorkelerPriceCents: tripsWithDeleted.snorkelerPriceCents,
+      riderPriceCents: tripsWithDeleted.riderPriceCents,
       courseTitle: courses.title,
       coursePriceCents: courses.priceCents,
       courseELearningPriceCents: courses.eLearningPriceCents,
@@ -375,21 +379,21 @@ async function monthlyBilledCents(db: DbExecutor, shopId: string, inWindow: SQL 
       percentOff,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .leftJoin(courses, eq(courses.id, trips.courseId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .where(
       and(
         inWindow,
-        liveTrip(),
+        isNull(tripsWithDeleted.deletedAt),
         eq(bookings.shopId, shopId),
         inArray(bookings.status, [...ACTIVE_BOOKING_STATUSES]),
       ),
     )
     .groupBy(
       bookings.participantType,
-      trips.priceCents,
-      trips.snorkelerPriceCents,
-      trips.riderPriceCents,
+      tripsWithDeleted.priceCents,
+      tripsWithDeleted.snorkelerPriceCents,
+      tripsWithDeleted.riderPriceCents,
       courses.title,
       courses.priceCents,
       courses.eLearningPriceCents,
@@ -439,10 +443,10 @@ export async function getMonthlyReport(
 ): Promise<MonthlyReportInput> {
   // **The rule for deleted departures, and why the money joins skip it**
   //. The trip spine, the waiver count and the referral count
-  // carry `liveTrip()`; the seven money queries below (`baseRevenue`,
+  // carry the `trips` view; the seven money queries below (`baseRevenue`,
   // `recoveredDeposits`, `currentCheckoutTax`, `currentPassThrough`,
   // `invoiceRevenue`, `invoiceBookingAmounts`, `tipTotals`) join on this alone.
-  // That is not a gap, and adding `liveTrip()` to them would filter against a
+  // That is not a gap, and adding the `trips` view to them would filter against a
   // state the product cannot produce: every one of them reaches `trips`
   // *through* `bookings`, and `deleteTrip` (src/db/trips/trips-schedule.ts) refuses
   // with `has_roster` any departure that has ever held a booking, cancelled
@@ -455,11 +459,11 @@ export async function getMonthlyReport(
   // (demo shops only; revenue against no seats after it is that seed, not this report), and a
   // rehearsal cleared overnight, which `inWindow` leaves out as it does every rehearsal.
   const inWindow = and(
-    eq(trips.shopId, shopId),
-    ne(trips.status, "cancelled"),
-    notRehearsal(),
-    gte(trips.startsAt, startUtc),
-    lt(trips.startsAt, endUtc),
+    eq(tripsWithDeleted.shopId, shopId),
+    ne(tripsWithDeleted.status, "cancelled"),
+    notRehearsal(tripsWithDeleted),
+    gte(tripsWithDeleted.startsAt, startUtc),
+    lt(tripsWithDeleted.startsAt, endUtc),
   );
 
   const readTripRows = async () => monthTripSpine(db, shopId, inWindow);
@@ -470,7 +474,7 @@ export async function getMonthlyReport(
   // below; a deposit that it replaced is recovered by the query above.
   const readCurrentCheckoutTax = async () =>
     db
-      .select({ tripId: trips.id, total: sum(checkoutBookingsOfEitherPurpose.taxCents) })
+      .select({ tripId: tripsWithDeleted.id, total: sum(checkoutBookingsOfEitherPurpose.taxCents) })
       .from(checkoutBookingsOfEitherPurpose)
       .innerJoin(
         fareCheckouts,
@@ -487,7 +491,7 @@ export async function getMonthlyReport(
           eq(bookings.shopId, shopId),
         ),
       )
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .innerJoin(
         bookingPayments,
         and(
@@ -497,14 +501,17 @@ export async function getMonthlyReport(
         ),
       )
       .where(and(inWindow, inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES])))
-      .groupBy(trips.id);
+      .groupBy(tripsWithDeleted.id);
 
   // The pass-through line is collected with the checkout but is not the
   // shop's revenue. Match it to the current booking payment by Stripe session
   // id so manual payments remain untouched.
   const readCurrentPassThrough = async () =>
     db
-      .select({ tripId: trips.id, total: sum(checkoutBookingsOfEitherPurpose.passThroughCents) })
+      .select({
+        tripId: tripsWithDeleted.id,
+        total: sum(checkoutBookingsOfEitherPurpose.passThroughCents),
+      })
       .from(checkoutBookingsOfEitherPurpose)
       .innerJoin(
         fareCheckouts,
@@ -521,7 +528,7 @@ export async function getMonthlyReport(
           eq(bookings.shopId, shopId),
         ),
       )
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .innerJoin(
         bookingPayments,
         and(
@@ -531,7 +538,7 @@ export async function getMonthlyReport(
         ),
       )
       .where(and(inWindow, inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES])))
-      .groupBy(trips.id);
+      .groupBy(tripsWithDeleted.id);
 
   // Older/demo data can contain a paid invoice without the booking-payment
   // mirror (the invoice is still the authoritative collected amount). Use it
@@ -540,14 +547,14 @@ export async function getMonthlyReport(
   const readInvoiceRevenue = async () =>
     db
       .select({
-        tripId: trips.id,
+        tripId: tripsWithDeleted.id,
         total: sum(orders.amountPaidCents),
         tax: sum(orders.taxCents),
         passThrough: sum(orders.passThroughCents),
       })
       .from(orders)
       .innerJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           inWindow,
@@ -574,7 +581,7 @@ export async function getMonthlyReport(
           ),
         ),
       )
-      .groupBy(trips.id);
+      .groupBy(tripsWithDeleted.id);
 
   // A paid staff invoice normally mirrors its collected total into
   // `booking_payments`, so the revenue query above deliberately excludes it.
@@ -584,13 +591,13 @@ export async function getMonthlyReport(
   const readInvoiceBookingAmounts = async () =>
     db
       .select({
-        tripId: trips.id,
+        tripId: tripsWithDeleted.id,
         total: sum(orders.taxCents),
         passThrough: sum(orders.passThroughCents),
       })
       .from(orders)
       .innerJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .innerJoin(
         bookingPayments,
         and(
@@ -607,7 +614,7 @@ export async function getMonthlyReport(
           gt(orders.amountPaidCents, 0),
         ),
       )
-      .groupBy(trips.id);
+      .groupBy(tripsWithDeleted.id);
 
   // **Orders that belong to no booking**: a gear rental at the counter, a
   // retail sale, an air fill. No departure names them, so they are anchored to
@@ -836,7 +843,7 @@ function readRecoveredDeposits(db: DbExecutor, shopId: string, inWindow: SQL | u
 )), 0)`;
   return db
     .select({
-      tripId: trips.id,
+      tripId: tripsWithDeleted.id,
       total: recoveredDepositCents,
       tax: sum(checkoutBookingsOfEitherPurpose.taxCents),
       passThrough: recoveredPassThroughCents,
@@ -853,7 +860,7 @@ function readRecoveredDeposits(db: DbExecutor, shopId: string, inWindow: SQL | u
       bookings,
       and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
     )
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(
       bookingPayments,
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, shopId)),
@@ -867,7 +874,7 @@ function readRecoveredDeposits(db: DbExecutor, shopId: string, inWindow: SQL | u
         replacementPaymentOwnsBalance(),
       ),
     )
-    .groupBy(trips.id);
+    .groupBy(tripsWithDeleted.id);
 }
 
 /**
@@ -886,7 +893,7 @@ export async function earliestReportedTripStart(
   const [row] = await db
     .select({ startsAt: trips.startsAt })
     .from(trips)
-    .where(and(eq(trips.shopId, shopId), ne(trips.status, "cancelled"), liveTrip(), notRehearsal()))
+    .where(and(eq(trips.shopId, shopId), ne(trips.status, "cancelled"), notRehearsal(trips)))
     .orderBy(asc(trips.startsAt))
     .limit(1);
   return row?.startsAt ?? null;
@@ -951,11 +958,11 @@ export async function pagedMonthlyReportTrips(
   options: { page?: number; limit?: number } = {},
 ): Promise<MonthlyReportTripPage> {
   const inWindow = and(
-    eq(trips.shopId, shopId),
-    ne(trips.status, "cancelled"),
-    notRehearsal(),
-    gte(trips.startsAt, startUtc),
-    lt(trips.startsAt, endUtc),
+    eq(tripsWithDeleted.shopId, shopId),
+    ne(tripsWithDeleted.status, "cancelled"),
+    notRehearsal(tripsWithDeleted),
+    gte(tripsWithDeleted.startsAt, startUtc),
+    lt(tripsWithDeleted.startsAt, endUtc),
   );
 
   const paged = await offsetPage({
@@ -967,31 +974,40 @@ export async function pagedMonthlyReportTrips(
       // is the honest denominator either way.
       const [counted] = await db
         .select({ total: count() })
-        .from(trips)
-        .where(and(inWindow, liveTrip(), notRehearsal()));
+        .from(tripsWithDeleted)
+        .where(and(inWindow, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)));
       return counted?.total ?? 0;
     },
     fetchRows: async (offset, limit) =>
       db
         .select({
-          tripId: trips.id,
-          title: trips.title,
-          startsAt: trips.startsAt,
-          capacity: trips.capacity,
+          tripId: tripsWithDeleted.id,
+          title: tripsWithDeleted.title,
+          startsAt: tripsWithDeleted.startsAt,
+          capacity: tripsWithDeleted.capacity,
           activeBookings: count(bookings.id),
         })
-        .from(trips)
+        .from(tripsWithDeleted)
         .leftJoin(
           bookings,
           and(
-            eq(bookings.tripId, trips.id),
+            eq(bookings.tripId, tripsWithDeleted.id),
             eq(bookings.shopId, shopId),
             inArray(bookings.status, [...ACTIVE_BOOKING_STATUSES]),
           ),
         )
-        .where(and(inWindow, liveTrip(), notRehearsal()))
-        .groupBy(trips.id, trips.title, trips.startsAt, trips.capacity)
-        .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id))
+        .where(and(inWindow, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)))
+        .groupBy(
+          tripsWithDeleted.id,
+          tripsWithDeleted.title,
+          tripsWithDeleted.startsAt,
+          tripsWithDeleted.capacity,
+        )
+        .orderBy(
+          asc(tripsWithDeleted.startsAt),
+          asc(tripsWithDeleted.title),
+          asc(tripsWithDeleted.id),
+        )
         .limit(limit)
         .offset(offset),
   });
@@ -1002,14 +1018,14 @@ export async function pagedMonthlyReportTrips(
   const waiverRows = tripIds.length
     ? await db
         .select({
-          tripId: trips.id,
+          tripId: tripsWithDeleted.id,
           waiverComplete: countDistinct(bookings.id),
         })
-        .from(trips)
+        .from(tripsWithDeleted)
         .innerJoin(
           bookings,
           and(
-            eq(bookings.tripId, trips.id),
+            eq(bookings.tripId, tripsWithDeleted.id),
             eq(bookings.shopId, shopId),
             inArray(bookings.status, [...ACTIVE_BOOKING_STATUSES]),
           ),
@@ -1023,8 +1039,13 @@ export async function pagedMonthlyReportTrips(
             isNull(waiverRecords.supersededAt),
           ),
         )
-        .where(and(inArray(trips.id, tripIds), liveTrip(), notRehearsal()))
-        .groupBy(trips.id)
+        .where(
+          and(
+            and(inArray(tripsWithDeleted.id, tripIds), notRehearsal(tripsWithDeleted)),
+            isNull(tripsWithDeleted.deletedAt),
+          ),
+        )
+        .groupBy(tripsWithDeleted.id)
     : [];
   const waiverByTrip = new Map(waiverRows.map((row) => [row.tripId, Number(row.waiverComplete)]));
 
@@ -1067,7 +1088,10 @@ export async function crewCountsByTrip(
   const rows = await db
     .select({ tripId: tripAssignments.tripId, crewCount: countDistinct(tripAssignments.personId) })
     .from(tripAssignments)
-    .innerJoin(trips, and(eq(trips.id, tripAssignments.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, tripAssignments.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     // diveday:allow-rehearsal: `tripIds` is the caller's, already the board's.
     .where(inArray(tripAssignments.tripId, tripIds))
     .groupBy(tripAssignments.tripId);
@@ -1165,11 +1189,11 @@ export async function getShopYear(
   const sailedBy = new Date(now.getTime() - DEPARTURE_BUFFER_MS);
 
   const sailedInYear = and(
-    eq(trips.shopId, shopId),
-    ne(trips.status, "cancelled"),
-    gte(trips.startsAt, from),
-    lt(trips.startsAt, to),
-    lte(trips.startsAt, sailedBy),
+    eq(tripsWithDeleted.shopId, shopId),
+    ne(tripsWithDeleted.status, "cancelled"),
+    gte(tripsWithDeleted.startsAt, from),
+    lt(tripsWithDeleted.startsAt, to),
+    lte(tripsWithDeleted.startsAt, sailedBy),
   );
 
   // `::text` on the bound zone, not decoration: `AT TIME ZONE` has both a
@@ -1178,14 +1202,14 @@ export async function getShopYear(
   // `pagedOrdersByDay` writes down: drizzle binds a fresh placeholder on every
   // embed, so a re-emitted expression is `$3` where the select is `$1` and
   // Postgres refuses the query naming a column the GROUP BY plainly contains.
-  const localDay = sql<string>`to_char(${trips.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD')`;
+  const localDay = sql<string>`to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD')`;
 
-  const localMonth = sql<string>`to_char(${trips.startsAt} at time zone ${timeZone}::text, 'YYYY-MM')`;
+  const localMonth = sql<string>`to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM')`;
   // **Divers are people**: `countDistinct` on the person, as
   // `seasonScale` counts the home's season, so the year and the hundredth-diver
   // line agree. Seats aboard stay a count of bookings: they fill the strip.
   const seated = and(
-    eq(bookings.tripId, trips.id),
+    eq(bookings.tripId, tripsWithDeleted.id),
     eq(bookings.shopId, shopId),
     inArray(bookings.status, [...ACTIVE_BOOKING_STATUSES]),
   );
@@ -1194,9 +1218,11 @@ export async function getShopYear(
     await queryAll(db, [
       () =>
         db
-          .select({ day: localDay, boats: count(), seats: sum(trips.capacity) })
-          .from(trips)
-          .where(and(sailedInYear, liveTrip(), notRehearsal()))
+          .select({ day: localDay, boats: count(), seats: sum(tripsWithDeleted.capacity) })
+          .from(tripsWithDeleted)
+          .where(
+            and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
+          )
           .groupBy(sql`1`),
       () =>
         db
@@ -1205,23 +1231,29 @@ export async function getShopYear(
             divers: countDistinct(bookings.personId),
             aboard: count(bookings.id),
           })
-          .from(trips)
+          .from(tripsWithDeleted)
           .innerJoin(bookings, seated)
-          .where(and(sailedInYear, liveTrip(), notRehearsal()))
+          .where(
+            and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
+          )
           .groupBy(sql`1`),
       () =>
         db
           .select({ month: localMonth, divers: countDistinct(bookings.personId) })
-          .from(trips)
+          .from(tripsWithDeleted)
           .innerJoin(bookings, seated)
-          .where(and(sailedInYear, liveTrip(), notRehearsal()))
+          .where(
+            and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
+          )
           .groupBy(sql`1`),
       () =>
         db
           .select({ divers: countDistinct(bookings.personId) })
-          .from(trips)
+          .from(tripsWithDeleted)
           .innerJoin(bookings, seated)
-          .where(and(sailedInYear, liveTrip(), notRehearsal())),
+          .where(
+            and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
+          ),
       // Days per hull, not departures per hull: a boat that goes out twice in a
       // day was at sea once. A departure with no boat on it contributes to the
       // year's other figures and to no hull's count.
@@ -1229,11 +1261,13 @@ export async function getShopYear(
         db
           .select({
             name: boats.name,
-            days: sql<number>`count(distinct to_char(${trips.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD'))`,
+            days: sql<number>`count(distinct to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD'))`,
           })
-          .from(trips)
-          .innerJoin(boats, and(eq(boats.id, trips.boatId), eq(boats.shopId, shopId)))
-          .where(and(sailedInYear, liveTrip(), notRehearsal()))
+          .from(tripsWithDeleted)
+          .innerJoin(boats, and(eq(boats.id, tripsWithDeleted.boatId), eq(boats.shopId, shopId)))
+          .where(
+            and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
+          )
           .groupBy(boats.id, boats.name),
       // The times a site was dived, from the day's plan. `trip_dives` carries no
       // `shop_id` of its own (CR-007), so it is reached only through `trips`,
@@ -1247,12 +1281,14 @@ export async function getShopYear(
             times: count(),
           })
           .from(tripDives)
-          .innerJoin(trips, eq(trips.id, tripDives.tripId))
+          .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripDives.tripId))
           .innerJoin(
             diveSites,
             and(eq(diveSites.id, tripDives.diveSiteId), eq(diveSites.shopId, shopId)),
           )
-          .where(and(sailedInYear, liveTrip(), notRehearsal()))
+          .where(
+            and(sailedInYear, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)),
+          )
           .groupBy(diveSites.id, diveSites.name, diveSites.deletedAt),
       // The shop's first day at sea, ever — the "since May" rule's only input.
       () =>
@@ -1264,8 +1300,7 @@ export async function getShopYear(
               eq(trips.shopId, shopId),
               ne(trips.status, "cancelled"),
               lte(trips.startsAt, sailedBy),
-              liveTrip(),
-              notRehearsal(),
+              notRehearsal(trips),
             ),
           ),
     ]);
@@ -1346,30 +1381,30 @@ export async function bookingLeadTimes(
 ): Promise<WeekdayLeadTime[]> {
   // Calendar days in the shop's zone (dive-domain review N2): booked at 6 pm
   // for the 8 am boat is the night before, a day ahead, not "on the day".
-  const leadDays = sql<number>`greatest((${trips.startsAt} at time zone ${window.timeZone}::text)::date - (${bookings.createdAt} at time zone ${window.timeZone}::text)::date, 0)`;
+  const leadDays = sql<number>`greatest((${tripsWithDeleted.startsAt} at time zone ${window.timeZone}::text)::date - (${bookings.createdAt} at time zone ${window.timeZone}::text)::date, 0)`;
   const rows = await db
     .select({
-      isoWeekday: sql<number>`extract(isodow from ${trips.startsAt} at time zone ${window.timeZone}::text)`,
+      isoWeekday: sql<number>`extract(isodow from ${tripsWithDeleted.startsAt} at time zone ${window.timeZone}::text)`,
       seats: count(bookings.id),
       medianDays: sql<number>`percentile_disc(0.5) within group (order by ${leadDays})`,
       lastThree: sql<number>`count(*) filter (where ${leadDays} < 3)`,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
+        eq(tripsWithDeleted.shopId, shopId),
         inArray(bookings.status, [...ACTIVE_BOOKING_STATUSES]),
-        ne(trips.status, "cancelled"),
+        ne(tripsWithDeleted.status, "cancelled"),
         // Boats, as the words say (dive-domain review F6): a course session
         // sells with its course weeks ahead and would pull the boats' figure.
-        eq(trips.diveMode, "boat"),
-        isNull(trips.courseId),
-        gte(trips.startsAt, window.startUtc),
-        lt(trips.startsAt, window.endUtc),
-        liveTrip(),
-        notRehearsal(),
+        eq(tripsWithDeleted.diveMode, "boat"),
+        isNull(tripsWithDeleted.courseId),
+        gte(tripsWithDeleted.startsAt, window.startUtc),
+        lt(tripsWithDeleted.startsAt, window.endUtc),
+        isNull(tripsWithDeleted.deletedAt),
+        notRehearsal(tripsWithDeleted),
       ),
     )
     .groupBy(sql`1`);
@@ -1462,20 +1497,28 @@ export async function crewYearFacts(
       db
         .select({
           personId: tripAssignments.personId,
-          days: sql<number>`count(distinct to_char(${trips.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD'))`,
+          days: sql<number>`count(distinct to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD'))`,
         })
         .from(tripAssignments)
-        .innerJoin(trips, and(eq(trips.id, tripAssignments.tripId), eq(trips.shopId, shopId)))
+        .innerJoin(
+          tripsWithDeleted,
+          and(
+            and(
+              eq(tripsWithDeleted.id, tripAssignments.tripId),
+              eq(tripsWithDeleted.shopId, shopId),
+            ),
+            isNull(tripsWithDeleted.deletedAt),
+          ),
+        )
         .where(
           and(
-            ne(trips.status, "cancelled"),
+            ne(tripsWithDeleted.status, "cancelled"),
             // At sea: boats only, never a shore day or a pool session (review N1).
-            eq(trips.diveMode, "boat"),
-            gte(trips.startsAt, from),
-            lt(trips.startsAt, to),
-            lte(trips.startsAt, sailedBy),
-            liveTrip(),
-            notRehearsal(),
+            eq(tripsWithDeleted.diveMode, "boat"),
+            gte(tripsWithDeleted.startsAt, from),
+            lt(tripsWithDeleted.startsAt, to),
+            lte(tripsWithDeleted.startsAt, sailedBy),
+            notRehearsal(tripsWithDeleted),
           ),
         )
         .groupBy(tripAssignments.personId),

@@ -5,7 +5,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
@@ -31,12 +31,15 @@ describe("export counts (the settings page's cheap view)", () => {
   it("counts mixed rehearsal/history rows with scalar queries, matching the bundle", async () => {
     const { db, shop } = await seededShopContext({ history: true });
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!trip) throw new Error("no seeded departure");
-    await db.update(trips).set({ isRehearsal: true, isPrivate: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const bundle = await loadShopExportBundleInput(db, shop.id);
     const counted = countQueries(db);
     const counts = await loadShopExportCounts(counted.db, shop.id);

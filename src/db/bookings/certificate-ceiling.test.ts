@@ -2,7 +2,15 @@
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { boats, bookings, courses, diveSites, peopleWithRemoved, trips } from "@/db/schema";
+import {
+  boats,
+  bookings,
+  courses,
+  diveSites,
+  peopleWithRemoved,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { listUpcomingDeparturesForSite } from "@/db/sites/dive-sites";
 import {
   applyDetailsToFutureSeries,
@@ -205,13 +213,7 @@ describe("each path that writes a departure from another ends unable to sell abo
     const fresh = await db
       .select()
       .from(trips)
-      .where(
-        and(
-          eq(trips.seriesId, created.series.id),
-          gt(trips.startsAt, lastBefore.startsAt),
-          isNull(trips.deletedAt),
-        ),
-      )
+      .where(and(eq(trips.seriesId, created.series.id), gt(trips.startsAt, lastBefore.startsAt)))
       .orderBy(asc(trips.startsAt));
     expect(fresh.length).toBeGreaterThan(0);
     expect(fresh.every((trip) => trip.capacity === LIMIT)).toBe(true);
@@ -248,7 +250,10 @@ describe("each path that writes a departure from another ends unable to sell abo
     if (!created) throw new Error("series not created");
     const [source, onSmall, onRoomy] = created.trips;
     if (!source || !onSmall || !onRoomy) throw new Error("expected three instances");
-    await db.update(trips).set({ boatId: small.id }).where(eq(trips.id, onSmall.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ boatId: small.id })
+      .where(eq(tripsWithDeleted.id, onSmall.id));
     return { seriesId: created.series.id, source, onSmall, onRoomy };
   }
 
@@ -256,7 +261,10 @@ describe("each path that writes a departure from another ends unable to sell abo
     const { db, shop } = ctx;
     const { seriesId, source, onSmall, onRoomy } = await seriesWithMiddleOnSmall(db, shop.id);
     // Divers-only seats above what the small hull may carry.
-    await db.update(trips).set({ diverCapacity: 3 }).where(eq(trips.id, onSmall.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ diverCapacity: 3 })
+      .where(eq(tripsWithDeleted.id, onSmall.id));
     await editTrip(db, shop.id, source.id, {
       title: "Saturday, renamed",
       startsAt: source.startsAt,
@@ -274,8 +282,14 @@ describe("each path that writes a departure from another ends unable to sell abo
       at("2030-09-01T12:00:00.000Z"),
     );
     expect(applied).toEqual({ updated: 2, skipped: 0 });
-    const [smallAfter] = await db.select().from(trips).where(eq(trips.id, onSmall.id));
-    const [roomyAfter] = await db.select().from(trips).where(eq(trips.id, onRoomy.id));
+    const [smallAfter] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, onSmall.id));
+    const [roomyAfter] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, onRoomy.id));
     // Every field reaches the smaller hull's date; only its seats stop at the certificate.
     expect(smallAfter).toMatchObject({
       title: "Saturday, renamed",
@@ -296,16 +310,19 @@ describe("each path that writes a departure from another ends unable to sell abo
     const { db, shop } = ctx;
     const { seriesId, source, onSmall } = await seriesWithMiddleOnSmall(db, shop.id, STATED);
     // Three held on the small hull's date: written before its certificate bound.
-    await db.update(trips).set({ boatId: null }).where(eq(trips.id, onSmall.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ boatId: null })
+      .where(eq(tripsWithDeleted.id, onSmall.id));
     for (let i = 0; i < 3; i += 1) expect((await book(db, shop.id, onSmall.id)).ok).toBe(true);
     const [small] = await db
       .select({ id: boats.id })
       .from(boats)
       .where(eq(boats.certifiedPassengers, LIMIT));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ boatId: small?.id ?? null })
-      .where(eq(trips.id, onSmall.id));
+      .where(eq(tripsWithDeleted.id, onSmall.id));
     await editTrip(db, shop.id, source.id, {
       title: "Saturday, renamed",
       startsAt: source.startsAt,
@@ -323,7 +340,10 @@ describe("each path that writes a departure from another ends unable to sell abo
         at("2030-09-01T12:00:00.000Z"),
       ),
     ).toEqual({ updated: 1, skipped: 1 });
-    const [smallAfter] = await db.select().from(trips).where(eq(trips.id, onSmall.id));
+    const [smallAfter] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, onSmall.id));
     expect(smallAfter).toMatchObject({ title: "Saturday", capacity: STATED });
   });
 
@@ -362,7 +382,10 @@ describe("each path that writes a departure from another ends unable to sell abo
       source.id,
       at("2030-09-01T12:00:00.000Z"),
     );
-    const [roomyAfter] = await db.select().from(trips).where(eq(trips.id, onRoomy.id));
+    const [roomyAfter] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, onRoomy.id));
     expect(roomyAfter).toMatchObject({ title: "Saturday, smaller", capacity: 1 });
   });
 
@@ -651,7 +674,10 @@ describe("the certificate holds on the paths that hand back or split a seat", ()
     const boat = await certifiedBoat(db, shop.id, LIMIT);
     const trip = await overLimitTrip(db, shop.id, boat.id);
     // Three divers-only seats on a departure stating four: every one looks free.
-    await db.update(trips).set({ diverCapacity: 3 }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ diverCapacity: 3 })
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     for (const participantType of ["snorkeler", "rider"] as const) {
       seq += 1;

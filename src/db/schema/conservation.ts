@@ -12,7 +12,7 @@ import {
 import type { ConservationKind } from "@/lib/sites/conservation";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
-import { trips } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 export const tripConservation = pgTable(
   "trip_conservation",
@@ -23,7 +23,7 @@ export const tripConservation = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     kind: text("kind").$type<ConservationKind>().notNull(),
     quantity: doublePrecision("quantity").notNull(),
     location: text("location").notNull().default(""),

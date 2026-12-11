@@ -9,7 +9,7 @@ import {
 } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { tripRatioGapNeedsInstructor } from "@/db/crew-and-boats/crew-requests";
-import { bookings, courses, peopleWithRemoved, shops, trips } from "@/db/schema";
+import { bookings, courses, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { createTrip, listStaff, setTripCrew, setTripParticipantTerms } from "@/db/trips/trips";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
@@ -329,7 +329,7 @@ describe("the ratio beside priced passengers", () => {
 
   it("counts the free place for the wait list", async () => {
     const { db, trip } = await classWithRiders();
-    const [row] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [row] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
     if (!row) throw new Error("trip missing");
     expect(await invitableSeats(db, row)).toBe(1);
   });

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { activityEventsAllAudiences, incidentReports, trips } from "@/db/schema";
+import { activityEventsAllAudiences, incidentReports, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { complete, fixture } from "@/test/substrate-fixtures/db/incident-reports-test-fixtures";
 import {
@@ -98,9 +98,9 @@ describe("a rehearsal's drafts", () => {
     const f = await fixture(db, shop.id);
     await db.delete(incidentReports).where(eq(incidentReports.shopId, shop.id));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ isRehearsal: true, isPrivate: true })
-      .where(eq(trips.id, f.trip.id));
+      .where(eq(tripsWithDeleted.id, f.trip.id));
     const started = await startIncidentReport(db, {
       shopId: shop.id,
       tripId: f.trip.id,

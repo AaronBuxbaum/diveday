@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { tripScheduleDays, trips } from "@/db/schema";
+import { tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
@@ -29,7 +29,10 @@ describe("a blocked diver aboard a course that meets a fortnight apart", () => {
       title: "Blocked Aboard, a fortnight on — Molasses",
     });
     const dayOneStart = new Date(trip.startsAt.getTime() - 15 * 24 * HOUR);
-    await db.update(trips).set({ startsAt: dayOneStart }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ startsAt: dayOneStart })
+      .where(eq(tripsWithDeleted.id, trip.id));
     await db.insert(tripScheduleDays).values([
       {
         tripId: trip.id,

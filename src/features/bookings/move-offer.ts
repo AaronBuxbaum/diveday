@@ -3,14 +3,8 @@ import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { tripAdmissionFor, tripCourseCrewCounts } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { hasMoveAsk } from "@/db/messages/inbound-messages";
-import { bookings, courses, trips } from "@/db/schema/index";
-import {
-  heldSeatCounts,
-  liveTrip,
-  seatHeld,
-  sellableCapacity,
-  tripSellableSeatsSql,
-} from "@/db/trips/trips";
+import { bookings, courses, trips, tripsWithDeleted } from "@/db/schema/index";
+import { heldSeatCounts, seatHeld, sellableCapacity, tripSellableSeatsSql } from "@/db/trips/trips";
 import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { courseSeatCapacity, courseSession } from "@/lib/training/course-ratios";
@@ -65,7 +59,7 @@ export async function strandedMoveOffer(
       riderPriceCents: trips.riderPriceCents,
     })
     .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId), liveTrip()))
+    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (seat?.status !== "booked" || seat.checkedIn || seat.tripStatus !== "cancelled") return null;
@@ -96,24 +90,26 @@ export async function strandedMoveOffer(
   const priceColumn = isDiver(seat.participantType)
     ? seat.courseId
       ? null
-      : trips.priceCents
+      : tripsWithDeleted.priceCents
     : seat.participantType === "snorkeler"
-      ? trips.snorkelerPriceCents
-      : trips.riderPriceCents;
+      ? tripsWithDeleted.snorkelerPriceCents
+      : tripsWithDeleted.riderPriceCents;
   const candidates = await db
     .select()
-    .from(trips)
+    .from(tripsWithDeleted)
     .where(
       and(
-        eq(trips.shopId, shopId),
-        liveTrip(),
-        eq(trips.status, "scheduled"),
-        eq(trips.conditionsHold, false),
-        eq(trips.isRehearsal, false),
-        eq(trips.isPrivate, false),
-        ne(trips.id, seat.tripId),
-        gt(trips.startsAt, now),
-        seat.courseId ? eq(trips.courseId, seat.courseId) : isNull(trips.courseId),
+        eq(tripsWithDeleted.shopId, shopId),
+        isNull(tripsWithDeleted.deletedAt),
+        eq(tripsWithDeleted.status, "scheduled"),
+        eq(tripsWithDeleted.conditionsHold, false),
+        eq(tripsWithDeleted.isRehearsal, false),
+        eq(tripsWithDeleted.isPrivate, false),
+        ne(tripsWithDeleted.id, seat.tripId),
+        gt(tripsWithDeleted.startsAt, now),
+        seat.courseId
+          ? eq(tripsWithDeleted.courseId, seat.courseId)
+          : isNull(tripsWithDeleted.courseId),
         priceColumn ? lte(priceColumn, paid) : undefined,
         notExists(
           db
@@ -122,15 +118,15 @@ export async function strandedMoveOffer(
             .where(
               and(
                 eq(bookings.shopId, shopId),
-                eq(bookings.tripId, trips.id),
+                eq(bookings.tripId, tripsWithDeleted.id),
                 eq(bookings.personId, seat.personId),
               ),
             ),
         ),
-        sql`(select count(*) from ${bookings} where ${and(eq(bookings.tripId, trips.id), seatHeld)}) < ${tripSellableSeatsSql()}`,
+        sql`(select count(*) from ${bookings} where ${and(eq(bookings.tripId, tripsWithDeleted.id), seatHeld)}) < ${tripSellableSeatsSql(tripsWithDeleted)}`,
       ),
     )
-    .orderBy(asc(trips.startsAt))
+    .orderBy(asc(tripsWithDeleted.startsAt))
     .limit(MOVE_OFFER_CANDIDATES);
 
   for (const target of candidates) {

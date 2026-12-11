@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, tripScheduleDays, tripStageEvents, trips } from "@/db/schema";
+import { bookings, tripScheduleDays, tripStageEvents, tripsWithDeleted } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
@@ -81,7 +81,10 @@ describe("readDockBoard", () => {
       .where(eq(bookings.id, made.bookingIds[0] as string));
     let board = await readDockBoard(ctx.db, { shopId: ctx.shop.id, now: nowDate() });
     expect(board?.departures.find((trip) => trip.id === made.trip.id)?.people).toHaveLength(1);
-    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, made.trip.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, made.trip.id));
     board = await readDockBoard(ctx.db, { shopId: ctx.shop.id, now: nowDate() });
     const departure = board?.departures.find((trip) => trip.id === made.trip.id);
     expect(departure?.stage).toBe("cancelled");
@@ -100,13 +103,19 @@ describe("readDockBoard", () => {
       divers: 2,
       title: "Board fixture held",
     });
-    await ctx.db.update(trips).set({ conditionsHold: true }).where(eq(trips.id, made.trip.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ conditionsHold: true })
+      .where(eq(tripsWithDeleted.id, made.trip.id));
     let departure = (
       await readDockBoard(ctx.db, { shopId: ctx.shop.id, now: nowDate() })
     )?.departures.find((trip) => trip.id === made.trip.id);
     expect(departure?.stage).toBe("held");
     expect(departure?.people).toHaveLength(2);
-    await ctx.db.update(trips).set({ conditionsHold: false }).where(eq(trips.id, made.trip.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ conditionsHold: false })
+      .where(eq(tripsWithDeleted.id, made.trip.id));
     await ctx.db.insert(tripStageEvents).values({
       shopId: ctx.shop.id,
       tripId: made.trip.id,
@@ -128,7 +137,7 @@ describe("readDockBoard", () => {
     if (dayTwoStart.getTime() + 3 * HOUR_MS > today.to.getTime()) return;
     const dayOneStart = new Date(dayTwoStart.getTime() - 24 * HOUR_MS);
     const [course] = await ctx.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: ctx.shop.id,
         title: "Board fixture course",

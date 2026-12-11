@@ -11,7 +11,6 @@ import {
   tripReviews,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
 import type { RentalPricing } from "@/lib/gear/rentals";
 import type { CustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
@@ -161,7 +160,7 @@ export function listedShopScope(db: AppDb) {
       db
         .select({ one: trips.id })
         .from(trips)
-        .where(and(eq(trips.shopId, shops.id), eq(trips.status, "scheduled"), liveTrip())),
+        .where(and(eq(trips.shopId, shops.id), eq(trips.status, "scheduled"))),
     ),
   );
 }
@@ -435,7 +434,6 @@ export async function shopHasPricedRecords(db: AppDb, shopId: string): Promise<b
                 and(
                   eq(trips.shopId, shopId),
                   or(gt(trips.priceCents, 0), gt(trips.depositCents, 0)),
-                  liveTrip(),
                 ),
               ),
           ),

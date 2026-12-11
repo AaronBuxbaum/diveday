@@ -1,7 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, priorVisits, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  priorVisits,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { unseededTestDb } from "@/test/db";
 import { createDiver } from "./divers/store";
 import { lastKnownDive, latestKnownDive, recordLastDive } from "./last-dive";
@@ -42,7 +48,7 @@ async function seat(
   } = {},
 ) {
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Two-Tank Reef",
@@ -132,7 +138,7 @@ describe("lastKnownDive", () => {
     const personId = await diver(db, shopId);
     await seat(db, shopId, personId, new Date("2031-09-01T13:00:00Z"));
     const [pool] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId,
         title: "Refresher — pool",

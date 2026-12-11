@@ -18,7 +18,7 @@ import {
   bookings,
   notificationDeliveries,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
   waiverDeliveries,
   waiverRecords,
 } from "@/db/schema";
@@ -233,12 +233,12 @@ export async function listNotificationDeliveryIssues(
       delivery: notificationDeliveries,
       booking: bookings,
       person: peopleWithRemoved,
-      trip: trips,
+      trip: tripsWithDeleted,
     })
     .from(notificationDeliveries)
     .innerJoin(bookings, eq(bookings.id, notificationDeliveries.bookingId))
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(notificationDeliveries.shopId, shopId),
@@ -286,8 +286,8 @@ export async function listNotificationDeliveryIssues(
             ),
         ),
         seatNotCancelled,
-        window.from ? gte(trips.startsAt, window.from) : undefined,
-        window.until ? lte(trips.startsAt, window.until) : undefined,
+        window.from ? gte(tripsWithDeleted.startsAt, window.from) : undefined,
+        window.until ? lte(tripsWithDeleted.startsAt, window.until) : undefined,
       ),
     )
     .orderBy(desc(notificationDeliveries.attemptedAt));

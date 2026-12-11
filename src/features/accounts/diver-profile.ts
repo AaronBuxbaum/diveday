@@ -5,7 +5,7 @@ import { readCertificationEvidence } from "@/db/certifications/certification-evi
 import type { AppDb, DbExecutor } from "@/db/client";
 import { storedPhone } from "@/db/people/person-phone";
 import { bookings, people, peopleWithRemoved, trips } from "@/db/schema";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { recordPersonEmergencyContact } from "@/db/waivers/waivers";
 import { readTripCredit } from "@/features/money/trip-credit";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
@@ -52,7 +52,6 @@ export async function readDiverProfile(
           seatNotCancelled,
           // A held seat was matched on a guess; it is not this diver's until the desk confirms it.
           isNull(bookings.identityUnconfirmedAt),
-          liveTrip(),
           eq(trips.isRehearsal, false),
           when === "upcoming" ? gt(trips.startsAt, now) : lte(trips.startsAt, now),
         ),
@@ -135,7 +134,6 @@ export async function openOwnTrip(
         eq(bookings.personId, input.personId),
         isNull(bookings.identityUnconfirmedAt),
         seatNotCancelled,
-        liveTrip(),
       ),
     )
     .limit(1);

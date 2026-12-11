@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips, waiverRecords } from "@/db/schema";
+import { tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
@@ -99,7 +99,10 @@ describe("a release that lapses before the departure", () => {
     const seat = await signedReefSeat();
     const startsAt = seat.reef.startsAt;
     const endsAt = new Date(startsAt.getTime() + 4 * DAY_MS);
-    await seat.db.update(trips).set({ endsAt }).where(eq(trips.id, seat.reef.id));
+    await seat.db
+      .update(tripsWithDeleted)
+      .set({ endsAt })
+      .where(eq(tripsWithDeleted.id, seat.reef.id));
     await lapseAt(seat, new Date(startsAt.getTime() + 2 * DAY_MS));
 
     const readiness = await blockersAt(seat, new Date(startsAt.getTime() + DAY_MS));
@@ -119,7 +122,10 @@ describe("a release that lapses before the departure", () => {
     const seat = await signedReefSeat();
     const startsAt = seat.reef.startsAt;
     const endsAt = new Date(startsAt.getTime() + 4 * DAY_MS);
-    await seat.db.update(trips).set({ endsAt }).where(eq(trips.id, seat.reef.id));
+    await seat.db
+      .update(tripsWithDeleted)
+      .set({ endsAt })
+      .where(eq(tripsWithDeleted.id, seat.reef.id));
     await lapseAt(seat, new Date(startsAt.getTime() + 2 * DAY_MS));
 
     const readiness = await blockersAt(seat, new Date(startsAt.getTime() - 6 * HOUR_MS));
@@ -131,7 +137,10 @@ describe("a release that lapses before the departure", () => {
     const seat = await signedReefSeat();
     const startsAt = seat.reef.startsAt;
     const endsAt = new Date(startsAt.getTime() + 4 * DAY_MS);
-    await seat.db.update(trips).set({ endsAt }).where(eq(trips.id, seat.reef.id));
+    await seat.db
+      .update(tripsWithDeleted)
+      .set({ endsAt })
+      .where(eq(tripsWithDeleted.id, seat.reef.id));
     await lapseAt(seat, new Date(endsAt.getTime() + HOUR_MS));
 
     const readiness = await blockersAt(seat, new Date(startsAt.getTime() - 6 * HOUR_MS));

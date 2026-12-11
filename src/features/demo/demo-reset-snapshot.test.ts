@@ -9,7 +9,7 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import type * as Seed from "@/db/seed";
@@ -170,7 +170,11 @@ async function copyRow(
  * leave as it is.
  */
 async function mutate(db: AppDb, shopId: string, boatName?: string): Promise<void> {
-  const [trip] = await db.select().from(trips).where(eq(trips.shopId, shopId)).limit(1);
+  const [trip] = await db
+    .select()
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shopId))
+    .limit(1);
   const [booking] = await db.select().from(bookings).where(eq(bookings.shopId, shopId)).limit(1);
   if (!trip || !booking) throw new Error("test setup: the seeded schedule is empty");
   const newTrip = await copyRow(db, "trips", trip.id, { title: "A departure a spec added" });
@@ -180,11 +184,15 @@ async function mutate(db: AppDb, shopId: string, boatName?: string): Promise<voi
     .set({ status: "cancelled" })
     .where(and(eq(bookings.shopId, shopId), eq(bookings.id, booking.id)));
   const [other] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), sql`${trips.id} <> ${trip.id}`))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.shopId, shopId), sql`${tripsWithDeleted.id} <> ${trip.id}`))
     .limit(1);
-  if (other) await db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, other.id));
+  if (other)
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, other.id));
   const [walkUp] = await db
     .insert(peopleWithRemoved)
     .values({ shopId, fullName: "Walk Up", email: "walk-up@example.com" })
@@ -339,7 +347,10 @@ describe("the e2e demo reset's snapshot", () => {
     await db.execute(sql`create table public.probe_refuse (
       id serial primary key, booking_id uuid references bookings(id))`);
     expect((await resetDemoFromSnapshot(db, shop.id)).mode).toBe("captured");
-    const [trip] = await db.select({ id: trips.id }).from(trips).where(eq(trips.shopId, shop.id));
+    const [trip] = await db
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id));
     if (!trip) throw new Error("test setup: no seeded trip");
 
     // The replay puts the trip back under the same id; the rows naming it must
@@ -377,9 +388,11 @@ describe("the e2e demo reset's snapshot", () => {
     // A boat the seeded departures sail on, removed behind the triggers' back,
     // so only the replay's own check can notice the shadow still names it.
     const [trip] = await db
-      .select({ boatId: trips.boatId })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), sql`${trips.boatId} is not null`));
+      .select({ boatId: tripsWithDeleted.boatId })
+      .from(tripsWithDeleted)
+      .where(
+        and(eq(tripsWithDeleted.shopId, shop.id), sql`${tripsWithDeleted.boatId} is not null`),
+      );
     if (!trip?.boatId) throw new Error("test setup: no seeded departure on a boat");
     await db.transaction(async (tx) => {
       await tx.execute(sql`set local session_replication_role = replica`);
@@ -421,9 +434,9 @@ describe("the e2e purge of minted demos", () => {
     const minted = async () => {
       const { slug } = await db.transaction((tx) => seed.createDemoShop(tx, { shape: "lean" }));
       const [trip] = await db
-        .select({ id: trips.id, shopId: trips.shopId })
-        .from(trips)
-        .innerJoin(shops, eq(shops.id, trips.shopId))
+        .select({ id: tripsWithDeleted.id, shopId: tripsWithDeleted.shopId })
+        .from(tripsWithDeleted)
+        .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
         .where(eq(shops.slug, slug));
       if (!trip) throw new Error("test setup: the minted demo has no trip");
       return trip;

@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
 import { createBooking, setBookingParticipantType } from "@/db/bookings/bookings";
-import { tripRequirements, trips } from "@/db/schema";
+import { tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -18,7 +18,10 @@ it("still checks a live boarded snorkeler when a newer offline dock exemption is
   );
   const [staff] = await listStaff(db, shop.id);
   if (!trip || !staff) throw new Error("fixture missing");
-  await db.update(trips).set({ capacity: 8, diverCapacity: null }).where(eq(trips.id, trip.id));
+  await db
+    .update(tripsWithDeleted)
+    .set({ capacity: 8, diverCapacity: null })
+    .where(eq(tripsWithDeleted.id, trip.id));
   await db
     .update(tripRequirements)
     .set({
@@ -64,7 +67,10 @@ it("still checks a live boarded snorkeler when a newer offline dock exemption is
     },
     { observesPrevious: true },
   );
-  await db.update(trips).set({ offlineMeetingGeneration: 1 }).where(eq(trips.id, trip.id));
+  await db
+    .update(tripsWithDeleted)
+    .set({ offlineMeetingGeneration: 1 })
+    .where(eq(tripsWithDeleted.id, trip.id));
   vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1");
   try {
     expect(

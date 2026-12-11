@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, personRoles, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
 import { ALL_ROLES } from "@/lib/accounts/authz";
 import { KIND_AUDIENCE } from "@/lib/day/today-kinds";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
@@ -37,9 +37,9 @@ async function context() {
   const owner = staff.find((row) => row.role === "owner");
   const captain = staff.find((row) => row.role === "captain");
   const [seat] = await db
-    .select({ bookingId: bookings.id, tripId: trips.id })
+    .select({ bookingId: bookings.id, tripId: tripsWithDeleted.id })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(bookings.shopId, shop.id), eq(bookings.status, "booked")))
     .limit(1);
   if (!owner || !captain || !seat) throw new Error("fixture needs an owner, a captain and a seat");
@@ -266,11 +266,15 @@ describe("holdSendAction wait-list invite", () => {
  */
 async function movableTrip(db: AppDb, shopId: string) {
   const candidates = await db
-    .selectDistinct({ id: trips.id, startsAt: trips.startsAt })
-    .from(trips)
-    .innerJoin(bookings, eq(bookings.tripId, trips.id))
+    .selectDistinct({ id: tripsWithDeleted.id, startsAt: tripsWithDeleted.startsAt })
+    .from(tripsWithDeleted)
+    .innerJoin(bookings, eq(bookings.tripId, tripsWithDeleted.id))
     .where(
-      and(eq(trips.shopId, shopId), eq(trips.status, "scheduled"), eq(bookings.status, "booked")),
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
+        eq(bookings.status, "booked"),
+      ),
     );
   for (const trip of candidates.filter((row) => row.startsAt.getTime() > nowMs())) {
     const moved = await moveTrip(

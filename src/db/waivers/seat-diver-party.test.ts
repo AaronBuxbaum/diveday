@@ -10,7 +10,7 @@ import {
   peopleWithRemoved,
   personRoles,
   tripRequirements,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
 } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { seatParty } from "@/features/bookings/seat-diver";

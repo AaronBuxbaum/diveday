@@ -11,7 +11,7 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import {
   createDiveSite,
@@ -64,9 +64,9 @@ describe("sightings switched off", () => {
       .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     const [species] = MARINE_LIFE_CATALOG;
     if (!owner || !trip || !species) throw new Error("fixture needs an owner, a trip, a species");
@@ -105,9 +105,9 @@ describe("sightings switched off", () => {
       .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     const [species] = MARINE_LIFE_CATALOG;
     if (!owner || !trip || !species) throw new Error("fixture needs an owner, a trip, a species");
@@ -185,9 +185,9 @@ describe("partner links switched off", () => {
   it("counts no referred seat on Reports, and keeps every seat's source", async () => {
     const { db, shop } = ctx;
     const [seat] = await db
-      .select({ id: bookings.id, startsAt: trips.startsAt })
+      .select({ id: bookings.id, startsAt: tripsWithDeleted.startsAt })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(and(eq(bookings.shopId, shop.id), eq(bookings.status, "booked")))
       .limit(1);
     if (!seat) throw new Error("seed has no booked seat");
@@ -373,7 +373,7 @@ describe("wait list switched off", () => {
     // "go and book it" outranks the switch.
     const { db, shop, trip } = await fullBoat();
     await db.update(shops).set({ waitlistEnabled: false }).where(eq(shops.id, shop.id));
-    await db.update(trips).set({ capacity: 2 }).where(eq(trips.id, trip.id));
+    await db.update(tripsWithDeleted).set({ capacity: 2 }).where(eq(tripsWithDeleted.id, trip.id));
     expect(await askForDeparture(db, ask(shop.id, trip.id, "wren-open@example.com"))).toEqual({
       ok: false,
       reason: "trip_available",
@@ -408,7 +408,7 @@ describe("wait list switched off", () => {
     const joined = await askForDeparture(db, ask(shop.id, trip.id, "wren-direct@example.com"));
     if (!joined.ok) throw new Error("join failed");
     await db.update(shops).set({ waitlistEnabled: false }).where(eq(shops.id, shop.id));
-    await db.update(trips).set({ capacity: 2 }).where(eq(trips.id, trip.id));
+    await db.update(tripsWithDeleted).set({ capacity: 2 }).where(eq(tripsWithDeleted.id, trip.id));
     const [waiting] = await db
       .select({ personId: interests.personId })
       .from(interests)

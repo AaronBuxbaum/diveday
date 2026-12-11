@@ -1,7 +1,6 @@
 import { and, asc, eq, gte, lt, notInArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { boats, shops, staffShifts, tripAssignments, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import { getStaffingView } from "@/features/crew-and-boats/staffing";
 import type { StaffGapCode } from "@/features/crew-and-boats/staffing-week";
 import { type CrewCall, crewCallAt } from "@/lib/boarding/dock-call";
@@ -78,7 +77,6 @@ export async function crewWeekFor(
         eq(trips.status, "scheduled"),
         gte(trips.startsAt, input.from),
         lt(trips.startsAt, input.to),
-        liveTrip(),
         input.excludeTripIds?.length ? notInArray(trips.id, [...input.excludeTripIds]) : undefined,
       ),
     )

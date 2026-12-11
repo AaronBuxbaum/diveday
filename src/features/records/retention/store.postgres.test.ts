@@ -11,7 +11,7 @@ import {
   retentionPruneState,
   shops,
   stripeWebhookEvents,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -197,7 +197,7 @@ describePostgres("retention eligibility at mutation time", () => {
     await pg.db.insert(personRoles).values({ personId: owner.id, role: "owner" });
     await pg.db.insert(userAccounts).values({ personId: owner.id, email: "owner@example.com" });
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Incident departure",

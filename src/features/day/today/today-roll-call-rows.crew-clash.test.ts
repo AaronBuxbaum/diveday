@@ -5,7 +5,7 @@ import {
   bookings as bookingsTable,
   peopleWithRemoved,
   personRoles as personRolesTable,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, listStaff, moveTrip, setTripCrew, setTripStatus } from "@/db/trips/trips";

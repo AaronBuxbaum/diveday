@@ -165,7 +165,7 @@ filter admits.
   (security review, 2026-09-06, which also moved the cold-email offer off the request path and
   behind the per-IP bucket, and put the token's query key on the telemetry redaction list).
   `page.composition.test.ts` pins that a cold request renders the shipped form.
-- **The pattern read** is a query over the shop's own live departures (`liveTrip()`) and is
+- **The pattern read** is a query over the shop's own live departures (the `trips` view) and is
   never cached; the crew half waits on H-20260906-diveday-fill-already-knows c and ships with the crew-availability sentence only
   when the assignment reader can answer it.
 - **The palette's answer card** reuses the fix table and the readiness words; a new fact kind is

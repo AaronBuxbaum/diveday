@@ -11,7 +11,7 @@ import {
   personRoles,
   tripHelpRequests,
   tripReadMarks,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { recordTripChangeEvent } from "@/db/trips/trip-change-events";
 import { nowDate } from "@/lib/time/clock";
@@ -88,7 +88,7 @@ export async function seedDeskHandoff(
   shopId: string,
   ctx: {
     /** Today's headline departure — the first trip the trips scenario seeded. */
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     /** Its roster, in the order the trip scenario booked it. */
     roster: (typeof bookingsTable.$inferSelect)[];
     /** The desk staffer whose acts these are. Never the reader below. */
@@ -205,13 +205,13 @@ export async function seedDeskHandoff(
       await db
         .selectDistinct({ personId: bookingsTable.personId })
         .from(bookingsTable)
-        .innerJoin(trips, eq(trips.id, bookingsTable.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookingsTable.tripId))
         .where(
           and(
             eq(bookingsTable.shopId, shopId),
             ne(bookingsTable.tripId, ctx.trip.id),
             ne(bookingsTable.status, "cancelled"),
-            lt(trips.startsAt, nowDate()),
+            lt(tripsWithDeleted.startsAt, nowDate()),
           ),
         )
     ).map((row) => row.personId),
@@ -289,14 +289,14 @@ async function checkIn(
 async function moveMeetingPoint(
   db: DbExecutor,
   shopId: string,
-  trip: typeof trips.$inferSelect,
+  trip: typeof tripsWithDeleted.$inferSelect,
   actorPersonId: string,
   occurredAt: Date,
 ): Promise<void> {
   const [moved] = await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ meetingPointLabel: DEMO_MEETING_POINT_LABEL })
-    .where(and(eq(trips.id, trip.id), eq(trips.shopId, shopId)))
+    .where(and(eq(tripsWithDeleted.id, trip.id), eq(tripsWithDeleted.shopId, shopId)))
     .returning();
   if (!moved) return;
   await recordTripChangeEvent(db, {

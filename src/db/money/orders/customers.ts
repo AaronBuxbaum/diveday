@@ -2,7 +2,14 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import type { Order } from "@/db/schema";
-import { bookings, courses, orders, people, peopleWithRemoved, trips } from "@/db/schema";
+import {
+  bookings,
+  courses,
+  orders,
+  people,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema";
 
 /** Every person at the shop, for the new-order customer picker. */
 /** Someone an order or a recorded purchase may name as its customer. */
@@ -55,11 +62,16 @@ export async function getBookingContext(db: DbExecutor, shopId: string, bookingI
   // The course comes along so a course session can be invoiced as its two
   // catalog lines (instruction + e-learning) instead of one trip fee.
   const [row] = await db
-    .select({ booking: bookings, person: peopleWithRemoved, trip: trips, course: courses })
+    .select({
+      booking: bookings,
+      person: peopleWithRemoved,
+      trip: tripsWithDeleted,
+      course: courses,
+    })
     .from(bookings)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .leftJoin(courses, eq(courses.id, trips.courseId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   return row ?? null;

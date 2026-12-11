@@ -3,7 +3,7 @@ import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema/index";
 import { getCourseFormsForBooking, lockCourseFormSeatRows } from "@/db/training/course-forms";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 
@@ -31,7 +31,6 @@ export async function issueCounterCourseForms(
           eq(bookings.shopId, input.shopId),
           eq(bookings.tripId, input.tripId),
           eq(trips.shopId, input.shopId),
-          liveTrip(),
           ne(trips.status, "cancelled"),
           seatNotCancelled,
         ),

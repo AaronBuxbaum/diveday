@@ -14,7 +14,7 @@ import {
   notificationDeliveries,
   peopleWithRemoved,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -152,14 +152,14 @@ async function courseUnderway(dayOneAgo: number) {
   if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
   const dayOne = new Date(now.getTime() - dayOneAgo * HOUR);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       startsAt: dayOne,
       endsAt: new Date(dayOne.getTime() + 52 * HOUR),
       meetingPointLabel: "North Pier",
       meetingPointAddress: "1 Dock St",
     })
-    .where(eq(trips.id, course.id));
+    .where(eq(tripsWithDeleted.id, course.id));
   for (const day of days(dayOne)) {
     await db
       .update(tripScheduleDays)
@@ -266,7 +266,10 @@ describe("sendRescheduleNotices", () => {
 
   it("tells nobody about a rehearsal departure, by email or by text", async () => {
     const { db, shop, reef, previousStartsAt, now } = await movedTrip();
-    await db.update(trips).set({ isRehearsal: true, isPrivate: true }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, reef.id));
     const { email, sms, options } = providers();
     const outcome = await sendRescheduleNotices(
       db,
@@ -311,9 +314,9 @@ describe("sendRescheduleNotices", () => {
       .set({ phone: "+13055550143" })
       .where(eq(peopleWithRemoved.id, kidRow.personId));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ meetingPointLabel: "North Pier", meetingPointAddress: "1 Dock St" })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const { email, sms, options } = providers();
     const outcome = await sendRescheduleNotices(
       db,
@@ -497,7 +500,10 @@ describe("holdRescheduleNotice", () => {
 
   it("holds nothing for a rehearsal departure", async () => {
     const { db, shop, reef, previousStartsAt, now } = await movedTrip();
-    await db.update(trips).set({ isRehearsal: true, isPrivate: true }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, reef.id));
     expect(
       await holdRescheduleNotice(db, {
         shopId: shop.id,
@@ -535,7 +541,7 @@ describe("holdRescheduleNotice", () => {
       actorPersonId: null,
       now,
     });
-    const [trip] = await db.select().from(trips).where(eq(trips.id, reef.id));
+    const [trip] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, reef.id));
     expect(trip.diversToldStartsAt).toEqual(previousStartsAt);
 
     // Undo, then "Tell them": no time comes with it, the record supplies one.
@@ -559,7 +565,10 @@ describe("holdRescheduleNotice", () => {
       held.payload as Parameters<typeof sendRescheduleNotices>[2],
       { ...options, now },
     );
-    const [after] = await db.select().from(trips).where(eq(trips.id, reef.id));
+    const [after] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, reef.id));
     expect(after.diversToldStartsAt).toBeNull();
     expect(after.startsAt).toEqual(moved.startsAt);
     expect(
@@ -576,7 +585,8 @@ describe("holdRescheduleNotice", () => {
   it("records that the meeting point moved beside the time, ORs later moves in, and clears it on send (#2446)", async () => {
     const { db, shop, reef, previousStartsAt, now } = await movedTrip();
     const read = async () =>
-      (await db.select().from(trips).where(eq(trips.id, reef.id)))[0]?.diversToldMeetingPoint;
+      (await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, reef.id)))[0]
+        ?.diversToldMeetingPoint;
     expect(await read()).toBe(false);
 
     const first = await holdRescheduleNotice(db, {
@@ -833,9 +843,9 @@ describe("a held seat's missed reschedule notice", () => {
     const { db, shop, reef, priya, actorPersonId, now } = held;
     const { email, options } = providers();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ meetingPointLabel: "North Pier", meetingPointAddress: "1 Dock St" })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const placeOnly = {
       ...payload(held, true),
       previousStartsAt: held.moved.startsAt.toISOString(),

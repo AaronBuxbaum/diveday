@@ -13,7 +13,6 @@ import {
   peopleWithRemoved,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import { counterRentalWaiverStandings } from "@/features/gear/gear-counter-rentals";
 import {
   type CounterRentalWaiverStanding,
@@ -208,7 +207,7 @@ async function listOpenRentalUnits(db: AppDb, shopId: string): Promise<GearRenta
         eq(peopleWithRemoved.shopId, shopId),
       ),
     )
-    .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId), liveTrip()))
+    .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .where(and(eq(gearReservations.shopId, shopId), openGearReservation()))
     .orderBy(asc(gearReservations.reservedUntil), asc(gearItems.kind), asc(gearItems.label));
 

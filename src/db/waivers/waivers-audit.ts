@@ -8,7 +8,7 @@ import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
-import { bookings, peopleWithRemoved, trips, waiverRecords } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { guardianSignatureOf } from "@/lib/people/guardian";
 import { isUuid } from "@/lib/platform/uuid";
 import { flaggedMedicalPrompts } from "@/lib/waivers/medical";
@@ -189,9 +189,9 @@ export async function listWaiverIntegrityAudit(
           signatureMethod: waiverRecords.signatureMethod,
           recorderName: recorder.fullName,
           recordedAt: waiverRecords.completedAt,
-          tripId: trips.id,
-          tripTitle: trips.title,
-          tripStartsAt: trips.startsAt,
+          tripId: tripsWithDeleted.id,
+          tripTitle: tripsWithDeleted.title,
+          tripStartsAt: tripsWithDeleted.startsAt,
         })
         .from(waiverRecords)
         .innerJoin(
@@ -206,7 +206,13 @@ export async function listWaiverIntegrityAudit(
           bookings,
           and(eq(bookings.id, waiverRecords.bookingId), eq(bookings.shopId, waiverRecords.shopId)),
         )
-        .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, waiverRecords.shopId)))
+        .leftJoin(
+          tripsWithDeleted,
+          and(
+            eq(tripsWithDeleted.id, bookings.tripId),
+            eq(tripsWithDeleted.shopId, waiverRecords.shopId),
+          ),
+        )
         .where(scope)
         .orderBy(
           // In the "Unsealed or changed" view a failed seal leads: it is the
@@ -252,9 +258,9 @@ export async function getSignedWaiverRecordForShop(
       signatureMethod: waiverRecords.signatureMethod,
       recorderName: recorder.fullName,
       recordedAt: waiverRecords.completedAt,
-      tripId: trips.id,
-      tripTitle: trips.title,
-      tripStartsAt: trips.startsAt,
+      tripId: tripsWithDeleted.id,
+      tripTitle: tripsWithDeleted.title,
+      tripStartsAt: tripsWithDeleted.startsAt,
     })
     .from(waiverRecords)
     .innerJoin(
@@ -269,7 +275,13 @@ export async function getSignedWaiverRecordForShop(
       bookings,
       and(eq(bookings.id, waiverRecords.bookingId), eq(bookings.shopId, waiverRecords.shopId)),
     )
-    .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, waiverRecords.shopId)))
+    .leftJoin(
+      tripsWithDeleted,
+      and(
+        eq(tripsWithDeleted.id, bookings.tripId),
+        eq(tripsWithDeleted.shopId, waiverRecords.shopId),
+      ),
+    )
     .where(
       and(
         eq(waiverRecords.id, recordId),
@@ -318,9 +330,9 @@ export async function getSignedWaiverForDiver(
       record: waiverRecords,
       personName: peopleWithRemoved.fullName,
       recorderName: recorder.fullName,
-      tripId: trips.id,
-      tripTitle: trips.title,
-      tripStartsAt: trips.startsAt,
+      tripId: tripsWithDeleted.id,
+      tripTitle: tripsWithDeleted.title,
+      tripStartsAt: tripsWithDeleted.startsAt,
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
     })
     .from(waiverRecords)
@@ -336,7 +348,13 @@ export async function getSignedWaiverForDiver(
       bookings,
       and(eq(bookings.id, waiverRecords.bookingId), eq(bookings.shopId, waiverRecords.shopId)),
     )
-    .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, waiverRecords.shopId)))
+    .leftJoin(
+      tripsWithDeleted,
+      and(
+        eq(tripsWithDeleted.id, bookings.tripId),
+        eq(tripsWithDeleted.shopId, waiverRecords.shopId),
+      ),
+    )
     .where(
       and(
         eq(waiverRecords.id, input.recordId),

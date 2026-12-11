@@ -1,6 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, cards, courses, peopleWithRemoved, personRoles, trips } from "@/db/schema/index";
+import {
+  bookings,
+  cards,
+  courses,
+  peopleWithRemoved,
+  personRoles,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getCourseLadder, ladderInviteRefusal, nextCourseForDiver } from "./store";
@@ -36,7 +43,7 @@ describe("getCourseLadder", () => {
     const session = async (courseId: string, days: number) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
       const [row] = await db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId: shop.id,
           title: `Session ${courseId} ${days}`,
@@ -155,7 +162,7 @@ describe("getCourseLadder", () => {
     const session = async (courseId: string, days: number) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
       const [row] = await db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId: shop.id,
           title: `Elig ${courseId} ${days}`,
@@ -285,7 +292,7 @@ describe("nextCourseForDiver", () => {
       .returning();
     const startsAt = new Date(now.getTime() + 9 * DAY_MS);
     const [session] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "NFD Advanced session",

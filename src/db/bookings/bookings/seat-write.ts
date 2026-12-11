@@ -12,8 +12,7 @@ import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credi
 import type { CreatePersonInput } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
-import { bookings, people, peopleWithRemoved, personRoles, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import { bookings, people, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { rowCanBeReactivated } from "@/lib/boarding/no-show";
 import {
@@ -126,9 +125,9 @@ export function bookingOrigin(req: BookingRequest): "counter" | "public_booking"
  * who seat its test divers (ADR 20261012-rehearsal-departures).
  */
 export function tripTakesSeatFrom(
-  trip: typeof trips.$inferSelect | undefined,
+  trip: typeof tripsWithDeleted.$inferSelect | undefined,
   actor: BookingRequest["actor"],
-): trip is typeof trips.$inferSelect {
+): trip is typeof tripsWithDeleted.$inferSelect {
   if (trip?.status !== "scheduled" || trip.conditionsHold) return false;
   const now = nowDate();
   if (actor !== "staff" && trip.startsAt.getTime() <= now.getTime()) return false;
@@ -147,7 +146,7 @@ export function tripTakesSeatFrom(
  *.
  */
 type PartyTripGate = {
-  trip: typeof trips.$inferSelect;
+  trip: typeof tripsWithDeleted.$inferSelect;
   capacity: number;
   held: SeatCounts;
   /** The first seat's booking, once written; every later seat names it as its lead. */
@@ -168,14 +167,20 @@ function once<T>(read: () => Promise<T>): () => Promise<T> {
 async function lockTripForSeat(tx: DbExecutor, req: { shopId: string; tripId: string }) {
   const [trip] = await tx
     .select()
-    .from(trips)
-    .where(and(eq(trips.id, req.tripId), eq(trips.shopId, req.shopId), liveTrip()))
+    .from(tripsWithDeleted)
+    .where(
+      and(
+        eq(tripsWithDeleted.id, req.tripId),
+        eq(tripsWithDeleted.shopId, req.shopId),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
     .limit(1)
-    .for("no key update", { of: trips });
+    .for("no key update", { of: tripsWithDeleted });
   return trip;
 }
 
-async function readTripOccupancy(tx: DbExecutor, trip: typeof trips.$inferSelect) {
+async function readTripOccupancy(tx: DbExecutor, trip: typeof tripsWithDeleted.$inferSelect) {
   await expireGroupHoldsOnTrip(tx, trip.shopId, trip.id, nowDate());
   return heldSeatCounts(tx, trip.shopId, trip.id);
 }
@@ -453,7 +458,7 @@ async function writeSeat(
   tx: DbExecutor,
   input: {
     req: BookingRequest;
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     person: typeof peopleWithRemoved.$inferSelect;
     participantType: ParticipantType;
     identityUnconfirmed: boolean;

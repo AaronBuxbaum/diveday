@@ -21,9 +21,10 @@ import {
   shops,
   tripReviews,
   trips,
+  tripsWithDeleted,
   weeklyDigestSends,
 } from "@/db/schema";
-import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
+import { notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import { readReviewsAwaitingModeration } from "@/features/after-the-dive/reviews";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
@@ -86,7 +87,7 @@ async function countBookingsMade(
     .from(bookings)
     .innerJoin(
       trips,
-      and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId), liveTrip(), notRehearsal()),
+      and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId), notRehearsal(trips)),
     )
     .where(
       and(
@@ -198,8 +199,8 @@ async function readEmergencyReads(
   to: Date,
 ): Promise<WeeklyDigestEmergencyReads> {
   const departure = and(
-    eq(trips.shopId, activityEventsAllAudiences.shopId),
-    sql`${trips.id}::text = ${activityEventsAllAudiences.params}->>'departure'`,
+    eq(tripsWithDeleted.shopId, activityEventsAllAudiences.shopId),
+    sql`${tripsWithDeleted.id}::text = ${activityEventsAllAudiences.params}->>'departure'`,
   );
   const readerName = sql<string | null>`max(${activityEventsAllAudiences.params}->>'actor')`;
   const reads = sql<number>`count(*)::int`;
@@ -209,12 +210,12 @@ async function readEmergencyReads(
         .select({
           params: activityEventsAllAudiences.params,
           at: activityEventsAllAudiences.occurredAt,
-          departureTitle: trips.title,
-          departureStartsAt: trips.startsAt,
+          departureTitle: tripsWithDeleted.title,
+          departureStartsAt: tripsWithDeleted.startsAt,
         })
         .from(activityEventsAllAudiences)
         // diveday:allow-rehearsal: an emergency read on a rehearsal still opened a real diver's words, and the owner hears of every one.
-        .innerJoin(trips, departure)
+        .innerJoin(tripsWithDeleted, departure)
         .where(
           and(
             eq(activityEventsAllAudiences.shopId, shopId),
@@ -235,7 +236,7 @@ async function readEmergencyReads(
         .select({ reader: readerName, count: reads })
         .from(activityEventsAllAudiences)
         // diveday:allow-rehearsal: an emergency read on a rehearsal still opened a real diver's words, and the owner hears of every one.
-        .innerJoin(trips, departure)
+        .innerJoin(tripsWithDeleted, departure)
         .where(
           and(
             eq(activityEventsAllAudiences.shopId, shopId),

@@ -1,7 +1,7 @@
-import { and, desc, eq, gte, inArray, lt, max, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lt, max, notInArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
+import { bookings, trips, tripsWithDeleted } from "@/db/schema/index";
+import { notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import { tripIdsNeverSentLastMinuteDeal } from "@/features/money/trip-promos";
 
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
@@ -56,33 +56,35 @@ export async function comparableDepartures(
 
   const candidates = await db
     .select({
-      title: trips.title,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
-      priceCents: trips.priceCents,
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+      priceCents: tripsWithDeleted.priceCents,
     })
-    .from(trips)
+    .from(tripsWithDeleted)
     .leftJoin(
       bookings,
-      and(eq(bookings.tripId, trips.id), eq(bookings.shopId, shopId), seatNotCancelled),
+      and(eq(bookings.tripId, tripsWithDeleted.id), eq(bookings.shopId, shopId), seatNotCancelled),
     )
     .where(
       and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        inArray(trips.title, [...new Set(departures.map((trip) => trip.title))]),
-        lt(trips.endsAt, latest),
-        gte(trips.endsAt, horizon),
-        notInArray(
-          trips.id,
-          departures.map((trip) => trip.id),
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.status, "scheduled"),
+          inArray(tripsWithDeleted.title, [...new Set(departures.map((trip) => trip.title))]),
+          lt(tripsWithDeleted.endsAt, latest),
+          gte(tripsWithDeleted.endsAt, horizon),
+          notInArray(
+            tripsWithDeleted.id,
+            departures.map((trip) => trip.id),
+          ),
         ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id)
-    .having(sql`count(${bookings.id}) >= ${trips.capacity}`)
-    .orderBy(desc(trips.endsAt));
+    .groupBy(tripsWithDeleted.id)
+    .having(sql`count(${bookings.id}) >= ${tripsWithDeleted.capacity}`)
+    .orderBy(desc(tripsWithDeleted.endsAt));
 
   for (const trip of departures) {
     const match = candidates.find(
@@ -127,14 +129,7 @@ export async function getTripOpenSeatsDebrief(
       priceCents: trips.priceCents,
     })
     .from(trips)
-    .where(
-      and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.id, tripId),
-        eq(trips.status, "scheduled"),
-      ),
-    )
+    .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId), eq(trips.status, "scheduled")))
     .limit(1);
   if (!trip) return null;
   const [[seats], neverSentDeal, comparables] = await Promise.all([
@@ -179,27 +174,34 @@ export async function getMonthDeparturesWithEmptySeats(
 ) {
   const rows = await db
     .select({
-      tripId: trips.id,
-      title: trips.title,
-      startsAt: trips.startsAt,
-      capacity: trips.capacity,
+      tripId: tripsWithDeleted.id,
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      capacity: tripsWithDeleted.capacity,
       booked: sql<number>`count(${bookings.id})::int`,
     })
-    .from(trips)
+    .from(tripsWithDeleted)
     .leftJoin(
       bookings,
-      and(eq(bookings.tripId, trips.id), eq(bookings.shopId, shopId), seatNotCancelled),
+      and(eq(bookings.tripId, tripsWithDeleted.id), eq(bookings.shopId, shopId), seatNotCancelled),
     )
     .where(
       and(
-        liveTrip(),
-        notRehearsal(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        gte(trips.startsAt, window.startUtc),
-        lt(trips.startsAt, window.endUtc),
+        and(
+          notRehearsal(tripsWithDeleted),
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gte(tripsWithDeleted.startsAt, window.startUtc),
+          lt(tripsWithDeleted.startsAt, window.endUtc),
+        ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id, trips.title, trips.startsAt, trips.capacity);
+    .groupBy(
+      tripsWithDeleted.id,
+      tripsWithDeleted.title,
+      tripsWithDeleted.startsAt,
+      tripsWithDeleted.capacity,
+    );
   return departuresWithEmptySeats(rows, now);
 }

@@ -8,7 +8,7 @@ import {
   rollCallEventsBothSubjects,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -101,18 +101,18 @@ describePostgres("offline meeting generation", () => {
       ).ok,
     ).toBe(true);
     const [after] = await pg.db
-      .select({ generation: trips.offlineMeetingGeneration })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ generation: tripsWithDeleted.offlineMeetingGeneration })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(after?.generation).not.toBe(0);
     await pg.db.execute(
-      sql`update ${trips} set starts_at = starts_at + interval '1 microsecond' where id = ${trip.id}`,
+      sql`update ${tripsWithDeleted} set starts_at = starts_at + interval '1 microsecond' where id = ${trip.id}`,
     );
     expect((await editTripSection(pg.db, shop.id, trip.id, { endsAt: trip.endsAt })).ok).toBe(true);
     const [parentAfter] = await pg.db
-      .select({ generation: trips.offlineMeetingGeneration })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ generation: tripsWithDeleted.offlineMeetingGeneration })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(parentAfter?.generation).not.toBe(after?.generation);
   });
   it("keeps a no-op stable and advances through an end edit and revert", async () => {
@@ -125,7 +125,10 @@ describePostgres("offline meeting generation", () => {
     );
     if (!trip) throw new Error("trip missing");
     const generation = async () => {
-      const [row] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+      const [row] = await pg.db
+        .select()
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, trip.id));
       expect(row).toHaveProperty("offlineMeetingGeneration");
       return (row as typeof row & { offlineMeetingGeneration: number }).offlineMeetingGeneration;
     };
@@ -180,9 +183,9 @@ describePostgres("offline meeting generation", () => {
     });
     const writer = pg.connect().transaction(async (tx) => {
       await tx
-        .update(trips)
-        .set({ offlineMeetingGeneration: sql`${trips.offlineMeetingGeneration} + 1` }) // a fixed step so the test can name the value
-        .where(eq(trips.id, trip.id));
+        .update(tripsWithDeleted)
+        .set({ offlineMeetingGeneration: sql`${tripsWithDeleted.offlineMeetingGeneration} + 1` }) // a fixed step so the test can name the value
+        .where(eq(tripsWithDeleted.id, trip.id));
       entered();
       await gate;
     });
@@ -198,9 +201,9 @@ describePostgres("offline meeting generation", () => {
     }
     const snapshot = await capture;
     const [committed] = await pg.db
-      .select({ generation: trips.offlineMeetingGeneration })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ generation: tripsWithDeleted.offlineMeetingGeneration })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(snapshot).toMatchObject({ meetingGeneration: committed?.generation });
     expect(committed?.generation).toBe(1);
   });

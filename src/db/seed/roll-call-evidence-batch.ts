@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import {
   type RollCallCausalSubject,
   refreshCausalRollCall,
@@ -7,8 +7,7 @@ import {
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
-import { rollCallEventsBothSubjects, tripScheduleDays, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import { rollCallEventsBothSubjects, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import {
   canonicalRollCallEvidenceId,
   foldRollCallEvidence,
@@ -130,19 +129,19 @@ export async function seedRollCallEvidenceBatch(
       ).values(),
     ];
     const lockedTrips = await tx
-      .select({ id: trips.id })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
       .where(
         and(
-          liveTrip(),
+          isNull(tripsWithDeleted.deletedAt),
           or(
             ...tripSubjects.map((value) =>
-              and(eq(trips.shopId, value.shopId), eq(trips.id, value.tripId)),
+              and(eq(tripsWithDeleted.shopId, value.shopId), eq(tripsWithDeleted.id, value.tripId)),
             ),
           ),
         ),
       )
-      .orderBy(asc(trips.id))
+      .orderBy(asc(tripsWithDeleted.id))
       .for("no key update");
     const lockedTripIds = new Set(lockedTrips.map((row) => row.id));
     const dayCounts = await tx

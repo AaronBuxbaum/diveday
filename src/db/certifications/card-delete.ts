@@ -1,8 +1,7 @@
 import { and, asc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, peopleWithRemoved, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import { bookings, cards, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -63,18 +62,18 @@ export async function softDeleteCard(
       .from(bookings)
       .where(and(eq(bookings.shopId, input.shopId), eq(bookings.personId, card.personId)));
     await tx
-      .select({ id: trips.id })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
       .where(
         and(
-          eq(trips.shopId, input.shopId),
-          inArray(trips.id, seats),
-          gt(trips.endsAt, nowDate()),
-          ne(trips.status, "cancelled"),
-          liveTrip(),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          inArray(tripsWithDeleted.id, seats),
+          gt(tripsWithDeleted.endsAt, nowDate()),
+          ne(tripsWithDeleted.status, "cancelled"),
+          isNull(tripsWithDeleted.deletedAt),
         ),
       )
-      .orderBy(asc(trips.id))
+      .orderBy(asc(tripsWithDeleted.id))
       .for("no key update");
     const [row] = await tx
       .update(cards)

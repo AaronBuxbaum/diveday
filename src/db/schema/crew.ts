@@ -16,7 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { appNowTimestamp } from "./columns";
 import { certificationStatus, peopleWithRemoved, shops } from "./core";
-import { tripSeries, trips } from "./trips";
+import { tripSeries, tripsWithDeleted } from "./trips";
 
 /**
  * Staff credentials, trip crew assignments, shifts, availability and assignment
@@ -137,7 +137,7 @@ export const tripAssignments = pgTable(
   {
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     personId: uuid("person_id")
       .notNull()
       .references(() => peopleWithRemoved.id),
@@ -345,7 +345,7 @@ export const crewAwayAcknowledgements = pgTable(
       .references(() => shops.id, { onDelete: "cascade" }),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     /** The crew member who is away and working it anyway. */
     personId: uuid("person_id")
       .notNull()
@@ -410,7 +410,7 @@ export const crewAssignmentRequests = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /** The crew member asking. They own this row. */
     personId: uuid("person_id")
       .notNull()
@@ -501,7 +501,7 @@ export const crewNotices = pgTable(
       .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     change: crewNoticeChange("change").notNull(),
     /**
      * On a `time_moved` row, when the departure left before that move, so the

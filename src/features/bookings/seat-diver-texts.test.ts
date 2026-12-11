@@ -51,7 +51,7 @@ import {
   peopleWithRemoved,
   personRoles,
   smsOptOuts,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
   waiverDeliveries,
   waiverRecords,
 } from "@/db/schema/index";

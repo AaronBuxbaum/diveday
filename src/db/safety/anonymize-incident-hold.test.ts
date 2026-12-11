@@ -10,7 +10,6 @@ import {
   tripAssignments,
   trips,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -59,7 +58,6 @@ async function unrelatedDeparture(personId: string) {
     .where(
       and(
         eq(trips.shopId, shop.id),
-        liveTrip(),
         notExists(
           db
             .select({ id: bookings.id })
@@ -116,7 +114,7 @@ describe("erasure and an incident's legal hold", () => {
     const departures = await db
       .select({ id: trips.id })
       .from(trips)
-      .where(and(eq(trips.shopId, shop.id), liveTrip()));
+      .where(eq(trips.shopId, shop.id));
     expect(departures.length).toBeGreaterThan(3);
     const [person] = await db
       .insert(peopleWithRemoved)

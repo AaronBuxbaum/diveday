@@ -1,7 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { walkEveryState } from "@/test/model-walk";
@@ -217,9 +217,9 @@ async function walkSeats(doors: Doors) {
     });
     if (!trip) throw new Error(`model departure ${key} not created`);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ diverCapacity: LIMITS[key].diverCapacity })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     tripIds[key] = trip.id;
   }
   const [staff] = await listStaff(db, shop.id);

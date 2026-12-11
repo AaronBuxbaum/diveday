@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull, lt } from "drizzle-orm";
+import { and, eq, gte, lt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { recordDeskLine } from "@/db/platform/operations";
 import { people, personRoles, trips } from "@/db/schema/index";
@@ -21,12 +21,7 @@ async function fixture() {
     .select({ id: trips.id })
     .from(trips)
     .where(
-      and(
-        eq(trips.shopId, shop.id),
-        isNull(trips.deletedAt),
-        gte(trips.startsAt, day.from),
-        lt(trips.startsAt, day.to),
-      ),
+      and(eq(trips.shopId, shop.id), gte(trips.startsAt, day.from), lt(trips.startsAt, day.to)),
     )
     .limit(1);
   const staff = await db

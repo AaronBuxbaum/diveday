@@ -22,7 +22,7 @@ import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { diveSites } from "./dive-sites";
 import { orders } from "./payments";
-import { trips } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * What happened on a trip and to a diver: notes, the activity feed (desk
@@ -102,7 +102,7 @@ export const activityEventsAllAudiences = pgTable(
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
-    tripId: uuid("trip_id").references(() => trips.id, { onDelete: "cascade" }),
+    tripId: uuid("trip_id").references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     bookingId: uuid("booking_id").references(() => bookings.id, { onDelete: "set null" }),
     /**
      * Who did it. Null only for a line no account wrote: the system's own (an
@@ -260,7 +260,7 @@ export const tripChangeEvents = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     kind: tripChangeEventKind("kind").notNull(),
     source: tripChangeEventSource("source").notNull(),
     beforeValue: jsonb("before_value")
@@ -329,7 +329,7 @@ export const tripStageEvents = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     stage: tripStage("stage").notNull(),
     diveSiteId: uuid("dive_site_id").references(() => diveSites.id, { onDelete: "set null" }),
     recordedByPersonId: uuid("recorded_by_person_id")
@@ -388,7 +388,7 @@ export const diveNotMadeEvents = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     /** The planned dive, 1-based, as its after-dive checkpoint numbers it. */
     diveNumber: integer("dive_number").notNull(),
     /**
@@ -472,7 +472,7 @@ export const tripReadMarks = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     personId: uuid("person_id")
       .notNull()
       .references(() => peopleWithRemoved.id, { onDelete: "cascade" }),

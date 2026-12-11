@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { isNull, sql } from "drizzle-orm";
 import {
   boolean,
   check,
@@ -9,6 +9,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  pgView,
   text,
   timestamp,
   uniqueIndex,
@@ -355,7 +356,7 @@ export const tripLenses = pgTable(
   ],
 );
 
-export const trips = pgTable(
+export const tripsWithDeleted = pgTable(
   "trips",
   {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -753,6 +754,12 @@ export const trips = pgTable(
   ],
 );
 
+export const trips = pgView("live_trips").as((qb) =>
+  qb.select().from(tripsWithDeleted).where(isNull(tripsWithDeleted.deletedAt)),
+);
+
+export type TripRows = typeof trips | typeof tripsWithDeleted;
+
 /** One real meeting window for a course or other multi-day session. */
 export const tripScheduleDays = pgTable(
   "trip_schedule_days",
@@ -760,7 +767,7 @@ export const tripScheduleDays = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     dayNumber: integer("day_number").notNull(),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
@@ -784,7 +791,7 @@ export const tripDives = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     diveNumber: integer("dive_number").notNull(),
     title: text("title"),
     diveSiteId: uuid("dive_site_id").references(() => diveSites.id),
@@ -849,7 +856,7 @@ export const executedDives = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     diveNumber: integer("dive_number").notNull(),
     actualSiteId: uuid("actual_site_id").references(() => diveSites.id),
     enteredAt: timestamp("entered_at", { withTimezone: true }),
@@ -925,7 +932,7 @@ export const tripRequirements = pgTable(
   {
     tripId: uuid("trip_id")
       .primaryKey()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     shopId: uuid("shop_id")
       .notNull()
       .references(() => shops.id),
@@ -959,7 +966,7 @@ export const tripRequirements = pgTable(
   ],
 );
 
-export type Trip = typeof trips.$inferSelect;
+export type Trip = typeof tripsWithDeleted.$inferSelect;
 
 export type TripDive = typeof tripDives.$inferSelect;
 
@@ -981,7 +988,7 @@ export const tripSightings = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     diveSiteId: uuid("dive_site_id")
       .notNull()
       .references(() => diveSites.id),

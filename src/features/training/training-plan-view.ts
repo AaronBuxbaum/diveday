@@ -6,7 +6,7 @@ import {
   readTrainingEnrollments,
   trustedCrewOfTrips,
 } from "@/db/training/training-mark-resolve";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { trainingAllocationPlan } from "@/features/training/training-allocation-plan";
 import { readTrainingPlan } from "@/features/training/training-plans";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
@@ -36,7 +36,6 @@ export async function trainingPlanView(db: DbExecutor, shopId: string, tripId: s
         eq(trips.shopId, shopId),
         eq(people.shopId, shopId),
         eq(trips.id, tripId),
-        liveTrip(),
         isNull(people.anonymizedAt),
         isNotNull(bookings.trainingEnrollmentBookingId),
         seatNotCancelled,

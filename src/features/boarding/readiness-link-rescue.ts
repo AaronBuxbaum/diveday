@@ -12,7 +12,7 @@ import {
   notificationDeliveries,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import type { DiverLocale } from "@/i18n/settings";
@@ -160,26 +160,26 @@ export async function planReadinessLinkRescue(
   const [context] = await db
     .select({
       personId: peopleWithRemoved.id,
-      tripId: trips.id,
+      tripId: tripsWithDeleted.id,
       email: bookingAddress(peopleWithRemoved),
       diverName: peopleWithRemoved.fullName,
       personLocale: peopleWithRemoved.locale,
       shopName: shops.name,
       shopLocale: shops.defaultLocale,
       timezone: shops.timezone,
-      tripTitle: trips.title,
-      courseId: trips.courseId,
+      tripTitle: tripsWithDeleted.title,
+      courseId: tripsWithDeleted.courseId,
     })
     .from(bookings)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(
       and(
         eq(bookings.id, stale.bookingId),
         eq(bookings.shopId, stale.shopId),
         seatNotCancelled,
-        eq(trips.status, "scheduled"),
+        eq(tripsWithDeleted.status, "scheduled"),
       ),
     )
     .limit(1);

@@ -15,7 +15,7 @@ import {
   rollCallEventsBothSubjects,
   tripAssignments,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
@@ -119,7 +119,7 @@ export async function seedOperationalTrust(
   if (state === "intro" && !intro) throw new Error("operational fixture intro course missing");
   const startsAt = new Date(now.getTime() + (state === "historic" ? -2 : 1) * HOUR_MS);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Operational trust departure",
@@ -227,9 +227,9 @@ export async function seedOperationalTrust(
     await captureDepartureBoatSafety(db, shop.id, trip.id, new Date(startsAt.getTime() - HOUR_MS));
     // A preserved historical mismatch, not an edit the current app would permit.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ boatId: replacement.id })
-      .where(and(eq(trips.id, trip.id), eq(trips.shopId, shop.id)));
+      .where(and(eq(tripsWithDeleted.id, trip.id), eq(tripsWithDeleted.shopId, shop.id)));
   }
   if (state === "buddy" || state === "ashore") {
     const localDay = calendarDateInTimezone(startsAt, shop.timezone);

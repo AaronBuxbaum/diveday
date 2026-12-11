@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { staffDiveIntentLine } from "@/features/trips/dive-intent/labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { diveIntentTally } from "@/lib/trips/dive-intent.test-support";
@@ -36,13 +36,13 @@ async function intentsOn(
   title: string,
 ) {
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
     .where(
       and(
-        eq(trips.shopId, shopId),
-        eq(trips.title, title),
-        eq(trips.startsAt, demoTodayDepartureStart()),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.title, title),
+        eq(tripsWithDeleted.startsAt, demoTodayDepartureStart()),
       ),
     )
     .limit(1);

@@ -18,7 +18,7 @@ import {
   personRoles,
   shops,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
@@ -395,12 +395,12 @@ describe("issuePartySeatClaims", () => {
     await claimPartySeat(db, { token, fullName: "Milo Member", email: "milo@example.com" });
 
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(nowMs() - 2 * 60 * 60 * 1000),
         endsAt: new Date(nowMs() - 60 * 60 * 1000),
       })
-      .where(eq(trips.id, open.id));
+      .where(eq(tripsWithDeleted.id, open.id));
     const seats = await issuePartySeatClaims(db, {
       shopId: shop.id,
       leadBookingId: lead.bookingId,
@@ -417,7 +417,10 @@ describe("issuePartySeatClaims", () => {
     // sends them to a panel that shows names and no links.
     const { db, shop, open } = await seededContext();
     const { lead } = await bookParty(db, shop.id, open.id);
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, open.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, open.id));
 
     const seats = await issuePartySeatClaims(db, {
       shopId: shop.id,
@@ -622,12 +625,12 @@ describe("claimPartySeat", () => {
     const token = await claimTokenFor(db, shop.id, lead.bookingId, memberOne.bookingId);
 
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(nowMs() - 2 * 60 * 60 * 1000),
         endsAt: new Date(nowMs() - 60 * 60 * 1000),
       })
-      .where(eq(trips.id, open.id));
+      .where(eq(tripsWithDeleted.id, open.id));
 
     expect(await getClaimPageData(db, token)).toBeNull();
     expect(
@@ -1053,12 +1056,12 @@ describe("getClaimPageState (what a dead claim link may name and say)", () => {
     const { lead, memberOne } = await bookParty(db, shop.id, open.id);
     const token = await claimTokenFor(db, shop.id, lead.bookingId, memberOne.bookingId);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(nowMs() - 2 * 60 * 60 * 1000),
         endsAt: new Date(nowMs() - 60 * 60 * 1000),
       })
-      .where(eq(trips.id, open.id));
+      .where(eq(tripsWithDeleted.id, open.id));
 
     expect(await getClaimPageData(db, token)).toBeNull();
     const state = await getClaimPageState(db, token);
@@ -1077,7 +1080,10 @@ describe("getClaimPageState (what a dead claim link may name and say)", () => {
     const { db, shop, open } = await seededContext();
     const { lead, memberOne } = await bookParty(db, shop.id, open.id);
     const token = await claimTokenFor(db, shop.id, lead.bookingId, memberOne.bookingId);
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, open.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, open.id));
 
     expect(await getClaimPageData(db, token)).toBeNull();
     const state = await getClaimPageState(db, token);

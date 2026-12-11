@@ -1,0 +1,45 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "91f6750c-635f-44e0-9bab-fa6c23a3c2ff",
+  "prevIds": [
+    "1533c4ca-5c15-4aa2-8bed-db7e882dca67"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "live_trips"
+      ],
+      "writes": [
+        "s|view|public.live_trips",
+        "n|view|public.live_trips",
+        "e|view|public.live_trips",
+        "n|rel|public.live_trips",
+        "n|type|public.live_trips"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "live_trips",
+        "definition": "select \"id\", \"shop_id\", \"series_id\", \"series_occurrence_date\", \"lens_id\", \"course_id\", \"title\", \"description\", \"meeting_point_label\", \"meeting_point_address\", \"arrival_landmark\", \"arrival_parking_note\", \"arrival_transit_note\", \"arrival_look_for\", \"arrival_first_interaction\", \"arrival_photo_url\", \"starts_at\", \"ends_at\", \"capacity\", \"diver_capacity\", \"wetsuit_thickness_mm\", \"planned_dives\", \"exceeds_no_deco_limits\", \"price_cents\", \"shop_default_fields\", \"snorkeler_price_cents\", \"rider_price_cents\", \"deposit_cents\", \"cancellation_window_hours\", \"minimum_bookings\", \"minimum_decision_hours\", \"status\", \"cancelled_at\", \"conditions_hold\", \"is_private\", \"lunch_aboard\", \"self_guided\", \"dive_mode\", \"boat_id\", \"conditions_summary\", \"water_temperature_c\", \"visibility_meters\", \"surface_conditions\", \"conditions_updated_at\", \"recap_shoutout\", \"course_teaching_note\", \"course_teaching_note_revision\", \"course_teaching_note_deleted_at\", \"course_teaching_note_at\", \"course_teaching_note_by_person_id\", \"recap_auto_send_paused\", \"recap_auto_send_at\", \"revision\", \"offline_meeting_generation\", \"divers_told_starts_at\", \"divers_told_meeting_point\", \"deleted_at\", \"is_rehearsal\", \"roll_call_alerted_at\", \"roll_call_shore_alerted_at\", \"how_it_went_sent_at\", \"created_at\" from \"trips\" where (\"trips\".\"deleted_at\" is null)",
+        "with": null,
+        "withNoData": null,
+        "using": null,
+        "tablespace": null,
+        "materialized": false,
+        "entityType": "views"
+      }
+    }
+  ]
+}

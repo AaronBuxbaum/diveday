@@ -2,7 +2,6 @@ import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { cache } from "react";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, shops, tripAssignments, trips, userAccounts } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import {
   canAddDiver,
   canBackfillIntegrations,
@@ -343,7 +342,6 @@ export async function canPersonReadMedicalAlertOnTrip(
         isNotNull(tripAssignments.assignedByPersonId),
         ne(tripAssignments.assignedByPersonId, tripAssignments.personId),
         eq(trips.shopId, shopId),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -404,7 +402,7 @@ export async function emergencyMedicalAlertStanding(
     .select({ startsAt: trips.startsAt, endsAt: trips.endsAt, timezone: shops.timezone })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!departure) return "refused";
   // Someone the rule would never admit, even on the day, hears nothing about the window.

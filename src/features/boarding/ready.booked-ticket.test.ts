@@ -6,7 +6,7 @@ import {
   peopleWithRemoved,
   shops,
   tripSightings,
-  trips as tripTable,
+  tripsWithDeleted as tripTable,
 } from "@/db/schema/index";
 import { listTripDives } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";

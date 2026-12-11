@@ -11,7 +11,7 @@ import {
   bookings,
   peopleWithRemoved,
   privatePersonPhotoUploads,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
@@ -46,10 +46,11 @@ async function lockedSubject(tx: DbExecutor, actor: Actor, subject: Subject): Pr
     )
       return false;
     const [trip] = await tx
-      .select({ status: trips.status, deleted: trips.deletedAt })
-      .from(trips)
-      // diveday:allow-deleted-trips: deleted trips are checked under the lock and refused.
-      .where(and(eq(trips.id, subject.tripId), eq(trips.shopId, subject.shopId)));
+      .select({ status: tripsWithDeleted.status, deleted: tripsWithDeleted.deletedAt })
+      .from(tripsWithDeleted)
+      .where(
+        and(eq(tripsWithDeleted.id, subject.tripId), eq(tripsWithDeleted.shopId, subject.shopId)),
+      );
     if (!trip || trip.deleted || trip.status === "cancelled") return false;
   }
   if (actor.kind === "staff") {

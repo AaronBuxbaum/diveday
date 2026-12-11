@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
-import { courses, peopleWithRemoved, trips } from "@/db/schema";
+import { courses, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
@@ -26,7 +26,7 @@ describePostgres("five-dive course constraint", () => {
       capacity: 6,
     };
     const [accepted] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({ ...base, courseId: course.id, plannedDives: 5 })
       .returning();
     expect(accepted?.plannedDives).toBe(5);
@@ -34,7 +34,7 @@ describePostgres("five-dive course constraint", () => {
       { courseId: null, plannedDives: 5 },
       { courseId: course.id, plannedDives: 6 },
     ]) {
-      await expect(db.insert(trips).values({ ...base, ...invalid })).rejects.toThrow();
+      await expect(db.insert(tripsWithDeleted).values({ ...base, ...invalid })).rejects.toThrow();
     }
   });
   it("serializes recording dive five against shrinking the plan", async () => {
@@ -57,7 +57,7 @@ describePostgres("five-dive course constraint", () => {
       capacity: 6,
     };
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({ ...base, courseId: course.id, plannedDives: 5 })
       .returning();
     if (!trip) throw new Error("trip missing");

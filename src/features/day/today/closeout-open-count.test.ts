@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings as bookingsTable, peopleWithRemoved, trips as tripsTable } from "@/db/schema";
+import {
+  bookings as bookingsTable,
+  peopleWithRemoved,
+  tripsWithDeleted as tripsTable,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";

@@ -2,7 +2,7 @@
 import { and, eq, gt, gte, isNotNull, isNull, lt, ne, or } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, cards, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 
@@ -62,21 +62,21 @@ describe("the seeded shop's verified cards", () => {
     const { db, shop } = await seededShopContext({ history: true });
     for (const { name, table } of CARD_TABLES) {
       const late = await db
-        .select({ diver: peopleWithRemoved.fullName, trip: trips.title })
+        .select({ diver: peopleWithRemoved.fullName, trip: tripsWithDeleted.title })
         .from(table)
         .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, table.personId))
         .innerJoin(bookings, eq(bookings.personId, table.personId))
-        .innerJoin(trips, eq(trips.id, bookings.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
         .where(
           and(
             eq(table.shopId, shop.id),
             notAReview(table),
             ne(bookings.status, "cancelled"),
-            lt(trips.startsAt, nowDate()),
-            gt(table.reviewedAt, trips.startsAt),
+            lt(tripsWithDeleted.startsAt, nowDate()),
+            gt(table.reviewedAt, tripsWithDeleted.startsAt),
             // A card the shop issued did not exist before its course ended:
             // the boats before it sailed on the card the diver held then.
-            or(isNull(table.issuedByShopAt), gte(trips.startsAt, table.issuedByShopAt)),
+            or(isNull(table.issuedByShopAt), gte(tripsWithDeleted.startsAt, table.issuedByShopAt)),
           ),
         );
       expect(late, `${name} reviewed after the diver sailed`).toEqual([]);

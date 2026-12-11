@@ -1,7 +1,7 @@
 import { and, asc, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { shops, tripLenses, trips } from "@/db/schema/index";
+import { shops, tripLenses, tripsWithDeleted } from "@/db/schema/index";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import {
@@ -126,19 +126,22 @@ describe("deleting a word", () => {
     const { db, shop } = ctx;
     const lens = mustCreate(await createTripLens(db, shop.id, "Blue water"));
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!trip) throw new Error("expected a seeded departure");
-    await db.update(trips).set({ lensId: lens.id }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ lensId: lens.id })
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     await deleteTripLens(db, shop.id, lens.id);
 
     const [after] = await db
-      .select({ lensId: trips.lensId })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ lensId: tripsWithDeleted.lensId })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(after?.lensId).toBe(lens.id);
   });
 
@@ -148,14 +151,17 @@ describe("deleting a word", () => {
     expect((await countDeparturesByTripLens(db, shop.id)).get(lens.id) ?? 0).toBe(0);
 
     const rows = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), ne(trips.status, "cancelled")))
-      .orderBy(asc(trips.startsAt), asc(trips.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), ne(tripsWithDeleted.status, "cancelled")))
+      .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.id))
       .limit(2);
     expect(rows).toHaveLength(2);
     for (const row of rows) {
-      await db.update(trips).set({ lensId: lens.id }).where(eq(trips.id, row.id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ lensId: lens.id })
+        .where(eq(tripsWithDeleted.id, row.id));
     }
     // One read for the whole vocabulary.
     expect((await countDeparturesByTripLens(db, shop.id)).get(lens.id)).toBe(rows.length);

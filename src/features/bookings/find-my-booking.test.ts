@@ -9,7 +9,7 @@ import {
   notificationDeliveries,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip, setTripStatus } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -212,12 +212,12 @@ describe("sendFindMyBookingLinks", () => {
     const now = nowDate();
     const shiftMs = now.getTime() - 2 * 60 * 60 * 1000 - trip.startsAt.getTime();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(trip.startsAt.getTime() + shiftMs),
         endsAt: new Date(trip.endsAt.getTime() + shiftMs),
       })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     await sendFindMyBookingLinks(db, {
       shopId: shop.id,

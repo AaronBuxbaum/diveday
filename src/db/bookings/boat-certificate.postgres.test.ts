@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, count, eq, ne, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { boats, bookings, shops, trips } from "@/db/schema";
+import { boats, bookings, shops, tripsWithDeleted } from "@/db/schema";
 import { createBoat, editBoatWithinCertificate } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -34,7 +34,7 @@ describePostgres("a hull's certificate edit against a booking on its departure",
     const boat = await createBoat(pg.db, shop.id, "Certified Hull", 6);
     const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "On the hull",

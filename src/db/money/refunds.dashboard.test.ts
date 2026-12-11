@@ -6,7 +6,7 @@ import {
   checkoutsOfEitherPurpose,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import { recordCheckoutCollection } from "./collection-ledger";
@@ -26,7 +26,7 @@ async function fixture() {
     .returning();
   if (!person) throw new Error("person missing");
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Reef",

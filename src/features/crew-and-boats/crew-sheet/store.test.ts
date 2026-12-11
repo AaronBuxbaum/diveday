@@ -8,7 +8,7 @@ import {
   shops,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { unseededTestDb } from "@/test/db";
 import { insertTip } from "@/test/tips";
@@ -53,7 +53,7 @@ async function departure(
 ) {
   const startsAt = new Date(input.startsAt);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: input.title,

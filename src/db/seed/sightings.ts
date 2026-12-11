@@ -9,6 +9,7 @@ import {
   tripAssignments,
   tripSightings,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { livePublicTripForShop, notRehearsal } from "@/db/trips/trips-live";
 import { sightingWindowStart } from "@/lib/sites/sightings";
@@ -117,12 +118,16 @@ export async function seedSightings(db: DbExecutor, shopId: string) {
     // same title is on today's board, and a sighting on a boat that has not
     // left yet would be a claim about a dive nobody has done.
     const [trip] = await db
-      .select({ id: trips.id, startsAt: trips.startsAt })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id, startsAt: tripsWithDeleted.startsAt })
+      .from(tripsWithDeleted)
       .where(
-        and(eq(trips.shopId, shopId), eq(trips.title, entry.tripTitle), lt(trips.startsAt, now)),
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.title, entry.tripTitle),
+          lt(tripsWithDeleted.startsAt, now),
+        ),
       )
-      .orderBy(desc(trips.startsAt))
+      .orderBy(desc(tripsWithDeleted.startsAt))
       .limit(1);
     // A departure whose title matches but which sailed before the window has no
     // reader here, and seeding it would leave the demo's denominator
@@ -197,8 +202,8 @@ export async function seedMonthSightings(db: DbExecutor, shopId: string) {
     .from(trips)
     .where(
       and(
-        livePublicTripForShop(shopId),
-        notRehearsal(),
+        livePublicTripForShop(trips, shopId),
+        notRehearsal(trips),
         lt(trips.startsAt, now),
         month,
         // The sightings specs start from the 30-day log's departures and the

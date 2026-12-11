@@ -12,7 +12,7 @@ import {
   peopleWithRemoved,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import {
   createCourseForm,
@@ -84,18 +84,18 @@ async function enrolled(options: { forms?: number; dateOfBirth?: string } = {}) 
       bookingId: bookings.id,
       personId: peopleWithRemoved.id,
       fullName: peopleWithRemoved.fullName,
-      courseId: trips.courseId,
+      courseId: tripsWithDeleted.courseId,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
-        isNotNull(trips.courseId),
+        isNotNull(tripsWithDeleted.courseId),
         ne(bookings.status, "cancelled"),
-        ne(trips.status, "cancelled"),
-        gt(trips.startsAt, nowDate()),
+        ne(tripsWithDeleted.status, "cancelled"),
+        gt(tripsWithDeleted.startsAt, nowDate()),
       ),
     )
     .limit(1);
@@ -230,14 +230,14 @@ describe("the course-form page", () => {
     const [seat] = await db
       .select({ bookingId: bookings.id })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           eq(bookings.shopId, shop.id),
-          isNull(trips.courseId),
+          isNull(tripsWithDeleted.courseId),
           ne(bookings.status, "cancelled"),
-          ne(trips.status, "cancelled"),
-          gt(trips.startsAt, nowDate()),
+          ne(tripsWithDeleted.status, "cancelled"),
+          gt(tripsWithDeleted.startsAt, nowDate()),
         ),
       )
       .limit(1);

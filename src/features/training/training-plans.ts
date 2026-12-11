@@ -11,13 +11,13 @@ import {
   personRoles,
   tripAssignments,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import {
   readTrainingEnrollments,
   teachesSessionAsRostered,
   trustedCrewOfTrips,
 } from "@/db/training/training-mark-resolve";
-import { liveTrip } from "@/db/trips/trips";
 import { canConfigureTrips } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments, inWaterCrewRole } from "@/lib/crew-and-boats/crew-roles";
@@ -48,14 +48,20 @@ export async function setTrainingPlanAssignment(
     if (!roles || !canConfigureTrips(roles)) return { ok: false };
     const [trip] = await tx
       .select({
-        id: trips.id,
-        status: trips.status,
-        endsAt: trips.endsAt,
-        startsAt: trips.startsAt,
-        courseId: trips.courseId,
+        id: tripsWithDeleted.id,
+        status: tripsWithDeleted.status,
+        endsAt: tripsWithDeleted.endsAt,
+        startsAt: tripsWithDeleted.startsAt,
+        courseId: tripsWithDeleted.courseId,
       })
-      .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!trip || trip.status === "cancelled" || hasReturned(trip.endsAt, nowDate()))
@@ -240,7 +246,6 @@ export async function readTrainingPlan(db: DbExecutor, shopId: string, tripId: s
           and(
             eq(trips.shopId, shopId),
             eq(trips.id, tripId),
-            liveTrip(),
             isNotNull(tripAssignments.trainingPlanInstructorPersonId),
           ),
         ),
@@ -257,7 +262,6 @@ export async function readTrainingPlan(db: DbExecutor, shopId: string, tripId: s
             eq(bookings.shopId, shopId),
             eq(trips.shopId, shopId),
             eq(trips.id, tripId),
-            liveTrip(),
             isNotNull(bookings.trainingPlanInstructorPersonId),
           ),
         ),

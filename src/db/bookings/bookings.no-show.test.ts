@@ -30,7 +30,7 @@ describe("a no-show row on a departure still ahead", () => {
     const { db, shop, open } = await seededContext();
     const first = await bookVisitor(db, shop.id, open.id);
     if (!first.ok) throw new Error("setup booking failed");
-    const { activityEventsAllAudiences, bookings, trips } = await import("@/db/schema");
+    const { activityEventsAllAudiences, bookings, tripsWithDeleted } = await import("@/db/schema");
     await db.update(bookings).set({ status: "no_show" }).where(eq(bookings.id, first.bookingId));
     await db.insert(activityEventsAllAudiences).values({
       shopId: shop.id,
@@ -43,9 +43,9 @@ describe("a no-show row on a departure still ahead", () => {
     });
     if (!startsInFuture) {
       await db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({ startsAt: new Date(nowMs() - 3 * 60 * 60 * 1000), revision: 99 })
-        .where(eq(trips.id, open.id));
+        .where(eq(tripsWithDeleted.id, open.id));
     }
     return { db, shop, open, first, bookings, activityEventsAllAudiences };
   }

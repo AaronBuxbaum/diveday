@@ -7,7 +7,7 @@ import {
   staffShifts,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
@@ -42,13 +42,13 @@ export async function seedStaffRoster(db: DbExecutor, shopId: string): Promise<v
   const assignments = await db
     .select({
       personId: tripAssignments.personId,
-      tripId: trips.id,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
+      tripId: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
     })
     .from(tripAssignments)
-    .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .where(eq(trips.shopId, shopId));
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
+    .where(eq(tripsWithDeleted.shopId, shopId));
   const meetings = await db
     .select({
       tripId: tripScheduleDays.tripId,
@@ -56,8 +56,8 @@ export async function seedStaffRoster(db: DbExecutor, shopId: string): Promise<v
       endsAt: tripScheduleDays.endsAt,
     })
     .from(tripScheduleDays)
-    .innerJoin(trips, eq(trips.id, tripScheduleDays.tripId))
-    .where(eq(trips.shopId, shopId));
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripScheduleDays.tripId))
+    .where(eq(tripsWithDeleted.shopId, shopId));
   for (const [index, person] of staff.entries()) {
     const windows = assignments
       .filter((row) => row.personId === person.id)

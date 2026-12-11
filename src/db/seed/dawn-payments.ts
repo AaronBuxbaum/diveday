@@ -9,7 +9,7 @@ import {
   rollCallEventsBothSubjects,
   tripDives,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { at } from "./clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trips";
@@ -22,8 +22,13 @@ export async function seedDawnPayments(
 ): Promise<void> {
   const [trip] = await db
     .select()
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)))
+    .from(tripsWithDeleted)
+    .where(
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+      ),
+    )
     .limit(1);
   if (!trip || trip.priceCents === null) return;
   const boarded = await db
@@ -46,9 +51,9 @@ export async function seedDawnPayments(
   if (!boarded.length) return;
   const plannedAt = at(-40, 9);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ createdAt: plannedAt })
-    .where(and(eq(trips.shopId, shopId), eq(trips.id, trip.id)));
+    .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.id, trip.id)));
   await db.update(tripDives).set({ createdAt: plannedAt }).where(eq(tripDives.tripId, trip.id));
   await db
     .update(tripRequirements)

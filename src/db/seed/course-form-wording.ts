@@ -6,7 +6,6 @@ import {
   recordPaperCourseForm,
   requiredCourseFormsForTrips,
 } from "@/db/training/course-forms";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { withinDeskHours } from "./clock";
@@ -100,7 +99,6 @@ export async function seedCourseFormWording(
         isNotNull(trips.courseId),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, now),
-        liveTrip(),
       ),
     );
   const required = await requiredCourseFormsForTrips(

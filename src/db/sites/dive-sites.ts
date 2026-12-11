@@ -29,9 +29,10 @@ import {
   shops,
   tripDives,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { forgetTranslationsOf } from "@/db/shop-setup/shop-text-translations";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import {
   liveBookingJoin,
   tripAssignedCrewCount,
@@ -1546,7 +1547,6 @@ export async function listUpcomingTripsForSite(
     .innerJoin(trips, eq(trips.id, tripDives.tripId))
     .where(
       and(
-        liveTrip(),
         eq(tripDives.diveSiteId, diveSiteId),
         eq(trips.shopId, shopId),
         ne(trips.status, "cancelled"),
@@ -1580,36 +1580,43 @@ export async function listUpcomingDeparturesForSite(
 ): Promise<UpcomingSiteDeparture[]> {
   const rows = await db
     .select({
-      id: trips.id,
-      title: trips.title,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
-      capacity: trips.capacity,
+      id: tripsWithDeleted.id,
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+      capacity: tripsWithDeleted.capacity,
       booked: count(bookings.id),
-      certifiedPassengers: tripBoatCertifiedPassengers(),
-      boatCapacity: tripBoatCapacity(),
-      assignedCrewCount: tripAssignedCrewCount(),
+      certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+      boatCapacity: tripBoatCapacity(tripsWithDeleted),
+      assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
     })
-    .from(trips)
-    .leftJoin(bookings, liveBookingJoin)
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .where(
       and(
-        liveTrip(),
-        notRehearsal(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        eq(trips.isPrivate, false),
-        gte(trips.startsAt, new Date(now.getTime() - 60 * 60 * 1000)),
-        exists(
-          db
-            .select({ one: sql`1` })
-            .from(tripDives)
-            .where(and(eq(tripDives.tripId, trips.id), eq(tripDives.diveSiteId, diveSiteId))),
+        and(
+          notRehearsal(tripsWithDeleted),
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.status, "scheduled"),
+          eq(tripsWithDeleted.isPrivate, false),
+          gte(tripsWithDeleted.startsAt, new Date(now.getTime() - 60 * 60 * 1000)),
+          exists(
+            db
+              .select({ one: sql`1` })
+              .from(tripDives)
+              .where(
+                and(
+                  eq(tripDives.tripId, tripsWithDeleted.id),
+                  eq(tripDives.diveSiteId, diveSiteId),
+                ),
+              ),
+          ),
         ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id)
-    .orderBy(asc(trips.startsAt));
+    .groupBy(tripsWithDeleted.id)
+    .orderBy(asc(tripsWithDeleted.startsAt));
   // A diver-only read: `capacity` here is the seats on sale.
   return rows.map(({ certifiedPassengers, ...row }) => ({
     ...row,

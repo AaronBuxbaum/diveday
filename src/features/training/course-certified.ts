@@ -4,7 +4,7 @@ import { notificationProviderForDb, sendNotification } from "@/db/messages/notif
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { certificationAgency, courses, people, shops, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { isJuniorOnDate } from "@/lib/certifications/depth-ceiling";
 import {
@@ -98,9 +98,8 @@ export async function tellCourseCertified(
       and(
         eq(trips.id, input.tripId),
         eq(trips.shopId, input.shopId),
-        liveTrip(),
         // A practice departure certifies nobody real (ADR 20261012-rehearsal-departures).
-        notRehearsal(),
+        notRehearsal(trips),
       ),
     )
     .limit(1);

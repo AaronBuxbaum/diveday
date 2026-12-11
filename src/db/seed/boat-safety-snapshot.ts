@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { boats, departureBoatSafetySnapshots, type trips } from "@/db/schema";
+import { boats, departureBoatSafetySnapshots, type tripsWithDeleted } from "@/db/schema";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DEMO_SHOP_TIMEZONE } from "./clock";
 
@@ -19,7 +19,7 @@ import { DEMO_SHOP_TIMEZONE } from "./clock";
 export async function seedDepartureBoatSafetySnapshot(
   db: DbExecutor,
   shopId: string,
-  trip: Pick<typeof trips.$inferSelect, "id" | "boatId" | "startsAt">,
+  trip: Pick<typeof tripsWithDeleted.$inferSelect, "id" | "boatId" | "startsAt">,
 ): Promise<void> {
   if (!trip.boatId) return;
   const [boat] = await db

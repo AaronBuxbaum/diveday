@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { DEMO_RECAP_BOOKING_ID } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import {
@@ -30,12 +30,12 @@ export async function GET(request: Request) {
   const [booking] = await db
     .select({ tripId: bookings.tripId })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.id, DEMO_RECAP_BOOKING_ID),
         eq(bookings.shopId, shop.id),
-        eq(trips.shopId, shop.id),
+        eq(tripsWithDeleted.shopId, shop.id),
       ),
     )
     .limit(1);

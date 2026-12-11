@@ -17,7 +17,7 @@ import {
   peopleWithRemoved,
   shops,
   tripCreditEntries,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
@@ -319,13 +319,13 @@ it("preserves credit fare coverage when a diver stops diving after departure", a
   await grantTripCredit(db, grant);
   await redeemTripCredit(db, redeem);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       startsAt: new Date(nowDate().getTime() - 60_000),
       endsAt: new Date(nowDate().getTime() + 3_600_000),
       riderPriceCents: 5_000,
     })
-    .where(eq(trips.id, trip.id));
+    .where(eq(tripsWithDeleted.id, trip.id));
   expect(
     await setBookingParticipantType(db, {
       shopId: shop.id,
@@ -348,7 +348,10 @@ it("refuses a higher fare correction and a credit-covered move without changing 
   const { moveBooking, setBookingParticipantType } = await import("@/db/bookings/bookings");
   await grantTripCredit(db, grant);
   await redeemTripCredit(db, redeem);
-  await db.update(trips).set({ snorkelerPriceCents: 15_000 }).where(eq(trips.id, trip.id));
+  await db
+    .update(tripsWithDeleted)
+    .set({ snorkelerPriceCents: 15_000 })
+    .where(eq(tripsWithDeleted.id, trip.id));
   const before = await getBookingPayment(db, shop.id, booking.id);
   expect(
     await setBookingParticipantType(db, {
@@ -360,7 +363,7 @@ it("refuses a higher fare correction and a credit-covered move without changing 
     }),
   ).toMatchObject({ ok: false, reason: "participant_type_unavailable" });
   const [other] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Other boat",

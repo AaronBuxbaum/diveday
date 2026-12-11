@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { shops, tripScheduleDays, trips } from "@/db/schema";
+import { shops, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import { listShopDayDepartures } from "@/db/trips/trips-queries";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
@@ -48,7 +48,7 @@ async function shop(db: AppDb, slug: string) {
 /** One departure whose run spans both Saturdays, with a day row on each. */
 async function twoSaturdayCourse(db: AppDb, shopId: string, title = "Open Water, two Saturdays") {
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title,
@@ -144,7 +144,7 @@ describe("a departure that meets on two Saturdays", () => {
     const { db } = ctx;
     const s = await shop(db, "md-plain");
     const [plain] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: s.id,
         title: "Plain charter",

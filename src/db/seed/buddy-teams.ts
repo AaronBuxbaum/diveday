@@ -7,7 +7,7 @@ import {
   buddyTeamMembers,
   peopleWithRemoved,
   seatMarks,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { DEMO_REEF_DIVER_INDEXES } from "./bookings";
 import { at, DEMO_DAWN_BOAT } from "./clock";
@@ -48,7 +48,7 @@ export async function seedBuddyPairs(
   shopId: string,
   ctx: {
     customers: (typeof peopleWithRemoved.$inferSelect)[];
-    tripRows: (typeof trips.$inferSelect)[];
+    tripRows: (typeof tripsWithDeleted.$inferSelect)[];
     bookingRows: (typeof bookings.$inferSelect)[];
     /** Who made the call — the seeded divemaster (Keiko). */
     pairedByPersonId: string;
@@ -151,9 +151,14 @@ export async function seedDawnBuddyTeams(
   recorder: { personId: string; fullName: string },
 ): Promise<void> {
   const [dawn] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+      ),
+    )
     .limit(1);
   if (!dawn) return;
   const dockEvents = await db

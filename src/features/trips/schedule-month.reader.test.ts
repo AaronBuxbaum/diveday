@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { getScheduleMonth } from "./schedule-month";
@@ -19,7 +19,7 @@ describe("getScheduleMonth", () => {
     // 01:30 UTC on the 14th is 21:30 on the 13th in New York.
     const night = new Date("2031-03-14T01:30:00Z");
     const [nightDive, cancelled] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values([
         {
           shopId: shop.id,

@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, shops, trips } from "@/db/schema";
+import { bookings, shops, tripsWithDeleted } from "@/db/schema";
 import { DEMO_RECAP_BOOKING_ID } from "@/db/seed/identifiers";
 import { fileScopedShopContext } from "@/test/db";
 
@@ -80,7 +80,10 @@ describe("GET /api/test/demo-recap-trip", () => {
     const rival = await createRivalShop(seeded.db);
     // The composite key now refuses this row, so lift it for this transaction to probe the read.
     await seeded.db.execute(sql`set local session_replication_role = replica`);
-    await seeded.db.update(trips).set({ shopId: rival.id }).where(eq(trips.id, booking.tripId));
+    await seeded.db
+      .update(tripsWithDeleted)
+      .set({ shopId: rival.id })
+      .where(eq(tripsWithDeleted.id, booking.tripId));
 
     const response = await GET(request(authorized));
     expect(response.status).toBe(404);

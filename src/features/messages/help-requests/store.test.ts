@@ -6,7 +6,7 @@ import {
   peopleWithRemoved,
   personRoles,
   tripHelpRequests,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import {
@@ -616,9 +616,9 @@ describe("day-of help requests", () => {
       const { db, shop } = ctx;
       const setup = await assignedRequest(db, shop.id);
       const [row] = await db
-        .select({ endsAt: trips.endsAt })
-        .from(trips)
-        .where(eq(trips.id, setup.trip.id));
+        .select({ endsAt: tripsWithDeleted.endsAt })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, setup.trip.id));
       if (!row) throw new Error("trip missing");
       vi.stubEnv("DIVEDAY_CLOCK", new Date(row.endsAt.getTime() + 1).toISOString());
       expect(await deleteDiver(db, shop.id, setup.helper.id)).toBe(true);
@@ -680,7 +680,10 @@ describe("day-of help requests", () => {
     it("refuses on a cancelled departure", async () => {
       const { db, shop } = ctx;
       const setup = await handledRequest(db, shop.id);
-      await db.update(trips).set(calledOffColumns()).where(eq(trips.id, setup.trip.id));
+      await db
+        .update(tripsWithDeleted)
+        .set(calledOffColumns())
+        .where(eq(tripsWithDeleted.id, setup.trip.id));
       expect(await undo(db, shop.id, setup)).toEqual({ ok: false, reason: "invalid_transition" });
       expect((await storedRequest(db, setup.handled.id))?.status).toBe("handled");
     });
@@ -689,9 +692,9 @@ describe("day-of help requests", () => {
       const { db, shop } = ctx;
       const setup = await handledRequest(db, shop.id);
       const [row] = await db
-        .select({ endsAt: trips.endsAt })
-        .from(trips)
-        .where(eq(trips.id, setup.trip.id));
+        .select({ endsAt: tripsWithDeleted.endsAt })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, setup.trip.id));
       if (!row) throw new Error("trip missing");
       expect(await undo(db, shop.id, setup, new Date(row.endsAt.getTime() + 1))).toEqual({
         ok: false,

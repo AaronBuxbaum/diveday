@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, getViewSelectedFields } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { shops, trips } from "@/db/schema";
@@ -12,7 +12,6 @@ import { publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 import { type DepartureCallChannels, departureCallTexter } from "./departure-call-texts";
-import { liveTrip } from "./trips-live";
 import { listTripDiverContacts } from "./trips-manifest";
 
 export type ConditionsNoticeOutcome = { told: number; failed: number };
@@ -33,10 +32,10 @@ export async function sendConditionsNotices(
 ): Promise<ConditionsNoticeOutcome> {
   const outcome: ConditionsNoticeOutcome = { told: 0, failed: 0 };
   const [row] = await db
-    .select({ trip: trips, shop: shops })
+    .select({ trip: getViewSelectedFields(trips), shop: shops })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(and(eq(trips.id, payload.tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, payload.tripId), eq(trips.shopId, shopId)))
     .limit(1);
   const origin = publicAppUrl();
   if (!row || !origin) return outcome;

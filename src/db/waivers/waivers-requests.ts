@@ -16,7 +16,7 @@ import {
   capabilities,
   people,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
@@ -180,14 +180,20 @@ async function openRelease(
             personId: bookings.personId,
             tripId: bookings.tripId,
             minorDeclaredAt: bookings.minorDeclaredAt,
-            tripStatus: trips.status,
-            tripStartsAt: trips.startsAt,
-            tripEndsAt: trips.endsAt,
+            tripStatus: tripsWithDeleted.status,
+            tripStartsAt: tripsWithDeleted.startsAt,
+            tripEndsAt: tripsWithDeleted.endsAt,
             identityUnconfirmedAt: bookings.identityUnconfirmedAt,
             participantType: bookings.participantType,
           })
           .from(bookings)
-          .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+          .innerJoin(
+            tripsWithDeleted,
+            and(
+              eq(tripsWithDeleted.id, bookings.tripId),
+              eq(tripsWithDeleted.shopId, bookings.shopId),
+            ),
+          )
           .where(
             and(
               eq(bookings.id, input.bookingId),
@@ -223,14 +229,20 @@ async function openRelease(
           personId: bookings.personId,
           tripId: bookings.tripId,
           minorDeclaredAt: bookings.minorDeclaredAt,
-          tripStatus: trips.status,
-          tripStartsAt: trips.startsAt,
-          tripEndsAt: trips.endsAt,
+          tripStatus: tripsWithDeleted.status,
+          tripStartsAt: tripsWithDeleted.startsAt,
+          tripEndsAt: tripsWithDeleted.endsAt,
           identityUnconfirmedAt: bookings.identityUnconfirmedAt,
           participantType: bookings.participantType,
         })
         .from(bookings)
-        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+        .innerJoin(
+          tripsWithDeleted,
+          and(
+            eq(tripsWithDeleted.id, bookings.tripId),
+            eq(tripsWithDeleted.shopId, bookings.shopId),
+          ),
+        )
         .where(
           and(
             eq(bookings.id, input.bookingId),

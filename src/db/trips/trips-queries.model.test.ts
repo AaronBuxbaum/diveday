@@ -2,7 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking, restoreBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { boats, bookings, tripAssignments, trips } from "@/db/schema";
+import { boats, bookings, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { createTrip, setTripCrew } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { walkEveryState } from "@/test/model-walk";
@@ -144,9 +144,9 @@ async function walkTheHull() {
   });
   if (!trip) throw new Error("model departure not created");
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ boatId: boat.id, capacity: DEPARTURE_PLACES })
-    .where(eq(trips.id, trip.id));
+    .where(eq(tripsWithDeleted.id, trip.id));
   const crewIds = await Promise.all(CREW.map((email) => seededStaffPersonId(db, shop.id, email)));
   const world: World = { shopId: shop.id, tripId: trip.id, crewIds };
   const start: State = { seats: GUESTS.map(() => null), crew: CREW.map(() => false) };

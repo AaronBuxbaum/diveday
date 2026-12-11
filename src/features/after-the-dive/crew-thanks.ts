@@ -1,7 +1,6 @@
 import { and, asc, desc, eq, gte, isNotNull, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { peopleWithRemoved, tripReviews, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import type { CrewThanksRuling } from "@/lib/after-the-dive/reviews";
 
 /**
@@ -46,7 +45,6 @@ export async function readCrewThanks(
         eq(tripReviews.crewThanksRuling, "passed"),
         gte(tripReviews.createdAt, since),
         isNull(peopleWithRemoved.anonymizedAt),
-        liveTrip(),
       ),
     )
     .orderBy(desc(tripReviews.createdAt), asc(trips.title), desc(tripReviews.id))

@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   courses,
@@ -9,6 +9,7 @@ import {
   tripDives,
   tripScheduleDays,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { crewClashes, setTripCrew } from "@/db/trips/trips-crew";
 import { listUpcomingSessionsForCourse } from "@/db/trips/trips-queries";
@@ -66,8 +67,8 @@ describe("seeded crew — every shop role × trip role combination", () => {
     const assignments = await db
       .select({ tripId: tripAssignments.tripId, tripRole: tripAssignments.tripRole })
       .from(tripAssignments)
-      .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-      .where(and(eq(trips.shopId, shop.id), eq(tripAssignments.personId, relief.id)));
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripAssignments.personId, relief.id)));
     expect(assignments).toHaveLength(1);
     expect(assignments[0].tripRole).toBe("divemaster");
 
@@ -75,9 +76,9 @@ describe("seeded crew — every shop role × trip role combination", () => {
     // — the point of the second instructor is that assisting costs the class
     // nothing.
     const [session] = await db
-      .select({ courseId: trips.courseId, priceCents: trips.priceCents })
-      .from(trips)
-      .where(eq(trips.id, assignments[0].tripId));
+      .select({ courseId: tripsWithDeleted.courseId, priceCents: tripsWithDeleted.priceCents })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, assignments[0].tripId));
     expect(session.courseId).not.toBeNull();
     const sessionCrew = await db
       .select({ personId: tripAssignments.personId, tripRole: tripAssignments.tripRole })
@@ -128,10 +129,10 @@ describe("seeded charters share their crew", () => {
     const titles = ["Wreck Trip — Spiegel Grove", "Two-Tank Reef — Christ of the Abyss"];
 
     const rows = await db
-      .select({ title: trips.title, personId: tripAssignments.personId })
+      .select({ title: tripsWithDeleted.title, personId: tripAssignments.personId })
       .from(tripAssignments)
-      .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-      .where(and(eq(trips.shopId, shop.id), inArray(trips.title, titles)));
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), inArray(tripsWithDeleted.title, titles)));
 
     const crewOf = (title: string) =>
       new Set(rows.filter((row) => row.title === title).map((row) => row.personId));
@@ -173,9 +174,7 @@ describe("the seeded board holds no standing crew clash", () => {
     const board = await db
       .select({ id: trips.id, title: trips.title, startsAt: trips.startsAt })
       .from(trips)
-      .where(
-        and(eq(trips.shopId, shop.id), ne(trips.status, "cancelled"), isNull(trips.deletedAt)),
-      );
+      .where(and(eq(trips.shopId, shop.id), ne(trips.status, "cancelled")));
 
     const clashing: string[] = [];
     for (const trip of board) {
@@ -217,9 +216,7 @@ describe("every seeded crew passes the product's own crew writer", () => {
       })
       .from(tripAssignments)
       .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-      .where(
-        and(eq(trips.shopId, shop.id), ne(trips.status, "cancelled"), isNull(trips.deletedAt)),
-      );
+      .where(and(eq(trips.shopId, shop.id), ne(trips.status, "cancelled")));
     const rosters = new Map<string, { title: string; crew: typeof rows }>();
     for (const row of rows) {
       const roster = rosters.get(row.tripId) ?? { title: row.title, crew: [] };
@@ -253,10 +250,13 @@ describe("seeded Open Water session — what its course-page row names", () => {
   it("has a site and a named instructor the public read returns", async () => {
     const { db, shop } = await seededShopContext();
     const [openWater] = await db
-      .select({ courseId: trips.courseId, priceCents: trips.priceCents })
-      .from(trips)
+      .select({ courseId: tripsWithDeleted.courseId, priceCents: tripsWithDeleted.priceCents })
+      .from(tripsWithDeleted)
       .where(
-        and(eq(trips.shopId, shop.id), eq(trips.title, "Open Water Diver — three-day course")),
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, "Open Water Diver — three-day course"),
+        ),
       );
     if (!openWater?.courseId) throw new Error("expected the seeded Open Water session");
 
@@ -280,9 +280,14 @@ describe("public print fixture identity", () => {
     const reefIds = async (shopId: string) =>
       (
         await db
-          .select({ id: trips.id })
-          .from(trips)
-          .where(and(eq(trips.shopId, shopId), eq(trips.title, DEMO_TODAY_TRIP_TITLE)))
+          .select({ id: tripsWithDeleted.id })
+          .from(tripsWithDeleted)
+          .where(
+            and(
+              eq(tripsWithDeleted.shopId, shopId),
+              eq(tripsWithDeleted.title, DEMO_TODAY_TRIP_TITLE),
+            ),
+          )
       ).map((row) => row.id);
     expect(await reefIds(shop.id)).toContain(DEMO_TODAY_TRIP_ID);
     const timings: { phase: string; durationMs: number }[] = [];
@@ -326,8 +331,8 @@ describe("demo course promises match dated sessions", () => {
       .where(and(eq(courses.shopId, shop.id), eq(courses.slug, "open-water-diver")));
     const [trip] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.courseId, course.id)));
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.courseId, course.id)));
     const days = await db
       .select()
       .from(tripScheduleDays)
@@ -353,8 +358,8 @@ describe("demo course promises match dated sessions", () => {
       .where(and(eq(courses.shopId, shop.id), eq(courses.slug, "discover-scuba-diving")));
     const sessions = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.courseId, course.id)));
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.courseId, course.id)));
     expect(sessions).toHaveLength(2);
     for (const trip of sessions) {
       expect(trip.plannedDives, trip.title).toBe(1);
@@ -374,8 +379,13 @@ describe("demo course promises match dated sessions", () => {
     const { db, shop } = await seededShopContext();
     const [trip] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, "Scuba Refresher — half day")));
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, "Scuba Refresher — half day"),
+        ),
+      );
     expect(trip.endsAt.getTime() - trip.startsAt.getTime()).toBe(4 * 60 * 60 * 1000);
   });
 });

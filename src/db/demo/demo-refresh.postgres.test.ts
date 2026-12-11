@@ -6,7 +6,7 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
@@ -67,9 +67,11 @@ describePostgres("the canonical demo refresh identity lock", () => {
     await Promise.all([accountEdit, shopEdit, roleEdit]);
 
     const boats = await pg.db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, AT_SEA_DAY_TITLE)));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, AT_SEA_DAY_TITLE)),
+      );
     expect(boats).toHaveLength(1);
     const [boat] = boats;
     const diveTwo = boat

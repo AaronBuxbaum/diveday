@@ -30,7 +30,6 @@ import {
   deskCodesFeeding,
 } from "@/lib/records/activity";
 import { nowDate } from "@/lib/time/clock";
-import { liveTrip } from "./trips-live";
 import { seatNotCancelled } from "./trips-queries";
 
 /**
@@ -124,7 +123,7 @@ export type TripCatchUp = {
  * visit is reading; catching up starts once you have acted or acknowledged.
  *
  * The reader never sees their own acts, the trip is scoped through
- * {@link liveTrip} so a departure taken off the board says nothing, and the
+ * the `trips` view so a departure taken off the board says nothing, and the
  * subject's name is **joined live** rather than read from the line's names —
  * a desk-only line carries none, and an erasure redacts a flagged trail line
  * to a code the strip does not read.
@@ -157,7 +156,6 @@ export async function listCatchUpSince(
         eq(tripReadMarks.tripId, tripId),
         eq(tripReadMarks.personId, personId),
         eq(trips.shopId, shopId),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -198,7 +196,6 @@ export async function listCatchUpSince(
         eq(activityEventsAllAudiences.audience, "staff"),
         deskLine(),
         eq(trips.shopId, shopId),
-        liveTrip(),
         gt(activityEventsAllAudiences.seq, mark.seq),
         rosterStillSaysIt(),
         // The manifest's roster says who is running late on every row; the
@@ -283,7 +280,7 @@ export async function markTripCaughtUp(
   const [trip] = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip) return false;
   const [latest] = await db

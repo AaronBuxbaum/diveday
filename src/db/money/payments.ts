@@ -13,7 +13,7 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   paymentOperationIntents,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { groupSeatSettled } from "@/lib/bookings/group-holds";
 import { isFinalPaymentStatus, paymentTransitionRefusal } from "@/lib/money/payment-transition";
@@ -501,10 +501,14 @@ export async function paymentsByBooking(db: DbExecutor, shopId: string, bookingI
 /** Current booking payment records for one diver, with the trip that owns each booking. */
 export async function listPersonBookingPayments(db: DbExecutor, shopId: string, personId: string) {
   return db
-    .select({ payment: getViewSelectedFields(bookingPayments), booking: bookings, trip: trips })
+    .select({
+      payment: getViewSelectedFields(bookingPayments),
+      booking: bookings,
+      trip: tripsWithDeleted,
+    })
     .from(bookingPayments)
     .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookingPayments.shopId, shopId),
@@ -512,7 +516,7 @@ export async function listPersonBookingPayments(db: DbExecutor, shopId: string, 
         eq(bookings.personId, personId),
       ),
     )
-    .orderBy(trips.startsAt);
+    .orderBy(tripsWithDeleted.startsAt);
 }
 
 export type PaymentEntrySeed = {

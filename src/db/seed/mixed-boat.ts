@@ -5,7 +5,7 @@ import {
   peopleWithRemoved,
   personRoles,
   rentalFitProfiles,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
   type waiverTemplates,
 } from "@/db/schema";
@@ -56,7 +56,7 @@ export async function seedMixedBoat(
   db: DbExecutor,
   shopId: string,
   ctx: {
-    reef: typeof trips.$inferSelect;
+    reef: typeof tripsWithDeleted.$inferSelect;
     waiverTemplate: typeof waiverTemplates.$inferSelect;
     /** The staffer who took the paper releases at the counter. */
     recordedById: string;
@@ -64,12 +64,12 @@ export async function seedMixedBoat(
 ): Promise<void> {
   const { reef, waiverTemplate, recordedById } = ctx;
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       snorkelerPriceCents: DEMO_SNORKELER_PRICE_CENTS,
       riderPriceCents: DEMO_RIDER_PRICE_CENTS,
     })
-    .where(eq(trips.id, reef.id));
+    .where(eq(tripsWithDeleted.id, reef.id));
 
   for (const guest of NOT_DIVING) {
     const [person] = await db

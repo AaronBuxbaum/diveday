@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, trips } from "@/db/schema";
+import { peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 import { seededShopContext } from "@/test/db";
 
@@ -24,8 +24,8 @@ import { seededShopContext } from "@/test/db";
 async function tripByTitle(db: AppDb, shopId: string, title: string) {
   const [trip] = await db
     .select()
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, title)))
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, title)))
     .limit(1);
   if (!trip) throw new Error(`seeded trip "${title}" missing`);
   return trip;

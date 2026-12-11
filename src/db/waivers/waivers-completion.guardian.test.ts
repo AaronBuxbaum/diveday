@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { bookings, peopleWithRemoved, trips, waiverRecords } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { clearTrainingDive } from "@/db/training/training-marks";
 import { listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -843,13 +843,13 @@ describe("a charter seat whose training enrollment was declared Under 18", () =>
     const hour = 60 * 60 * 1000;
     const clock = nowDate().getTime();
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(clock - 2 * hour), endsAt: new Date(clock + 2 * hour) })
-      .where(eq(trips.id, ctx.charter.id));
+      .where(eq(tripsWithDeleted.id, ctx.charter.id));
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(clock - 5 * hour), endsAt: new Date(clock - 2 * hour) })
-      .where(eq(trips.id, ctx.course.tripId));
+      .where(eq(tripsWithDeleted.id, ctx.course.tripId));
     expect(await signer(null)).toMatchObject({ dateOfBirth: null, minorDeclared: true });
   });
 });

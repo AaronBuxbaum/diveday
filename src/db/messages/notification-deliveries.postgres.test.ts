@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, notificationDeliveries, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, notificationDeliveries, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { raceShop, withinOrParked } from "@/test/postgres-shop";
@@ -18,7 +18,7 @@ async function bookingFixture(db: AppDb) {
   const shop = await raceShop(db, "Delivery Race");
   const now = nowDate();
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Delivery race",

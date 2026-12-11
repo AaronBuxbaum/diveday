@@ -17,7 +17,7 @@ import {
   recapPulses,
   rentalFitProfiles,
   shops,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
@@ -49,9 +49,9 @@ async function mergeFixtures() {
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(eq(trips.shopId, shop.id))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shop.id))
     .limit(1);
   if (!owner || !trip) throw new Error("merge fixture needs the seeded owner and a trip");
 
@@ -373,14 +373,20 @@ describe("diver record merge, a seat that is already over", () => {
   it("still refuses two live seats on a deleted departure", async () => {
     const f = await mergeFixtures();
     await seatBoth(f, "booked", "booked");
-    await f.db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, f.trip.id));
+    await f.db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, f.trip.id));
     expect(await merge(f)).toMatchObject({ ok: false, reason: "booking_conflict" });
   });
 
   it("leaves a cancelled seat behind on a deleted departure too", async () => {
     const f = await mergeFixtures();
     const { sourceSeat, survivorSeat } = await seatBoth(f, "cancelled", "booked");
-    await f.db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, f.trip.id));
+    await f.db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, f.trip.id));
     expect((await merge(f)).ok).toBe(true);
     expect(await holder(f, sourceSeat.id)).toBe(f.source.id);
     expect(await holder(f, survivorSeat.id)).toBe(f.survivor.id);
@@ -648,9 +654,11 @@ describe("diver record merge, a seat that is already over", () => {
     const f = await mergeFixtures();
     const { sourceSeat } = await seatBoth(f, "cancelled", "booked");
     const [otherTrip] = await f.db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, f.shop.id), sql`${trips.id} <> ${f.trip.id}`))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(eq(tripsWithDeleted.shopId, f.shop.id), sql`${tripsWithDeleted.id} <> ${f.trip.id}`),
+      )
       .limit(1);
     if (!otherTrip) throw new Error("merge fixture needs a second trip");
     const [elsewhere] = await f.db
@@ -735,10 +743,10 @@ describe("what the merge derives from the person-column registry", () => {
   it("leaves a desk line's subject and actor on the ids that were there", async () => {
     const { db, shop, owner, source, survivor } = await mergeFixtures();
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
-      .orderBy(trips.id)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
+      .orderBy(tripsWithDeleted.id)
       .limit(1);
     if (!trip) throw new Error("expected a seeded trip");
     const [event] = await db

@@ -7,7 +7,6 @@ import {
   shopBackupDestinations,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips-live";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { FactRefused } from "./refusal";
 
@@ -35,7 +34,7 @@ export async function giveTheFirstBoatAPhoto(db: AppDb, shop: { id: string }) {
   const [trip] = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(and(eq(trips.shopId, shop.id), eq(trips.boatId, boat.id), liveTrip()))
+    .where(and(eq(trips.shopId, shop.id), eq(trips.boatId, boat.id)))
     .orderBy(asc(trips.startsAt))
     .limit(1);
   if (!trip) throw new FactRefused("not_available", 404);

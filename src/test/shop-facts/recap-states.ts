@@ -9,7 +9,7 @@ import {
   diveSites,
   recapPhotos,
   tripDives,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { DEMO_RECAP_BOOKING_ID } from "@/db/seed";
 import { listStaff } from "@/db/trips/trips";
@@ -41,15 +41,15 @@ async function recapBooking(db: AppDb, shopId: string) {
       id: bookings.id,
       tripId: bookings.tripId,
       personId: bookings.personId,
-      startsAt: trips.startsAt,
+      startsAt: tripsWithDeleted.startsAt,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.id, DEMO_RECAP_BOOKING_ID),
         eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
+        eq(tripsWithDeleted.shopId, shopId),
       ),
     )
     .limit(1);
@@ -89,9 +89,9 @@ export async function certifyTheRecapDiver(db: AppDb, shopId: string) {
     .limit(1);
   if (!course) throw new FactRefused("no_course", 404);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ courseId: course.id })
-    .where(and(eq(trips.id, booking.tripId), eq(trips.shopId, shopId)));
+    .where(and(eq(tripsWithDeleted.id, booking.tripId), eq(tripsWithDeleted.shopId, shopId)));
   const card = await issueShopCertification(db, {
     shopId,
     personId: booking.personId,

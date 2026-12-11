@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { rollCallEventsBothSubjects, shops, tripAssignments, trips } from "@/db/schema";
+import { rollCallEventsBothSubjects, shops, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
@@ -43,7 +43,10 @@ async function reefDeparture() {
 }
 
 async function cancel(tripId: string) {
-  await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
+  await ctx.db
+    .update(tripsWithDeleted)
+    .set(calledOffColumns())
+    .where(eq(tripsWithDeleted.id, tripId));
 }
 
 describe("rollCallOpenOnTrip", () => {
@@ -170,9 +173,9 @@ describe("rollCallOpenOnTrip", () => {
     const { db, shop, reef, bookingId, staffId } = await reefDeparture();
     const cancelledAt = nowDate();
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ status: "cancelled", cancelledAt })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const offline = (occurredAt: Date, clientEventId: string) =>
       recordCrewRollCall(db, {
         shopId: shop.id,

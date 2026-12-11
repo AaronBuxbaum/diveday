@@ -11,7 +11,6 @@ import {
   HOUR,
   returnedTrip,
 } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
-import { liveTrip } from "./trips-live";
 
 const ctx = fileScopedShopContext();
 
@@ -365,7 +364,6 @@ describe("readDepartureStage over the demo's sailed history", () => {
       .from(trips)
       .where(
         and(
-          liveTrip(),
           eq(trips.shopId, shop.id),
           eq(trips.status, "scheduled"),
           lt(trips.endsAt, new Date(nowMs() - 2 * HOUR)),

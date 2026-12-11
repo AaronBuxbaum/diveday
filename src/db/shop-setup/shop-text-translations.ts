@@ -1,7 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { courses, diveSites, shopTextTranslations, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import {
   isTranslatable,
   sourceDigest,
@@ -165,7 +164,7 @@ export async function translatableOriginal(
     const [row] = await db
       .select({ description: trips.description })
       .from(trips)
-      .where(and(eq(trips.id, id), eq(trips.shopId, shopId), liveTrip()))
+      .where(and(eq(trips.id, id), eq(trips.shopId, shopId)))
       .limit(1);
     return row ? (row.description ?? "") : null;
   }

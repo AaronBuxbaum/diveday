@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
-import { bookings, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   clearAnswers,
@@ -33,13 +33,13 @@ describe("a child marked Under 18 on one seat, with a second seat nobody marked"
       .set({ minorDeclaredAt: now })
       .where(eq(bookings.id, ctx.booking.id));
     const [other] = await ctx.db
-      .select({ id: trips.id })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
       .where(
         and(
-          eq(trips.shopId, ctx.shop.id),
-          eq(trips.status, "scheduled"),
-          ne(trips.id, ctx.booking.tripId),
+          eq(tripsWithDeleted.shopId, ctx.shop.id),
+          eq(tripsWithDeleted.status, "scheduled"),
+          ne(tripsWithDeleted.id, ctx.booking.tripId),
         ),
       )
       .limit(1);

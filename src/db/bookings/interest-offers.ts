@@ -2,6 +2,7 @@ import {
   and,
   eq,
   exists,
+  getViewSelectedFields,
   gt,
   inArray,
   isNotNull,
@@ -36,9 +37,9 @@ import {
   peopleWithRemoved,
   shops,
   trips,
+  type tripsWithDeleted,
 } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
-import { liveTrip } from "@/db/trips/trips-live";
 import {
   heldSeatCounts,
   seatHeld,
@@ -117,11 +118,11 @@ async function getOfferContext(db: AppDb, shopId: string, tripId: string, intere
       parentScope: parentInterest.scope,
       parentClosedAt: parentInterest.closedAt,
       person: peopleWithRemoved,
-      trip: trips,
+      trip: getViewSelectedFields(trips),
       shop: shops,
     })
     .from(interests)
-    .innerJoin(trips, and(eq(trips.id, interests.tripId), eq(trips.shopId, shopId), liveTrip()))
+    .innerJoin(trips, and(eq(trips.id, interests.tripId), eq(trips.shopId, shopId)))
     .innerJoin(shops, eq(shops.id, shopId))
     .leftJoin(
       parentInterest,
@@ -875,7 +876,10 @@ function madeByTheList(db: AppDb): SQL {
  * Advice for whom to offer, never a gate: the seat is still
  * measured under the trip's lock when the diver books. Exported for its test.
  */
-export async function invitableSeats(db: AppDb, trip: typeof trips.$inferSelect): Promise<number> {
+export async function invitableSeats(
+  db: AppDb,
+  trip: typeof tripsWithDeleted.$inferSelect,
+): Promise<number> {
   const anonymousOfferCutoff = new Date(nowDate().getTime() - 48 * HOUR_MS);
   const linkedSeats = db
     .select({ seats: sql<number>`count(*)::int` })
@@ -984,7 +988,6 @@ export async function departureOpenToDiver(
         eq(trips.status, "scheduled"),
         eq(trips.isPrivate, false),
         gt(trips.startsAt, now),
-        liveTrip(),
       ),
     )
     .limit(1);

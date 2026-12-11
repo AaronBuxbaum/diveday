@@ -1,7 +1,13 @@
 import { eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
-import { bookings, peopleWithRemoved, tripRequirements, trips, waiverRecords } from "@/db/schema";
+import {
+  bookings,
+  peopleWithRemoved,
+  tripRequirements,
+  tripsWithDeleted,
+  waiverRecords,
+} from "@/db/schema";
 import { issuePartyWaiver } from "@/features/waivers/party-waiver-queue";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -31,7 +37,7 @@ async function fixture() {
     .returning();
   const now = nowDate();
   const [trip] = await pg.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Reef",
@@ -152,9 +158,9 @@ describePostgres("counter waiver locking", () => {
     const current = nowDate().getTime();
     clock.mockReturnValue(current);
     await f.pg.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(current - 3600000), endsAt: new Date(current - 1800000) })
-      .where(eq(trips.id, f.trip.id));
+      .where(eq(tripsWithDeleted.id, f.trip.id));
     const gate = await holdRowLock(
       f.pg,
       sql`select id from bookings where id = ${f.booking.id} for update`,

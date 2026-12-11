@@ -7,7 +7,7 @@ import {
   peopleWithRemoved,
   tripDives,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { at } from "./clock";
 import { HISTORY_DIVER_NAMES } from "./history";
@@ -75,30 +75,30 @@ export async function seedHistoryTimeline(
     .set({ createdAt: at(-501, 9) })
     .where(eq(diveSites.shopId, shopId));
   const history = await db
-    .select({ id: trips.id })
-    .from(trips)
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
     .where(
       and(
-        eq(trips.shopId, shopId),
-        eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.description, "Sailed. Kept in the log for the shop's monthly numbers."),
       ),
     );
   if (history.length) {
     const ids = history.map((trip) => trip.id);
     await db
-      .update(trips)
-      .set({ createdAt: sql`${trips.startsAt} - interval '35 days'` })
-      .where(inArray(trips.id, ids));
+      .update(tripsWithDeleted)
+      .set({ createdAt: sql`${tripsWithDeleted.startsAt} - interval '35 days'` })
+      .where(inArray(tripsWithDeleted.id, ids));
     await db
       .update(tripDives)
       .set({
-        createdAt: sql`(select ${trips.createdAt} from ${trips} where ${trips.id} = ${tripDives.tripId})`,
+        createdAt: sql`(select ${tripsWithDeleted.createdAt} from ${tripsWithDeleted} where ${tripsWithDeleted.id} = ${tripDives.tripId})`,
       })
       .where(inArray(tripDives.tripId, ids));
     await db
       .update(tripRequirements)
       .set({
-        createdAt: sql`(select ${trips.createdAt} from ${trips} where ${trips.id} = ${tripRequirements.tripId})`,
+        createdAt: sql`(select ${tripsWithDeleted.createdAt} from ${tripsWithDeleted} where ${tripsWithDeleted.id} = ${tripRequirements.tripId})`,
       })
       .where(inArray(tripRequirements.tripId, ids));
   }

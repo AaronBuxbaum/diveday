@@ -1,7 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { AppTransaction } from "@/db/client";
-import { tripHelpRequests, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import { tripHelpRequests, tripsWithDeleted } from "@/db/schema/index";
 
 /** All writers take departure -> request -> crew locks; FK desk lines need the departure too. */
 export async function lockHelpRequestDeparture(
@@ -10,18 +9,18 @@ export async function lockHelpRequestDeparture(
   requestId: string,
 ): Promise<boolean> {
   const [trip] = await tx
-    .select({ id: trips.id })
-    .from(trips)
-    .innerJoin(tripHelpRequests, eq(tripHelpRequests.tripId, trips.id))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .innerJoin(tripHelpRequests, eq(tripHelpRequests.tripId, tripsWithDeleted.id))
     .where(
       and(
-        eq(trips.shopId, shopId),
+        eq(tripsWithDeleted.shopId, shopId),
         eq(tripHelpRequests.shopId, shopId),
         eq(tripHelpRequests.id, requestId),
-        liveTrip(),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
     .limit(1)
-    .for("update", { of: trips });
+    .for("update", { of: tripsWithDeleted });
   return Boolean(trip);
 }

@@ -1,7 +1,6 @@
 import { and, asc, eq, exists, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { crewMarks, peopleWithRemoved, personRoles, tripAssignments, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { ManifestCrewMember } from "@/lib/boarding/manifests";
 import { effectiveCrewRoles, standingRatingsBesideJob } from "@/lib/crew-and-boats/crew-roles";
@@ -79,7 +78,6 @@ export async function listTripCrew(db: DbExecutor, shopId: string, tripId: strin
     )
     .where(
       and(
-        liveTrip(),
         eq(tripAssignments.tripId, tripId),
         eq(trips.shopId, shopId),
         eq(peopleWithRemoved.shopId, shopId),

@@ -24,7 +24,7 @@ import {
   people,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
@@ -366,7 +366,7 @@ async function deliverCourseFormsLink(
   db: DbExecutor,
   ctx: {
     person: typeof peopleWithRemoved.$inferSelect;
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     shop: typeof shops.$inferSelect;
     seat: { contactTypedByLeadAt: Date | null; claimedAt: Date | null };
   },
@@ -498,7 +498,7 @@ async function deliverThreadLink(
   input: {
     ctx: {
       person: typeof peopleWithRemoved.$inferSelect;
-      trip: typeof trips.$inferSelect;
+      trip: typeof tripsWithDeleted.$inferSelect;
       shop: typeof shops.$inferSelect;
       seat: {
         contactTypedByLeadAt: Date | null;
@@ -600,7 +600,7 @@ export async function issueAndDeliverWaiver(
   options: WaiverDeliveryOptions = {},
 ): Promise<IssueAndDeliverWaiverResult> {
   const [observed] = await db
-    .select({ person: bookingRecipient(peopleWithRemoved), trip: trips, shop: shops })
+    .select({ person: bookingRecipient(peopleWithRemoved), trip: tripsWithDeleted, shop: shops })
     .from(bookings)
     .innerJoin(
       peopleWithRemoved,
@@ -609,7 +609,10 @@ export async function issueAndDeliverWaiver(
         eq(peopleWithRemoved.shopId, bookings.shopId),
       ),
     )
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
+    )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
     .limit(1);
@@ -631,7 +634,7 @@ export async function issueAndDeliverWaiver(
       const [ctx] = await tx
         .select({
           person: bookingRecipient(peopleWithRemoved),
-          trip: trips,
+          trip: tripsWithDeleted,
           shop: shops,
           seat: {
             contactTypedByLeadAt: bookings.contactTypedByLeadAt,
@@ -647,7 +650,13 @@ export async function issueAndDeliverWaiver(
             eq(peopleWithRemoved.shopId, bookings.shopId),
           ),
         )
-        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+        .innerJoin(
+          tripsWithDeleted,
+          and(
+            eq(tripsWithDeleted.id, bookings.tripId),
+            eq(tripsWithDeleted.shopId, bookings.shopId),
+          ),
+        )
         .innerJoin(shops, eq(shops.id, bookings.shopId))
         .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
         .limit(1);

@@ -1,7 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, shops, staffShifts, trips } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  shops,
+  staffShifts,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -79,7 +85,10 @@ describe("crewWeekFor", () => {
 
     const deleted = await departure(db, shop.id, "Deleted dawn dive", 1);
     await setTripCrew(db, shop.id, deleted.id, [crew.person.id]);
-    await db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, deleted.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, deleted.id));
     for (let i = 0; i < CREW_WEEK_LINES + 1; i++) {
       const trip = await departure(db, shop.id, `Rostered ${i}`, 3 + i * 24);
       await setTripCrew(db, shop.id, trip.id, [crew.person.id]);

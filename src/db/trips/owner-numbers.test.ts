@@ -18,7 +18,7 @@ import {
   tripBlowouts,
   tripDives,
   tripLenses,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import {
   bookingLeadTimes,
@@ -57,11 +57,11 @@ async function trip(
   db: AppDb,
   shopId: string,
   startsAt: string,
-  values: Partial<typeof trips.$inferInsert> = {},
+  values: Partial<typeof tripsWithDeleted.$inferInsert> = {},
 ): Promise<string> {
   const start = new Date(startsAt);
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Trip",

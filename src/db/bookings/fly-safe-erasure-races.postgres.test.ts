@@ -11,7 +11,7 @@ import {
   notificationSendQueue,
   peopleWithRemoved,
   personRoles,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -71,7 +71,10 @@ async function fixture() {
     hours: 24,
     recipientEmail: "race-diver@example.com",
   });
-  await pg.db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, trip.id));
+  await pg.db
+    .update(tripsWithDeleted)
+    .set({ exceedsNoDecoLimits: true })
+    .where(eq(tripsWithDeleted.id, trip.id));
   return {
     pg,
     shop,

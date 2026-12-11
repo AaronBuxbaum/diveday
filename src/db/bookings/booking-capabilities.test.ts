@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, trips as tripRows } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted as tripRows } from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { CAPABILITY_MAX_TTL_MS, CAPABILITY_MIN_TTL_MS } from "@/lib/bookings/booking-capabilities";

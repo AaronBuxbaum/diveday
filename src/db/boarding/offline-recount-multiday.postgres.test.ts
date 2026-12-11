@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { boats, rollCallEventsBothSubjects, tripAssignments, trips } from "@/db/schema";
+import { boats, rollCallEventsBothSubjects, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -48,7 +48,10 @@ describePostgres("recount across meeting days", () => {
     const [seat] = await getTripRoster(pg.db, shop.id, trip.id);
     const before = await getTripManifest(pg.db, shop.id, trip.id, "after_dive_1");
     const crew = before?.crew[0];
-    const [tripRow] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+    const [tripRow] = await pg.db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     const [assignment] = crew
       ? await pg.db
           .select()

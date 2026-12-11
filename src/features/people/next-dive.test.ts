@@ -10,7 +10,7 @@ import {
   courses,
   peopleWithRemoved,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { createTripLens } from "@/features/trips/trip-lenses";
@@ -137,7 +137,10 @@ describe("nextDiveForBooking", () => {
     const { db, shop, diverId } = await boardContext();
     const gone = await departure(db, shop.id, { title: "Deleted reef", startsAt: AT(24) });
     const open = await departure(db, shop.id, { title: "Open reef", startsAt: AT(48) });
-    await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, gone.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: NOW })
+      .where(eq(tripsWithDeleted.id, gone.id));
 
     const pick = await nextDiveForBooking(db, {
       shopId: shop.id,

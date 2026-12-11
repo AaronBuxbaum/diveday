@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordInPersonWaiver } from "@/db/waivers/waivers-in-person";
 import { counterRentalWaiverStandings } from "@/features/gear/gear-counter-rentals";
@@ -145,36 +145,42 @@ describe("a declared minor with no date of birth (#2553)", () => {
   it("ignores a declared seat on a departure that was deleted, called off, or is over", async () => {
     const s = await soloSigner("minor-departure@example.com");
     await declare(s);
-    const [trip] = await s.db.select().from(trips).where(eq(trips.id, s.reef.id));
+    const [trip] = await s.db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, s.reef.id));
     if (!trip) throw new Error("trip missing");
     try {
-      await s.db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, trip.id));
+      await s.db
+        .update(tripsWithDeleted)
+        .set({ deletedAt: nowDate() })
+        .where(eq(tripsWithDeleted.id, trip.id));
       expect((await record(s)).waiver.state).toBe("signed");
       expect(await counter(s)).toBe("signed");
 
       await s.db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({ deletedAt: null, ...calledOffColumns() })
-        .where(eq(trips.id, trip.id));
+        .where(eq(tripsWithDeleted.id, trip.id));
       expect((await record(s)).waiver.state).toBe("signed");
       expect(await counter(s)).toBe("signed");
 
       // Back, and past the late-arrival hour too.
       const over = new Date(nowDate().getTime() - 2 * 3_600_000);
       await s.db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
           status: "scheduled",
           cancelledAt: null,
           startsAt: new Date(over.getTime() - 4 * 3_600_000),
           endsAt: over,
         })
-        .where(eq(trips.id, trip.id));
+        .where(eq(tripsWithDeleted.id, trip.id));
       expect((await record(s)).minorDeclared).toBe(false);
       expect(await counter(s)).toBe("signed");
     } finally {
       await s.db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
           deletedAt: trip.deletedAt,
           status: trip.status,
@@ -182,7 +188,7 @@ describe("a declared minor with no date of birth (#2553)", () => {
           startsAt: trip.startsAt,
           endsAt: trip.endsAt,
         })
-        .where(eq(trips.id, trip.id));
+        .where(eq(tripsWithDeleted.id, trip.id));
     }
   });
 

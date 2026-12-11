@@ -65,8 +65,14 @@ const { auth } = await import("@/db/accounts/auth");
 const { cookies } = await import("next/headers");
 const { DEMO_SEAT_COOKIE, signDemoSeat } = await import("@/features/demo/demo-seat");
 const { resetDemoAction, switchDemoRoleAction } = await import("./demo");
-const { boardingObservations, bookings, peopleWithRemoved, personRoles, trips, userAccounts } =
-  await import("@/db/schema");
+const {
+  boardingObservations,
+  bookings,
+  peopleWithRemoved,
+  personRoles,
+  tripsWithDeleted,
+  userAccounts,
+} = await import("@/db/schema");
 
 /** Where the action sent the caller, or the error it failed with instead. */
 async function landing(role: string, start?: string): Promise<string> {
@@ -135,7 +141,10 @@ describe("switchDemoRoleAction", () => {
   });
 
   it("falls back to Today when no scheduled departure remains", async () => {
-    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.shopId, shopId));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.shopId, shopId));
     expect(await landing("owner", "desk")).toBe("/shop/blue-mantis");
   });
 
@@ -262,16 +271,16 @@ describe("resetDemoAction", () => {
       .set({ email: "owner@real-shop.example" })
       .where(eq(userAccounts.id, owner.accountId));
     const tripsBefore = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shopId));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shopId));
 
     await expect(resetDemoAction()).rejects.toThrow("REDIRECT:/shop/blue-mantis?reset=refused");
 
     const tripsAfter = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shopId));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shopId));
     expect(tripsAfter).toEqual(tripsBefore);
   });
 });

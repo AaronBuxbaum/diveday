@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, lte, ne } from "drizzle-orm";
 import { listStandingDepartureMarksByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { bookings, trips } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
@@ -61,8 +61,7 @@ export async function readSafetyRecord(
     .where(
       and(
         eq(trips.shopId, shopId),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
         eq(trips.status, "scheduled"),
         lte(trips.startsAt, now),
       ),

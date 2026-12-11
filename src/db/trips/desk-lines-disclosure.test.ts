@@ -19,7 +19,6 @@ import {
 import { DESK_ONLY_CODES, type DeskOnlyCode } from "@/lib/records/activity";
 import { fileScopedShopContext } from "@/test/db";
 import { listTripChangeEvents } from "./trip-change-events";
-import { liveTrip } from "./trips-live";
 
 /**
  * **The desk-line disclosure boundary, after the fold**.
@@ -52,7 +51,6 @@ async function deskLinesAboutOneDiver() {
         eq(bookings.shopId, shop.id),
         eq(trips.status, "scheduled"),
         ne(bookings.status, "cancelled"),
-        liveTrip(),
       ),
     )
     .limit(1);

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { tripAssignments, tripRequirements, trips } from "@/db/schema";
+import { tripAssignments, tripRequirements, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip } from "@/db/trips/trips";
 import { markBookingNoShow } from "@/features/boarding/no-show";
@@ -45,9 +45,9 @@ async function boatThatLeft(label: string) {
   if (!seated.ok) throw new Error("guest not seated");
   const departed = new Date(nowMs() - 10 * MINUTE);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ startsAt: departed, endsAt: new Date(departed.getTime() + 4 * 60 * MINUTE) })
-    .where(eq(trips.id, trip.id));
+    .where(eq(tripsWithDeleted.id, trip.id));
   const crewId = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
   await db.insert(tripAssignments).values({ tripId: trip.id, personId: crewId });
   const recorderId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);

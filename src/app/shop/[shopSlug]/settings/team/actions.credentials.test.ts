@@ -6,7 +6,7 @@ import {
   personRoles,
   staffCredentials,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { getSafetyMonth, getSafetyYear } from "@/features/safety/safety-report/store";
 import { lapsedRungs, lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
@@ -196,12 +196,15 @@ describe("renewing a staff credential", () => {
   it("retains the card number and labels uncertain sailing evidence unavailable", async () => {
     const { db, shop } = await setup();
     const [sailing] = await db
-      .select({ id: trips.id, endsAt: trips.endsAt })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id, endsAt: tripsWithDeleted.endsAt })
+      .from(tripsWithDeleted)
       .where(
         and(
-          eq(trips.shopId, shop.id),
-          eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(
+            tripsWithDeleted.description,
+            "Sailed. Kept in the log for the shop's monthly numbers.",
+          ),
         ),
       )
       .limit(1);

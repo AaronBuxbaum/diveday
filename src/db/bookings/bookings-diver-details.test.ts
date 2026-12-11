@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { activityEventsAllAudiences, bookings, shops, trips } from "@/db/schema";
+import { activityEventsAllAudiences, bookings, shops, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -24,7 +24,10 @@ async function seat() {
     .where(and(eq(bookings.shopId, shop.id), ne(bookings.status, "cancelled")))
     .limit(1);
   if (!booking) throw new Error("Expected live seeded booking");
-  await db.update(trips).set({ lunchAboard: true }).where(eq(trips.id, booking.tripId));
+  await db
+    .update(tripsWithDeleted)
+    .set({ lunchAboard: true })
+    .where(eq(tripsWithDeleted.id, booking.tripId));
   return { db, booking, input: { shopId: shop.id, bookingId: booking.id } };
 }
 const writers = [

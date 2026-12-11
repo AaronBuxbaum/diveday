@@ -9,7 +9,7 @@ import {
   peopleWithRemoved,
   pricingVolumeStatements,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { closePricingMonth } from "@/features/money/pricing-volume";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -32,7 +32,7 @@ async function fixture(db: AppDb) {
     .returning();
   if (!person) throw new Error("person missing");
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Reef",

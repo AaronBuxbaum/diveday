@@ -1,6 +1,6 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, tripAssignments, trips } from "@/db/schema/index";
+import { bookings, tripAssignments, tripsWithDeleted } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 
@@ -28,19 +28,21 @@ export async function unstaffTomorrowsDeparture(
 ): Promise<void> {
   const tomorrow = new Date(now.getTime() + 24 * HOUR_MS);
   const [departure] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .innerJoin(bookings, and(eq(bookings.tripId, trips.id), seatNotCancelled))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .innerJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatNotCancelled))
     .where(
       and(
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
-        gte(trips.startsAt, tomorrow),
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gte(tripsWithDeleted.startsAt, tomorrow),
+        ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id)
-    .orderBy(trips.startsAt)
+    .groupBy(tripsWithDeleted.id)
+    .orderBy(tripsWithDeleted.startsAt)
     .limit(1);
   if (!departure) return;
   // Straight off the assignment rows: `setTripCrew` refuses to leave a course

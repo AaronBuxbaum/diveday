@@ -9,7 +9,7 @@ import {
   people,
   peopleWithRemoved,
   personRoles,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
   waiverTemplates,
@@ -70,10 +70,10 @@ describe("a superseded hold (issue #3780)", () => {
       .where(eq(waiverTemplates.shopId, shop.id));
     if (!template) throw new Error("no template");
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
-      .orderBy(trips.id)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
+      .orderBy(tripsWithDeleted.id)
       .limit(1);
     if (!trip) throw new Error("expected a seeded departure");
     return { db, shop, importer, person, template, tripId: trip.id };
@@ -518,10 +518,10 @@ describe("merging a duplicate over a medical hold (issue #3815)", () => {
     const f = await twoRecords("behind@example.com");
     const duplicate = await importDuplicate(f);
     const [trip] = await f.db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, f.shop.id))
-      .orderBy(trips.id)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, f.shop.id))
+      .orderBy(tripsWithDeleted.id)
       .limit(1);
     if (!trip) throw new Error("expected a seeded departure");
     // Both divers sit on one departure and the duplicate's seat is over: it

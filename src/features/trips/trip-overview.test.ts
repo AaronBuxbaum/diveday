@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema/index";
 import { listStaff, setTripCrew } from "@/db/trips/trips-crew";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { setStaffLanguages } from "@/features/accounts/staff-accounts";
@@ -115,7 +115,10 @@ describe("getTripOverview", () => {
     it("leaves a snorkeler and a rider out of the ratio, and in the headcount", async () => {
       const ctx = await context();
       await setTripCrew(ctx.db, ctx.shop.id, ctx.tripId, []);
-      await ctx.db.update(trips).set({ capacity: 40 }).where(eq(trips.id, ctx.tripId));
+      await ctx.db
+        .update(tripsWithDeleted)
+        .set({ capacity: 40 })
+        .where(eq(tripsWithDeleted.id, ctx.tripId));
       const before = await overviewFor(ctx);
       for (const participantType of ["snorkeler", "rider"] as const) {
         const seated = await createBooking(ctx.db, {
@@ -139,7 +142,10 @@ describe("getTripOverview", () => {
     // with no fit on file is not one more person missing rental sizes.
     it("never counts a rider as a rental-size gap", async () => {
       const ctx = await context();
-      await ctx.db.update(trips).set({ capacity: 40 }).where(eq(trips.id, ctx.tripId));
+      await ctx.db
+        .update(tripsWithDeleted)
+        .set({ capacity: 40 })
+        .where(eq(tripsWithDeleted.id, ctx.tripId));
       const before = await overviewFor(ctx);
       const seated = await createBooking(ctx.db, {
         actor: "staff",

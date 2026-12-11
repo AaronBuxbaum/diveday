@@ -2,7 +2,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, priorVisits, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  peopleWithRemoved,
+  priorVisits,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { shopFirstBooking } from "./first-booking";
@@ -185,7 +191,10 @@ describe("shopFirstBooking", () => {
     const { db, shopId } = await freshShop("first-booking-deleted-trip");
     const trip = await aDeparture(db, shopId, new Date("2026-09-05T12:30:00.000Z"));
     await aSeat(db, shopId, trip.id, "Ravi Chandra");
-    await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: NOW })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await shopFirstBooking(db, shopId, NOW)).toBeNull();
   });
 

@@ -1,6 +1,5 @@
 import { and, eq, isNull, ne, or, type SQL, sql } from "drizzle-orm";
-import { bookings, executedDives, trips } from "@/db/schema";
-import { liveTrip } from "./trips-live";
+import { bookings, executedDives, type TripRows } from "@/db/schema";
 import { seatNotCancelled } from "./trips-queries";
 
 /**
@@ -30,8 +29,8 @@ import { seatNotCancelled } from "./trips-queries";
  * `booked` when they record one. A deleted departure is a row staff say should
  * not exist, not a day to count.
  */
-export function seatCanBeDiveDay(): SQL {
-  return and(ne(bookings.status, "no_show"), liveTrip()) as SQL;
+export function seatCanBeDiveDay(trip: TripRows): SQL {
+  return and(ne(bookings.status, "no_show"), isNull(trip.deletedAt)) as SQL;
 }
 
 /**
@@ -45,19 +44,19 @@ export function seatCanBeDiveDay(): SQL {
  * An `exists` rather than a join, so a departure with three logged dives is
  * still one row per booking.
  */
-export function deskCountsDiveDay(): SQL {
+export function deskCountsDiveDay(trip: TripRows): SQL {
   return and(
     seatNotCancelled,
     or(
-      eq(trips.status, "scheduled"),
-      sql`exists (select 1 from ${executedDives} where ${executedDives.tripId} = ${trips.id} and ${executedDives.shopId} = ${trips.shopId} and ${executedDives.deletedAt} is null)`,
+      eq(trip.status, "scheduled"),
+      sql`exists (select 1 from ${executedDives} where ${executedDives.tripId} = ${trip.id} and ${executedDives.shopId} = ${trip.shopId} and ${executedDives.deletedAt} is null)`,
     ),
   ) as SQL;
 }
 
 /** The whole rule: a booking whose day counts as a dive day. */
-export function diveDay(): SQL {
-  return and(seatCanBeDiveDay(), deskCountsDiveDay()) as SQL;
+export function diveDay(trip: TripRows): SQL {
+  return and(seatCanBeDiveDay(trip), deskCountsDiveDay(trip)) as SQL;
 }
 
 /**
@@ -72,9 +71,9 @@ export function diveDay(): SQL {
  * fly-safe reader does not use it: a snorkeler carries no nitrogen, and a held
  * seat's diver is still the one who dived.
  */
-export function numberedDiveDay(): SQL {
+export function numberedDiveDay(trip: TripRows): SQL {
   return and(
-    diveDay(),
+    diveDay(trip),
     eq(bookings.participantType, "diver"),
     isNull(bookings.identityUnconfirmedAt),
   ) as SQL;

@@ -13,7 +13,7 @@ import {
   recoveryActivityOffers,
   recoveryActivityParticipants,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { publicRecoveryActivity, readRecoveryActivities } from "@/db/trips/recovery-activities";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -369,9 +369,9 @@ describe("complimentary non-diving classroom recovery", () => {
     const { db, confirm } = await setup();
     expect(await transitionRecoveryActivity(db, confirm)).toEqual({ ok: true, revision: 1 });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ status: "scheduled", cancelledAt: null })
-      .where(eq(trips.id, confirm.tripId));
+      .where(eq(tripsWithDeleted.id, confirm.tripId));
     expect(await transitionRecoveryActivity(db, confirm)).toEqual({ ok: true, revision: 1 });
     expect(await db.select().from(recoveryActivityParticipants)).toHaveLength(1);
   });

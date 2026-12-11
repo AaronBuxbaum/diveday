@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import {
   type IssuedCapability,
@@ -20,6 +20,7 @@ import {
   shops,
   tripScheduleDays,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
 import {
@@ -43,7 +44,7 @@ import {
   departureNoteProblem,
   foldDepartureNote,
 } from "@/lib/trips/departure-notes";
-import { liveTrip, notRehearsal } from "./trips";
+import { notRehearsal } from "./trips";
 import { seatHeld } from "./trips-queries";
 
 /**
@@ -64,7 +65,7 @@ import { seatHeld } from "./trips-queries";
 export type DepartureNoteRefusal = DepartureNoteProblem | DepartureNoteBlock | "not_found";
 
 export type DepartureNoteCheck =
-  | { ok: true; body: string; trip: typeof trips.$inferSelect }
+  | { ok: true; body: string; trip: typeof tripsWithDeleted.$inferSelect }
   | { ok: false; reason: DepartureNoteRefusal };
 
 /** How many notes this departure has carried. */
@@ -155,9 +156,7 @@ export async function checkDepartureNote(
   const [trip] = await db
     .select()
     .from(trips)
-    .where(
-      and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
-    )
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
     .limit(1);
   if (!trip) return { ok: false, reason: "not_found" };
   const sent =
@@ -199,9 +198,14 @@ async function claimDepartureNote(
     if (problem) return { ok: false as const, reason: problem };
     const [trip] = await tx
       .select()
-      .from(trips)
+      .from(tripsWithDeleted)
       .where(
-        and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+          notRehearsal(tripsWithDeleted),
+        ),
       )
       .limit(1)
       .for("update");

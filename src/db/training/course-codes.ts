@@ -1,7 +1,7 @@
 import { and, asc, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, courseElearningCodes, courses, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { parseElearningCodes } from "@/lib/training/course-codes";
 
@@ -102,12 +102,7 @@ export async function issueCourseCode(
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
     .where(
-      and(
-        eq(bookings.id, input.bookingId),
-        eq(bookings.shopId, input.shopId),
-        seatNotCancelled,
-        liveTrip(),
-      ),
+      and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId), seatNotCancelled),
     )
     .limit(1);
   if (!seat) return { ok: false, reason: "not_found" };

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, courseSessionProgress, courses, trips } from "@/db/schema";
+import { bookings, courseSessionProgress, courses, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { courseProgressByPerson, courseStepTitles, recordCourseStepDone } from "./course-progress";
 
@@ -18,9 +18,9 @@ describe("course session progress (in-memory PGlite)", () => {
   async function courseSeat() {
     const { db, shop } = ctx;
     const [seat] = await db
-      .select({ id: bookings.id, personId: bookings.personId, courseId: trips.courseId })
+      .select({ id: bookings.id, personId: bookings.personId, courseId: tripsWithDeleted.courseId })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(and(eq(bookings.shopId, shop.id)))
       .then((rows) => rows.filter((row) => row.courseId));
     if (!seat?.courseId) throw new Error("no course seat in the seed");

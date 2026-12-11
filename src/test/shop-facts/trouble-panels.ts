@@ -11,7 +11,7 @@ import {
   paymentOperationIntents,
   peopleWithRemoved,
   processorErasureObligations,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { recordProcessorErasureObligations } from "@/features/records/processor-erasure";
 import { ATTEMPT_RULES } from "@/lib/platform/attempts";
@@ -74,10 +74,10 @@ export async function declareNoCard(db: AppDb, shopId: string, now: Date): Promi
  */
 export async function leavePaymentUnconfirmed(db: AppDb, shopId: string, now: Date): Promise<void> {
   const [firstTrip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(eq(trips.shopId, shopId))
-    .orderBy(trips.startsAt)
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shopId))
+    .orderBy(tripsWithDeleted.startsAt)
     .limit(1);
   await db
     .insert(paymentOperationIntents)

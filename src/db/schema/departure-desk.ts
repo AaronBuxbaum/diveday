@@ -13,7 +13,7 @@ import {
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
-import { trips } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * Two small records a departure leaves behind at the desk (batch 4): what was
@@ -48,7 +48,7 @@ export const lostItems = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     bookingId: uuid("booking_id").references(() => bookings.id),
     personId: uuid("person_id").references(() => peopleWithRemoved.id),
     description: text("description").notNull(),
@@ -107,7 +107,7 @@ export const departureNotes = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     body: text("body").notNull(),
     sentByPersonId: uuid("sent_by_person_id").references(() => peopleWithRemoved.id, {
       onDelete: "set null",

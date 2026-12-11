@@ -3,7 +3,7 @@ import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { gearReservations, peopleWithRemoved, shops, trips } from "@/db/schema";
+import { gearReservations, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import {
@@ -54,7 +54,7 @@ async function unitWithRivals(db: AppDb, rivals: number) {
 
   const startsAt = new Date(nowDate().getTime() + 24 * HOUR_MS);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Two-Tank Reef",

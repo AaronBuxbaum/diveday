@@ -9,7 +9,7 @@ import {
   trips,
   userAccounts,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -40,7 +40,7 @@ export async function readShopSetupFacts(db: AppDb, shopId: string): Promise<Sho
     db
       .select({ id: trips.id, title: trips.title, isPrivate: trips.isPrivate })
       .from(trips)
-      .where(and(eq(trips.shopId, shopId), liveTrip(), notRehearsal()))
+      .where(and(eq(trips.shopId, shopId), notRehearsal(trips)))
       .orderBy(asc(trips.isPrivate), asc(trips.startsAt))
       .limit(1),
     db

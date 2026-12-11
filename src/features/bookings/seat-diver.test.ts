@@ -25,7 +25,7 @@ import {
   peopleWithRemoved,
   personRoles,
   tripRequirements,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";

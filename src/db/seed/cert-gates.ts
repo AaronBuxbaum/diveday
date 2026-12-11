@@ -12,7 +12,7 @@ import {
   tripDives,
   tripRequirements,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
@@ -249,7 +249,7 @@ export async function seedCertGates(
     return name ? (siteByName.get(name)?.id ?? null) : null;
   };
   const insertedTrips = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values(
       tripDefs.map((def) => ({
         shopId,

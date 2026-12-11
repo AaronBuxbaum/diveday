@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { readTrainingEnrollments } from "@/db/training/training-mark-resolve";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { seatStandsAhead } from "@/lib/people/guardian";
@@ -28,8 +28,7 @@ export type MinorDeclaredSeat = {
 /** Read the same candidate seats inside the roster query, without another round trip. */
 export function minorDeclaredSeatFacts(shopId: string, personId: SQL) {
   const seat = alias(bookings, "guardian_seat");
-  const trip = alias(trips, "guardian_trip");
-  // diveday:allow-deleted-trips: carry deletion as evidence for seatStandsAhead, as peopleMinorDeclared does.
+  const trip = alias(tripsWithDeleted, "guardian_trip");
   return sql<MinorDeclaredSeat[]>`(
     select coalesce(jsonb_agg(jsonb_build_object(
       'bookingId', ${seat.id}, 'personId', ${seat.personId},
@@ -41,7 +40,7 @@ export function minorDeclaredSeatFacts(shopId: string, personId: SQL) {
         'endsAt', ${trip.endsAt}, 'courseId', ${trip.courseId}, 'startsAt', ${trip.startsAt}
       )
     )), '[]'::jsonb)
-    from ${bookings} as "guardian_seat" inner join ${trips} as "guardian_trip"
+    from ${bookings} as "guardian_seat" inner join ${tripsWithDeleted} as "guardian_trip"
       on ${trip.id} = ${seat.tripId} and ${trip.shopId} = ${shopId}
     where ${seat.shopId} = ${shopId} and ${seat.personId} = ${personId}
       and (${seat.minorDeclaredAt} is not null or ${seat.trainingEnrollmentBookingId} is not null)
@@ -145,15 +144,18 @@ export async function peopleMinorDeclared(
         minorDeclaredAt: bookings.minorDeclaredAt,
         trainingEnrollmentBookingId: bookings.trainingEnrollmentBookingId,
         trip: {
-          deletedAt: trips.deletedAt,
-          status: trips.status,
-          endsAt: trips.endsAt,
-          courseId: trips.courseId,
-          startsAt: trips.startsAt,
+          deletedAt: tripsWithDeleted.deletedAt,
+          status: tripsWithDeleted.status,
+          endsAt: tripsWithDeleted.endsAt,
+          courseId: tripsWithDeleted.courseId,
+          startsAt: tripsWithDeleted.startsAt,
         },
       })
       .from(bookings)
-      .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
+      .innerJoin(
+        tripsWithDeleted,
+        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
+      )
       .where(
         and(
           eq(bookings.shopId, input.shopId),

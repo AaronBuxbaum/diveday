@@ -1,6 +1,6 @@
 import { and, eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { lostItems, shops, trips as tripRows } from "@/db/schema";
+import { lostItems, shops, tripsWithDeleted as tripRows } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {

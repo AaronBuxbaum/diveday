@@ -7,7 +7,7 @@ import {
   shops,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
@@ -30,7 +30,7 @@ describePostgres("batched fixture evidence on the real PostgreSQL sequence", () 
       if (!shop) throw new Error("fixture shop missing");
       const at = nowDate();
       const [trip] = await pg.db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId: shop.id,
           title: "Sequence author departure",

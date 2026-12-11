@@ -11,8 +11,8 @@ import {
   peopleWithRemoved,
   rentalFitProfiles,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import type { GearItemKind } from "@/lib/gear/gear";
 import {
   SIZED_RENTAL_FIT_COLUMN,
@@ -101,8 +101,8 @@ export async function listFitAdjustedReturns(
       gearKind: gearItems.kind,
       unitLabel: gearItems.label,
       size: gearItems.size,
-      tripTitle: trips.title,
-      tripEndsAt: trips.endsAt,
+      tripTitle: tripsWithDeleted.title,
+      tripEndsAt: tripsWithDeleted.endsAt,
       fit: rentalFitProfiles,
     })
     .from(gearReservations)
@@ -112,7 +112,7 @@ export async function listFitAdjustedReturns(
       peopleWithRemoved,
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
-    .leftJoin(trips, eq(trips.id, bookings.tripId))
+    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .leftJoin(
       rentalFitProfiles,
       and(eq(rentalFitProfiles.personId, bookings.personId), eq(rentalFitProfiles.shopId, shopId)),
@@ -239,7 +239,7 @@ async function listReturnRows(
         checkedOutAt: gearReservations.checkedOutAt,
         personId: peopleWithRemoved.id,
         personName: peopleWithRemoved.fullName,
-        tripTitle: trips.title,
+        tripTitle: tripsWithDeleted.title,
       })
       .from(gearReservations)
       // Every join carries the shop as well, as defense-in-depth: today the
@@ -259,7 +259,10 @@ async function listReturnRows(
         peopleWithRemoved,
         and(eq(peopleWithRemoved.id, reservationHolder()), eq(peopleWithRemoved.shopId, shopId)),
       )
-      .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+      .leftJoin(
+        tripsWithDeleted,
+        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+      )
       .where(
         and(
           eq(gearReservations.shopId, shopId),
@@ -332,7 +335,6 @@ export async function listTripUnitsToCheckIn(
         isNotNull(gearReservations.checkedOutAt),
         openGearReservation(),
         liveGearItem(),
-        liveTrip(),
       ),
     )
     .orderBy(asc(peopleWithRemoved.fullName), asc(gearItems.kind), asc(gearItems.label));

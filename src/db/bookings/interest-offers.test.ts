@@ -8,7 +8,7 @@ import {
   peopleWithRemoved,
   personRoles,
   tripRequirements,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
 } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";

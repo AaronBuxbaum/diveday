@@ -2,7 +2,12 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { drainNotificationRetries, sendNotification } from "@/db/messages/notifications";
-import { bookings, notificationSendQueue, peopleWithRemoved, trips as tripRows } from "@/db/schema";
+import {
+  bookings,
+  notificationSendQueue,
+  peopleWithRemoved,
+  tripsWithDeleted as tripRows,
+} from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { sendDueReminders } from "@/features/messages/reminders";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";

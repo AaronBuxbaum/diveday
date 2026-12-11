@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
@@ -7,6 +7,7 @@ import {
   shops,
   tripAssignments,
   trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import type { Role } from "@/lib/accounts/authz";
@@ -274,7 +275,7 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
     const rows = await db
       .select({ id: trips.id })
       .from(trips)
-      .where(and(eq(trips.shopId, shopId), isNull(trips.deletedAt)))
+      .where(eq(trips.shopId, shopId))
       .limit(2);
     const [mine, other] = rows;
     if (!mine || !other) throw new Error("expected two seeded departures");
@@ -420,9 +421,9 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
     const otherManager = await makeStaff(db, elsewhere.id, ["manager"]);
     expect(await canPersonReadMedicalAlertOnTrip(db, shop.id, otherManager, mine)).toBe(false);
     const [otherTrip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, elsewhere.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, elsewhere.id))
       .limit(1);
     if (otherTrip) {
       await db
@@ -476,14 +477,14 @@ describe("the emergency read (emergencyMedicalAlertStanding, issue #2990)", () =
     const [row] = await db
       .select({ id: trips.id })
       .from(trips)
-      .where(and(eq(trips.shopId, shopId), isNull(trips.deletedAt)))
+      .where(eq(trips.shopId, shopId))
       .orderBy(trips.id)
       .limit(1);
     if (!row) throw new Error("expected a seeded departure");
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 4 * 60 * 60 * 1000) })
-      .where(eq(trips.id, row.id));
+      .where(eq(tripsWithDeleted.id, row.id));
     return row.id;
   }
 
@@ -525,9 +526,9 @@ describe("the emergency read (emergencyMedicalAlertStanding, issue #2990)", () =
     // boat was back by 20:30, so its days are over by 03:30.
     const eveningBefore = new Date(now.getTime() - 8 * 60 * 60 * 1000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: eveningBefore, endsAt: new Date(eveningBefore.getTime() + 60 * 60 * 1000) })
-      .where(eq(trips.id, trip));
+      .where(eq(tripsWithDeleted.id, trip));
     expect(await canPersonEmergencyReadMedicalAlertOnTrip(db, shop.id, instructor, trip, now)).toBe(
       false,
     );
@@ -552,15 +553,15 @@ describe("the emergency read (emergencyMedicalAlertStanding, issue #2990)", () =
     expect(await canPersonEmergencyReadMedicalAlertOnTrip(db, shop.id, outsider, trip)).toBe(false);
     const insider = await makeStaff(db, shop.id, ["instructor"]);
     const [otherTrip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, elsewhere.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, elsewhere.id))
       .limit(1);
     if (otherTrip) {
       await db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({ startsAt: nowDate(), endsAt: new Date(nowDate().getTime() + 4 * 60 * 60 * 1000) })
-        .where(eq(trips.id, otherTrip.id));
+        .where(eq(tripsWithDeleted.id, otherTrip.id));
       expect(
         await canPersonEmergencyReadMedicalAlertOnTrip(db, shop.id, insider, otherTrip.id),
       ).toBe(false);
@@ -577,11 +578,14 @@ describe("the emergency read's window: the days of the trip (emergencyMedicalAle
     const [row] = await db
       .select({ id: trips.id })
       .from(trips)
-      .where(and(eq(trips.shopId, shopId), isNull(trips.deletedAt)))
+      .where(eq(trips.shopId, shopId))
       .orderBy(trips.id)
       .limit(1);
     if (!row) throw new Error("expected a seeded departure");
-    await db.update(trips).set({ startsAt, endsAt }).where(eq(trips.id, row.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ startsAt, endsAt })
+      .where(eq(tripsWithDeleted.id, row.id));
     return row.id;
   }
 

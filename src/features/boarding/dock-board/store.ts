@@ -10,7 +10,7 @@ import { listTripsReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import { boats, peopleWithRemoved, shops, tripAssignments, trips } from "@/db/schema";
 import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trips/trip-meeting-windows";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
 import { isTurnedAwaySeat } from "@/lib/boarding/manifests";
 import { firstNameOf } from "@/lib/people/person-name";
@@ -99,7 +99,7 @@ export async function readDockBoard(
     })
     .from(trips)
     .leftJoin(boats, eq(boats.id, trips.boatId))
-    .where(and(liveTrip(), notRehearsal(), eq(trips.shopId, input.shopId), meetsOnShopDaySql(day)));
+    .where(and(notRehearsal(trips), eq(trips.shopId, input.shopId), meetsOnShopDaySql(trips, day)));
   const [windows, taps] = await Promise.all([
     meetingWindowsByTrip(db, today),
     latestTripStagesByTrip(

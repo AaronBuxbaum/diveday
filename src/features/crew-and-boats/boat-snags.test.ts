@@ -1,7 +1,14 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listChecklistItems } from "@/db/boarding/pre-departure-check";
-import { boatSnags, boats, preDepartureChecklistItems, shops, trips } from "@/db/schema/index";
+import {
+  boatSnags,
+  boats,
+  preDepartureChecklistItems,
+  shops,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
 import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import { nowDate } from "@/lib/time/clock";
@@ -28,7 +35,7 @@ async function snagContext() {
   const [first, second, third] = await db
     .select({ id: trips.id, startsAt: trips.startsAt })
     .from(trips)
-    .where(and(eq(trips.shopId, shop.id), eq(trips.status, "scheduled"), isNull(trips.deletedAt)))
+    .where(and(eq(trips.shopId, shop.id), eq(trips.status, "scheduled")))
     .orderBy(asc(trips.startsAt), asc(trips.id))
     .limit(3);
   const [mantis, other] = await db
@@ -39,9 +46,18 @@ async function snagContext() {
     .limit(2);
   if (!first || !second || !third || !mantis || !other)
     throw new Error("demo trips or boats missing");
-  await db.update(trips).set({ boatId: mantis.id }).where(eq(trips.id, first.id));
-  await db.update(trips).set({ boatId: mantis.id }).where(eq(trips.id, second.id));
-  await db.update(trips).set({ boatId: other.id }).where(eq(trips.id, third.id));
+  await db
+    .update(tripsWithDeleted)
+    .set({ boatId: mantis.id })
+    .where(eq(tripsWithDeleted.id, first.id));
+  await db
+    .update(tripsWithDeleted)
+    .set({ boatId: mantis.id })
+    .where(eq(tripsWithDeleted.id, second.id));
+  await db
+    .update(tripsWithDeleted)
+    .set({ boatId: other.id })
+    .where(eq(tripsWithDeleted.id, third.id));
   const [item] = await listChecklistItems(db, shop.id);
   if (!item) throw new Error("demo checklist missing");
   const staff = await listStaff(db, shop.id);
@@ -177,7 +193,10 @@ describe("boat snags (in-memory PGlite)", () => {
       note: "Bilge alarm chirps",
     });
     if (!noted.ok) throw new Error("note refused");
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, second.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, second.id));
     expect(
       await answerSnag(db, {
         shopId: shop.id,
@@ -247,7 +266,10 @@ describe("boat snags (in-memory PGlite)", () => {
       ok: false,
       reason: "note_invalid",
     });
-    await db.update(trips).set({ boatId: null }).where(eq(trips.id, first.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ boatId: null })
+      .where(eq(tripsWithDeleted.id, first.id));
     expect(await noteSnag(db, { ...base, note: "VHF" })).toEqual({ ok: false, reason: "no_boat" });
   });
 
@@ -340,7 +362,10 @@ describe("boat snags (in-memory PGlite)", () => {
       .set({ notedAt: new Date(first.startsAt.getTime() - 60 * 60_000) })
       .where(eq(boatSnags.id, noted.snagId));
     expect(await snagsOpenWhenSailed(db, shop.id, second.id)).toHaveLength(1);
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, second.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, second.id));
     expect(await snagsOpenWhenSailed(db, shop.id, second.id)).toEqual([]);
   });
 });

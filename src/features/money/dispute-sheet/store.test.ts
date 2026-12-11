@@ -13,7 +13,7 @@ import {
   orderLineItems,
   orders,
   shops,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -199,9 +199,9 @@ describe("getDisputeSheet", () => {
     });
     // The departure moves to before the signature: it was signed afterwards.
     await seat.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(nowDate().getTime() - 24 * 60 * 60 * 1000) })
-      .where(eq(trips.id, seat.reef.id));
+      .where(eq(tripsWithDeleted.id, seat.reef.id));
     expect((await sheetFor(seat))?.waiver).toBeNull();
   });
 

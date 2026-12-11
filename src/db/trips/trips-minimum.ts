@@ -1,4 +1,14 @@
-import { and, asc, count, eq, isNotNull, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  getViewSelectedFields,
+  isNotNull,
+  isNull,
+  lte,
+  sql,
+} from "drizzle-orm";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { bookingAddress } from "@/db/bookings/booking-address";
@@ -6,12 +16,19 @@ import type { AppDb } from "@/db/client";
 import { flushUrgentCrewNotices, recordCrewCalledOff } from "@/db/crew-and-boats/crew-notices";
 import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear/gear";
 import { recordSystemTripActivity } from "@/db/platform/operations";
-import { bookings, people, shops, type Trip, tripScheduleDays, trips } from "@/db/schema";
+import {
+  bookings,
+  people,
+  shops,
+  type Trip,
+  tripScheduleDays,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { effectiveMinimum, MINIMUM_SEATS_DECISION_HOURS_DEFAULT } from "@/lib/trips/minimum-seats";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
-import { liveTrip } from "./trips-live";
 import { firstYardDayOn, seatNotCancelled, tripSellableSeatsSql } from "./trips-queries";
 
 /**
@@ -76,37 +93,39 @@ export async function listDeparturesAwaitingMinimumDecision(
 ): Promise<SweptDeparture[]> {
   const rows = await db
     .select({
-      tripId: trips.id,
-      shopId: trips.shopId,
+      tripId: tripsWithDeleted.id,
+      shopId: tripsWithDeleted.shopId,
       shopName: shops.name,
       shopSlug: shops.slug,
       shopTimezone: shops.timezone,
       shopDefaultLocale: shops.defaultLocale,
-      title: trips.title,
-      startsAt: trips.startsAt,
-      capacity: tripSellableSeatsSql(),
-      minimumBookings: trips.minimumBookings,
-      minimumDecisionHours: trips.minimumDecisionHours,
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      capacity: tripSellableSeatsSql(tripsWithDeleted),
+      minimumBookings: tripsWithDeleted.minimumBookings,
+      minimumDecisionHours: tripsWithDeleted.minimumDecisionHours,
       booked: count(bookings.id),
     })
-    .from(trips)
-    .innerJoin(shops, eq(shops.id, trips.shopId))
-    .leftJoin(bookings, and(eq(bookings.tripId, trips.id), seatNotCancelled))
+    .from(tripsWithDeleted)
+    .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
+    .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatNotCancelled))
     .where(
       and(
-        liveTrip(),
-        eq(trips.status, "scheduled"),
-        isNotNull(trips.minimumBookings),
-        // Not yet departed. A trip that already left is not a decision anybody
-        // can still make, and cancelling one would rewrite a day that happened.
-        sql`${trips.startsAt} > ${now}`,
-        lte(
-          sql`${trips.startsAt} - make_interval(hours => coalesce(${trips.minimumDecisionHours}, ${MINIMUM_SEATS_DECISION_HOURS_DEFAULT}))`,
-          now,
+        and(
+          eq(tripsWithDeleted.status, "scheduled"),
+          isNotNull(tripsWithDeleted.minimumBookings),
+          // Not yet departed. A trip that already left is not a decision anybody
+          // can still make, and cancelling one would rewrite a day that happened.
+          sql`${tripsWithDeleted.startsAt} > ${now}`,
+          lte(
+            sql`${tripsWithDeleted.startsAt} - make_interval(hours => coalesce(${tripsWithDeleted.minimumDecisionHours}, ${MINIMUM_SEATS_DECISION_HOURS_DEFAULT}))`,
+            now,
+          ),
         ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id, shops.id)
+    .groupBy(tripsWithDeleted.id, shops.id)
     // **Short, in SQL.** The below-minimum test has to run before `limit`, not
     // after it: filtering in TypeScript meant the cap counted departures that
     // had already filled, so a shop whose first 200 due departures all made
@@ -114,10 +133,12 @@ export async function listDeparturesAwaitingMinimumDecision(
     // skipped, and `deferred` would report 0 while doing it. `least(...)` is
     // `effectiveMinimum`'s clamp said in SQL; the two are asserted against each
     // other in this file's tests.
-    .having(sql`count(${bookings.id}) < least(${trips.minimumBookings}, ${tripSellableSeatsSql()})`)
+    .having(
+      sql`count(${bookings.id}) < least(${tripsWithDeleted.minimumBookings}, ${tripSellableSeatsSql(tripsWithDeleted)})`,
+    )
     // Oldest deadline first, so a capped pass always clears the departures
     // whose divers have been waiting longest for an answer.
-    .orderBy(asc(trips.startsAt))
+    .orderBy(asc(tripsWithDeleted.startsAt))
     .limit(limit + 1);
 
   return rows.flatMap((row) => {
@@ -198,7 +219,7 @@ export async function cancelDeparturesBelowMinimum(
         "revision-write",
       );
       const [updated] = await tx
-        .update(trips)
+        .update(tripsWithDeleted)
         // Stamped inline rather than routed through `setTripStatus`: the guard in
         // the `where` below (still scheduled, still short of its minimum) is what
         // makes this sweep safe to run concurrently, and a two-step read-then-set
@@ -206,20 +227,20 @@ export async function cancelDeparturesBelowMinimum(
         .set({
           status: "cancelled",
           cancelledAt: now,
-          offlineMeetingGeneration: sql`${nextOfflineGeneration(trips.offlineMeetingGeneration)}`,
+          offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
         })
         .where(
           and(
-            eq(trips.id, departure.tripId),
-            eq(trips.status, "scheduled"),
-            isNotNull(trips.minimumBookings),
+            eq(tripsWithDeleted.id, departure.tripId),
+            eq(tripsWithDeleted.status, "scheduled"),
+            isNotNull(tripsWithDeleted.minimumBookings),
             sql`(
               select count(*) from ${bookings}
-              where ${bookings.tripId} = ${trips.id} and ${bookings.status} <> 'cancelled'
-            ) < least(${trips.minimumBookings}, ${tripSellableSeatsSql()})`,
+              where ${bookings.tripId} = ${tripsWithDeleted.id} and ${bookings.status} <> 'cancelled'
+            ) < least(${tripsWithDeleted.minimumBookings}, ${tripSellableSeatsSql(tripsWithDeleted)})`,
           ),
         )
-        .returning({ id: trips.id });
+        .returning({ id: tripsWithDeleted.id });
       if (updated) {
         // The cancelled departure keeps its bookings, so the booking cascade
         // never frees the gear reserved against it.
@@ -300,10 +321,10 @@ export async function reinstateTrip(
   return db.transaction(async (tx) => {
     await lockTripRevisionNotificationFence(tx, shopId, tripId, "revision-write");
     const [existing] = await tx
-      .select({ trip: trips, timeZone: shops.timezone })
+      .select({ trip: getViewSelectedFields(trips), timeZone: shops.timezone })
       .from(trips)
       .innerJoin(shops, eq(shops.id, trips.shopId))
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
       .limit(1);
     if (!existing) return { ok: false, reason: "not_found" };
     // A second tap, or a stale tab, on a departure already back: nothing to
@@ -326,17 +347,17 @@ export async function reinstateTrip(
     );
     if (yardDay) return { ok: false, reason: "boat_out_of_service", on: yardDay };
     const [trip] = await tx
-      .update(trips)
+      .update(tripsWithDeleted)
       // The call-off date goes with the call-off: a sailing departure that kept
       // it would tell the owed-refund queue it was owed since then.
       .set({
         status: "scheduled",
         cancelledAt: null,
-        offlineMeetingGeneration: sql`case when ${trips.status} is distinct from 'scheduled' then ${nextOfflineGeneration(trips.offlineMeetingGeneration)} else ${trips.offlineMeetingGeneration} end`,
+        offlineMeetingGeneration: sql`case when ${tripsWithDeleted.status} is distinct from 'scheduled' then ${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)} else ${tripsWithDeleted.offlineMeetingGeneration} end`,
         minimumBookings: null,
         minimumDecisionHours: null,
       })
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
+      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .returning();
     return trip ? { ok: true, trip } : { ok: false, reason: "not_found" };
   });

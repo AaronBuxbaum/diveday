@@ -9,7 +9,6 @@ import {
   trips,
 } from "@/db/schema";
 import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
-import { liveTrip } from "@/db/trips/trips-live";
 import {
   effectiveRollCallKey,
   foldEffectiveRollCallEvidence,
@@ -280,7 +279,7 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
           })
           .from(bookings)
           .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
-          .where(and(inArray(bookings.id, ids), liveTrip()));
+          .where(inArray(bookings.id, ids));
   const byId = new Map(current.map((row) => [row.id, row]));
   const crewTripIds = [
     ...new Set(
@@ -298,7 +297,7 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
         })
         .from(tripAssignments)
         .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-        .where(and(inArray(trips.id, crewTripIds), liveTrip()))
+        .where(inArray(trips.id, crewTripIds))
     : [];
   const crewById = new Map(currentCrew.map((row) => [`${row.tripId}:${row.personId}`, row]));
   const eligible = (event: CausalEvent) => {

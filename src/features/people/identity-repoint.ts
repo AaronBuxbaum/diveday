@@ -13,10 +13,10 @@ import {
   notificationSendQueue,
   people,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import { nowDate } from "@/lib/time/clock";
@@ -223,12 +223,15 @@ async function repointInTransaction(
       tripId: bookings.tripId,
       personId: bookings.personId,
       bookedAs: bookings.identityBookedAs,
-      tripStatus: trips.status,
-      tripDeletedAt: trips.deletedAt,
-      endsAt: trips.endsAt,
+      tripStatus: tripsWithDeleted.status,
+      tripDeletedAt: tripsWithDeleted.deletedAt,
+      endsAt: tripsWithDeleted.endsAt,
     })
     .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
+    )
     .where(
       and(
         eq(bookings.id, input.bookingId),
@@ -314,9 +317,13 @@ async function repointInTransaction(
   const candidates =
     requested.size > 0
       ? await tx
-          .select({ bookingId: bookings.id, tripId: bookings.tripId, endsAt: trips.endsAt })
+          .select({
+            bookingId: bookings.id,
+            tripId: bookings.tripId,
+            endsAt: tripsWithDeleted.endsAt,
+          })
           .from(bookings)
-          .innerJoin(trips, eq(trips.id, bookings.tripId))
+          .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
           .where(
             and(
               eq(bookings.shopId, input.shopId),
@@ -325,9 +332,9 @@ async function repointInTransaction(
               isNotNull(bookings.identityUnconfirmedAt),
               seatNotCancelled,
               sql`lower(trim(${bookings.identityBookedAs})) = lower(trim(${bookedAs}))`,
-              eq(trips.shopId, input.shopId),
-              eq(trips.status, "scheduled"),
-              liveTrip(),
+              eq(tripsWithDeleted.shopId, input.shopId),
+              eq(tripsWithDeleted.status, "scheduled"),
+              isNull(tripsWithDeleted.deletedAt),
             ),
           )
           .for("update", { of: bookings })

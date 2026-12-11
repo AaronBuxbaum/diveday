@@ -3,7 +3,6 @@ import type { DbExecutor } from "@/db/client";
 import { shops, tripScheduleDays, tripStageEvents, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { finalHomeSaid, tripPhaseOf } from "@/lib/trips/trip-phase";
-import { liveTrip } from "./trips-live";
 
 /**
  * Departure definition closes when its final day is home. Reuse the page's
@@ -25,7 +24,7 @@ async function tripEditingState(db: DbExecutor, shopId: string, tripId: string, 
     })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!trip) return null;
   const [stage] = await db

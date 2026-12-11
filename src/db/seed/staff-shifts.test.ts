@@ -1,6 +1,6 @@
-import { and, eq, gte, inArray, isNull, lt } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, gte, inArray, lt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { tripAssignments, trips } from "@/db/schema";
+import { tripAssignments, trips, tripsWithDeleted } from "@/db/schema";
 import { crewShiftCoverage } from "@/features/crew-and-boats/staffing/store";
 import { seededShopContext } from "@/test/db";
 import { resetDemoSchedule } from ".";
@@ -22,8 +22,13 @@ describe("seeded staff shifts", () => {
     const { db, shop } = await seededShopContext();
     const [dawn] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)));
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+        ),
+      );
     if (!dawn) throw new Error("the demo has no dawn boat");
     const crew = (
       await db
@@ -44,13 +49,13 @@ it("gives every assigned meeting full shift coverage and no seeded day-off confl
   const crew = await db
     .select({
       personId: tripAssignments.personId,
-      tripId: trips.id,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
+      tripId: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
     })
     .from(tripAssignments)
-    .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .where(eq(trips.shopId, shop.id));
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
+    .where(eq(tripsWithDeleted.shopId, shop.id));
   const shifts = await db.select().from(staffShifts).where(eq(staffShifts.shopId, shop.id));
   const days = await db.select().from(tripScheduleDays);
   const away = await db
@@ -291,17 +296,11 @@ it("does not assign a weekly boat outside the shifts retained at reset", async (
       .where(and(eq(staffShifts.shopId, shop.id), eq(staffShifts.personId, existing.personId))),
   ).toEqual([]);
   const weekly = await db
-    .select({ trip: trips, personId: tripAssignments.personId })
+    .select({ trip: getViewSelectedFields(trips), personId: tripAssignments.personId })
     .from(trips)
     .innerJoin(tripSeries, eq(tripSeries.id, trips.seriesId))
     .innerJoin(tripAssignments, eq(tripAssignments.tripId, trips.id))
-    .where(
-      and(
-        eq(trips.shopId, shop.id),
-        isNull(trips.deletedAt),
-        eq(tripSeries.title, DEMO_WEEKLY_RUN_TITLE),
-      ),
-    );
+    .where(and(eq(trips.shopId, shop.id), eq(tripSeries.title, DEMO_WEEKLY_RUN_TITLE)));
   expect(weekly.length).toBeGreaterThan(0);
   for (const { trip, personId } of weekly) {
     expect((await crewShiftCoverage(db, shop.id, trip, [personId]))?.has(personId)).toBe(true);
@@ -326,13 +325,13 @@ it("respects retained shifts and active days off when seeding fictional history"
     .where(and(eq(staffShifts.shopId, shop.id), eq(staffShifts.personId, owner.id)));
   await resetDemoSchedule(db, shop.id, "history");
   const historyCrew = await db
-    .select({ tripId: trips.id, personId: tripAssignments.personId })
+    .select({ tripId: tripsWithDeleted.id, personId: tripAssignments.personId })
     .from(tripAssignments)
-    .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
     .where(
       and(
-        eq(trips.shopId, shop.id),
-        eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
+        eq(tripsWithDeleted.shopId, shop.id),
+        eq(tripsWithDeleted.description, "Sailed. Kept in the log for the shop's monthly numbers."),
       ),
     );
   expect(historyCrew.some(({ personId }) => personId === owner.id)).toBe(false);
@@ -389,16 +388,10 @@ it("does not oversell a reset weekly boat when a standing guide has been deleted
     .where(eq(peopleWithRemoved.id, guide.personId));
   await resetDemoSchedule(db, shop.id, "history");
   const weekly = await db
-    .select({ trip: trips })
+    .select({ trip: getViewSelectedFields(trips) })
     .from(trips)
     .innerJoin(tripSeries, eq(tripSeries.id, trips.seriesId))
-    .where(
-      and(
-        eq(trips.shopId, shop.id),
-        isNull(trips.deletedAt),
-        eq(tripSeries.title, DEMO_WEEKLY_RUN_TITLE),
-      ),
-    );
+    .where(and(eq(trips.shopId, shop.id), eq(tripSeries.title, DEMO_WEEKLY_RUN_TITLE)));
   expect(weekly.length).toBeGreaterThan(0);
   for (const { trip } of weekly) {
     const crew = await db.select().from(tripAssignments).where(eq(tripAssignments.tripId, trip.id));

@@ -15,7 +15,7 @@ import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
-import { trips } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * **Course forms** (ADR 20261008-course-forms): the documents a course asks
@@ -183,7 +183,7 @@ export const courseFormRecords = pgTable(
     courseTitle: text("course_title").notNull(),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /**
      * **The seat whose link or row the form was signed from**, when it is not
      * the enrollment's own: a charter seat carrying a training mark. The record is still the

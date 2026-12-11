@@ -15,13 +15,13 @@ import {
   people,
   peopleWithRemoved,
   trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import {
   type SendRescheduleNoticesOptions,
   sendMissedRescheduleNotice,
 } from "@/db/trips/trip-rescheduled";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { clearWaiverDrafts } from "@/db/waivers/waiver-drafts";
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
@@ -313,7 +313,6 @@ export async function sameNameHeldSeats(
         isNotNull(bookings.identityUnconfirmedAt),
         seatNotCancelled,
         eq(trips.shopId, shopId),
-        liveTrip(),
       ),
     )
     .orderBy(asc(trips.startsAt));
@@ -442,12 +441,18 @@ export async function splitBookingIdentity(
           bookedAs: bookings.identityBookedAs,
           heldContactName: bookings.heldEmergencyContactName,
           heldContactPhone: bookings.heldEmergencyContactPhone,
-          tripStatus: trips.status,
-          tripDeletedAt: trips.deletedAt,
-          endsAt: trips.endsAt,
+          tripStatus: tripsWithDeleted.status,
+          tripDeletedAt: tripsWithDeleted.deletedAt,
+          endsAt: tripsWithDeleted.endsAt,
         })
         .from(bookings)
-        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+        .innerJoin(
+          tripsWithDeleted,
+          and(
+            eq(tripsWithDeleted.id, bookings.tripId),
+            eq(tripsWithDeleted.shopId, bookings.shopId),
+          ),
+        )
         .where(
           and(
             eq(bookings.id, input.bookingId),
@@ -481,12 +486,12 @@ export async function splitBookingIdentity(
               .select({
                 bookingId: bookings.id,
                 tripId: bookings.tripId,
-                endsAt: trips.endsAt,
+                endsAt: tripsWithDeleted.endsAt,
                 heldContactName: bookings.heldEmergencyContactName,
                 heldContactPhone: bookings.heldEmergencyContactPhone,
               })
               .from(bookings)
-              .innerJoin(trips, eq(trips.id, bookings.tripId))
+              .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
               .where(
                 and(
                   eq(bookings.shopId, input.shopId),
@@ -495,9 +500,9 @@ export async function splitBookingIdentity(
                   isNotNull(bookings.identityUnconfirmedAt),
                   seatNotCancelled,
                   sql`lower(trim(${bookings.identityBookedAs})) = lower(trim(${booking.bookedAs}))`,
-                  eq(trips.shopId, input.shopId),
-                  eq(trips.status, "scheduled"),
-                  liveTrip(),
+                  eq(tripsWithDeleted.shopId, input.shopId),
+                  eq(tripsWithDeleted.status, "scheduled"),
+                  isNull(tripsWithDeleted.deletedAt),
                 ),
               )
               .for("update", { of: bookings })
@@ -534,7 +539,6 @@ export async function splitBookingIdentity(
               eq(trips.shopId, input.shopId),
               eq(courses.shopId, input.shopId),
               isNotNull(courses.minimumAge),
-              liveTrip(),
             ),
           )
           .limit(1);

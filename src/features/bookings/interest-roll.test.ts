@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { courses, interests, shops, trips } from "@/db/schema/index";
+import { courses, interests, shops, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip, createTripSeries } from "@/db/trips/trips";
 import { createDiver } from "@/features/people/divers/store";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
@@ -100,8 +100,10 @@ async function nextAfter(
 ) {
   const rows = await db
     .select()
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.seriesId, trip.seriesId ?? "")));
+    .from(tripsWithDeleted)
+    .where(
+      and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.seriesId, trip.seriesId ?? "")),
+    );
   const later = rows
     .filter((row) => row.startsAt > trip.startsAt)
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())[0];
@@ -179,7 +181,10 @@ describe("rollSailedSeriesInterests, measuring the next date as a seat is measur
   it("skips a next date on a conditions hold for the one after it", async () => {
     const { db, shop, first, second, now } = await saturdays();
     const third = await nextAfter(db, shop.id, second);
-    await db.update(trips).set({ conditionsHold: true }).where(eq(trips.id, second.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ conditionsHold: true })
+      .where(eq(tripsWithDeleted.id, second.id));
     const ana = await interest(db, shop.id, first.id, "Ana Held");
 
     expect(await rollSailedSeriesInterests(db, now)).toEqual({ rolled: 1, invited: 1 });
@@ -192,7 +197,10 @@ describe("rollSailedSeriesInterests, measuring the next date as a seat is measur
   it("skips a private next date for the one after it", async () => {
     const { db, shop, first, second, now } = await saturdays();
     const third = await nextAfter(db, shop.id, second);
-    await db.update(trips).set({ isPrivate: true }).where(eq(trips.id, second.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isPrivate: true })
+      .where(eq(tripsWithDeleted.id, second.id));
     const ana = await interest(db, shop.id, first.id, "Ana Private");
 
     expect(await rollSailedSeriesInterests(db, now)).toEqual({ rolled: 1, invited: 1 });
@@ -202,7 +210,10 @@ describe("rollSailedSeriesInterests, measuring the next date as a seat is measur
 
   it("invites nobody when the divers-only limit is reached, though the boat has room", async () => {
     const { db, shop, first, second, now } = await saturdays();
-    await db.update(trips).set({ diverCapacity: 1 }).where(eq(trips.id, second.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ diverCapacity: 1 })
+      .where(eq(tripsWithDeleted.id, second.id));
     await seat(db, shop.id, second.id, "Only Diver");
     await interest(db, shop.id, first.id, "Cy Diverlimit");
 
@@ -216,7 +227,10 @@ describe("rollSailedSeriesInterests, measuring the next date as a seat is measur
       .from(courses)
       .where(and(eq(courses.shopId, shop.id), eq(courses.title, "Discover Scuba Diving")));
     if (!course) throw new Error("course missing");
-    await db.update(trips).set({ courseId: course.id }).where(eq(trips.id, second.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ courseId: course.id })
+      .where(eq(tripsWithDeleted.id, second.id));
     await interest(db, shop.id, first.id, "Dee Unstaffed");
 
     expect(await rollSailedSeriesInterests(db, now)).toEqual({ rolled: 1, invited: 0 });

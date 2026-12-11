@@ -13,7 +13,7 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema/index";
@@ -86,7 +86,7 @@ async function makeTrip(
   status: TripStatus = "scheduled",
 ): Promise<string> {
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title,
@@ -504,7 +504,7 @@ describe("getMonthlyReport", () => {
     expect(empty).toMatchObject({ capacity: 12, activeBookings: 0, waiverComplete: 0 });
   });
 
-  // **Why the money queries carry no `liveTrip()`**. They reach
+  // **Why the money queries carry no the `trips` view**. They reach
   // `trips` through `bookings`, and `deleteTrip` refuses any departure that has
   // ever held a booking, so a deleted departure has no money to contribute.
   // The test pins that refusal rather than a zero sum: a sum over a deleted
@@ -907,11 +907,11 @@ describe("getMonthlyReport partner referrals (issue #1285)", () => {
     // The seats figure this is a slice of counts live departures only, so a
     // called-off trip's referred seats must not be in the total either. Nothing
     // else pins the trip-status half: `check:live-trips` catches a dropped
-    // `liveTrip()`, and nothing catches a dropped `ne(status, "cancelled")`.
+    // the `trips` view, and nothing catches a dropped `ne(status, "cancelled")`.
     const { db, shop } = ctx;
     const trip = await makeTrip(db, shop.id, new Date("2026-06-10T12:00:00Z"), 10, "Reef");
     await referredBooking(db, shop.id, trip, "Aboard A Canceled Boat", "coral-sands");
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip));
+    await db.update(tripsWithDeleted).set(calledOffColumns()).where(eq(tripsWithDeleted.id, trip));
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
     expect(report.partnerReferredSeats).toBe(0);

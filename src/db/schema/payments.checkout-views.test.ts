@@ -10,7 +10,7 @@ import {
   peopleWithRemoved,
   shops,
   tipCheckouts,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 
@@ -27,7 +27,7 @@ async function oneCheckoutOfEachPurpose(db: AppDb) {
   if (!diver) throw new Error("person insert failed");
   const startsAt = new Date("2026-10-07T13:00:00Z");
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Reef",

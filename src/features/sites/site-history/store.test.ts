@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { diveSites, executedDives, tripDives, trips } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
@@ -14,7 +14,7 @@ async function historyContext() {
   const three = await db
     .select({ id: trips.id, startsAt: trips.startsAt })
     .from(trips)
-    .where(and(eq(trips.shopId, shop.id), isNull(trips.deletedAt)))
+    .where(eq(trips.shopId, shop.id))
     .orderBy(asc(trips.startsAt), asc(trips.id))
     .limit(3);
   const ids = three.map((trip) => trip.id);

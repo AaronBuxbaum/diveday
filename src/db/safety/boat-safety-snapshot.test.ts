@@ -10,7 +10,7 @@ import {
   preDepartureChecklistItems,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
@@ -36,7 +36,7 @@ const LONG_AFTER = new Date("2026-10-10T12:00:00Z");
 
 async function departure(db: AppDb, shopId: string, boatId: string | null, startsAt = STARTS) {
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       boatId,
@@ -366,7 +366,10 @@ describe("captureDepartureBoatSafety", () => {
     const firstTap = new Date(startsAt.getTime() - 10 * 60_000);
     expect(await captureDepartureBoatSafety(db, shop.id, trip.id, firstTap)).toBe("captured");
     const before = await departureBoatSafetySnapshot(db, shop.id, trip.id);
-    await db.update(trips).set({ boatId: replacement.id }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ boatId: replacement.id })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(
       await captureDepartureBoatSafety(db, shop.id, trip.id, new Date(firstTap.getTime() + 60_000)),
     ).toBe("sailed");

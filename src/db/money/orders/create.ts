@@ -20,7 +20,14 @@ import {
 } from "@/db/money/stripe-accounts";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, OrderLineItemKind, OrderStatus } from "@/db/schema";
-import { bookings, orderLineItemKind, orderLineItems, orders, people, trips } from "@/db/schema";
+import {
+  bookings,
+  orderLineItemKind,
+  orderLineItems,
+  orders,
+  people,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { notRehearsal } from "@/db/trips/trips-live";
 import { majorToMinor } from "@/lib/money/money";
@@ -294,13 +301,13 @@ export async function issueOrder(
     const [booking] = await db
       .select({ id: bookings.id })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
           eq(bookings.shopId, input.shopId),
           eq(bookings.personId, input.personId),
-          notRehearsal(),
+          notRehearsal(tripsWithDeleted),
         ),
       )
       .limit(1);

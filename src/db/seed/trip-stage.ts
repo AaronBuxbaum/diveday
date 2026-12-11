@@ -1,7 +1,6 @@
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { peopleWithRemoved, tripAssignments, tripDives, tripStageEvents, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { MINUTE_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import type { TripStage } from "@/lib/trips/trip-stages";
@@ -72,7 +71,6 @@ export async function seedTripStage(
     .where(
       and(
         eq(trips.shopId, shopId),
-        liveTrip(),
         eq(trips.status, "scheduled"),
         gte(trips.startsAt, today.from),
         lte(trips.startsAt, new Date(now.getTime() + BOARDING_OPENS_BEFORE_MS)),

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips } from "@/db/schema/index";
+import { tripsWithDeleted } from "@/db/schema/index";
 import { createTripSeries } from "@/db/trips/trips-series";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { calledOffColumns } from "@/test/called-off";
@@ -55,8 +55,14 @@ describe("nextPublicTripInSeries", () => {
   it("skips a called-off date, a private one, and anything already started", async () => {
     const [first, second, third, fourth] = await saturdays("Saturday Reef");
     if (!first || !second || !third || !fourth) throw new Error("expected four dates");
-    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, second.id));
-    await ctx.db.update(trips).set({ isPrivate: true }).where(eq(trips.id, third.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, second.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ isPrivate: true })
+      .where(eq(tripsWithDeleted.id, third.id));
     expect(
       (await nextPublicTripInSeries(ctx.db, { shopId: ctx.shop.id, tripId: first.id, now: BEFORE }))
         ?.id,
@@ -74,7 +80,10 @@ describe("nextPublicTripInSeries", () => {
   it("answers nothing for a one-off, or for another shop", async () => {
     const [first] = await saturdays("Saturday Wreck");
     if (!first) throw new Error("expected a date");
-    await ctx.db.update(trips).set({ seriesId: null }).where(eq(trips.id, first.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ seriesId: null })
+      .where(eq(tripsWithDeleted.id, first.id));
     expect(
       await nextPublicTripInSeries(ctx.db, { shopId: ctx.shop.id, tripId: first.id, now: BEFORE }),
     ).toBeNull();
@@ -117,8 +126,14 @@ describe("publicRunOf", () => {
   it("names no next date past the run's last, skips a canceled or private one, and stays in its shop", async () => {
     const [first, second, third, fourth] = await saturdays("Saturday Pinnacle");
     if (!first || !second || !third || !fourth) throw new Error("expected four dates");
-    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, second.id));
-    await ctx.db.update(trips).set({ isPrivate: true }).where(eq(trips.id, third.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, second.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ isPrivate: true })
+      .where(eq(tripsWithDeleted.id, third.id));
     expect(
       (await publicRunOf(ctx.db, { shopId: ctx.shop.id, tripId: first.id, now: BEFORE }))?.next,
     ).toEqual(fourth.startsAt);
@@ -134,7 +149,10 @@ describe("publicRunOf", () => {
   it("answers nothing for a one-off", async () => {
     const [first] = await saturdays("Saturday Arch");
     if (!first) throw new Error("expected a date");
-    await ctx.db.update(trips).set({ seriesId: null }).where(eq(trips.id, first.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ seriesId: null })
+      .where(eq(tripsWithDeleted.id, first.id));
     expect(
       await publicRunOf(ctx.db, { shopId: ctx.shop.id, tripId: first.id, now: BEFORE }),
     ).toBeNull();

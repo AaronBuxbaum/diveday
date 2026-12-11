@@ -7,7 +7,7 @@ import {
   personRoles,
   tripAssignments,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import {
@@ -38,25 +38,25 @@ export async function charterContext(fileCtx: { db: AppDb; shop: { id: string } 
       bookingId: bookings.id,
       personId: peopleWithRemoved.id,
       fullName: peopleWithRemoved.fullName,
-      tripId: trips.id,
-      courseId: trips.courseId,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
+      tripId: tripsWithDeleted.id,
+      courseId: tripsWithDeleted.courseId,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
-        isNotNull(trips.courseId),
+        isNotNull(tripsWithDeleted.courseId),
         eq(bookings.participantType, "diver"),
         seatNotCancelled,
-        ne(trips.status, "cancelled"),
-        gt(trips.startsAt, now),
+        ne(tripsWithDeleted.status, "cancelled"),
+        gt(tripsWithDeleted.startsAt, now),
       ),
     )
-    .orderBy(asc(trips.startsAt), asc(bookings.id));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(bookings.id));
   // The seed varies with the clock, so pick by shape, not by row order: a diver
   // with only this one upcoming course seat (so the roster offers exactly it),
   // on a session that has another diver's seat as well.
@@ -80,7 +80,7 @@ export async function charterContext(fileCtx: { db: AppDb; shop: { id: string } 
     .set({ identityUnconfirmedAt: null })
     .where(eq(bookings.id, course.bookingId));
   const [charter] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Afternoon reef charter",

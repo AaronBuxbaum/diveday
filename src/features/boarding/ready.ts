@@ -23,7 +23,7 @@ import {
   peopleWithRemoved,
   shops,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { courseCodesByBooking } from "@/db/training/course-codes";
 import { getTripWithBookedOnce, listTripDives } from "@/db/trips/trips";
@@ -78,7 +78,7 @@ const meetingDayRows = sql<{ startsAt: string; endsAt: string }[] | null>`(
           json_build_object('startsAt', d.starts_at, 'endsAt', d.ends_at) order by d.day_number
         )
         from ${tripScheduleDays} d
-        where d.trip_id = ${trips.id}
+        where d.trip_id = ${tripsWithDeleted.id}
       )`;
 
 export type BookedCard = {
@@ -119,14 +119,14 @@ export async function getBookedCard(
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
       identityBookedAs: bookings.identityBookedAs,
       personName: peopleWithRemoved.fullName,
-      tripId: trips.id,
-      tripTitle: trips.title,
-      tripCourseId: trips.courseId,
+      tripId: tripsWithDeleted.id,
+      tripTitle: tripsWithDeleted.title,
+      tripCourseId: tripsWithDeleted.courseId,
       courseScheduleDays: courses.scheduleDays,
       meetingDayRows,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
-      tripStatus: trips.status,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+      tripStatus: tripsWithDeleted.status,
       shopName: shops.name,
       slug: shops.slug,
       timezone: shops.timezone,
@@ -136,10 +136,13 @@ export async function getBookedCard(
       sightingsEnabled: shops.sightingsEnabled,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, bookings.shopId)))
+    .leftJoin(
+      courses,
+      and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, bookings.shopId)),
+    )
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   // A seat the desk released is not one the card may claim (layer 3 review,
@@ -601,12 +604,12 @@ async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
       emergencyContactPhone: peopleWithRemoved.emergencyContactPhone,
       noCertificationDeclaredAt: peopleWithRemoved.noCertificationDeclaredAt,
       noCertificationClearedAt: peopleWithRemoved.noCertificationClearedAt,
-      tripStartsAt: trips.startsAt,
-      tripCourseId: trips.courseId,
+      tripStartsAt: tripsWithDeleted.startsAt,
+      tripCourseId: tripsWithDeleted.courseId,
       // The departure's meeting days in this same statement, in day
       // order, so the masthead's day list costs no read of its own.
       meetingDayRows,
-      tripLunchAboard: trips.lunchAboard,
+      tripLunchAboard: tripsWithDeleted.lunchAboard,
       // Any live card of any kind, verified or not: whether a course student
       // has dives to log (`packsLogbook`). A nitrox or Deep card
       // is a certified diver too. A suggestion, never a gate, so it reads every
@@ -617,9 +620,7 @@ async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     .from(bookings)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    // diveday:allow-deleted-trips: the window and course columns only; the
-    // trip itself is read through `getTripWithBookedOnce`, which keeps `liveTrip()`.
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(eq(bookings.id, bookingId))
     .limit(1);
   if (!row) return null;

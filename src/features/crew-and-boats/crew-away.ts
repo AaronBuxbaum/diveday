@@ -6,7 +6,6 @@ import {
 } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { listCrewAvailabilityBlocks } from "@/db/crew-and-boats/crew-requests";
 import { peopleWithRemoved, tripAssignments, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import { tripMeetings } from "@/features/crew-and-boats/staffing";
 import type { TripMeeting } from "@/features/crew-and-boats/staffing-week";
 import { type AvailabilityBlock, overlappingBlocks } from "@/lib/crew-and-boats/crew-requests";
@@ -75,7 +74,6 @@ export async function crewAwayByTrip(
         eq(trips.shopId, shopId),
         eq(peopleWithRemoved.shopId, shopId),
         inArray(trips.id, [...tripIds]),
-        liveTrip(),
       ),
     )
     .orderBy(asc(trips.startsAt), asc(peopleWithRemoved.fullName))

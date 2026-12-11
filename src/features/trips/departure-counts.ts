@@ -11,7 +11,7 @@ import { queryAll } from "@/db/platform/query-helpers";
 import { seatMarks } from "@/db/schema";
 import { bookings, trips } from "@/db/schema/index";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { rosterRowIsBlocked } from "@/features/boarding/roster-filters";
 import { seatSailed } from "@/features/bookings/seat-sailed";
 import { seatIsHeld } from "@/lib/boarding/no-show";
@@ -144,7 +144,7 @@ export async function departureCounts(
           bookings,
           and(eq(bookings.tripId, trips.id), eq(bookings.shopId, shopId), seatNotCancelled),
         )
-        .where(and(eq(trips.shopId, shopId), inArray(trips.id, ids), liveTrip())),
+        .where(and(eq(trips.shopId, shopId), inArray(trips.id, ids))),
     () =>
       db
         .select({

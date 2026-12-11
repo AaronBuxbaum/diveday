@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, notInArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { diveIntentTally } from "@/lib/trips/dive-intent.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -34,9 +34,9 @@ async function twoTrips(db: AppDb, shopId: string) {
     .from(bookings)
     .where(and(eq(bookings.shopId, shopId), isNotNull(bookings.diveIntent)));
   const rows = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), notInArray(trips.id, answered)))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.shopId, shopId), notInArray(tripsWithDeleted.id, answered)))
     .limit(2);
   const [a, b] = rows;
   if (!a || !b) throw new Error("expected the seeded shop to have two departures with no answers");
@@ -123,9 +123,9 @@ describe("diveIntentTallyForTrip", () => {
       diveIntent: "skills",
     });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ deletedAt: new Date("2026-06-01T00:00:00Z") })
-      .where(eq(trips.id, trip));
+      .where(eq(tripsWithDeleted.id, trip));
     expect(await diveIntentTallyForTrip(db, shop.id, trip)).toEqual([]);
   });
 

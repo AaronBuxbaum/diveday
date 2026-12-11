@@ -11,7 +11,7 @@ import {
   personRoles,
   privatePersonPhotoUploads,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
@@ -78,7 +78,7 @@ async function fixture() {
   });
   const now = nowDate();
   const [trip] = await pg.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Photo",

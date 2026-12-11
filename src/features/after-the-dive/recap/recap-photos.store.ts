@@ -21,8 +21,8 @@ import {
   shops,
   tripRecapPhotos,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import { isStaff } from "@/lib/accounts/authz";
 import { firstNameOf } from "@/lib/people/person-name";
 import { nowDate } from "@/lib/time/clock";
@@ -401,7 +401,7 @@ export async function canAddCrewRecapPhoto(
   const [trip] = await db
     .select({ endsAt: trips.endsAt, status: trips.status })
     .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (trip?.status !== "scheduled") return { ok: false, reason: "not_found" };
   if (trip.endsAt > now) return { ok: false, reason: "not_ended" };
@@ -438,9 +438,15 @@ export async function addCrewRecapPhoto(
     if (!(await diverPhotosOn(tx, input.shopId)))
       return { ok: false, reason: "not_found" } as const;
     const [trip] = await tx
-      .select({ endsAt: trips.endsAt, status: trips.status })
-      .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .select({ endsAt: tripsWithDeleted.endsAt, status: tripsWithDeleted.status })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (trip?.status !== "scheduled") return { ok: false, reason: "not_found" } as const;

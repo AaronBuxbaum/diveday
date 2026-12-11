@@ -2,8 +2,7 @@ import { and, asc, eq, gt, inArray, isNull, lte, ne, not, or } from "drizzle-orm
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine, recordDiverActivity } from "@/db/platform/operations";
-import { bookings, people, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import { bookings, people, trips, tripsWithDeleted } from "@/db/schema/index";
 import { canSayRunningLate, RUNNING_LATE_LEAD_MS } from "@/lib/boarding/running-late";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { pingCrewAboutDiver } from "./diver-pings";
@@ -53,17 +52,17 @@ async function stamp(
         status: bookings.status,
         checkedIn: seatCheckedIn,
         runningLateAt: bookings.runningLateAt,
-        tripStatus: trips.status,
-        startsAt: trips.startsAt,
+        tripStatus: tripsWithDeleted.status,
+        startsAt: tripsWithDeleted.startsAt,
       })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           eq(bookings.shopId, shopId),
-          eq(trips.shopId, shopId),
+          eq(tripsWithDeleted.shopId, shopId),
           eq(bookings.id, bookingId),
-          liveTrip(),
+          isNull(tripsWithDeleted.deletedAt),
         ),
       )
       .limit(1)
@@ -184,7 +183,6 @@ export async function clearBookingRunningLate(
         eq(bookings.shopId, input.shopId),
         eq(trips.shopId, input.shopId),
         eq(bookings.id, input.bookingId),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -258,11 +256,11 @@ function openSeatsWhere(now: Date) {
     eq(bookings.status, "booked"),
     // A diver the desk has seen is not late (the trail).
     not(seatCheckedIn),
-    eq(trips.status, "scheduled"),
-    liveTrip(),
+    eq(tripsWithDeleted.status, "scheduled"),
+    isNull(tripsWithDeleted.deletedAt),
     // Not yet sailed: `hasSailed` is the scheduled time plus the buffer.
-    gt(trips.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
-    lte(trips.startsAt, new Date(now.getTime() + RUNNING_LATE_LEAD_MS)),
+    gt(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
+    lte(tripsWithDeleted.startsAt, new Date(now.getTime() + RUNNING_LATE_LEAD_MS)),
   );
 }
 
@@ -281,16 +279,16 @@ export async function markPersonRunningLate(
   const [next] = await db
     .select({ bookingId: bookings.id })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, input.shopId),
-        eq(trips.shopId, input.shopId),
+        eq(tripsWithDeleted.shopId, input.shopId),
         eq(bookings.personId, input.personId),
         openSeatsWhere(input.now),
       ),
     )
-    .orderBy(asc(trips.startsAt))
+    .orderBy(asc(tripsWithDeleted.startsAt))
     .limit(1);
   if (!next) return { status: "closed" };
   return pingWhenMarked(
@@ -321,11 +319,11 @@ export async function markPhoneRunningLate(
   const [next] = await db
     .select({ bookingId: bookings.id, shopId: bookings.shopId, tripId: bookings.tripId })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(people, eq(people.id, bookings.personId))
     .where(
       and(
-        eq(trips.shopId, bookings.shopId),
+        eq(tripsWithDeleted.shopId, bookings.shopId),
         eq(people.shopId, bookings.shopId),
         eq(people.phone, input.phone),
         isNull(people.anonymizedAt),
@@ -333,7 +331,7 @@ export async function markPhoneRunningLate(
         openSeatsWhere(input.now),
       ),
     )
-    .orderBy(asc(trips.startsAt))
+    .orderBy(asc(tripsWithDeleted.startsAt))
     .limit(1);
   if (!next) return { status: "closed" };
   const outcome = await stampWithParty(db, next.shopId, next.bookingId, input.now);
@@ -391,22 +389,22 @@ async function openSeatsOf(
       bookingStatus: bookings.status,
       checkedIn: seatCheckedIn,
       runningLateAt: bookings.runningLateAt,
-      tripId: trips.id,
-      tripStatus: trips.status,
-      title: trips.title,
-      startsAt: trips.startsAt,
+      tripId: tripsWithDeleted.id,
+      tripStatus: tripsWithDeleted.status,
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
+        eq(tripsWithDeleted.shopId, shopId),
         inArray(bookings.personId, [...new Set(personIds)]),
         openSeatsWhere(now),
       ),
     )
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(bookings.id));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(bookings.id));
 }
 
 /**
@@ -460,12 +458,15 @@ export async function messageSeats(
       .select({
         bookingId: bookings.id,
         runningLateAt: bookings.runningLateAt,
-        tripId: trips.id,
-        title: trips.title,
-        startsAt: trips.startsAt,
+        tripId: tripsWithDeleted.id,
+        title: tripsWithDeleted.title,
+        startsAt: tripsWithDeleted.startsAt,
       })
       .from(bookings)
-      .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+      .innerJoin(
+        tripsWithDeleted,
+        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+      )
       .where(
         and(
           eq(bookings.shopId, shopId),

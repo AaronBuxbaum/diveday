@@ -17,7 +17,7 @@ import {
   bookings,
   notificationDeliveries,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import {
@@ -520,16 +520,20 @@ describe("issueAndDeliverWaiver", () => {
       // A seat the seed already holds on a course session: booking one fresh
       // would meet the course's prerequisite gate, which is not this test's.
       const [seat] = await db
-        .select({ bookingId: bookings.id, personId: bookings.personId, courseId: trips.courseId })
+        .select({
+          bookingId: bookings.id,
+          personId: bookings.personId,
+          courseId: tripsWithDeleted.courseId,
+        })
         .from(bookings)
-        .innerJoin(trips, eq(trips.id, bookings.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
         .where(
           and(
             eq(bookings.shopId, shop.id),
-            isNotNull(trips.courseId),
+            isNotNull(tripsWithDeleted.courseId),
             ne(bookings.status, "cancelled"),
-            ne(trips.status, "cancelled"),
-            gt(trips.startsAt, nowDate()),
+            ne(tripsWithDeleted.status, "cancelled"),
+            gt(tripsWithDeleted.startsAt, nowDate()),
           ),
         )
         .limit(1);

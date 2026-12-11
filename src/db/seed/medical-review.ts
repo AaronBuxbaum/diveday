@@ -5,7 +5,7 @@ import {
   cards,
   peopleWithRemoved,
   personRoles,
-  type trips,
+  type tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
@@ -87,7 +87,7 @@ export async function seedMedicalReview(
     materialGeneration: number;
     body: string;
   },
-  tripRows: (typeof trips.$inferSelect)[],
+  tripRows: (typeof tripsWithDeleted.$inferSelect)[],
   /** The staffer this diver's card was checked by — see `reviewedBy`. */
   reviewerId: string,
   /**
@@ -128,7 +128,7 @@ async function seedHeldDiver(
     materialGeneration: number;
     body: string;
   },
-  tripRows: (typeof trips.$inferSelect)[],
+  tripRows: (typeof tripsWithDeleted.$inferSelect)[],
   reviewerId: string,
   canonical: boolean,
   diverSpec: {

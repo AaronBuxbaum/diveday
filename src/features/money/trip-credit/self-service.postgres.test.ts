@@ -6,7 +6,7 @@ import {
   revokeBookingCapabilities,
 } from "@/db/bookings/booking-capabilities";
 import { expireGroupHolds } from "@/db/bookings/bookings";
-import { bookings, tripCreditEntries, trips } from "@/db/schema";
+import { bookings, tripCreditEntries, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
@@ -107,7 +107,7 @@ describePostgres("self-service credit under contention", () => {
     const f = await tripCreditTestFixture(pg.db);
     await grantTripCredit(pg.db, f.grant);
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: f.shop.id,
         title: "Second fare",

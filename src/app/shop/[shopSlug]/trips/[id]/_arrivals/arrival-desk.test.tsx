@@ -6,7 +6,7 @@ import { isValidElement, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCertification } from "@/db/boarding/readiness";
 import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
-import { bookings, cards, lostItems, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, cards, lostItems, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { listCheckInQueue } from "@/features/boarding/check-in/store";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { turnAwayReasons } from "@/lib/boarding/turn-away";
@@ -39,7 +39,10 @@ async function firstTimerAtTheCounter() {
     if (row.bookingStatus !== "booked" || row.checkedIn) continue;
     const inputs = await welcomeCueInputsByBooking(db, shop.id, row.tripId, now);
     if (inputs.get(row.bookingId)?.lastDivedAt === null) {
-      const [trip] = await db.select().from(trips).where(eq(trips.id, row.tripId));
+      const [trip] = await db
+        .select()
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, row.tripId));
       if (trip)
         return {
           db,
@@ -355,7 +358,10 @@ describe("the paper pass on an arrived row (fourth review, item 48)", () => {
     );
     if (!row) throw new Error("no cleared diver is booked inside the arrivals window");
     await markArrived(db, row.bookingId);
-    const [trip] = await db.select().from(trips).where(eq(trips.id, row.tripId));
+    const [trip] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, row.tripId));
     if (!trip) throw new Error("the trip is gone");
     const desk = await buildArrivalDesk({
       db,
@@ -388,9 +394,9 @@ describe("the counter's found-item line", () => {
   it("names what is waiting for the diver, and nothing once it went home", async () => {
     const seat = await firstTimerAtTheCounter();
     const [earlier] = await seat.db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, seat.shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, seat.shop.id))
       .limit(1);
     if (!earlier) throw new Error("no departure to have found it on");
     await seat.db.insert(lostItems).values({

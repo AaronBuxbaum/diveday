@@ -17,7 +17,7 @@ import {
   shops,
   tripAssignments,
   tripDives,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
@@ -50,9 +50,9 @@ async function logFixture({ fresh = false } = {}) {
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [trip] = await db
-    .select({ id: trips.id, plannedDives: trips.plannedDives })
-    .from(trips)
-    .where(eq(trips.shopId, shop.id))
+    .select({ id: tripsWithDeleted.id, plannedDives: tripsWithDeleted.plannedDives })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shop.id))
     .limit(1);
   if (!owner || !trip) throw new Error("executed-dive fixture needs the seeded owner and a trip");
   // The seed logs the finished dawn boat's dives; these tests start from a
@@ -606,9 +606,9 @@ describe("peopleWhoDivedBefore", () => {
   it("reports a flagged morning boat for the unflagged afternoon one, and flySafeFrom goes quiet", async () => {
     const ctx = await twoDays(6);
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ exceedsNoDecoLimits: true })
-      .where(eq(trips.id, ctx.before.id));
+      .where(eq(tripsWithDeleted.id, ctx.before.id));
     const days = await diveDaysBefore(
       ctx.db,
       ctx.shop.id,
@@ -828,13 +828,13 @@ describe("peopleWhoDivedBefore", () => {
     for (const strike of ["cancelled", "deleted"] as const) {
       const { db, shop, before, after, personId } = await twoDays(24, { logDive: false });
       await db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set(
           strike === "cancelled"
             ? calledOffColumns()
             : { deletedAt: new Date("2026-07-25T09:00:00.000Z") },
         )
-        .where(eq(trips.id, before.id));
+        .where(eq(tripsWithDeleted.id, before.id));
       const found = await peopleWhoDivedBefore(
         db,
         shop.id,
@@ -853,7 +853,10 @@ describe("peopleWhoDivedBefore", () => {
     // that is staff saying the row should not exist — so it still counts for
     // nobody.
     const { db, shop, before, after, personId } = await twoDays(24);
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, before.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, before.id));
     const found = await peopleWhoDivedBefore(
       db,
       shop.id,
@@ -879,7 +882,10 @@ describe("peopleWhoDivedBefore", () => {
       .where(eq(executedDives.id, dive.executed.id));
     const ask = () => peopleWhoDivedBefore(db, shop.id, [personId], after.startsAt, shop.timezone);
     expect((await ask()).size, "the departure still ran").toBe(1);
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, before.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, before.id));
     expect((await ask()).size, "and now nothing says it did").toBe(0);
   });
 
@@ -889,7 +895,7 @@ describe("peopleWhoDivedBefore", () => {
     // weight; the composite key refuses that row, so it is lifted below to probe the read.
     const reassign = {
       trips: (db: AppDb, tripId: string, shopId: string) =>
-        db.update(trips).set({ shopId }).where(eq(trips.id, tripId)),
+        db.update(tripsWithDeleted).set({ shopId }).where(eq(tripsWithDeleted.id, tripId)),
       bookings: (db: AppDb, tripId: string, shopId: string) =>
         db.update(bookings).set({ shopId }).where(eq(bookings.tripId, tripId)),
     };
@@ -915,7 +921,10 @@ describe("peopleWhoDivedBefore", () => {
     // must not be what says this departure ran.
     const { db, shop, before, after, personId } = await twoDays();
     const [other] = await otherShop(db);
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, before.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, before.id));
     await db
       .update(executedDives)
       .set({ shopId: other.id })
@@ -973,7 +982,10 @@ describe("peopleWhoDivedBefore", () => {
         .set({ status: "cancelled" })
         .where(eq(bookings.id, ctx.earlierBooking.bookingId));
     const cancelDeparture = (ctx: Awaited<ReturnType<typeof twoDays>>) =>
-      ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, ctx.before.id));
+      ctx.db
+        .update(tripsWithDeleted)
+        .set(calledOffColumns())
+        .where(eq(tripsWithDeleted.id, ctx.before.id));
 
     it("counts a seat cancelled after a standing boarding", async () => {
       const ctx = await twoDays(24, { logDive: false });
@@ -985,9 +997,9 @@ describe("peopleWhoDivedBefore", () => {
     it("reports a flagged departure the roll call vouches for, past a cancelled seat", async () => {
       const ctx = await twoDays(6, { logDive: false });
       await ctx.db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({ exceedsNoDecoLimits: true })
-        .where(eq(trips.id, ctx.before.id));
+        .where(eq(tripsWithDeleted.id, ctx.before.id));
       await callRoll(ctx, "boarded");
       await cancelSeat(ctx);
       const days = await diveDaysBefore(

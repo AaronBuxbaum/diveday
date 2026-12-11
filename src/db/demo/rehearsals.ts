@@ -12,9 +12,9 @@ import {
   seatMarks,
   shops,
   trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { REHEARSAL_KEPT_DAYS, rehearsalMayClear } from "@/lib/demo/rehearsal-clearing";
 import type { RehearsalIds } from "@/lib/demo/rehearsal-export";
@@ -62,11 +62,9 @@ export async function isRehearsalTrip(
 ): Promise<boolean> {
   if (!isUuid(tripId)) return false;
   const [row] = await db
-    .select({ isRehearsal: trips.isRehearsal })
-    .from(trips)
-    // diveday:allow-deleted-trips: a cleared rehearsal is still a rehearsal,
-    // and a late send about one must still be held.
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
+    .select({ isRehearsal: tripsWithDeleted.isRehearsal })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
     .limit(1);
   return row?.isRehearsal === true;
 }
@@ -165,11 +163,14 @@ export async function notificationHeldForRehearsal(
   }
   if (tripIds.size === 0) return false;
   const [rehearsal] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    // diveday:allow-deleted-trips: held whether or not the rehearsal is cleared.
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
     .where(
-      and(eq(trips.shopId, shopId), inArray(trips.id, [...tripIds]), eq(trips.isRehearsal, true)),
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        inArray(tripsWithDeleted.id, [...tripIds]),
+        eq(tripsWithDeleted.isRehearsal, true),
+      ),
     )
     .limit(1);
   if (!rehearsal) return false;
@@ -206,7 +207,7 @@ export async function clearFinishedRehearsals(db: AppDb, now: Date = nowDate()):
     .select({ id: trips.id, shopId: trips.shopId, endsAt: trips.endsAt, zone: shops.timezone })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(and(eq(trips.isRehearsal, true), liveTrip(), lte(trips.endsAt, horizon)));
+    .where(and(eq(trips.isRehearsal, true), lte(trips.endsAt, horizon)));
   const due = candidates.filter((trip) => rehearsalMayClear(trip.endsAt, now, trip.zone));
   let cleared = 0;
   let keptCount = 0;
@@ -232,9 +233,15 @@ async function clearShopRehearsals(
   now: Date,
 ): Promise<void> {
   await tx
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ deletedAt: now })
-    .where(and(eq(trips.shopId, shopId), inArray(trips.id, tripIds), isNull(trips.deletedAt)));
+    .where(
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        inArray(tripsWithDeleted.id, tripIds),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    );
   // Unclaimed units first, while the seats still read as the trip's.
   await releaseUnclaimedGearReservationsForTrips(tx, { shopId, tripIds });
   const seats = await tx
@@ -318,12 +325,10 @@ export async function rehearsalsWithEvidence(
  */
 export async function shopRehearsalIds(db: DbExecutor, shopId: string): Promise<RehearsalIds> {
   const rows = await db
-    .select({ tripId: trips.id, bookingId: bookings.id })
-    .from(trips)
-    // diveday:allow-deleted-trips: a cleared rehearsal is left out of the
-    // export as surely as a live one.
-    .leftJoin(bookings, and(eq(bookings.tripId, trips.id), eq(bookings.shopId, shopId)))
-    .where(and(eq(trips.shopId, shopId), eq(trips.isRehearsal, true)));
+    .select({ tripId: tripsWithDeleted.id, bookingId: bookings.id })
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), eq(bookings.shopId, shopId)))
+    .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.isRehearsal, true)));
   return {
     tripIds: new Set(rows.map((row) => row.tripId)),
     bookingIds: new Set(rows.flatMap((row) => (row.bookingId ? [row.bookingId] : []))),

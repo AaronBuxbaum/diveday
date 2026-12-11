@@ -13,12 +13,12 @@ import {
   tripHelpRequests,
   tripReadMarks,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { listCatchUpSince, markTripCaughtUp } from "./trip-read-marks";
-import { liveTrip } from "./trips-live";
 
 /**
  * One desk line of the kind the strip says, written the way its writer
@@ -85,7 +85,6 @@ async function catchUpFixture() {
         eq(bookings.shopId, shop.id),
         eq(trips.shopId, shop.id),
         ne(bookings.status, "cancelled"),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -369,9 +368,9 @@ describe("listCatchUpSince", () => {
       actorPersonId: desk.id,
     });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ deletedAt: new Date("2026-07-21T13:00:00.000Z") })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(await listCatchUpSince(db, shop.id, trip.id, reader.id)).toEqual({
       mark: null,
@@ -612,7 +611,6 @@ describe("listCatchUpSince, against the roster it sits above", () => {
           eq(trips.shopId, shop.id),
           ne(trips.id, trip.id),
           eq(trips.status, "scheduled"),
-          liveTrip(),
           notExists(
             db
               .select({ id: bookings.id })
@@ -693,9 +691,9 @@ describe("the seeded morning handoff", () => {
     // "the first trip" is one from three months ago. Exactly one mark is also
     // the assertion — the seed marks one boat, today's.
     const marks = await db
-      .select({ tripId: tripReadMarks.tripId, title: trips.title })
+      .select({ tripId: tripReadMarks.tripId, title: tripsWithDeleted.title })
       .from(tripReadMarks)
-      .innerJoin(trips, eq(trips.id, tripReadMarks.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripReadMarks.tripId))
       .where(and(eq(tripReadMarks.shopId, shop.id), eq(tripReadMarks.personId, owner.id)));
     expect(marks).toHaveLength(1);
     const reefId = marks[0]?.tripId;
@@ -720,9 +718,9 @@ describe("the seeded morning handoff", () => {
       checkedIn.map((row) => row.name).sort(),
     );
     const [reef] = await db
-      .select({ label: trips.meetingPointLabel })
-      .from(trips)
-      .where(eq(trips.id, reefId));
+      .select({ label: tripsWithDeleted.meetingPointLabel })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, reefId));
     expect(reef?.label).toBeTruthy();
 
     const consented = await db

@@ -1,8 +1,7 @@
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { shops, trips, waiverRecords } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips";
+import { shops, trips, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { recheckWaiverSeals } from "@/db/waivers/waiver-seal-checks";
 import { listWaiverIntegrityAudit } from "@/db/waivers/waivers";
 import { DAY_MS, nowDate, nowMs } from "@/lib/time/clock";
@@ -202,7 +201,6 @@ describe("a release on a departure", () => {
       .where(
         and(
           eq(trips.shopId, shop.id),
-          liveTrip(),
           gte(trips.startsAt, at(0, 0)),
           lte(trips.startsAt, nowDate()),
         ),
@@ -234,9 +232,14 @@ describe("a release on a departure", () => {
   it("moves a release stamped now to before the diver's own boat", async () => {
     const { db, shop } = await evidence();
     const [dawn] = await db
-      .select({ id: trips.id, startsAt: trips.startsAt })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)));
+      .select({ id: tripsWithDeleted.id, startsAt: tripsWithDeleted.startsAt })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+        ),
+      );
     if (!dawn) throw new Error("the demo has no dawn boat");
     const before = await listTripReadiness(db, shop.id, dawn.id, dawn.startsAt);
     const record = before.find((row) => row.waiver?.signedAt)?.waiver;

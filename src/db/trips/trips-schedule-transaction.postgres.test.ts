@@ -1,11 +1,10 @@
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
 import { createTrip, moveTrip } from "./trips";
-import { liveTrip } from "./trips-live";
 
 function deferred() {
   let resolve!: () => void;
@@ -46,12 +45,12 @@ describePostgres("moveTrip transaction composition", () => {
     const changedHostEndsAt = new Date("2035-03-13T16:00:00.000Z");
     const hostChange = pg.connect().transaction(async (tx) => {
       await tx
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
           startsAt: changedHostStartsAt,
           endsAt: changedHostEndsAt,
         })
-        .where(and(eq(trips.id, host.id), eq(trips.shopId, shop.id)));
+        .where(and(eq(tripsWithDeleted.id, host.id), eq(tripsWithDeleted.shopId, shop.id)));
       hostChanged.resolve();
       await releaseHostChange.promise;
     });
@@ -60,24 +59,24 @@ describePostgres("moveTrip transaction composition", () => {
     const move = moveTrip(pg.connect(), shop.id, mover.id, hostStartsAt, {
       beforeMove: async (tx) => {
         const assigned = await tx
-          .update(trips)
+          .update(tripsWithDeleted)
           .set({ boatId: hull.id })
           .where(
             and(
-              eq(trips.shopId, shop.id),
-              eq(trips.status, "scheduled"),
-              liveTrip(),
+              eq(tripsWithDeleted.shopId, shop.id),
+              eq(tripsWithDeleted.status, "scheduled"),
+              isNull(tripsWithDeleted.deletedAt),
               or(
                 and(
-                  eq(trips.id, host.id),
-                  eq(trips.startsAt, hostStartsAt),
-                  eq(trips.endsAt, hostEndsAt),
+                  eq(tripsWithDeleted.id, host.id),
+                  eq(tripsWithDeleted.startsAt, hostStartsAt),
+                  eq(tripsWithDeleted.endsAt, hostEndsAt),
                 ),
-                eq(trips.id, mover.id),
+                eq(tripsWithDeleted.id, mover.id),
               ),
             ),
           )
-          .returning({ id: trips.id });
+          .returning({ id: tripsWithDeleted.id });
         if (assigned.length !== 2) throw new Error("host schedule changed before the move");
       },
     });
@@ -91,10 +90,19 @@ describePostgres("moveTrip transaction composition", () => {
     await expect(move).rejects.toThrow("host schedule changed before the move");
 
     const persisted = await pg.db
-      .select({ id: trips.id, boatId: trips.boatId, startsAt: trips.startsAt })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), or(eq(trips.id, host.id), eq(trips.id, mover.id))))
-      .orderBy(trips.id);
+      .select({
+        id: tripsWithDeleted.id,
+        boatId: tripsWithDeleted.boatId,
+        startsAt: tripsWithDeleted.startsAt,
+      })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          or(eq(tripsWithDeleted.id, host.id), eq(tripsWithDeleted.id, mover.id)),
+        ),
+      )
+      .orderBy(tripsWithDeleted.id);
     expect(persisted.find((trip) => trip.id === host.id)).toMatchObject({
       boatId: null,
       startsAt: changedHostStartsAt,

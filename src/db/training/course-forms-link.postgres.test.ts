@@ -15,7 +15,7 @@ import {
   courses,
   peopleWithRemoved,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -44,7 +44,7 @@ async function fixture() {
     .returning();
   if (!person || !course) throw new Error("person or course missing");
   const [session] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       id: "00000000-0000-4000-8000-000000000001",
       shopId: shop.id,
@@ -56,7 +56,7 @@ async function fixture() {
     })
     .returning();
   const [charter] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
       shopId: shop.id,
@@ -191,7 +191,7 @@ describePostgres("course forms signing races", () => {
   it("refuses when an actual move commits after the signer reads its departure", async () => {
     const { pg, shop, seat, charter, input } = await fixture();
     const [target] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Other charter",

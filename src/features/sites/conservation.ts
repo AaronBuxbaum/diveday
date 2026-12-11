@@ -1,9 +1,9 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { shops, tripConservation, trips } from "@/db/schema/index";
+import { shops, tripConservation, trips, tripsWithDeleted } from "@/db/schema/index";
 import { tripDetailsAreEditable } from "@/db/trips/trip-editability";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import { isStaff } from "@/lib/accounts/authz";
 import { type ConservationFact, conservationFactSchema } from "@/lib/sites/conservation";
 import { nowDate } from "@/lib/time/clock";
@@ -18,7 +18,7 @@ async function conservationDeparture(db: DbExecutor, shopId: string, tripId: str
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
     // diveday:allow-rehearsal: staff may practise; the diver reader excludes rehearsal trips.
-    .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId), liveTrip()))
+    .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId)))
     .limit(1);
   return row ?? null;
 }
@@ -87,8 +87,7 @@ export async function tripConservationFacts(
         eq(tripConservation.tripId, tripId),
         isNull(tripConservation.deletedAt),
         eq(trips.shopId, shopId),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
         eq(trips.status, "scheduled"),
         eq(shops.conservationEnabled, true),
       ),
@@ -143,10 +142,16 @@ export async function recordTripConservation(
       .for("share");
     if (!shop?.enabled) return { ok: false, reason: "unavailable" };
     const [trip] = await tx
-      .select({ endsAt: trips.endsAt, status: trips.status })
-      .from(trips)
+      .select({ endsAt: tripsWithDeleted.endsAt, status: tripsWithDeleted.status })
+      .from(tripsWithDeleted)
       // diveday:allow-rehearsal: staff may practise recording without publishing the result.
-      .where(and(eq(trips.shopId, input.shopId), eq(trips.id, input.tripId), liveTrip()))
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, input.shopId),
+          eq(tripsWithDeleted.id, input.tripId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .for("update");
     if (!trip || trip.status === "cancelled") return { ok: false, reason: "unavailable" };
     if (await tripDetailsAreEditable(tx, input.shopId, input.tripId, now))

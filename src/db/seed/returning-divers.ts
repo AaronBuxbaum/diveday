@@ -8,7 +8,7 @@ import {
   orderLineItems,
   orders,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
@@ -38,14 +38,14 @@ export async function seedReturningDivers(
   if (!template) throw new Error("seed: waiver template missing");
   const history = await db
     .select()
-    .from(trips)
+    .from(tripsWithDeleted)
     .where(
       and(
-        eq(trips.shopId, shopId),
-        eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.description, "Sailed. Kept in the log for the shop's monthly numbers."),
       ),
     )
-    .orderBy(desc(trips.startsAt));
+    .orderBy(desc(tripsWithDeleted.startsAt));
   const tripIds = history.map((trip) => trip.id);
   const existing = await db
     .select({ tripId: bookings.tripId })

@@ -2,7 +2,7 @@ import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { bookingReferrals, bookings, people, shops, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { bookingIdFromBuddyReferral } from "@/features/bookings/buddy-tokens";
 
 /**
@@ -45,7 +45,7 @@ export async function resolveBuddyReferral(
   const [row] = await tx
     .select({ id: bookings.id, personId: bookings.personId })
     .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), liveTrip()))
+    .innerJoin(trips, eq(trips.id, bookings.tripId))
     // A shop that switched "Bring a buddy" off credits nobody: an old link
     // still books a seat, it just counts for no one.
     .innerJoin(shops, and(eq(shops.id, bookings.shopId), eq(shops.buddyLinksEnabled, true)))
@@ -107,7 +107,6 @@ export async function buddyReferredSeatsForWindow(
     .innerJoin(shops, and(eq(shops.id, bookingReferrals.shopId), eq(shops.buddyLinksEnabled, true)))
     .where(
       and(
-        liveTrip(),
         eq(bookingReferrals.shopId, shopId),
         sql`${trips.startsAt} >= ${windowStart} and ${trips.startsAt} < ${windowEnd}`,
         seatNotCancelled,
@@ -138,7 +137,6 @@ export async function friendsBroughtBy(
     .innerJoin(shops, and(eq(shops.id, bookingReferrals.shopId), eq(shops.buddyLinksEnabled, true)))
     .where(
       and(
-        liveTrip(),
         eq(bookingReferrals.shopId, shopId),
         // Every joined row this shop's too, not only the referral's: the
         // write side scopes the referrer, and the read does not lean on it
@@ -186,7 +184,6 @@ export async function buddyReferrersForWindow(
     .innerJoin(shops, and(eq(shops.id, bookingReferrals.shopId), eq(shops.buddyLinksEnabled, true)))
     .where(
       and(
-        liveTrip(),
         eq(bookingReferrals.shopId, shopId),
         sql`${trips.startsAt} >= ${windowStart} and ${trips.startsAt} < ${windowEnd}`,
         seatNotCancelled,

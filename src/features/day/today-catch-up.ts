@@ -8,9 +8,9 @@ import {
   todayReadMarks,
   tripHelpRequests,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { asCatchUpEvents, deskLine, rosterStillSaysIt } from "@/db/trips/trip-read-marks";
-import { liveTrip } from "@/db/trips/trips";
 import type { CatchUpEvent } from "@/lib/day/catch-up";
 import { shopDayBounds } from "@/lib/time/zoned";
 
@@ -90,7 +90,6 @@ export async function readTodayCatchUp(
         eq(activityEventsAllAudiences.audience, "staff"),
         deskLine(),
         eq(trips.shopId, input.shopId),
-        liveTrip(),
         gte(trips.startsAt, day.from),
         lt(trips.startsAt, day.to),
         gte(activityEventsAllAudiences.occurredAt, day.from),
@@ -172,7 +171,7 @@ async function writeAcknowledgements(
     .select({ id: activityEventsAllAudiences.id })
     .from(activityEventsAllAudiences)
 
-    .innerJoin(trips, eq(trips.id, activityEventsAllAudiences.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, activityEventsAllAudiences.tripId))
     .where(
       and(
         inArray(activityEventsAllAudiences.id, eventIds),
@@ -180,10 +179,10 @@ async function writeAcknowledgements(
         // Only a desk line is acknowledged: a client-sent id is never a mark
         // on the rest of the trail.
         deskLine(),
-        eq(trips.shopId, input.shopId),
-        liveTrip(),
-        gte(trips.startsAt, day.from),
-        lt(trips.startsAt, day.to),
+        eq(tripsWithDeleted.shopId, input.shopId),
+        isNull(tripsWithDeleted.deletedAt),
+        gte(tripsWithDeleted.startsAt, day.from),
+        lt(tripsWithDeleted.startsAt, day.to),
         gte(activityEventsAllAudiences.occurredAt, day.from),
       ),
     )

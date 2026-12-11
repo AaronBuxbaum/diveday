@@ -9,7 +9,7 @@ import {
   peopleWithRemoved,
   shops,
   tripDives,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { summarizeMonth } from "@/features/reports/reporting/rules";
 import { getShopYear, getYearMonthInputs, getYearToDate } from "@/features/reports/reporting/store";
@@ -45,7 +45,7 @@ async function makeTrip(
   status: "scheduled" | "cancelled" = "scheduled",
 ): Promise<string> {
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title,
@@ -279,9 +279,9 @@ describe("getShopYear", () => {
     const night = await sailedTrip(db, shopId, "2026-04-10", 10, 5, "Night");
     const later = await sailedTrip(db, shopId, "2026-04-11", 10, 5);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ boatId: boat.id })
-      .where(inArray(trips.id, [morning, night, later]));
+      .where(inArray(tripsWithDeleted.id, [morning, night, later]));
 
     const year = summarizeShopYear(
       await getShopYear(db, shopId, { timeZone: TZ, now: NOW, ...YEAR_2026 }),
@@ -435,10 +435,10 @@ describe("the year and the season count agree", () => {
     const { db, shop } = ctx;
     const tz = shop.timezone;
     const latest = await db
-      .select({ startsAt: trips.startsAt })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
-      .orderBy(desc(trips.startsAt))
+      .select({ startsAt: tripsWithDeleted.startsAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
+      .orderBy(desc(tripsWithDeleted.startsAt))
       .limit(1);
     const last = latest[0]?.startsAt;
     if (!last) throw new Error("the seeded shop has no departures");

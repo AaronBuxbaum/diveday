@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { sqlStateOf } from "@/db/platform/query-helpers";
-import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
@@ -40,7 +40,7 @@ async function shopWithTrip(db: AppDb, label: string) {
   if (!shop) throw new Error("shop insert returned no row");
   const startsAt = new Date(nowDate().getTime() + 24 * HOUR_MS);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: `${label} Reef`,
@@ -175,7 +175,9 @@ describePostgres("bookings_trip_shop_fk: a seat stays in its trip's shop", () =>
       email: "mia@example.com",
     });
     if (!booked.ok) throw new Error(`setup booking refused: ${booked.reason}`);
-    const hardDelete = await refusal(pg.db.delete(trips).where(eq(trips.id, a.tripId)));
+    const hardDelete = await refusal(
+      pg.db.delete(tripsWithDeleted).where(eq(tripsWithDeleted.id, a.tripId)),
+    );
     expect(hardDelete).toEqual({ code: "23503", constraint: FK });
     expect(await bookedOn(pg.db, a.shopId, a.tripId)).toBe(1);
   });

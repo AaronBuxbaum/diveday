@@ -2,7 +2,12 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { moveBooking, restoreBooking, selfCancelBooking } from "@/db/bookings/bookings";
-import { bookingArrivalEvents, bookings, rollCallEventsBothSubjects, trips } from "@/db/schema";
+import {
+  bookingArrivalEvents,
+  bookings,
+  rollCallEventsBothSubjects,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import {
   checkInBooking,
@@ -404,9 +409,9 @@ describe("a queued tap cannot outrank what the desk said since", () => {
     const { db, shop, staff, seat } = await context();
     await markArrived(db, seat.booking.id, { recordedByPersonId: staff.id });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ status: "cancelled", cancelledAt: nowDate() })
-      .where(eq(trips.id, seat.booking.tripId));
+      .where(eq(tripsWithDeleted.id, seat.booking.tripId));
     expect(
       await strandedMoveOffer(db, { shopId: shop.id, bookingId: seat.booking.id, now: nowDate() }),
     ).toBeNull();
@@ -499,12 +504,12 @@ describe("a queued tap is about the seat and the morning the tablet saw (issue #
     const tapped = new Date(nowDate().getTime() - 5 * MINUTE);
     // The departure the tablet saw this morning now sails three days on.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(nowDate().getTime() + 72 * HOUR),
         endsAt: new Date(nowDate().getTime() + 76 * HOUR),
       })
-      .where(eq(trips.id, seat.booking.tripId));
+      .where(eq(tripsWithDeleted.id, seat.booking.tripId));
 
     const arrived = await checkInBooking(db, {
       shopId: shop.id,
@@ -528,9 +533,9 @@ describe("a queued tap is about the seat and the morning the tablet saw (issue #
     const { db, shop, staff, seat } = await context();
     await clear(db, shop.id, seat.booking.id, seat.person.fullName);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(nowDate().getTime() + 2 * HOUR) })
-      .where(eq(trips.id, seat.booking.tripId));
+      .where(eq(tripsWithDeleted.id, seat.booking.tripId));
     expect(
       await checkInBooking(db, {
         shopId: shop.id,

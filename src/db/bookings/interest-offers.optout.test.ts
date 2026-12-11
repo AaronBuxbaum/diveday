@@ -39,8 +39,15 @@ const { associateDateRequestOfferBooking, askAnytime, unsubscribeAnytimeInterest
 const { optOutPersonFromCourtesyEmailByToken, resolveCourtesyEmailUnsubscribeToken } = await import(
   "@/db/messages/courtesy-email"
 );
-const { bookings, dateRequestOfferBookings, interests, peopleWithRemoved, shops, deals, trips } =
-  await import("@/db/schema");
+const {
+  bookings,
+  dateRequestOfferBookings,
+  interests,
+  peopleWithRemoved,
+  shops,
+  deals,
+  tripsWithDeleted,
+} = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
 );
@@ -75,7 +82,7 @@ function tokenOf(mail: Notification | undefined): string {
 }
 
 async function tripRow(db: (typeof ctx)["db"], tripId: string) {
-  const [row] = await db.select().from(trips).where(eq(trips.id, tripId));
+  const [row] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, tripId));
   if (!row) throw new Error("trip missing");
   return row;
 }
@@ -498,7 +505,7 @@ describe("invitableSeats and the deal", () => {
       .returning();
     if (!foreignShop) throw new Error("setup: foreign shop missing");
     const [foreignTrip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: foreignShop.id,
         title: "Foreign departure",

@@ -20,8 +20,9 @@ import {
   personRoles,
   shops,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import {
   heldSeatCounts,
   seatHeld,
@@ -298,7 +299,7 @@ async function lockFullDeparture(
   tripId: string,
   askedParty: number,
 ): Promise<
-  | { ok: true; trip: typeof trips.$inferSelect; partySize: number }
+  | { ok: true; trip: typeof tripsWithDeleted.$inferSelect; partySize: number }
   | { ok: false; reason: "trip_unavailable" | "trip_available" }
 > {
   // Same trip-row lock as createBooking: the full/not-full decision must be
@@ -306,9 +307,16 @@ async function lockFullDeparture(
   // booking into the wrong outcome.
   const [trip] = await tx
     .select()
-    .from(trips)
+    .from(tripsWithDeleted)
     // A rehearsal has no wait list (ADR 20261012-rehearsal-departures).
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip(), notRehearsal()))
+    .where(
+      and(
+        eq(tripsWithDeleted.id, tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+        isNull(tripsWithDeleted.deletedAt),
+        notRehearsal(tripsWithDeleted),
+      ),
+    )
     .limit(1)
     .for("update");
   if (trip?.status !== "scheduled" || hasSailed(trip.startsAt, nowDate())) {
@@ -444,9 +452,7 @@ export async function ensureDepartureInterest(
   const [trip] = await tx
     .select({ id: trips.id, startsAt: trips.startsAt })
     .from(trips)
-    .where(
-      and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
-    )
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
     .limit(1);
   if (!trip) return null;
 
@@ -766,9 +772,7 @@ export async function attachDateInterestsToDeparture(
     const [trip] = await tx
       .select({ id: trips.id })
       .from(trips)
-      .where(
-        and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
-      )
+      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
       .limit(1);
     if (!trip) return 0;
 

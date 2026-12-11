@@ -13,8 +13,9 @@ import {
   shops,
   staffReplies,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import {
   type InboundChannel,
   MOVE_ASK_NOTE_MAX_LENGTH,
@@ -298,8 +299,8 @@ export async function recordMoveAsk(
         email: peopleWithRemoved.email,
         phone: peopleWithRemoved.phone,
         tripId: bookings.tripId,
-        startsAt: trips.startsAt,
-        cancelledAt: trips.cancelledAt,
+        startsAt: tripsWithDeleted.startsAt,
+        cancelledAt: tripsWithDeleted.cancelledAt,
       })
       .from(bookings)
       .innerJoin(
@@ -311,7 +312,10 @@ export async function recordMoveAsk(
           isNull(peopleWithRemoved.anonymizedAt),
         ),
       )
-      .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
+      .innerJoin(
+        tripsWithDeleted,
+        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
+      )
       .where(
         and(
           eq(bookings.id, input.bookingId),
@@ -322,9 +326,11 @@ export async function recordMoveAsk(
           // A diver the desk has checked in asks the counter, not the Inbox.
           not(seatCheckedIn),
           isNull(bookings.identityUnconfirmedAt),
-          input.calledOff ? eq(trips.status, "cancelled") : ne(trips.status, "cancelled"),
-          liveTrip(),
-          notRehearsal(),
+          input.calledOff
+            ? eq(tripsWithDeleted.status, "cancelled")
+            : ne(tripsWithDeleted.status, "cancelled"),
+          isNull(tripsWithDeleted.deletedAt),
+          notRehearsal(tripsWithDeleted),
         ),
       )
       .limit(1)
@@ -485,8 +491,7 @@ export async function getPendingMoveAsk(
               gte(inboundMessages.receivedAt, trips.cancelledAt),
             )
           : ne(trips.status, "cancelled"),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
       ),
     )
     .limit(1);

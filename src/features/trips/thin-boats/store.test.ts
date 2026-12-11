@@ -7,7 +7,7 @@ import {
   peopleWithRemoved,
   shops,
   tripDives,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -22,11 +22,11 @@ describe("listThinBoats", () => {
     const insert = async (
       title: string,
       days: number,
-      extra: Partial<typeof trips.$inferInsert> = {},
+      extra: Partial<typeof tripsWithDeleted.$inferInsert> = {},
     ) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
       const [row] = await db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId: shop.id,
           title,
@@ -94,11 +94,11 @@ describe("listThinBoats", () => {
     const insert = async (
       title: string,
       days: number,
-      extra: Partial<typeof trips.$inferInsert>,
+      extra: Partial<typeof tripsWithDeleted.$inferInsert>,
     ) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
       const [row] = await db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId: shop.id,
           title,

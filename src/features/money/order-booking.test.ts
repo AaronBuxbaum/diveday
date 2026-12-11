@@ -1,7 +1,7 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { setBookingPayment } from "@/db/money/payments";
-import { bookingPayments, bookings, shops, trips } from "@/db/schema/index";
+import { bookingPayments, bookings, shops, tripsWithDeleted } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { getOrderBookingContext } from "./order-booking";
 
@@ -13,20 +13,20 @@ async function depositSeat() {
   const [row] = await db
     .select({
       bookingId: bookings.id,
-      tripTitle: trips.title,
-      tripId: trips.id,
-      priceCents: trips.priceCents,
+      tripTitle: tripsWithDeleted.title,
+      tripId: tripsWithDeleted.id,
+      priceCents: tripsWithDeleted.priceCents,
       collected: bookingPayments.amountCents,
     })
     .from(bookingPayments)
     .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookingPayments.shopId, shop.id),
         eq(bookingPayments.status, "deposit_paid"),
         eq(bookings.participantType, "diver"),
-        isNotNull(trips.priceCents),
+        isNotNull(tripsWithDeleted.priceCents),
       ),
     )
     .limit(1);

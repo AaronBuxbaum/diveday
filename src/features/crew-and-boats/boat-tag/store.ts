@@ -4,7 +4,6 @@ import { listUnaccountedForByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import { boats, shops, trips } from "@/db/schema";
 import { meetingWindowsByTrip, meetsOnShopDaySql } from "@/db/trips/trip-meeting-windows";
-import { liveTrip } from "@/db/trips/trips";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { latestTripStagesByTrip } from "@/features/trips/trip-stages";
 import { isStaff } from "@/lib/accounts/authz";
@@ -54,11 +53,10 @@ export async function boatTagLanding(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, boat.shopId),
         eq(trips.boatId, boat.id),
         eq(trips.status, "scheduled"),
-        meetsOnShopDaySql(day),
+        meetsOnShopDaySql(trips, day),
       ),
     );
   const ids = today.map((trip) => trip.id);

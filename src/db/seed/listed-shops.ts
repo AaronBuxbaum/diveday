@@ -1,6 +1,6 @@
 import { upsertTripRequirements } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
-import { diveSites, executedDives, shops, trips } from "@/db/schema";
+import { diveSites, executedDives, shops, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, DEMO_SHOP_TIMEZONE } from "./clock";
@@ -185,7 +185,7 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
   // Yesterday's morning on French Reef, as the crew logged it after the dive:
   // the record Reef Line's Morning Report and The water today both show.
   const [yesterday] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: reefLine.id,
       title: "Morning Two-Tank Reef",
@@ -195,7 +195,7 @@ export async function seedListedShops(db: DbExecutor): Promise<void> {
       plannedDives: 1,
       priceCents: 11_000,
     })
-    .returning({ id: trips.id });
+    .returning({ id: tripsWithDeleted.id });
   if (!yesterday) throw new Error("seedListedShops: yesterday's departure did not insert");
   await db.insert(executedDives).values({
     shopId: reefLine.id,

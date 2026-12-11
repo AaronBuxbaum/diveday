@@ -42,10 +42,11 @@ import {
   rollCallEventsBothSubjects,
   tripAssignments,
   trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { listDiveSites } from "@/db/sites/dive-sites";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { OFFLINE_EVENT_SKEW_MS } from "@/lib/boarding/offline-events";
@@ -108,7 +109,6 @@ async function loadIncidentViewer(
         .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
         .where(
           and(
-            liveTrip(),
             eq(tripAssignments.tripId, tripId),
             eq(tripAssignments.personId, personId),
             eq(trips.shopId, shopId),
@@ -192,7 +192,7 @@ async function startGate(
   const [trip] = await tx
     .select({ id: trips.id })
     .from(trips)
-    .where(and(liveTrip(), eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip) return "not_found";
   const viewer = await loadIncidentViewer(tx, input.shopId, input.tripId, input.actorPersonId);
@@ -710,7 +710,7 @@ type WriteTarget = { shopId: string; reportId: string; tripId: string; actorPers
 
 /**
  * The report, locked for the write that follows, and whether this actor may
- * write it. Reads the departure without `liveTrip()`: a report outlives a
+ * write it. Reads the departure without the `trips` view: a report outlives a
  * deleted departure, and so does the right to add an addendum to it.
  */
 async function lockForWrite(
@@ -1133,16 +1133,18 @@ export async function getIncidentReport(
   const [row] = await db
     .select({
       report: incidentReports,
-      tripTitle: trips.title,
-      tripStartsAt: trips.startsAt,
+      tripTitle: tripsWithDeleted.title,
+      tripStartsAt: tripsWithDeleted.startsAt,
       siteName: diveSites.name,
       createdByName: creators.fullName,
       filedByName: filers.fullName,
       foundByName: finders.fullName,
     })
     .from(incidentReports)
-    // diveday:allow-deleted-trips: a report outlives a deleted departure.
-    .innerJoin(trips, and(eq(trips.id, incidentReports.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, incidentReports.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .innerJoin(creators, eq(creators.id, incidentReports.createdByPersonId))
     .leftJoin(filers, eq(filers.id, incidentReports.filedByPersonId))
     .leftJoin(finders, eq(finders.id, incidentReports.missingFoundByPersonId))
@@ -1287,7 +1289,7 @@ export type IncidentReportLine = {
 const LINE_FIELDS = {
   id: incidentReports.id,
   tripId: incidentReports.tripId,
-  tripTitle: trips.title,
+  tripTitle: tripsWithDeleted.title,
   status: incidentReports.status,
   occurredAt: incidentReports.occurredAt,
   kind: incidentReports.kind,
@@ -1336,7 +1338,10 @@ export async function listTripIncidentReports(
   const rows = await db
     .select(LINE_FIELDS)
     .from(incidentReports)
-    .innerJoin(trips, and(liveTrip(), eq(trips.id, incidentReports.tripId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(isNull(tripsWithDeleted.deletedAt), eq(tripsWithDeleted.id, incidentReports.tripId)),
+    )
     .innerJoin(creators, eq(creators.id, incidentReports.createdByPersonId))
     .where(
       and(
@@ -1381,27 +1386,27 @@ export async function listUnfiledIncidentDrafts(
   ) {
     return [];
   }
-  return (
-    db
-      .select({
-        id: incidentReports.id,
-        tripId: incidentReports.tripId,
-        createdAt: incidentReports.createdAt,
-        createdByName: creators.fullName,
-      })
-      .from(incidentReports)
-      .innerJoin(creators, eq(creators.id, incidentReports.createdByPersonId))
-      // diveday:allow-deleted-trips: a report outlives a deleted departure, and so does its line.
-      .innerJoin(trips, and(eq(trips.id, incidentReports.tripId), notRehearsal()))
-      .where(
-        and(
-          eq(incidentReports.shopId, shopId),
-          eq(incidentReports.status, "draft"),
-          isNull(incidentReports.deletedAt),
-        ),
-      )
-      .orderBy(asc(incidentReports.createdAt), asc(creators.fullName), asc(incidentReports.id))
-  );
+  return db
+    .select({
+      id: incidentReports.id,
+      tripId: incidentReports.tripId,
+      createdAt: incidentReports.createdAt,
+      createdByName: creators.fullName,
+    })
+    .from(incidentReports)
+    .innerJoin(creators, eq(creators.id, incidentReports.createdByPersonId))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, incidentReports.tripId), notRehearsal(tripsWithDeleted)),
+    )
+    .where(
+      and(
+        eq(incidentReports.shopId, shopId),
+        eq(incidentReports.status, "draft"),
+        isNull(incidentReports.deletedAt),
+      ),
+    )
+    .orderBy(asc(incidentReports.createdAt), asc(creators.fullName), asc(incidentReports.id));
 }
 
 /** Who filed a report, read by name beside it on the departure log. */
@@ -1431,7 +1436,7 @@ export type DepartureLogIncidentReport = {
  * who started an unfiled draft. Never what happened, nor who was involved.
  * Only for a reader who may already read every report (owners and managers),
  * re-read live here; anyone else gets null, so the log widens nobody's
- * view. Reads the departure without `liveTrip()`: a report outlives it.
+ * view. Reads the departure without the `trips` view: a report outlives it.
  */
 export async function listDepartureLogIncidentReports(
   db: DbExecutor,
@@ -1502,8 +1507,7 @@ export async function listShopIncidentReports(
   const rows = await db
     .select(LINE_FIELDS)
     .from(incidentReports)
-    // diveday:allow-deleted-trips: a report outlives a deleted departure.
-    .innerJoin(trips, eq(trips.id, incidentReports.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, incidentReports.tripId))
     .innerJoin(creators, eq(creators.id, incidentReports.createdByPersonId))
     .where(and(eq(incidentReports.shopId, shopId), liveReport, gte(at, from), lt(at, to)))
     .orderBy(desc(at), desc(incidentReports.id));

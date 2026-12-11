@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { addPartySeat, createBooking } from "@/db/bookings/bookings";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
-import { bookings, trips } from "@/db/schema/index";
+import { bookings, tripsWithDeleted } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { markPartyPaid, previewPartyPayment } from "./payment-marks";
@@ -19,7 +19,10 @@ async function aPartyOfThree() {
   const trip = all.find((t) => t.title === "Two-Tank Reef — Christ of the Abyss");
   const other = all.find((t) => t.id !== trip?.id);
   if (!trip || !other) throw new Error("expected seeded trips missing");
-  await db.update(trips).set({ priceCents: FARE }).where(eq(trips.id, trip.id));
+  await db
+    .update(tripsWithDeleted)
+    .set({ priceCents: FARE })
+    .where(eq(tripsWithDeleted.id, trip.id));
   const lead = await createBooking(db, {
     actor: "public",
     shopId: shop.id,

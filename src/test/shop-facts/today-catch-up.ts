@@ -2,7 +2,6 @@ import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { recordSeatChange } from "@/db/platform/operations";
 import { bookings, people, personRoles, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { initializeTodayCatchUp } from "@/features/day/today-catch-up";
 import { shopDayBounds } from "@/lib/time/zoned";
@@ -51,7 +50,6 @@ export async function takeASeatSinceTheOwnerLooked(
         eq(bookings.shopId, shop.id),
         eq(people.shopId, shop.id),
         eq(trips.status, "scheduled"),
-        liveTrip(),
         seatNotCancelled,
         gte(trips.startsAt, day.from),
         lt(trips.startsAt, day.to),

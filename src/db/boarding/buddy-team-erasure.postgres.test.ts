@@ -7,7 +7,7 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -43,7 +43,7 @@ async function fixture(operation: Operation) {
     .insert(userAccounts)
     .values({ personId: owner.id, email: "owner@example.com", hashedPassword: "unused" });
   const [trip] = await pg.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Reef trip",

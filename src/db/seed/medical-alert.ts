@@ -71,7 +71,6 @@ export async function seedMedicalAlert(db: DbExecutor, shopId: string): Promise<
         eq(bookings.shopId, shopId),
         eq(trips.title, DEMO_MEDICAL_ALERT_TRIP),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         gt(trips.startsAt, nowDate()),
         eq(peopleWithRemoved.fullName, DEMO_MEDICAL_ALERT_DIVER),
         isNull(peopleWithRemoved.anonymizedAt),

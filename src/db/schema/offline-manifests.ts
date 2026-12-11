@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { check, foreignKey, integer, pgTable, primaryKey, uuid } from "drizzle-orm/pg-core";
 import { shops } from "./core";
-import { trips } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * Server-owned ordering for saved manifest snapshots. The row lock serializes
@@ -16,7 +16,7 @@ export const offlineManifestSnapshotRevisions = pgTable(
       .references(() => shops.id, { onDelete: "cascade" }),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     revision: integer("revision").notNull(),
   },
   (table) => [
@@ -27,7 +27,7 @@ export const offlineManifestSnapshotRevisions = pgTable(
     foreignKey({
       name: "offline_manifest_snapshot_revisions_trip_shop_fk",
       columns: [table.shopId, table.tripId],
-      foreignColumns: [trips.shopId, trips.id],
+      foreignColumns: [tripsWithDeleted.shopId, tripsWithDeleted.id],
     }).onDelete("cascade"),
     check("offline_manifest_snapshot_revisions_positive", sql`${table.revision} > 0`),
   ],

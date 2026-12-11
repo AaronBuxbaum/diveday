@@ -1,6 +1,11 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, rollCallEventsBothSubjects, tripAssignments, trips } from "@/db/schema";
+import {
+  bookings,
+  rollCallEventsBothSubjects,
+  tripAssignments,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import {
   issueOfflineManifestSnapshot,
@@ -49,12 +54,12 @@ async function scenario(role: "diver" | "crew") {
     bookingId = seat.id;
   }
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       startsAt: new Date(now.getTime() - 3_600_000),
       endsAt: new Date(now.getTime() + 3_600_000),
     })
-    .where(eq(trips.id, reef.id));
+    .where(eq(tripsWithDeleted.id, reef.id));
   const common = { shopId: shop.id, tripId: reef.id, recordedByPersonId: staff.id };
   const subject =
     role === "diver" ? { bookingId } : { subjectKind: "crew" as const, crewPersonId: staff.id };

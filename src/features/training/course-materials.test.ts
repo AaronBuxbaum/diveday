@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, trips } from "@/db/schema/index";
+import { bookings, tripsWithDeleted } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -180,19 +180,19 @@ describe("a course run as two departures", () => {
     const { db, shop } = base;
     const [session] = await db
       .select({
-        courseId: trips.courseId,
-        startsAt: trips.startsAt,
-        endsAt: trips.endsAt,
+        courseId: tripsWithDeleted.courseId,
+        startsAt: tripsWithDeleted.startsAt,
+        endsAt: tripsWithDeleted.endsAt,
         personId: bookings.personId,
       })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(eq(bookings.id, base.studentBookingId));
     if (!session?.courseId) throw new Error("the seeded student sits on no course session");
     const courseId = session.courseId;
     const later = (date: Date, days: number) => new Date(date.getTime() + days * 86_400_000);
     const [openWater] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Advanced Open Water Diver — open water",

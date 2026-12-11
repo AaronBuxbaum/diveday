@@ -20,7 +20,7 @@ import {
   tripAssignments,
   tripDives,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import {
@@ -178,7 +178,10 @@ describe("createBooking (in-memory PGlite)", () => {
 
   it("rejects new bookings while the crew has a conditions hold in place", async () => {
     const { db, shop, open } = await seededContext();
-    await db.update(trips).set({ conditionsHold: true }).where(eq(trips.id, open.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ conditionsHold: true })
+      .where(eq(tripsWithDeleted.id, open.id));
 
     expect(await bookVisitor(db, shop.id, open.id)).toEqual({
       ok: false,
@@ -416,9 +419,9 @@ describe("createBooking (in-memory PGlite)", () => {
     const { db, shop, open } = await seededContext();
     const departed = new Date(nowDate().getTime() - 2 * 60 * 60 * 1000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: departed, endsAt: new Date(departed.getTime() + 60 * 60 * 1000) })
-      .where(eq(trips.id, open.id));
+      .where(eq(tripsWithDeleted.id, open.id));
 
     expect(await bookVisitor(db, shop.id, open.id)).toEqual({
       ok: false,
@@ -1184,7 +1187,10 @@ describe("restoreBooking (undo of a roster removal)", () => {
     // new bookings while the crew has a conditions hold in place") pauses new
     // bookings; it does not invalidate the ones already made. This diver was
     // already made.
-    await db.update(trips).set({ conditionsHold: true }).where(eq(trips.id, open.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ conditionsHold: true })
+      .where(eq(tripsWithDeleted.id, open.id));
 
     expect(await restoreBooking(db, shop.id, booked.bookingId)).toBe("restored");
     const [row] = await db.select().from(bookings).where(eq(bookings.id, booked.bookingId));
@@ -1204,9 +1210,9 @@ describe("restoreBooking (undo of a roster removal)", () => {
     // and the crew must be able to put the name straight back.
     const departed = new Date(nowDate().getTime() - 2 * 60 * 60 * 1000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: departed, endsAt: new Date(departed.getTime() + 60 * 60 * 1000) })
-      .where(eq(trips.id, open.id));
+      .where(eq(tripsWithDeleted.id, open.id));
 
     expect(await restoreBooking(db, shop.id, booked.bookingId)).toBe("restored");
     const [row] = await db.select().from(bookings).where(eq(bookings.id, booked.bookingId));
@@ -1681,7 +1687,10 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
           })
           .returning();
         if (!course) throw new Error("course setup failed");
-        await db.update(trips).set({ courseId: course.id }).where(eq(trips.id, tripId));
+        await db
+          .update(tripsWithDeleted)
+          .set({ courseId: course.id })
+          .where(eq(tripsWithDeleted.id, tripId));
       }
 
       it("asks for a date of birth when the seat is on a course with a minimum age", async () => {
@@ -3343,9 +3352,9 @@ describe("createBookingParty declaration writes", () => {
   /** Six seats' worth of room, so nothing here is refused as a full boat. */
   async function roomFor(db: AppDb, shopId: string, tripId: string, capacity: number) {
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity })
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)));
+      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)));
     await db
       .update(tripRequirements)
       .set({ minimumCertificationLevel: null, requiredSpecialties: [], requiresNitrox: false })

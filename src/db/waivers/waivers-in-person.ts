@@ -7,7 +7,7 @@ import { requireActiveStaffId } from "@/db/accounts/authz";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookings, people, peopleWithRemoved, trips, waiverRecords } from "@/db/schema";
+import { bookings, people, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import {
@@ -160,14 +160,14 @@ async function bookingSigner(
       fullName: peopleWithRemoved.fullName,
       dateOfBirth: peopleWithRemoved.dateOfBirth,
       minorDeclaredAt: bookings.minorDeclaredAt,
-      tripStatus: trips.status,
-      tripStartsAt: trips.startsAt,
-      tripEndsAt: trips.endsAt,
+      tripStatus: tripsWithDeleted.status,
+      tripStartsAt: tripsWithDeleted.startsAt,
+      tripEndsAt: tripsWithDeleted.endsAt,
       participantType: bookings.participantType,
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
     .limit(1);

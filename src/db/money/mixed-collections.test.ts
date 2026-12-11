@@ -9,7 +9,7 @@ import {
   paymentOperationIntents,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import { heldAfterDepositReceipt } from "@/lib/money/payment-marks";
@@ -35,7 +35,7 @@ async function fixture({ onlineSettled = true } = {}) {
     .returning();
   if (!person) throw new Error("person missing");
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Reef",

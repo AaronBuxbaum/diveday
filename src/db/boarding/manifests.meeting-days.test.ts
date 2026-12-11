@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bookings, people, tripScheduleDays, trips } from "@/db/schema";
+import { bookings, people, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { departureCounts } from "@/features/trips/departure-counts";
@@ -35,7 +35,7 @@ afterEach(() => vi.unstubAllEnvs());
 async function course() {
   const { db, shop } = ctx;
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Open Water, two Saturdays",

@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { diveSites, executedDives, trips } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
@@ -16,7 +16,7 @@ describe("detailsReadRows (in-memory PGlite)", () => {
     const [earlier, later] = await db
       .select({ id: trips.id, startsAt: trips.startsAt })
       .from(trips)
-      .where(and(eq(trips.shopId, shop.id), isNull(trips.deletedAt)))
+      .where(eq(trips.shopId, shop.id))
       .orderBy(asc(trips.startsAt), asc(trips.id))
       .limit(2);
     const [site] = await db

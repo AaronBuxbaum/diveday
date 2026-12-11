@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { peopleWithRemoved, trips } from "@/db/schema/index";
 import { seatDiver } from "@/features/bookings/seat-diver";
@@ -45,14 +45,7 @@ export async function seatSomebodyOffTheNamePrompt(
   const [departure] = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(
-      and(
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
-        gte(trips.startsAt, now),
-      ),
-    )
+    .where(and(eq(trips.shopId, shopId), eq(trips.status, "scheduled"), gte(trips.startsAt, now)))
     .orderBy(trips.startsAt)
     .limit(1);
   if (!departure) return null;

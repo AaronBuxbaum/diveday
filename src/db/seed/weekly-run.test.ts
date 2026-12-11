@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   personRoles,
@@ -8,6 +8,7 @@ import {
   tripSeriesCrew,
   tripSeriesSkips,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { getTripSeriesSummary } from "@/db/trips/trips";
 import { divemastersNeeded } from "@/lib/crew-and-boats/divemaster-ratio";
@@ -67,7 +68,7 @@ describe("the seeded weekly run", () => {
     const dates = await db
       .select({ id: trips.id, date: trips.seriesOccurrenceDate })
       .from(trips)
-      .where(and(eq(trips.seriesId, series.id), isNull(trips.deletedAt)));
+      .where(eq(trips.seriesId, series.id));
     expect(dates.length).toBeGreaterThan(10);
     for (const row of dates) {
       expect(new Date(`${row.date}T12:00:00Z`).getUTCDay()).toBe(6);
@@ -88,7 +89,7 @@ describe("the seeded weekly run", () => {
     const dates = await db
       .select({ id: trips.id, date: trips.seriesOccurrenceDate, capacity: trips.capacity })
       .from(trips)
-      .where(and(eq(trips.seriesId, series.id), isNull(trips.deletedAt)));
+      .where(eq(trips.seriesId, series.id));
     const [target] = await db
       .select({ ratio: shops.diversPerDivemaster })
       .from(shops)
@@ -111,10 +112,7 @@ describe("the seeded weekly run", () => {
 
   it("seats only people who hold captain as captain, and keeps every date but the survey Saturday", async () => {
     const { db, series } = await run();
-    const live = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.seriesId, series.id), isNull(trips.deletedAt)));
+    const live = await db.select({ id: trips.id }).from(trips).where(eq(trips.seriesId, series.id));
     const standingSkipper = await db
       .select({ personId: tripSeriesCrew.personId })
       .from(tripSeriesCrew)
@@ -139,13 +137,7 @@ describe("the seeded weekly run", () => {
     const kept = await db
       .select({ id: trips.id })
       .from(trips)
-      .where(
-        and(
-          eq(trips.seriesId, series.id),
-          eq(trips.seriesOccurrenceDate, "2026-07-25"),
-          isNull(trips.deletedAt),
-        ),
-      );
+      .where(and(eq(trips.seriesId, series.id), eq(trips.seriesOccurrenceDate, "2026-07-25")));
     expect(kept).toHaveLength(1);
     const skips = await db
       .select({ date: tripSeriesSkips.occurrenceDate })
@@ -167,9 +159,9 @@ describe("the seeded weekly run", () => {
       .where(eq(tripSeriesSkips.seriesId, series.id));
     expect(skips.map((row) => row.date)).toEqual(["2026-09-12"]);
     const removed = await db
-      .select({ date: trips.seriesOccurrenceDate })
-      .from(trips)
-      .where(and(eq(trips.seriesId, series.id), isNotNull(trips.deletedAt)));
+      .select({ date: tripsWithDeleted.seriesOccurrenceDate })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.seriesId, series.id), isNotNull(tripsWithDeleted.deletedAt)));
     expect(removed.map((row) => row.date)).toEqual(skips.map((row) => row.date));
   });
 });

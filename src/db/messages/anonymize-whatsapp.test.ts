@@ -10,7 +10,7 @@ import {
   personRoles,
   processorErasureObligations,
   staffReplies,
-  trips,
+  tripsWithDeleted,
   waiverDeliveries,
   waiverRecords,
   waiverTemplates,
@@ -57,10 +57,10 @@ async function diverAt(
 
 async function bookOnto(db: AppDb, shopId: string, personId: string): Promise<string> {
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(eq(trips.shopId, shopId))
-    .orderBy(trips.id)
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shopId))
+    .orderBy(tripsWithDeleted.id)
     .limit(1);
   if (!trip) throw new Error("expected a seeded departure");
   const [booking] = await db

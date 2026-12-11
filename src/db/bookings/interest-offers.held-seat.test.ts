@@ -19,7 +19,7 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
 const { sendNotification } = await import("@/db/messages/notifications");
 const { offerSeats } = await import("./interest-offers");
 const { askAnytime } = await import("./interests");
-const { bookings, interests, peopleWithRemoved, trips } = await import("@/db/schema");
+const { bookings, interests, peopleWithRemoved, tripsWithDeleted } = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
 );
@@ -79,7 +79,7 @@ describe("a held offer rechecks its departure when it fires", () => {
       })
       .returning();
     if (!own) throw new Error("setup: wait-list row missing");
-    await db.update(trips).set(change).where(eq(trips.id, trip.id));
+    await db.update(tripsWithDeleted).set(change).where(eq(tripsWithDeleted.id, trip.id));
 
     const outcome = await offerSeats(db, {
       shopId: shop.id,
@@ -121,9 +121,9 @@ describe("a seat released as the boat loads", () => {
     if (!own) throw new Error("setup: wait-list row missing");
     const startsAt = new Date(nowDate().getTime() - 10 * 60_000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 3 * HOUR_MS) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     await offerSeats(db, {
       shopId: shop.id,

@@ -16,7 +16,7 @@ import {
   notificationSendQueue,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
   waiverDeliveries,
   waiverRecords,
   waiverTemplates,
@@ -52,7 +52,7 @@ async function confirmationFixture(pg: Awaited<ReturnType<typeof postgresTestDb>
   if (!shop) throw new Error("shop insert returned no row");
   const now = nowDate();
   const [trip] = await pg.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Confirmation test",
@@ -90,7 +90,7 @@ describePostgres("capability issuance and erasure serialization", () => {
     if (!shop) throw new Error("shop insert returned no row");
     const now = nowDate();
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Race test",
@@ -170,7 +170,7 @@ describePostgres("capability issuance and erasure serialization", () => {
     if (!shop) throw new Error("shop insert returned no row");
     const now = nowDate();
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Fenced send test",
@@ -279,7 +279,7 @@ describePostgres("capability issuance and erasure serialization", () => {
     if (!shop) throw new Error("shop insert returned no row");
     const now = nowDate();
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Repoint test",
@@ -328,7 +328,7 @@ describePostgres("capability issuance and erasure serialization", () => {
     if (!shop) throw new Error("shop insert returned no row");
     const now = nowDate();
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Retry erase test",
@@ -452,7 +452,7 @@ describePostgres("capability issuance and erasure serialization", () => {
     if (!shop) throw new Error("shop insert returned no row");
     const now = nowDate();
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Retry pre-fence test",
@@ -562,7 +562,7 @@ describePostgres("capability issuance and erasure serialization", () => {
     if (!shop) throw new Error("shop insert returned no row");
     const now = nowDate();
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Retry move test",

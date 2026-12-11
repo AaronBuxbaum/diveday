@@ -13,9 +13,9 @@ import {
   seatMarks,
   tripDives,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { deskCountsDiveDay, seatCanBeDiveDay } from "@/db/trips/dive-days";
-import { liveTrip } from "@/db/trips/trips-live";
 import { standingResultMeansSailed } from "@/lib/boarding/roll-call";
 import { FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS } from "@/lib/safety/fly-safe";
 import { isMarineLifeSlug } from "@/lib/sites/marine-life-catalog";
@@ -82,7 +82,6 @@ export async function listExecutedDives(db: DbExecutor, shopId: string, tripId: 
         eq(executedDives.shopId, shopId),
         eq(executedDives.tripId, tripId),
         eq(trips.shopId, shopId),
-        liveTrip(),
         isNull(executedDives.deletedAt),
       ),
     )
@@ -188,22 +187,22 @@ export async function diveDaysBefore(
     .select({
       personId: bookings.personId,
       bookingId: bookings.id,
-      tripId: trips.id,
-      startsAt: trips.startsAt,
-      exceedsNoDecoLimits: trips.exceedsNoDecoLimits,
+      tripId: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      exceedsNoDecoLimits: tripsWithDeleted.exceedsNoDecoLimits,
       // The desk's words on this seat (`deskCountsDiveDay`), which only this
       // reader lets the roll call outrank; see `sailedByRollCall`.
-      deskCounts: sql<boolean>`${deskCountsDiveDay()}`,
+      deskCounts: sql<boolean>`${deskCountsDiveDay(tripsWithDeleted)}`,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         // Both tables scoped, not only the one this read starts from: a
         // diver-facing answer must not be reachable from another shop's row
         // by any path.
         eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
+        eq(tripsWithDeleted.shopId, shopId),
         inArray(bookings.personId, [...personIds]),
         // The half of the one dive-day rule nothing outranks
         // (`src/db/trips/dive-days.ts`): a `no_show` is never a dive
@@ -212,9 +211,9 @@ export async function diveDaysBefore(
         // cancellation is a re-papering of the sale — it can land days later,
         // on a seat somebody really did board — and says nothing about the
         // dock, so the roll call is asked about it below.
-        seatCanBeDiveDay(),
-        gte(trips.startsAt, new Date(departureStartsAt.getTime() - slack)),
-        lt(trips.startsAt, new Date(departureStartsAt.getTime() + slack)),
+        seatCanBeDiveDay(tripsWithDeleted),
+        gte(tripsWithDeleted.startsAt, new Date(departureStartsAt.getTime() - slack)),
+        lt(tripsWithDeleted.startsAt, new Date(departureStartsAt.getTime() + slack)),
       ),
     );
 
@@ -388,9 +387,15 @@ export async function upsertExecutedDive(
 ): Promise<UpsertExecutedDiveResult> {
   return db.transaction(async (tx): Promise<UpsertExecutedDiveResult> => {
     const [trip] = await tx
-      .select({ plannedDives: trips.plannedDives })
-      .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .select({ plannedDives: tripsWithDeleted.plannedDives })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!trip) return { ok: false, reason: "unknown_trip" };

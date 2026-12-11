@@ -12,9 +12,9 @@ import {
   personRoles,
   shops,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
-import { liveTrip } from "@/db/trips/trips-live";
 import { bookedDiversCount, seatNotCancelled } from "@/db/trips/trips-queries";
 import { canManageStaffAccounts, canReadCrewAwayNote, STAFF_ROLES } from "@/lib/accounts/authz";
 import {
@@ -412,7 +412,7 @@ async function lastDayByTrip(
     })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(and(liveTrip(), eq(trips.shopId, shopId), inArray(trips.id, [...tripIds])));
+    .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...tripIds])));
   for (const row of rows)
     byTrip.set(row.id, {
       first: calendarDateInTimezone(row.startsAt, row.timeZone),
@@ -464,12 +464,17 @@ export async function tripRatioGapNeedsInstructor(
 ): Promise<boolean> {
   const [row] = await db
     // The students, its divers: a priced rider is a passenger.
-    .select({ course: courses, diveMode: trips.diveMode, booked: bookedDiversCount() })
-    .from(trips)
-    .leftJoin(courses, eq(courses.id, trips.courseId))
-    .leftJoin(bookings, and(eq(bookings.tripId, trips.id), seatNotCancelled))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
-    .groupBy(trips.id, courses.id)
+    .select({ course: courses, diveMode: tripsWithDeleted.diveMode, booked: bookedDiversCount() })
+    .from(tripsWithDeleted)
+    .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
+    .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatNotCancelled))
+    .where(
+      and(
+        and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
+    .groupBy(tripsWithDeleted.id, courses.id)
     .limit(1);
   if (!row?.course) return false;
   const counts = (await courseCrewCountsByTrip(db, shopId, [tripId])).get(tripId) ?? {
@@ -508,7 +513,7 @@ export async function requestCrewAssignment(
     const [trip] = await tx
       .select({ id: trips.id })
       .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
       .limit(1);
     if (!trip) return { ok: false, reason: "trip_not_found" };
 

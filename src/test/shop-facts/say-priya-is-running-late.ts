@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
 import { markBookingRunningLate } from "@/features/boarding/running-late";
@@ -24,7 +24,6 @@ export async function sayPriyaIsRunningLate(
         eq(peopleWithRemoved.fullName, "Priya Sharma"),
         eq(bookings.status, "booked"),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         gte(trips.startsAt, now),
       ),
     )

@@ -22,9 +22,9 @@ import {
   tripAssignments,
   tripDives,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { groupCrewAssignments } from "@/lib/crew-and-boats/crew-roles";
@@ -110,7 +110,6 @@ export async function readTrainingEnrollments(
         eq(bookings.shopId, shopId),
         inArray(bookings.id, [...new Set(bookingIds)]),
         eq(trips.shopId, shopId),
-        liveTrip(),
       ),
     );
   for (const row of rows) {
@@ -185,7 +184,6 @@ export async function trustedCrewOfTrips(
             inArray(tripAssignments.tripId, ids),
             isNotNull(tripAssignments.assignedByPersonId),
             ne(tripAssignments.assignedByPersonId, tripAssignments.personId),
-            liveTrip(),
           ),
         )
         // Stable input for crew grouping and its role list; the training-room
@@ -282,7 +280,7 @@ export async function trainingDiveRoom(
   const room = new Map<string, TrainingRoom>();
   if (pairs.length === 0) return room;
   const enrollmentSeats = alias(bookings, "training_room_enrollments");
-  const enrollmentTrips = alias(trips, "training_room_sessions");
+  const enrollmentTrips = alias(tripsWithDeleted, "training_room_sessions");
   const marked = await db
     .select({
       id: bookings.id,
@@ -447,7 +445,6 @@ export async function teachesSessionAsRostered(
         eq(tripAssignments.personId, personId),
         isNotNull(tripAssignments.assignedByPersonId),
         ne(tripAssignments.assignedByPersonId, personId),
-        liveTrip(),
       ),
     );
   return rows.some((row) =>
@@ -470,7 +467,7 @@ export async function trainingDiveReachOn(
       db
         .select({ plannedDives: trips.plannedDives })
         .from(trips)
-        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
         .limit(1),
     () =>
       db
@@ -515,7 +512,6 @@ export async function markableTrainingDives(
         eq(trips.shopId, shopId),
         isNotNull(trips.courseId),
         ne(trips.id, departure.id),
-        liveTrip(),
       ),
     );
   if (seats.length === 0) return [];

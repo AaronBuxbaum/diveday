@@ -1,8 +1,8 @@
 import { and, count, eq, gte, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { activityEventsAllAudiences, bookings, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { activityEventsAllAudiences, bookings, tripsWithDeleted } from "@/db/schema/index";
+import { notRehearsal } from "@/db/trips/trips";
 
 /**
  * **The seats the month lost** (glossary "Late cancel"): the
@@ -39,24 +39,24 @@ export async function seatsGivenUpInWindow(
   window: { startUtc: Date; endUtc: Date },
 ): Promise<SeatsGivenUp> {
   const inWindow = and(
-    eq(trips.shopId, shopId),
-    ne(trips.status, "cancelled"),
-    gte(trips.startsAt, window.startUtc),
-    lt(trips.startsAt, window.endUtc),
-    notRehearsal(),
+    eq(tripsWithDeleted.shopId, shopId),
+    ne(tripsWithDeleted.status, "cancelled"),
+    gte(tripsWithDeleted.startsAt, window.startUtc),
+    lt(tripsWithDeleted.startsAt, window.endUtc),
+    notRehearsal(tripsWithDeleted),
   );
   const [noShowRows, lateRows] = await queryAll(db, [
     () =>
       db
         .select({ seats: count(bookings.id) })
         .from(bookings)
-        .innerJoin(trips, eq(trips.id, bookings.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
         .where(
           and(
             eq(bookings.shopId, shopId),
             eq(bookings.status, "no_show"),
             isNull(bookings.turnedAwayAt),
-            liveTrip(),
+            isNull(tripsWithDeleted.deletedAt),
             inWindow,
           ),
         ),
@@ -65,14 +65,14 @@ export async function seatsGivenUpInWindow(
         .select({ seats: count(activityEventsAllAudiences.id) })
         .from(activityEventsAllAudiences)
 
-        .innerJoin(trips, eq(trips.id, activityEventsAllAudiences.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, activityEventsAllAudiences.tripId))
         .where(
           and(
             eq(activityEventsAllAudiences.shopId, shopId),
             inArray(activityEventsAllAudiences.code, [...DIVER_CANCEL_CODES]),
-            isNotNull(trips.cancellationWindowHours),
-            sql`${activityEventsAllAudiences.occurredAt} > ${trips.startsAt} - make_interval(hours => ${trips.cancellationWindowHours})`,
-            liveTrip(),
+            isNotNull(tripsWithDeleted.cancellationWindowHours),
+            sql`${activityEventsAllAudiences.occurredAt} > ${tripsWithDeleted.startsAt} - make_interval(hours => ${tripsWithDeleted.cancellationWindowHours})`,
+            isNull(tripsWithDeleted.deletedAt),
             inWindow,
           ),
         ),

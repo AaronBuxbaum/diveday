@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, courses, people, shops, trips } from "@/db/schema/index";
-import { liveTrip, seatHeld } from "@/db/trips/trips";
+import { seatHeld } from "@/db/trips/trips";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 
 import { agencyCheckOffered } from "@/lib/certifications/agency-check";
@@ -54,7 +54,6 @@ export async function seatForElearningCheck(
         eq(courses.shopId, input.shopId),
         eq(people.shopId, input.shopId),
         seatHeld,
-        liveTrip(),
         isNull(people.anonymizedAt),
       ),
     )

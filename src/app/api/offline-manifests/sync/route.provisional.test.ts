@@ -9,7 +9,7 @@ import {
   preDepartureCheckEvents,
   rollCallEventsBothSubjects,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { editTripSection, getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -137,9 +137,13 @@ it("does not replay an observation after a schedule edit and revert", async () =
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   if (!saved) throw new Error("snapshot missing");
   const scheduleBefore = await db
-    .select({ startsAt: trips.startsAt, endsAt: trips.endsAt, revision: trips.revision })
-    .from(trips)
-    .where(eq(trips.id, trip.id));
+    .select({
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+      revision: tripsWithDeleted.revision,
+    })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, trip.id));
   const originalEnd = trip.endsAt;
   const changed = await editTripSection(db, shop.id, trip.id, {
     endsAt: new Date(originalEnd.getTime() + 3_600_000),
@@ -148,9 +152,13 @@ it("does not replay an observation after a schedule edit and revert", async () =
   const restored = await editTripSection(db, shop.id, trip.id, { endsAt: originalEnd });
   expect(restored.ok).toBe(true);
   const scheduleAfter = await db
-    .select({ startsAt: trips.startsAt, endsAt: trips.endsAt, revision: trips.revision })
-    .from(trips)
-    .where(eq(trips.id, trip.id));
+    .select({
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+      revision: tripsWithDeleted.revision,
+    })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, trip.id));
   expect(scheduleAfter).toEqual(scheduleBefore);
   const before = await getTripManifest(db, shop.id, trip.id, "after_dive_1");
   const response = await POST(
@@ -686,7 +694,7 @@ it("keeps review private from signed-out, revoked and other-tenant staff", async
     .values({ name: "Synthetic other shop", slug: `other-${crypto.randomUUID()}`, timezone: "UTC" })
     .returning();
   const [otherTrip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: otherShop.id,
       title: "Other trip",

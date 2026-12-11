@@ -7,7 +7,7 @@ import {
   people,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
@@ -41,7 +41,7 @@ const at = (iso: string) => new Date(iso);
 async function course(divers = 2) {
   const { db, shop } = ctx;
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Open Water, two Saturdays",

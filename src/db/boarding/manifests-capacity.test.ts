@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { boats, trips } from "@/db/schema";
+import { boats, tripsWithDeleted } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { markBookingNoShow } from "@/features/boarding/no-show";
@@ -53,7 +53,10 @@ describe("manifest capacity warnings (in-memory PGlite)", () => {
       if (result.ok) aboard += 1;
     }
 
-    await db.update(trips).set({ capacity: aboard }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ capacity: aboard })
+      .where(eq(tripsWithDeleted.id, reef.id));
     expect((await getTripManifest(db, shop.id, reef.id))?.summary).toMatchObject({
       boarded: aboard,
       overCapacity: 0,
@@ -62,14 +65,17 @@ describe("manifest capacity warnings (in-memory PGlite)", () => {
     // are held. This old/overfull state is placed directly; roll call still
     // uses the real writer.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: aboard - 1 })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     expect((await getTripManifest(db, shop.id, reef.id))?.summary.overCapacity).toBe(1);
 
     // The boat's configured capacity is separate from trip passenger capacity
     // and both certificate limits.
-    await db.update(trips).set({ capacity: aboard }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ capacity: aboard })
+      .where(eq(tripsWithDeleted.id, reef.id));
     const [hull] = await db
       .insert(boats)
       .values({
@@ -80,7 +86,10 @@ describe("manifest capacity warnings (in-memory PGlite)", () => {
       })
       .returning();
     if (!hull) throw new Error("boat not inserted");
-    await db.update(trips).set({ boatId: hull.id }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ boatId: hull.id })
+      .where(eq(tripsWithDeleted.id, reef.id));
     const withinConfiguredLimits = await getTripManifest(db, shop.id, reef.id);
     expect(withinConfiguredLimits?.summary).toMatchObject({
       overCapacity: 0,
@@ -103,9 +112,9 @@ describe("manifest capacity warnings (in-memory PGlite)", () => {
     // Both configured thresholds can be exceeded together; neither warning
     // substitutes for the other.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: aboard - 1 })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     expect((await getTripManifest(db, shop.id, reef.id))?.summary).toMatchObject({
       overCapacity: 1,
       overBoatCapacity: 1,

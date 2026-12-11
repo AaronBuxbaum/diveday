@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { shops, tripScheduleDays, trips } from "@/db/schema";
+import { shops, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
@@ -28,7 +28,7 @@ async function course(db: AppDb) {
     .values({ name: "Short Course Divers", slug: "md-short", timezone: ZONE })
     .returning();
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: s?.id ?? "",
       title: "Open Water, weekend",

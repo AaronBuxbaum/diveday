@@ -9,10 +9,10 @@ import {
   personRoles,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { getCoursePulse } from "./store";
 
@@ -79,10 +79,10 @@ export async function claimCourseFollowup(
                     where ${tripAssignments.tripId} = ${input.tripId}
                       and ${tripAssignments.personId} = ${input.personId}
                       and (${tripAssignments.tripRole} = 'instructor' or ${tripAssignments.tripRole} is null)))))`,
-          sql`exists (select 1 from ${trips} inner join ${shops} on ${shops.id} = ${trips.shopId}
-        where ${trips.id} = ${input.tripId} and ${trips.shopId} = ${input.shopId}
-          and ${trips.courseId} is not null and ${trips.status} = 'scheduled'
-          and ${liveTrip()} and ${shops.coursePulseEnabled} = true)`,
+          sql`exists (select 1 from ${tripsWithDeleted} inner join ${shops} on ${shops.id} = ${tripsWithDeleted.shopId}
+        where ${tripsWithDeleted.id} = ${input.tripId} and ${tripsWithDeleted.shopId} = ${input.shopId}
+          and ${tripsWithDeleted.courseId} is not null and ${tripsWithDeleted.status} = 'scheduled'
+          and ${isNull(tripsWithDeleted.deletedAt)} and ${shops.coursePulseEnabled} = true)`,
         ),
       )
       .returning({ personId: bookings.personId });

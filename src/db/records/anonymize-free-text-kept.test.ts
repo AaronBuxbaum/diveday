@@ -8,7 +8,7 @@ import {
   reviewModerationEvents,
   tripChangeEvents,
   tripReviews,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -46,7 +46,7 @@ async function diver(db: AppDb, shopId: string, fullName: string) {
 async function departure(db: AppDb, shopId: string, title: string, isPrivate = false) {
   const startsAt = new Date("2026-11-20T13:00:00Z");
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title,
@@ -55,7 +55,7 @@ async function departure(db: AppDb, shopId: string, title: string, isPrivate = f
       capacity: 8,
       isPrivate,
     })
-    .returning({ id: trips.id });
+    .returning({ id: tripsWithDeleted.id });
   if (!row) throw new Error("fixture insert failed");
   return row;
 }
@@ -70,7 +70,10 @@ async function seat(db: AppDb, shopId: string, tripId: string, personId: string)
 }
 
 async function titleOf(db: AppDb, tripId: string) {
-  const [row] = await db.select({ title: trips.title }).from(trips).where(eq(trips.id, tripId));
+  const [row] = await db
+    .select({ title: tripsWithDeleted.title })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, tripId));
   return row?.title;
 }
 

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, shops, trips, userAccounts } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted, userAccounts } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { howItWentEmail } from "@/lib/messages/notifications/how-it-went-email";
@@ -119,11 +119,14 @@ describe("sendDueHowItWentEmails", () => {
 
     const rehearsal = await departure(5 * HOUR);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ isRehearsal: true, isPrivate: true })
-      .where(eq(trips.id, rehearsal.trip.id));
+      .where(eq(tripsWithDeleted.id, rehearsal.trip.id));
     const cancelled = await departure(5 * HOUR);
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, cancelled.trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, cancelled.trip.id));
     await sendDueHowItWentEmails(db, { now: NOW, origin: ORIGIN, provider });
     expect(mine(sent, rehearsal.trip.id)).toEqual([]);
     expect(mine(sent, cancelled.trip.id)).toEqual([]);
@@ -144,9 +147,9 @@ describe("sendDueHowItWentEmails", () => {
     });
     expect(first.released).toBe(1);
     const [row] = await db
-      .select({ at: trips.howItWentSentAt })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ at: tripsWithDeleted.howItWentSentAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.at).toBeNull();
     const ok = recorder();
     await sendDueHowItWentEmails(db, {

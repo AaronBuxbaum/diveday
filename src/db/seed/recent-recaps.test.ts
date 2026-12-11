@@ -8,7 +8,7 @@ import {
   peopleWithRemoved,
   recapPhotos,
   tripReviews,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { recapClosedReason } from "@/features/after-the-dive/recap/store";
 import { summarizeMonth } from "@/features/reports/reporting/rules";
@@ -33,9 +33,12 @@ import { seedRecentRecaps } from "./recent-recaps";
 async function ageTheDemo(db: AppDb, shopId: string, days = 20): Promise<void> {
   const shift = sql.raw(`interval '${days} days'`);
   await db
-    .update(trips)
-    .set({ startsAt: sql`${trips.startsAt} - ${shift}`, endsAt: sql`${trips.endsAt} - ${shift}` })
-    .where(eq(trips.shopId, shopId));
+    .update(tripsWithDeleted)
+    .set({
+      startsAt: sql`${tripsWithDeleted.startsAt} - ${shift}`,
+      endsAt: sql`${tripsWithDeleted.endsAt} - ${shift}`,
+    })
+    .where(eq(tripsWithDeleted.shopId, shopId));
 }
 
 /** The shop-local calendar month `now` falls in, as the reports page computes it. */
@@ -67,13 +70,13 @@ async function publishedReviewsInWindow(
   const [row] = await db
     .select({ total: count() })
     .from(tripReviews)
-    .innerJoin(trips, eq(trips.id, tripReviews.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripReviews.tripId))
     .where(
       and(
         eq(tripReviews.shopId, shopId),
         eq(tripReviews.isPublished, true),
-        gte(trips.startsAt, start),
-        lt(trips.startsAt, end),
+        gte(tripsWithDeleted.startsAt, start),
+        lt(tripsWithDeleted.startsAt, end),
       ),
     );
   return row?.total ?? 0;
@@ -82,9 +85,9 @@ async function publishedReviewsInWindow(
 /** Every tip this shop holds, with the departure it was left on. */
 async function tipsWithDeparture(db: AppDb, shopId: string) {
   return db
-    .select({ status: checkoutsOfEitherPurpose.status, startsAt: trips.startsAt })
+    .select({ status: checkoutsOfEitherPurpose.status, startsAt: tripsWithDeleted.startsAt })
     .from(checkoutsOfEitherPurpose)
-    .innerJoin(trips, eq(trips.id, checkoutsOfEitherPurpose.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, checkoutsOfEitherPurpose.tripId))
     .where(
       and(eq(checkoutsOfEitherPurpose.shopId, shopId), eq(checkoutsOfEitherPurpose.purpose, "tip")),
     );
@@ -101,8 +104,8 @@ describe("seedRecentRecaps", () => {
     const shared = await db
       .select({
         bookingId: bookings.id,
-        tripId: trips.id,
-        endsAt: trips.endsAt,
+        tripId: tripsWithDeleted.id,
+        endsAt: tripsWithDeleted.endsAt,
         name: peopleWithRemoved.fullName,
         imageUrl: recapPhotos.imageUrl,
       })
@@ -111,7 +114,10 @@ describe("seedRecentRecaps", () => {
         bookings,
         and(eq(bookings.id, recapPhotos.bookingId), eq(bookings.shopId, shop.id)),
       )
-      .innerJoin(trips, and(eq(trips.id, recapPhotos.tripId), eq(trips.shopId, shop.id)))
+      .innerJoin(
+        tripsWithDeleted,
+        and(eq(tripsWithDeleted.id, recapPhotos.tripId), eq(tripsWithDeleted.shopId, shop.id)),
+      )
       .innerJoin(
         peopleWithRemoved,
         and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shop.id)),

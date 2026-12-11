@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { peopleWithRemoved, personRoles, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips-live";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
@@ -15,7 +14,7 @@ async function upcomingTripContext() {
   const [trip] = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(and(eq(trips.shopId, shop.id), liveTrip(), gt(trips.startsAt, nowDate())))
+    .where(and(eq(trips.shopId, shop.id), gt(trips.startsAt, nowDate())))
     .orderBy(asc(trips.startsAt))
     .limit(1);
   const [owner] = await db

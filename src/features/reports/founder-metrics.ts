@@ -7,11 +7,11 @@ import {
   peopleWithRemoved,
   shopMilestones,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import {
   type DepartureRollCallEvent,
   type ReachedMilestones,
@@ -51,7 +51,7 @@ export async function departureRollCallEvents(
   db: DbExecutor,
   range: { from: CalendarDate; to: CalendarDate },
 ): Promise<DepartureRollCallEvent[]> {
-  const localDay = sql<string>`to_char(${trips.startsAt} at time zone ${shops.timezone}, 'YYYY-MM-DD')`;
+  const localDay = sql<string>`to_char(${tripsWithDeleted.startsAt} at time zone ${shops.timezone}, 'YYYY-MM-DD')`;
   return (
     db
       .select({
@@ -66,13 +66,19 @@ export async function departureRollCallEvents(
       // diveday:allow-unscoped-event: founder metrics read every real shop's
       // departure roll calls at once, by design; `shopId` is projected per row.
       .from(seatMarks)
-      .innerJoin(trips, and(eq(trips.id, seatMarks.tripId), eq(trips.shopId, seatMarks.shopId)))
+      .innerJoin(
+        tripsWithDeleted,
+        and(
+          eq(tripsWithDeleted.id, seatMarks.tripId),
+          eq(tripsWithDeleted.shopId, seatMarks.shopId),
+        ),
+      )
       .innerJoin(shops, eq(shops.id, seatMarks.shopId))
       .where(
         and(
           realShop(),
-          liveTrip(),
-          notRehearsal(),
+          isNull(tripsWithDeleted.deletedAt),
+          notRehearsal(tripsWithDeleted),
           eq(seatMarks.checkpoint, "departure"),
           gte(localDay, range.from),
           lte(localDay, range.to),
@@ -112,12 +118,11 @@ export async function syncShopMilestones(db: AppDb): Promise<void> {
     {
       milestone: "first_departure",
       rows: db
-        .select({ shopId: trips.shopId, reachedAt: min(trips.createdAt) })
-        .from(trips)
-        // diveday:allow-deleted-trips: a departure that was scheduled and later deleted was still the shop's first step onto the board
-        .innerJoin(shops, eq(shops.id, trips.shopId))
-        .where(and(realShop(), notRehearsal()))
-        .groupBy(trips.shopId),
+        .select({ shopId: tripsWithDeleted.shopId, reachedAt: min(tripsWithDeleted.createdAt) })
+        .from(tripsWithDeleted)
+        .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
+        .where(and(realShop(), notRehearsal(tripsWithDeleted)))
+        .groupBy(tripsWithDeleted.shopId),
     },
     {
       milestone: "first_signed_waiver",

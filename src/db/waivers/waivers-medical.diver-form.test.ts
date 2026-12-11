@@ -7,7 +7,7 @@ import {
   mediaDeletionAttempts,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
@@ -206,9 +206,9 @@ describe("the doctor's form a diver sends", () => {
     await db.update(bookings).set({ status: "booked" }).where(eq(bookings.id, booking.id));
     const longAgo = new Date("2020-01-01T12:00:00.000Z");
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(longAgo.getTime() - 3_600_000), endsAt: longAgo })
-      .where(eq(trips.id, booking.tripId));
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     expect(
       await attachDiverMedicalForm(db, record, FORM_URL, await contactOnFile(db, record), later),
     ).toBe("closed");

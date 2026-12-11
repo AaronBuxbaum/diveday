@@ -12,7 +12,8 @@ import {
   rollCallEventsBothSubjects,
   seatMarks,
   shops,
-  trips,
+  type TripRows,
+  tripsWithDeleted,
 } from "@/db/schema";
 import {
   type RETRACTION_SUPERSEDED,
@@ -382,9 +383,9 @@ export async function pauseRecapOnMissingAfterDive(
 ) {
   if (input.status !== "not_boarded" || input.checkpoint === "departure") return;
   await tx
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ recapAutoSendPaused: true })
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)));
+    .where(and(eq(tripsWithDeleted.id, input.tripId), eq(tripsWithDeleted.shopId, input.shopId)));
 }
 
 /**
@@ -414,11 +415,15 @@ export async function pauseRecapOnMissingAfterDive(
  * departure was still on, and its sync must not lose that count (records
  * review 8). A live write, or an offline one made after the cancel, is not.
  */
-export function scheduledOrCountingHeads(tripId: string, offlineOccurredAt: Date | null = null) {
+export function scheduledOrCountingHeads(
+  trip: TripRows,
+  tripId: string,
+  offlineOccurredAt: Date | null = null,
+) {
   return or(
-    eq(trips.status, "scheduled"),
+    eq(trip.status, "scheduled"),
     offlineOccurredAt
-      ? sql`${trips.cancelledAt} > ${offlineOccurredAt.toISOString()}::timestamptz`
+      ? sql`${trip.cancelledAt} > ${offlineOccurredAt.toISOString()}::timestamptz`
       : undefined,
     sql`exists (select 1 from ${rollCallEventsBothSubjects} where ${rollCallEventsBothSubjects.tripId} = ${tripId})`,
   );

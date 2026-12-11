@@ -2,7 +2,7 @@ import { and, eq, notExists } from "drizzle-orm";
 import {
   bookings as bookingsTable,
   people,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
   waiverRecords,
 } from "@/db/schema/index";
 import { seedArrivals } from "@/db/seed/arrivals";

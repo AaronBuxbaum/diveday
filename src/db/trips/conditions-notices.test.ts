@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { peopleWithRemoved, trips } from "@/db/schema";
+import { peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import type { Notification } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -39,7 +39,7 @@ async function departure(conditionsHold: boolean) {
     { actor: "staff", shopId: shop.id, tripId: trip.id, fullName: "Phone Only Pete" },
   ]);
   if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
-  await db.update(trips).set({ conditionsHold }).where(eq(trips.id, trip.id));
+  await db.update(tripsWithDeleted).set({ conditionsHold }).where(eq(tripsWithDeleted.id, trip.id));
   await db
     .update(peopleWithRemoved)
     .set({ locale: "es-ES" })

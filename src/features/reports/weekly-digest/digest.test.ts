@@ -9,7 +9,7 @@ import {
   paymentOperationIntents,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   weeklyDigestSends,
 } from "@/db/schema";
@@ -623,9 +623,13 @@ describe("the emergency reads in the Monday email", () => {
   it("lists each of last week's reads for the owner, and none for the crew", async () => {
     const { db, shop, owner, captain, monday } = await context();
     const [departure] = await db
-      .select({ id: trips.id, title: trips.title, startsAt: trips.startsAt })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({
+        id: tripsWithDeleted.id,
+        title: tripsWithDeleted.title,
+        startsAt: tripsWithDeleted.startsAt,
+      })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     const [diver] = await db
       .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
@@ -734,9 +738,9 @@ describe("the emergency reads in the Monday email", () => {
   it("counts every read past the 50 it lists, and says who opened how many", async () => {
     const { db, shop, owner, captain, monday } = await context();
     const [departure] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     const [diver] = await db
       .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
@@ -785,9 +789,9 @@ describe("the emergency reads in the Monday email", () => {
   it("keeps a line whose names are blank, and the email still validates", async () => {
     const { db, shop, owner, monday } = await context();
     const [departure] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!departure) throw new Error("expected a seeded departure");
     await db.insert(activityEventsAllAudiences).values({

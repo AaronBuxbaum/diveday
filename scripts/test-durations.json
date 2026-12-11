@@ -72,7 +72,6 @@
   "scripts/check-infra-ascii.test.mjs": 204,
   "scripts/check-instant.test.mjs": 148,
   "scripts/check-intl-providers.test.mjs": 617,
-  "scripts/check-live-trips.test.mjs": 46,
   "scripts/check-loading-skeletons.test.mjs": 102,
   "scripts/check-locale.test.mjs": 114,
   "scripts/check-logical-properties.test.mjs": 62,

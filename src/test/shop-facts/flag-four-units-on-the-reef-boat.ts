@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, not } from "drizzle-orm";
+import { and, eq, gte, inArray, not } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import type { AppDb } from "@/db/client";
 import {
@@ -48,7 +48,6 @@ export async function flagFourUnitsOnTheReefBoat(
         eq(trips.shopId, shopId),
         eq(trips.title, REEF_TRIP_TITLE),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         gte(trips.startsAt, now),
       ),
     )

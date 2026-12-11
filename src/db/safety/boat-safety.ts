@@ -6,8 +6,14 @@ import {
 import type { DbExecutor } from "@/db/client";
 import { latestServiceClocks } from "@/db/gear/gear";
 import { queryAll } from "@/db/platform/query-helpers";
-import { boats, departureBoatSafetySnapshots, gearItems, shops, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import {
+  boats,
+  departureBoatSafetySnapshots,
+  gearItems,
+  shops,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import type { GearItemKind } from "@/lib/gear/gear";
 import { log } from "@/lib/platform/log";
 import {
@@ -304,7 +310,7 @@ export async function departureBoatId(
   const [trip] = await db
     .select({ boatId: trips.boatId })
     .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId), liveTrip()))
+    .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId)))
     .limit(1);
   return trip?.boatId ?? null;
 }
@@ -400,12 +406,22 @@ async function captureInTransaction(
   asOf: Date,
 ): Promise<"captured" | "kept_newer" | "kept_unknown" | "sailed" | "no_boat"> {
   const [trip] = await db
-    .select({ startsAt: trips.startsAt, boatId: trips.boatId, timeZone: shops.timezone })
-    .from(trips)
-    .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId), liveTrip()))
+    .select({
+      startsAt: tripsWithDeleted.startsAt,
+      boatId: tripsWithDeleted.boatId,
+      timeZone: shops.timezone,
+    })
+    .from(tripsWithDeleted)
+    .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
+    .where(
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.id, tripId),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
     .limit(1)
-    .for("update", { of: trips });
+    .for("update", { of: tripsWithDeleted });
   if (!trip?.boatId) return "no_boat";
   if (hasSailed(trip.startsAt, asOf)) return "sailed";
   // Share editTrip's lock: a capture cannot read hull A, wait on the

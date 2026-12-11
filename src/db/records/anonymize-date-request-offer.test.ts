@@ -6,7 +6,7 @@ import {
   interests,
   peopleWithRemoved,
   personRoles,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
@@ -23,9 +23,9 @@ it("keeps the id-only offer booking link after erasure scrubs its date request",
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(eq(trips.shopId, shop.id))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shop.id))
     .limit(1);
   if (!owner || !trip) throw new Error("setup: owner or trip missing");
 

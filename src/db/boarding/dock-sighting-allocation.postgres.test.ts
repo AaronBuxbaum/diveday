@@ -8,7 +8,7 @@ import {
   boardingObservations,
   bookings,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -138,7 +138,10 @@ describePostgres("dock sightings are measured against the seats actually held", 
       .set({ observedAt: new Date(BASE - 21 * MINUTE_MS) })
       .where(eq(boardingObservations.id, firstSighting));
     // Ten held of ten: both sightings wait on a full boat.
-    await pg.db.update(trips).set({ capacity: 10 }).where(eq(trips.id, trip.id));
+    await pg.db
+      .update(tripsWithDeleted)
+      .set({ capacity: 10 })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const now = new Date(BASE - 10 * MINUTE_MS);
     await settleBoardingObservations(pg.db, { shopId, tripId: trip.id, now });
     expect(await stateOf(pg.db, firstSighting)).toEqual({ state: "conflict", code: "trip_full" });
@@ -161,14 +164,17 @@ describePostgres("dock sightings are measured against the seats actually held", 
     await release(pg.db, late);
     const sighting = await sight(pg.db, shopId, staffId, late);
     const now = new Date(BASE - 10 * MINUTE_MS);
-    await pg.db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
+    await pg.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     await settleBoardingObservations(pg.db, { shopId, tripId: trip.id, now });
     expect(await stateOf(pg.db, sighting)).toEqual({ state: "conflict", code: "trip_cancelled" });
     // A called-off boat holds nobody's place: back on, with two held of three.
     await pg.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ status: "scheduled", cancelledAt: null })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect((await heldSeatCounts(pg.db, shopId, trip.id)).aboard).toBe(2);
     await settleBoardingObservations(pg.db, { shopId, tripId: trip.id, now });
     expect(await statusOf(pg.db, late)).toBe("booked");
@@ -249,9 +255,9 @@ describePostgres("boarding a turned-away seat at the gangway", () => {
     // Exactly one place free, the one this diver's own sighting is holding.
     const held = await heldSeatCounts(pg.db, shopId, tripId, { awaited: false });
     await pg.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: held.aboard + 1 })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
     const boarded = await recordRollCall(pg.db, {
       shopId,
       tripId,

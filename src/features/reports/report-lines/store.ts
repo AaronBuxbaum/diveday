@@ -26,10 +26,10 @@ import {
   orderLineItems,
   orders,
   paymentDisputes,
-  trips,
+  tripsWithDeleted,
   workOrderBills,
 } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { notRehearsal } from "@/db/trips/trips";
 import { type BuddyReferrer, buddyReferrersForWindow } from "@/features/bookings/buddy-referrals";
 import { listShopPayoutsArriving, type ShopPayout } from "@/features/money/payouts";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -262,14 +262,17 @@ async function moneyParts(
       amountPaidCents: orders.amountPaidCents,
       totalCents: orders.totalCents,
       workOrder: sql<boolean>`exists (select 1 from ${workOrderBills} where ${workOrderBills.orderId} = ${orders.id} and ${workOrderBills.shopId} = ${shopId})`,
-      courseTrip: sql<boolean>`${trips.courseId} is not null`,
+      courseTrip: sql<boolean>`${tripsWithDeleted.courseId} is not null`,
     })
     .from(orderLineItems)
     .innerJoin(orders, and(eq(orders.id, orderLineItems.orderId), eq(orders.shopId, shopId)))
     .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
     // diveday:allow-rehearsal: money only, and a rehearsal can never be
     // invoiced (`issueOrder` refuses its seats).
-    .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .leftJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(
       and(
         eq(orderLineItems.shopId, shopId),
@@ -290,7 +293,7 @@ async function moneyParts(
       settledTotalCents: fareCheckouts.settledTotalCents,
       taxCents: fareCheckouts.taxCents,
       refundedCents: fareCheckouts.refundedCents,
-      courseTrip: sql<boolean>`${trips.courseId} is not null`,
+      courseTrip: sql<boolean>`${tripsWithDeleted.courseId} is not null`,
     })
     .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
@@ -302,7 +305,10 @@ async function moneyParts(
     )
     // diveday:allow-rehearsal: money only, and a rehearsal can never be
     // checked out (`startBookingCheckout` refuses it).
-    .innerJoin(trips, and(eq(trips.id, fareCheckouts.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(
       and(
         eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
@@ -321,15 +327,21 @@ async function moneyParts(
   const markedSeats = await db
     .select({
       amountCents: sql<number>`case when ${bookingPayments.provider} = 'mixed' then ${bookingPayments.manualHeldCents} else ${bookingPayments.amountCents} end`,
-      courseTrip: sql<boolean>`${trips.courseId} is not null`,
+      courseTrip: sql<boolean>`${tripsWithDeleted.courseId} is not null`,
     })
     .from(bookingPayments)
     .innerJoin(
       bookings,
       and(eq(bookings.id, bookingPayments.bookingId), eq(bookings.shopId, shopId)),
     )
-    // diveday:allow-deleted-trips: a departure with a booking cannot be deleted (`deleteTrip`'s `has_roster`), and money marked is money taken; a cleared rehearsal is left out by `notRehearsal()`.
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId), notRehearsal()))
+    .innerJoin(
+      tripsWithDeleted,
+      and(
+        eq(tripsWithDeleted.id, bookings.tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+        notRehearsal(tripsWithDeleted),
+      ),
+    )
     .where(
       and(
         eq(bookingPayments.shopId, shopId),
@@ -507,7 +519,7 @@ async function returningDivers(
       total: countDistinct(bookings.personId),
       returning: sql<number>`count(distinct ${bookings.personId}) filter (where exists (
         select 1 from ${bookings} as earlier
-        join ${trips} as earlier_trip on earlier_trip.id = earlier.trip_id
+        join ${tripsWithDeleted} as earlier_trip on earlier_trip.id = earlier.trip_id
         where earlier.shop_id = ${shopId}
           and earlier.person_id = ${bookings.personId}
           and earlier.status = 'booked'
@@ -519,16 +531,19 @@ async function returningDivers(
       ))`,
     })
     .from(bookings)
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(
       and(
         eq(bookings.shopId, shopId),
         inArray(bookings.status, [...ACTIVE_BOOKING_STATUSES]),
-        ne(trips.status, "cancelled"),
-        liveTrip(),
-        notRehearsal(),
-        gte(trips.startsAt, startUtc),
-        lt(trips.startsAt, endUtc),
+        ne(tripsWithDeleted.status, "cancelled"),
+        isNull(tripsWithDeleted.deletedAt),
+        notRehearsal(tripsWithDeleted),
+        gte(tripsWithDeleted.startsAt, startUtc),
+        lt(tripsWithDeleted.startsAt, endUtc),
       ),
     );
   return { total: Number(row?.total ?? 0), returning: Number(row?.returning ?? 0) };

@@ -2,8 +2,15 @@ import { and, asc, desc, eq, gte, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { askAnytime } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
-import { bookings, people, peopleWithRemoved, rentalFitProfiles, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import {
+  bookings,
+  people,
+  peopleWithRemoved,
+  rentalFitProfiles,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { handoffHref } from "@/features/bookings/booking-handoff/rules";
 import { issueBookingHandoff } from "@/features/bookings/booking-handoff/store";
 import { diveDeclarationSchema, toDiveDeclaration } from "@/lib/certifications/dive-declaration";
@@ -123,9 +130,9 @@ export async function handADiverTheNextDeparture(
     .select({ bookingId: bookings.id, tripId: bookings.tripId })
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(people.shopId, shop.id), eq(people.email, email.toLowerCase()), seatNotCancelled))
-    .orderBy(desc(trips.startsAt))
+    .orderBy(desc(tripsWithDeleted.startsAt))
     .limit(1);
   if (!own) throw new FactRefused("booking_not_found", 404);
   const [next] = await db
@@ -138,7 +145,6 @@ export async function handADiverTheNextDeparture(
         eq(trips.isPrivate, false),
         ne(trips.id, own.tripId),
         gte(trips.startsAt, now),
-        liveTrip(),
       ),
     )
     .orderBy(asc(trips.startsAt))

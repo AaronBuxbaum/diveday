@@ -5,7 +5,7 @@ import {
   recordFlySafeTold,
   sendFlySafeCorrections,
 } from "@/db/safety/fly-safe-correction";
-import { bookings, notificationSendQueue, trips } from "@/db/schema";
+import { bookings, notificationSendQueue, tripsWithDeleted } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { moveSeat } from "@/features/bookings/seat-diver";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
@@ -34,7 +34,10 @@ async function fixture(toldHours = 18) {
   const from = await makeTrip("Original day", 10);
   const to = await makeTrip("Decompression day", 30);
   const later = await makeTrip("Later day", 31);
-  await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, to.id));
+  await db
+    .update(tripsWithDeleted)
+    .set({ exceedsNoDecoLimits: true })
+    .where(eq(tripsWithDeleted.id, to.id));
   const book = async (tripId: string, name: string, email: string) => {
     const result = await createBooking(db, {
       actor: "staff",
@@ -92,13 +95,13 @@ describe("flying guidance when a seat moves", () => {
   it("rechecks the later reminder after moving an earlier decompression seat out of its lookback", async () => {
     const { db, shop, from, to, movedSeat, laterSeat, owner } = await fixture(24);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: to.startsAt, endsAt: to.endsAt, exceedsNoDecoLimits: true })
-      .where(eq(trips.id, from.id));
+      .where(eq(tripsWithDeleted.id, from.id));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: from.startsAt, endsAt: from.endsAt, exceedsNoDecoLimits: false })
-      .where(eq(trips.id, to.id));
+      .where(eq(tripsWithDeleted.id, to.id));
     const email = fakeEmail();
     const result = await moveSeat(
       db,
@@ -148,7 +151,10 @@ describe("flying guidance when a seat moves", () => {
 
   it("refuses to send when a selected seat no longer belongs to the expected person", async () => {
     const { db, shop, later, laterSeat } = await fixture();
-    await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, later.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ exceedsNoDecoLimits: true })
+      .where(eq(tripsWithDeleted.id, later.id));
     const email = fakeEmail();
     expect(
       await sendFlySafeCorrections(db, {

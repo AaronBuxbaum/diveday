@@ -1,10 +1,9 @@
-import { and, asc, count, eq, gte } from "drizzle-orm";
+import { and, asc, count, eq, getTableColumns, gte, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, courses, diveSites, trips } from "@/db/schema";
+import { bookings, courses, diveSites, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import { tripPrimarySiteId } from "./trip-primary-site";
-import { liveTrip } from "./trips-live";
 import {
   boardCourseColumns,
   boardDiveSiteColumns,
@@ -31,30 +30,32 @@ export async function upcomingTripsWithCounts(
 ): Promise<TripWithBookedCount[]> {
   const rows = await db
     .select({
-      trip: trips,
+      trip: getTableColumns(tripsWithDeleted),
       course: boardCourseColumns,
       diveSite: boardDiveSiteColumns,
       booked: count(bookings.id),
       bookedDivers: bookedDiversCount(),
-      certifiedPassengers: tripBoatCertifiedPassengers(),
-      boatCapacity: tripBoatCapacity(),
-      assignedCrewCount: tripAssignedCrewCount(),
+      certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+      boatCapacity: tripBoatCapacity(tripsWithDeleted),
+      assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
     })
-    .from(trips)
-    .leftJoin(courses, eq(courses.id, trips.courseId))
-    .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
-    .leftJoin(bookings, liveBookingJoin)
+    .from(tripsWithDeleted)
+    .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
+    .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .where(
       and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        gte(trips.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gte(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
+        ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id, courses.id, diveSites.id)
+    .groupBy(tripsWithDeleted.id, courses.id, diveSites.id)
     // The paged board's own order, so the two never disagree over same-minute boats.
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
 
   return rows.map(
     ({

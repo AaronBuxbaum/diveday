@@ -6,7 +6,6 @@ import { bookings, people, trips, waiverRecords } from "@/db/schema/index";
 import { seedArrivals } from "@/db/seed/arrivals";
 import { DEMO_COMPLETED_TRIP_TITLE } from "@/db/seed/more-trips";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { liveTrip } from "@/db/trips/trips-live";
 import { checkInBooking } from "@/features/boarding/check-in/store";
 import { HOUR_MS } from "@/lib/time/clock";
 import { anActiveStaffPerson } from "./active-staff";
@@ -54,7 +53,6 @@ export async function checkInADiverThenBlockThem(
         eq(bookings.status, "booked"),
         eq(trips.status, "scheduled"),
         gte(trips.startsAt, now),
-        liveTrip(),
       ),
     )
     .orderBy(trips.startsAt, people.fullName);
@@ -104,7 +102,7 @@ export async function leaveASeatUncounted(
   const [trip] = await db
     .select({ id: trips.id, startsAt: trips.startsAt })
     .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE), liveTrip()))
+    .where(and(eq(trips.shopId, shopId), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)))
     .limit(1);
   if (!trip) return null;
   const aboard = db

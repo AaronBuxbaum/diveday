@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
 import { setBookingDietaryNote } from "./bookings";
 
@@ -31,7 +31,10 @@ describe("setBookingDietaryNote", () => {
 
   it("refuses a departure that does not serve lunch aboard", async () => {
     const { db, shop, booking, read } = await liveBooking();
-    await db.update(trips).set({ lunchAboard: false }).where(eq(trips.id, booking.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ lunchAboard: false })
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     const saved = await setBookingDietaryNote(db, {
       shopId: shop.id,
       bookingId: booking.id,
@@ -43,7 +46,10 @@ describe("setBookingDietaryNote", () => {
 
   it("writes the trimmed note on a departure that serves lunch aboard", async () => {
     const { db, shop, booking, read } = await liveBooking();
-    await db.update(trips).set({ lunchAboard: true }).where(eq(trips.id, booking.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ lunchAboard: true })
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     const saved = await setBookingDietaryNote(db, {
       shopId: shop.id,
       bookingId: booking.id,

@@ -10,6 +10,7 @@ import {
   tripDives,
   tripStageEvents,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
@@ -64,7 +65,6 @@ async function emptyFutureTrip(db: AppDb, shopId: string) {
     .where(
       and(
         eq(trips.shopId, shopId),
-        isNull(trips.deletedAt),
         isNull(trips.courseId),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, new Date(nowDate().getTime() + 2 * 24 * 60 * 60 * 1000)),
@@ -155,9 +155,9 @@ describe("the details form in the activity log", () => {
     form.set("plannedDives", "5");
     expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=invalid");
     const [unchanged] = await db
-      .select({ plannedDives: trips.plannedDives })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ plannedDives: tripsWithDeleted.plannedDives })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(unchanged?.plannedDives).toBe(trip.plannedDives);
   });
 
@@ -170,9 +170,9 @@ describe("the details form in the activity log", () => {
       await redirectedTo(() => saveDetailsSection({ tripId: trip.id, section: "plan" }, form)),
     ).toContain("notice=invalid");
     const [unchanged] = await db
-      .select({ plannedDives: trips.plannedDives })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ plannedDives: tripsWithDeleted.plannedDives })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(unchanged?.plannedDives).toBe(trip.plannedDives);
   });
 
@@ -181,7 +181,7 @@ describe("the details form in the activity log", () => {
     const [courseTrip] = await db
       .select()
       .from(trips)
-      .where(and(eq(trips.shopId, shop.id), isNotNull(trips.courseId), isNull(trips.deletedAt)))
+      .where(and(eq(trips.shopId, shop.id), isNotNull(trips.courseId)))
       .limit(1);
     const [site] = await db.select().from(diveSites).where(eq(diveSites.shopId, shop.id)).limit(1);
     if (!courseTrip || !site) throw new Error("seeded course trip and dive site are required");
@@ -239,7 +239,6 @@ describe("a priced course's session fee", () => {
       .where(
         and(
           eq(trips.shopId, shop.id),
-          isNull(trips.deletedAt),
           isNotNull(trips.courseId),
           gt(trips.startsAt, new Date(nowDate().getTime() + 2 * 24 * 60 * 60 * 1000)),
           notExists(
@@ -262,7 +261,10 @@ describe("a priced course's session fee", () => {
         .update(courses)
         .set({ priceCents: 54_900, eLearningPriceCents: 16_000 })
         .where(eq(courses.id, course.id));
-      await db.update(trips).set({ priceCents: sessionPriceCents }).where(eq(trips.id, trip.id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ priceCents: sessionPriceCents })
+        .where(eq(tripsWithDeleted.id, trip.id));
 
       const form = new FormData();
       form.set("capacity", String(trip.capacity));
@@ -274,9 +276,9 @@ describe("a priced course's session fee", () => {
       ).toContain("notice=saved");
 
       const [saved] = await db
-        .select({ priceCents: trips.priceCents })
-        .from(trips)
-        .where(eq(trips.id, trip.id));
+        .select({ priceCents: tripsWithDeleted.priceCents })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, trip.id));
       expect(saved?.priceCents).toBeNull();
     } finally {
       await db
@@ -286,7 +288,10 @@ describe("a priced course's session fee", () => {
           eLearningPriceCents: originalELearningPriceCents,
         })
         .where(eq(courses.id, course.id));
-      await db.update(trips).set({ priceCents: originalPriceCents }).where(eq(trips.id, trip.id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ priceCents: originalPriceCents })
+        .where(eq(tripsWithDeleted.id, trip.id));
     }
   });
 });
@@ -297,9 +302,9 @@ describe("saving details after changing the assigned boat", () => {
     const boat = await createBoat(result.db, result.shop.id, "Six seats", 6);
     await result.db.update(boats).set({ certifiedPassengers: 6 }).where(eq(boats.id, boat.id));
     await result.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ boatId: boat.id, diveMode: "boat", capacity: 6 })
-      .where(eq(trips.id, result.trip.id));
+      .where(eq(tripsWithDeleted.id, result.trip.id));
     return { ...result, boat };
   }
 
@@ -311,9 +316,9 @@ describe("saving details after changing the assigned boat", () => {
     form.set("capacity", "8");
     expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=saved");
     const [saved] = await db
-      .select({ boatId: trips.boatId, capacity: trips.capacity })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ boatId: tripsWithDeleted.boatId, capacity: tripsWithDeleted.capacity })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(saved).toEqual({ boatId: null, capacity: 8 });
   });
 
@@ -325,9 +330,9 @@ describe("saving details after changing the assigned boat", () => {
       "notice=capacity-above-certificate",
     );
     const [saved] = await db
-      .select({ boatId: trips.boatId, capacity: trips.capacity })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ boatId: tripsWithDeleted.boatId, capacity: tripsWithDeleted.capacity })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(saved).toEqual({ boatId: boat.id, capacity: 6 });
   });
 
@@ -338,9 +343,9 @@ describe("saving details after changing the assigned boat", () => {
     form.set("capacity", "6");
     expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=saved");
     const [saved] = await db
-      .select({ boatId: trips.boatId })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ boatId: tripsWithDeleted.boatId })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(saved?.boatId).toBe(boat.id);
   });
 
@@ -353,9 +358,9 @@ describe("saving details after changing the assigned boat", () => {
     form.set("capacity", "8");
     expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=saved");
     const [saved] = await db
-      .select({ boatId: trips.boatId, capacity: trips.capacity })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ boatId: tripsWithDeleted.boatId, capacity: tripsWithDeleted.capacity })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(saved).toEqual({ boatId: replacement.id, capacity: 8 });
   });
 
@@ -370,9 +375,9 @@ describe("saving details after changing the assigned boat", () => {
     expect(redirect).toContain("notice=capacity-above-certificate");
     expect(redirect).toContain("count=4");
     const [saved] = await db
-      .select({ boatId: trips.boatId, capacity: trips.capacity })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ boatId: tripsWithDeleted.boatId, capacity: tripsWithDeleted.capacity })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(saved).toEqual({ boatId: boat.id, capacity: 6 });
   });
 
@@ -383,9 +388,9 @@ describe("saving details after changing the assigned boat", () => {
     form.set("capacity", "8");
     expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=saved");
     const [saved] = await db
-      .select({ boatId: trips.boatId, capacity: trips.capacity })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ boatId: tripsWithDeleted.boatId, capacity: tripsWithDeleted.capacity })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(saved).toEqual({ boatId: null, capacity: 8 });
   });
 });
@@ -395,15 +400,15 @@ describe("Cancel trip on a boat that may be on the water", () => {
     const { db, trip } = await context();
     const startsAt = new Date(nowDate().getTime() - 2 * 60 * 60 * 1000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 4 * 60 * 60 * 1000) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(await redirectedTo(() => cancelTripAction(trip.id))).toContain("notice=cancel-underway");
     const [row] = await db
-      .select({ status: trips.status })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ status: tripsWithDeleted.status })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.status).toBe("scheduled");
   });
 
@@ -412,9 +417,9 @@ describe("Cancel trip on a boat that may be on the water", () => {
 
     expect(await redirectedTo(() => cancelTripAction(trip.id))).toContain("notice=cancelled");
     const [row] = await db
-      .select({ status: trips.status })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ status: tripsWithDeleted.status })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.status).toBe("cancelled");
   });
 });
@@ -434,7 +439,10 @@ describe("scoped departure saves (issue 3141)", () => {
     const url = new URL(location, "https://dive.day");
     expect(url.searchParams.get("notice")).toBe("saved");
     expect(url.searchParams.get("form")).toBe("meeting");
-    const [after] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [after] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(after).toMatchObject({
       title: trip.title,
       description: trip.description,
@@ -458,7 +466,10 @@ describe("scoped departure saves (issue 3141)", () => {
       saveDetailsSection({ tripId: trip.id, section: "timing" }, form),
     );
     expect(new URL(location, "https://dive.day").searchParams.get("form")).toBe("timing");
-    const [after] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [after] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(after.startsAt.getTime()).toBe(trip.startsAt.getTime() + 60 * 60_000);
     expect(after).toMatchObject({
       title: trip.title,
@@ -481,7 +492,10 @@ describe("scoped departure saves (issue 3141)", () => {
     const url = new URL(location, "https://dive.day");
     expect(url.searchParams.get("notice")).toBe("end-before-start");
     expect(url.searchParams.get("form")).toBe("timing");
-    const [after] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [after] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(after).toEqual(trip);
   });
 });
@@ -494,7 +508,7 @@ it("an authenticated forged section name cannot write departure facts", async ()
     saveDetailsSection({ tripId: trip.id, section: "__proto__" }, form),
   );
   expect(new URL(location, "https://dive.day").searchParams.get("notice")).toBe("invalid");
-  const [after] = await db.select().from(trips).where(eq(trips.id, trip.id));
+  const [after] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
   expect(after).toEqual(trip);
 });
 
@@ -515,7 +529,7 @@ it("corrects decompression evidence after Home without accepting plan fields fro
   form.set("capacity", "1");
   const to = await redirectedTo(() => correctDiveSafetyRecord(trip.id, form));
   expect(to).toContain("form=safety-record");
-  const [after] = await db.select().from(trips).where(eq(trips.id, trip.id));
+  const [after] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
   expect(after.exceedsNoDecoLimits).toBe(true);
   expect(after.title).toBe(trip.title);
   expect(after.capacity).toBe(trip.capacity);

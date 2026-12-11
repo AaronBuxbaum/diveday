@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createBooking, moveBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { hasMoveAsk, pagedInboxMessages, recordMoveAsk } from "@/db/messages/inbound-messages";
-import { shops, trips } from "@/db/schema/index";
+import { shops, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip, setTripStatus } from "@/db/trips/trips";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -107,7 +107,10 @@ describe("strandedMoveOffer", () => {
     // seat left for a diver.
     for (let i = 0; i < MOVE_OFFER_CANDIDATES; i += 1) {
       const boat = await departure(db, shop.id, `No diver seats ${i}`, (i + 1) * HOUR_MS);
-      await db.update(trips).set({ diverCapacity: 1 }).where(eq(trips.id, boat.id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ diverCapacity: 1 })
+        .where(eq(tripsWithDeleted.id, boat.id));
       await seat(db, shop.id, boat.id, `Diver ${i}`);
     }
     // Qualifies, but sits past the cap: nothing is offered rather than more read.

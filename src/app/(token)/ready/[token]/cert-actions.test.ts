@@ -2,7 +2,7 @@ import { and, eq, gt, isNull, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCertification, reviewCertification } from "@/db/boarding/readiness";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
-import { bookings, cards, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, cards, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { firstActiveIntroCourse } from "@/features/training/courses/store";
 import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
@@ -52,16 +52,16 @@ async function seat() {
   const [row] = await db
     .select({ bookingId: bookings.id, personId: bookings.personId })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
         eq(bookings.status, "booked"),
-        ne(trips.status, "cancelled"),
-        gt(trips.startsAt, new Date(nowDate().getTime() + DAY_MS)),
+        ne(tripsWithDeleted.status, "cancelled"),
+        gt(tripsWithDeleted.startsAt, new Date(nowDate().getTime() + DAY_MS)),
       ),
     )
-    .orderBy(trips.startsAt)
+    .orderBy(tripsWithDeleted.startsAt)
     .limit(1);
   if (!row) throw new Error("seed has no booked seat");
   await db

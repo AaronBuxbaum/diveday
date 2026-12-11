@@ -3,7 +3,7 @@ import { departureOpenToDiver } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
 import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
-import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
+import { pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
 import { seatSailed } from "@/features/bookings/seat-sailed";
 import { similarDepartures } from "@/lib/bookings/similar-departures";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
@@ -95,10 +95,10 @@ export async function sailedRebooking(
       id: trips.id,
       endsAt: trips.endsAt,
       courseId: trips.courseId,
-      diveSiteId: tripPrimarySiteId,
+      diveSiteId: tripPrimarySiteId(trips),
     })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!trip) return result;
   const home = Math.min(trip.endsAt.getTime(), homeAt?.getTime() ?? Number.POSITIVE_INFINITY);
@@ -138,7 +138,6 @@ export async function sailedRebooking(
           ne(trips.id, tripId),
           ne(trips.status, "cancelled"),
           gt(trips.startsAt, now),
-          liveTrip(),
         ),
       )
       .orderBy(bookings.personId, asc(trips.startsAt)),

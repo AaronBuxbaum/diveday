@@ -24,7 +24,7 @@ import {
   peopleWithRemoved,
   shopIntegrations,
   tipCheckouts,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { allocateSettledTotal } from "@/lib/money/payments/settlement";
 import { nowDate } from "@/lib/time/clock";
@@ -110,7 +110,11 @@ async function loadOrderIntegrationPayload(
   > = {},
 ): Promise<OrderIntegrationPayload | null> {
   const [row] = await db
-    .select({ order: orders, person: { id: peopleWithRemoved.id }, isRehearsal: trips.isRehearsal })
+    .select({
+      order: orders,
+      person: { id: peopleWithRemoved.id },
+      isRehearsal: tripsWithDeleted.isRehearsal,
+    })
     .from(orders)
     .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
     // An order tied to a seat names that seat's departure; one that is not
@@ -119,7 +123,7 @@ async function loadOrderIntegrationPayload(
     // diveday:allow-rehearsal: read only to refuse; a rehearsal's order never
     // reaches an integration (ADR 20261012-rehearsal-departures). Orders on a
     // rehearsal seat are refused at creation as well, so this is the second wall.
-    .leftJoin(trips, eq(trips.id, bookings.tripId))
+    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(orders.shopId, shopId), eq(orders.id, orderId)))
     .limit(1);
   if (!row || row.isRehearsal === true) return null;
@@ -273,12 +277,15 @@ async function loadCheckoutIntegrationPayload(
   const [row] = await db
     .select({
       checkout: getViewSelectedFields(fareCheckouts),
-      tripTitle: trips.title,
-      isRehearsal: trips.isRehearsal,
+      tripTitle: tripsWithDeleted.title,
+      isRehearsal: tripsWithDeleted.isRehearsal,
     })
     .from(fareCheckouts)
     // diveday:allow-rehearsal: read only to refuse; a rehearsal's checkout never reaches an integration.
-    .innerJoin(trips, and(eq(trips.id, fareCheckouts.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(and(eq(fareCheckouts.shopId, shopId), eq(fareCheckouts.id, checkoutId)))
     .limit(1);
   if (!row || row.isRehearsal || row.checkout.status !== "completed") return null;
@@ -408,8 +415,8 @@ export async function enqueueTipIntegrationEvent(
     .select({
       tip: getViewSelectedFields(tipCheckouts),
       personId: bookings.personId,
-      tripTitle: trips.title,
-      isRehearsal: trips.isRehearsal,
+      tripTitle: tripsWithDeleted.title,
+      isRehearsal: tripsWithDeleted.isRehearsal,
     })
     .from(tipCheckouts)
     .innerJoin(
@@ -427,7 +434,10 @@ export async function enqueueTipIntegrationEvent(
       ),
     )
     // diveday:allow-rehearsal: read only to refuse; a rehearsal's tip never reaches an integration.
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
+    )
     .where(and(eq(tipCheckouts.shopId, input.shopId), eq(tipCheckouts.id, input.tipId)))
     .limit(1);
   if (!row || row.isRehearsal || row.tip.status !== "completed") return null;

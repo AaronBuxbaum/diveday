@@ -1,6 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { notificationSendQueue, peopleWithRemoved, personRoles, trips } from "@/db/schema";
+import {
+  notificationSendQueue,
+  peopleWithRemoved,
+  personRoles,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { heldRows } from "@/test/held-sends";
 import {
@@ -37,9 +42,9 @@ afterEach(() => vi.unstubAllEnvs());
 async function hold() {
   const { db, shop } = ctx;
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(eq(trips.shopId, shop.id))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shop.id))
     .limit(1);
   const [owner] = await db
     .select({ personId: personRoles.personId })

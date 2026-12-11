@@ -11,7 +11,7 @@ import {
   preDepartureChecklistItems,
   rollCallEventsBothSubjects,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
@@ -32,8 +32,13 @@ describe("the seeded dawn boat's record", () => {
     const { db, shop } = await seededShopContext();
     const [dawn] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)));
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+        ),
+      );
     if (!dawn) throw new Error("the demo has no dawn boat");
     return { db, shop, dawn };
   }

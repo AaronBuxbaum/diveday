@@ -7,7 +7,7 @@ import { recordNotificationDelivery, sendAndRecordNotification } from "@/db/mess
 import { getBookingPayment } from "@/db/money/payments";
 import type { CancellationRefundOutcome } from "@/db/money/refunds";
 import type { Booking } from "@/db/schema/index";
-import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
 import { hasArrived } from "@/lib/boarding/presence";
 import {
   type Notification,
@@ -136,7 +136,7 @@ async function sendNotice(
     .select({
       booking: bookings,
       person: bookingRecipient(peopleWithRemoved),
-      trip: trips,
+      trip: tripsWithDeleted,
       shop: shops,
     })
     .from(bookings)
@@ -147,7 +147,10 @@ async function sendNotice(
         eq(peopleWithRemoved.shopId, bookings.shopId),
       ),
     )
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
+    )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
@@ -179,7 +182,7 @@ async function sendNotice(
         .select({
           booking: bookings,
           person: bookingRecipient(peopleWithRemoved),
-          trip: trips,
+          trip: tripsWithDeleted,
           shop: shops,
         })
         .from(bookings)
@@ -190,7 +193,13 @@ async function sendNotice(
             eq(peopleWithRemoved.shopId, bookings.shopId),
           ),
         )
-        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+        .innerJoin(
+          tripsWithDeleted,
+          and(
+            eq(tripsWithDeleted.id, bookings.tripId),
+            eq(tripsWithDeleted.shopId, bookings.shopId),
+          ),
+        )
         .innerJoin(shops, eq(shops.id, bookings.shopId))
         .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
         .limit(1);

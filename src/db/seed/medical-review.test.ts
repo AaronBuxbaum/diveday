@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, trips, waiverRecords } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { createDemoShop } from ".";
@@ -18,8 +18,8 @@ describe("seeded medical-review training scenario", () => {
     const [fixture] = await db
       .select({
         personName: peopleWithRemoved.fullName,
-        tripTitle: trips.title,
-        startsAt: trips.startsAt,
+        tripTitle: tripsWithDeleted.title,
+        startsAt: tripsWithDeleted.startsAt,
         status: waiverRecords.status,
         medicalReviewRequired: waiverRecords.medicalReviewRequired,
         medicalAnswers: waiverRecords.medicalAnswers,
@@ -27,7 +27,7 @@ describe("seeded medical-review training scenario", () => {
       .from(waiverRecords)
       .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, waiverRecords.personId))
       .innerJoin(bookings, eq(bookings.id, waiverRecords.bookingId))
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           eq(waiverRecords.shopId, shop.id),
@@ -48,7 +48,10 @@ describe("seeded medical-review training scenario", () => {
   it("repairs a partial scenario without duplicating its person or booking", async () => {
     const { db, shop } = await seededShopContext();
     const template = await getCurrentWaiverTemplate(db, shop.id);
-    const tripRows = await db.select().from(trips).where(eq(trips.shopId, shop.id));
+    const tripRows = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id));
     if (!template) throw new Error("test fixture waiver template missing");
 
     const [fixturePerson] = await db

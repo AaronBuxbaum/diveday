@@ -6,7 +6,7 @@ import {
   bookings,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -175,7 +175,10 @@ describe("course preparation follow-up ownership", () => {
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, input.bookingId));
     expect(await claimCourseFollowup(db, input)).toEqual({ ok: false, reason: "unavailable" });
     await db.update(bookings).set({ status: "booked" }).where(eq(bookings.id, input.bookingId));
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, course.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, course.id));
     expect(await claimCourseFollowup(db, input)).toEqual({ ok: false, reason: "unavailable" });
     expect(
       await db

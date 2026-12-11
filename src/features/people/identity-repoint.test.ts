@@ -12,7 +12,7 @@ import {
   notificationSendQueue,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
@@ -108,7 +108,10 @@ describe("repointHeldBooking", () => {
       hours: 18,
       recipientEmail: "original@example.com",
     });
-    await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ exceedsNoDecoLimits: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     await sendFlySafeCorrections(db, {
       shopId: shop.id,
       tripId: trip.id,
@@ -141,7 +144,10 @@ describe("repointHeldBooking", () => {
       hours: 18,
       recipientEmail: "original@example.com",
     });
-    await db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ exceedsNoDecoLimits: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     await sendFlySafeCorrections(db, {
       shopId: shop.id,
       tripId: trip.id,
@@ -477,7 +483,7 @@ describe("repointHeldBooking", () => {
     ["cancelled", calledOffColumns()],
   ])("refuses a seat on a %s departure, by re-point and by split", async (_label, patch) => {
     const { db, shop, trip, first, second, bookingId, staff } = await namesakes();
-    await db.update(trips).set(patch).where(eq(trips.id, trip.id));
+    await db.update(tripsWithDeleted).set(patch).where(eq(tripsWithDeleted.id, trip.id));
     expect(
       await repointHeldBooking(db, {
         shopId: shop.id,

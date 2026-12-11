@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, inArray, lt } from "drizzle-orm";
+import { and, asc, count, eq, getTableColumns, gt, inArray, isNull, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
   listCrewAssignmentRequests,
@@ -16,15 +16,10 @@ import {
   tripAssignments,
   tripScheduleDays,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { courseCrewCountsByTrip, NO_SUPERVISION } from "@/db/training/course-crew-counts";
-import {
-  bookedDiversCount,
-  listStaff,
-  liveTrip,
-  type StaffPerson,
-  seatNotCancelled,
-} from "@/db/trips/trips";
+import { bookedDiversCount, listStaff, type StaffPerson, seatNotCancelled } from "@/db/trips/trips";
 import {
   crewGapFor,
   type StaffGapCode,
@@ -217,21 +212,23 @@ export async function getStaffingView(
     // window, not just the ones with a crew gap.
     db
       .select({
-        trip: trips,
+        trip: getTableColumns(tripsWithDeleted),
         course: courses,
         booked: count(bookings.id),
         bookedDivers: bookedDiversCount(),
       })
-      .from(trips)
-      .leftJoin(courses, eq(courses.id, trips.courseId))
-      .leftJoin(bookings, and(eq(bookings.tripId, trips.id), seatNotCancelled))
+      .from(tripsWithDeleted)
+      .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
+      .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatNotCancelled))
       .where(
         and(
-          liveTrip(),
-          eq(trips.shopId, shopId),
-          eq(trips.status, "scheduled"),
-          lt(trips.startsAt, to),
-          gt(trips.endsAt, from),
+          and(
+            eq(tripsWithDeleted.shopId, shopId),
+            eq(tripsWithDeleted.status, "scheduled"),
+            lt(tripsWithDeleted.startsAt, to),
+            gt(tripsWithDeleted.endsAt, from),
+          ),
+          isNull(tripsWithDeleted.deletedAt),
         ),
       )
       // **Departure, then the name the reader sees, then id**.
@@ -251,8 +248,12 @@ export async function getStaffingView(
       // touching this file. Ordering by the title fixes the screen and the
       // capture at once; the id stays as the third key because two departures
       // may share a name.
-      .groupBy(trips.id, courses.id)
-      .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id)),
+      .groupBy(tripsWithDeleted.id, courses.id)
+      .orderBy(
+        asc(tripsWithDeleted.startsAt),
+        asc(tripsWithDeleted.title),
+        asc(tripsWithDeleted.id),
+      ),
     // Crew assignments, queried separately from the trip/course row above so
     // this join's fan-out never multiplies the booked count computed alongside
     // it. Who is rostered, not what they are qualified for: the ratio inputs
@@ -268,7 +269,6 @@ export async function getStaffingView(
       .innerJoin(people, eq(people.id, tripAssignments.personId))
       .where(
         and(
-          liveTrip(),
           eq(trips.shopId, shopId),
           eq(trips.status, "scheduled"),
           lt(trips.startsAt, to),
@@ -288,7 +288,7 @@ export async function getStaffingView(
   }
 
   type TripEntry = {
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     course: typeof courses.$inferSelect | null;
     booked: number;
     /** The divers among them: what the divemaster ratio supervises. */
@@ -316,7 +316,7 @@ export async function getStaffingView(
   // `weekBoard` joins these rows (src/db/trips/trips-queries.ts). A departure with no
   // rows at all meets once, on its own window, which is every ordinary boat.
   const meetingsByTrip = await tripMeetings(db, shopId, [...tripMap.keys()]);
-  const meetingsFor = (trip: typeof trips.$inferSelect): TripMeeting[] =>
+  const meetingsFor = (trip: typeof tripsWithDeleted.$inferSelect): TripMeeting[] =>
     meetingsByTrip.get(trip.id) ?? [{ startsAt: trip.startsAt, endsAt: trip.endsAt }];
 
   const crewingByPerson = new Map<string, StaffCrewingTrip[]>();
@@ -442,7 +442,10 @@ export async function tripMeetings(
       endsAt: tripScheduleDays.endsAt,
     })
     .from(tripScheduleDays)
-    .innerJoin(trips, and(eq(trips.id, tripScheduleDays.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, tripScheduleDays.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(inArray(tripScheduleDays.tripId, [...tripIds]))
     .orderBy(asc(tripScheduleDays.tripId), asc(tripScheduleDays.dayNumber));
   for (const row of rows) {

@@ -12,8 +12,8 @@ import {
   tripScheduleDays,
   tripStageEvents,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { nowDate } from "@/lib/time/clock";
 import {
   shiftInstantByWallTimeDelta,
@@ -209,7 +209,7 @@ export async function dressPreviewShop(
       courseId: trips.courseId,
     })
     .from(trips)
-    .where(and(eq(trips.shopId, shopId), liveTrip(), gt(trips.endsAt, now)));
+    .where(and(eq(trips.shopId, shopId), gt(trips.endsAt, now)));
   const ids = upcoming.map((trip) => trip.id);
   const recorded = await tripsWithRecords(db, ids);
   const days =
@@ -243,12 +243,12 @@ export async function dressPreviewShop(
     const was = before.get(move.id);
     if (!was) continue;
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: move.startsAt,
         endsAt: move.endsAt,
       })
-      .where(and(eq(trips.id, move.id), eq(trips.shopId, shopId)));
+      .where(and(eq(tripsWithDeleted.id, move.id), eq(tripsWithDeleted.shopId, shopId)));
     // A day boat holds one schedule day, its own span: it moves with the trip.
     const startShift = move.startsAt.getTime() - was.startsAt.getTime();
     const endShift = move.endsAt.getTime() - was.endsAt.getTime();

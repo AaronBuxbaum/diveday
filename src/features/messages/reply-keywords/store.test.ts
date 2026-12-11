@@ -8,7 +8,7 @@ import {
   inboundMessages,
   peopleWithRemoved,
   staffReplies,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
@@ -800,7 +800,10 @@ describe("handleInboundReplyKeyword — what it does", () => {
   it("never reaches a departure the shop took off the board", async () => {
     const { db, shop, trip, bookingId, now } = await context();
     const provider = acceptingProvider();
-    await db.update(trips).set({ deletedAt: now }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: now })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const messageId = await inbound(db, shop.id, "C", { receivedAt: now });
 
     expect(

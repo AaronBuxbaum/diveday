@@ -1,7 +1,7 @@
 import { and, eq, gte } from "drizzle-orm";
 import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, peopleWithRemoved, trips } from "@/db/schema/index";
+import { bookings, cards, peopleWithRemoved, tripsWithDeleted } from "@/db/schema/index";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -37,19 +37,19 @@ export async function boardEveryDiverAndNoCrew(
   // every test, so ordering by it makes the capture photograph a different boat
   // each run (the mistake this file already carries a paragraph about).
   const [next] = await db
-    .select({ id: trips.id })
-    .from(trips)
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
     .where(
       and(
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
         // The same 1-hour late-departure buffer every "has it sailed" question
         // in this app uses. Without it this picked the earliest scheduled trip
         // in the seed — one that sailed weeks ago and is on no board.
-        gte(trips.startsAt, new Date(now.getTime() - HOUR_MS)),
+        gte(tripsWithDeleted.startsAt, new Date(now.getTime() - HOUR_MS)),
       ),
     )
-    .orderBy(trips.startsAt)
+    .orderBy(tripsWithDeleted.startsAt)
     .limit(1);
   if (!next) return;
 

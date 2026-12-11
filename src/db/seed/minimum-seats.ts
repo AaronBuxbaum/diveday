@@ -9,7 +9,7 @@ import {
   tripDives,
   tripRequirements,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, nextCreatedAt } from "./clock";
@@ -79,7 +79,7 @@ export async function seedMinimumSeats(
   const startsAt = at(4, 6, 30);
   const endsAt = at(4, 17, 0);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: DEMO_MINIMUM_TRIP,

@@ -3,8 +3,8 @@ import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
-import { shops, tripScheduleDays, trips } from "@/db/schema/index";
-import { liveTrip, notRehearsal } from "@/db/trips/trips";
+import { shops, tripScheduleDays, trips, tripsWithDeleted } from "@/db/schema/index";
+import { notRehearsal } from "@/db/trips/trips";
 import { listRollCallGaps, type OpenRollCall } from "@/features/boarding/roll-call-gaps";
 import { issueShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
 import {
@@ -79,8 +79,8 @@ export type StaleRollCallSummary = {
 
 /** The two claims a departure's alert takes, one per audience. */
 const CLAIMS = {
-  owners: trips.rollCallAlertedAt,
-  shore: trips.rollCallShoreAlertedAt,
+  owners: tripsWithDeleted.rollCallAlertedAt,
+  shore: tripsWithDeleted.rollCallShoreAlertedAt,
 } as const;
 type Claim = keyof typeof CLAIMS;
 
@@ -103,28 +103,34 @@ async function claimAlert(
   const column = CLAIMS[claim];
   const [before] = await db
     .select({ at: column })
-    .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()));
+    .from(tripsWithDeleted)
+    .where(
+      and(
+        eq(tripsWithDeleted.id, tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    );
   if (!before) return false;
   const replaced = before.at;
   // Conditional on the value just read: two passes cannot both take it.
   const where = and(
-    eq(trips.id, tripId),
-    eq(trips.shopId, shopId),
+    eq(tripsWithDeleted.id, tripId),
+    eq(tripsWithDeleted.shopId, shopId),
     replaced === null ? isNull(column) : and(eq(column, replaced), lt(column, dayEndsAt)),
   );
   const claimed =
     claim === "owners"
       ? await db
-          .update(trips)
+          .update(tripsWithDeleted)
           .set({ rollCallAlertedAt: now })
           .where(where)
-          .returning({ id: trips.id })
+          .returning({ id: tripsWithDeleted.id })
       : await db
-          .update(trips)
+          .update(tripsWithDeleted)
           .set({ rollCallShoreAlertedAt: now })
           .where(where)
-          .returning({ id: trips.id });
+          .returning({ id: tripsWithDeleted.id });
   return claimed.length > 0 ? { replaced } : false;
 }
 
@@ -138,9 +144,14 @@ async function releaseAlert(
   replaced: Date | null,
 ) {
   const column = CLAIMS[claim];
-  const where = and(eq(trips.id, tripId), eq(trips.shopId, shopId), eq(column, claimedAt));
-  if (claim === "owners") await db.update(trips).set({ rollCallAlertedAt: replaced }).where(where);
-  else await db.update(trips).set({ rollCallShoreAlertedAt: replaced }).where(where);
+  const where = and(
+    eq(tripsWithDeleted.id, tripId),
+    eq(tripsWithDeleted.shopId, shopId),
+    eq(column, claimedAt),
+  );
+  if (claim === "owners")
+    await db.update(tripsWithDeleted).set({ rollCallAlertedAt: replaced }).where(where);
+  else await db.update(tripsWithDeleted).set({ rollCallShoreAlertedAt: replaced }).where(where);
 }
 
 /** What one departure's alert says: the dive it leads with and both counts. */
@@ -217,9 +228,7 @@ export async function sendStaleRollCallAlerts(
     .innerJoin(shops, eq(shops.id, trips.shopId))
     .where(
       and(
-        liveTrip(),
-        // A rehearsal sends nothing to anyone (ADR 20261012-rehearsal-departures).
-        notRehearsal(),
+        notRehearsal(trips),
         eq(trips.status, "scheduled"),
         // A claim from before the run's last day may belong to an earlier
         // meeting day; the claim below decides per day.

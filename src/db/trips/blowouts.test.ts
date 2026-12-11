@@ -11,7 +11,7 @@ import {
   crewNotices,
   notificationSendQueue,
   peopleWithRemoved,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
 } from "@/db/schema";
 import type { Notification } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";

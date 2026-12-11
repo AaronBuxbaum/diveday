@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { seededShopContext } from "./db";
 import { countQueries, expectQueryCountInvariant } from "./query-count";
 
@@ -20,7 +20,10 @@ describe("counting queries", () => {
     const log = countQueries(db);
 
     // Drizzle's builder is lazy: this sends nothing until it is awaited.
-    const pending = log.db.select({ id: trips.id }).from(trips).where(eq(trips.shopId, shop.id));
+    const pending = log.db
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id));
     expect(log.count()).toBe(0);
 
     await pending;
@@ -30,7 +33,10 @@ describe("counting queries", () => {
   it("forgets everything on reset, so a test can arrange before it measures", async () => {
     const { db, shop } = await seededShopContext();
     const log = countQueries(db);
-    await log.db.select({ id: trips.id }).from(trips).where(eq(trips.shopId, shop.id));
+    await log.db
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id));
     expect(log.count()).toBe(1);
 
     log.reset();
@@ -46,9 +52,9 @@ describe("counting queries", () => {
     const { db, shop } = await seededShopContext();
     const log = countQueries(db);
     const rows = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(4);
     const ids = rows.map((row) => row.id);
     expect(ids.length).toBe(4);
@@ -57,7 +63,12 @@ describe("counting queries", () => {
       expectQueryCountInvariant(log, [1, 2, 4], async (size) => {
         const found = [];
         for (const id of ids.slice(0, size)) {
-          found.push(await log.db.select({ id: trips.id }).from(trips).where(eq(trips.id, id)));
+          found.push(
+            await log.db
+              .select({ id: tripsWithDeleted.id })
+              .from(tripsWithDeleted)
+              .where(eq(tripsWithDeleted.id, id)),
+          );
         }
         return found;
       }),
@@ -68,17 +79,17 @@ describe("counting queries", () => {
     const { db, shop } = await seededShopContext();
     const log = countQueries(db);
     const rows = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(4);
     const ids = rows.map((row) => row.id);
 
     const cost = await expectQueryCountInvariant(log, [1, 2, 4], (size) =>
       log.db
-        .select({ id: trips.id })
-        .from(trips)
-        .where(inArray(trips.id, ids.slice(0, size))),
+        .select({ id: tripsWithDeleted.id })
+        .from(tripsWithDeleted)
+        .where(inArray(tripsWithDeleted.id, ids.slice(0, size))),
     );
     expect(cost).toBe(1);
   });

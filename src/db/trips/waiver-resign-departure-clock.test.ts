@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripsReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, trips, waiverRecords } from "@/db/schema";
+import { bookings, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordInPersonWaiver } from "@/db/waivers/waivers-in-person";
 import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
@@ -169,7 +169,10 @@ describe("a multi-day trip already under way", () => {
     const s = await seat();
     const startedAt = new Date(nowMs() - DAY_MS);
     const endsAt = new Date(nowMs() + 5 * DAY_MS);
-    await s.db.update(trips).set({ startsAt: startedAt, endsAt }).where(eq(trips.id, s.reef.id));
+    await s.db
+      .update(tripsWithDeleted)
+      .set({ startsAt: startedAt, endsAt })
+      .where(eq(tripsWithDeleted.id, s.reef.id));
     // Valid today, runs out on day four of the six the boat is out.
     await lapseAt(s, new Date(nowMs() + 2 * DAY_MS));
 

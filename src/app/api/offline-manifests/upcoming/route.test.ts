@@ -9,7 +9,7 @@ import {
   personRoles,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -423,9 +423,9 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
   /** Writes an alert onto one seat's standing release on the demo departure. */
   async function alertOnDemoSeat(db: AppDb, shopId: string) {
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shopId), eq(trips.title, TITLE)))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, TITLE)))
       .limit(1);
     if (!trip) throw new Error("demo departure missing");
     const releases = standingReleaseByBooking(await listTripReadiness(db, shopId, trip.id));

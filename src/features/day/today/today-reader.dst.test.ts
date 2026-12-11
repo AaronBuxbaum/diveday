@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { shops, trips } from "@/db/schema";
+import { shops, tripsWithDeleted } from "@/db/schema";
 import { listShopDayDepartures } from "@/db/trips/trips-queries";
 import { shopClock } from "@/features/day/shop-clock";
 import { nowDate } from "@/lib/time/clock";
@@ -43,7 +43,7 @@ async function newYorkShop(db: AppDb, slug: string) {
 async function departure(db: AppDb, shopId: string, title: string, startsAt: string) {
   const starts = new Date(startsAt);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title,

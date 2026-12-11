@@ -16,10 +16,10 @@ import {
   rentalFitProfiles,
   shops,
   trips,
+  tripsWithDeleted,
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
@@ -51,12 +51,7 @@ async function fixtures({ fresh = false }: { fresh?: boolean } = {}) {
     .select({ id: trips.id, title: trips.title })
     .from(trips)
     .where(
-      and(
-        eq(trips.shopId, shop.id),
-        eq(trips.status, "scheduled"),
-        liveTrip(),
-        gt(trips.startsAt, nowDate()),
-      ),
+      and(eq(trips.shopId, shop.id), eq(trips.status, "scheduled"), gt(trips.startsAt, nowDate())),
     )
     .orderBy(asc(trips.startsAt), asc(trips.id))
     .limit(1);
@@ -383,9 +378,9 @@ describe("the merge preview", () => {
     const f = await fixtures();
     const now = nowDate().getTime();
     await f.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - HOUR), endsAt: new Date(now + 2 * HOUR) })
-      .where(eq(trips.id, f.trip.id));
+      .where(eq(tripsWithDeleted.id, f.trip.id));
     await f.db
       .insert(bookings)
       .values({ shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: f.survivor.id });
@@ -394,9 +389,9 @@ describe("the merge preview", () => {
     expect(await merge(f)).toEqual({ ok: false, reason: "departure_underway" });
 
     await f.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 6 * HOUR), endsAt: new Date(now - 2 * HOUR) })
-      .where(eq(trips.id, f.trip.id));
+      .where(eq(tripsWithDeleted.id, f.trip.id));
     expect((await merge(f)).ok).toBe(true);
   });
 
@@ -618,9 +613,9 @@ describe("two people's legal records", () => {
     ]);
     const now = nowDate().getTime();
     await f.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(now + 48 * HOUR), endsAt: new Date(now + 52 * HOUR) })
-      .where(eq(trips.id, f.trip.id));
+      .where(eq(tripsWithDeleted.id, f.trip.id));
     const [seat] = await f.db
       .insert(bookings)
       .values({ shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: child.id })

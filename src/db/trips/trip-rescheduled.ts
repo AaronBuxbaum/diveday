@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { bookingAddress, bookingRecipient } from "@/db/bookings/booking-address";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -18,6 +18,7 @@ import {
   peopleWithRemoved,
   shops,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { readinessLinkPath } from "@/lib/bookings/booking-capabilities";
@@ -45,7 +46,7 @@ import { nowDate } from "@/lib/time/clock";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { lastDayStartsAt } from "./departure-notes";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
-import { liveTrip, notRehearsal } from "./trips-live";
+import { notRehearsal } from "./trips-live";
 import { seatHeld } from "./trips-queries";
 
 /**
@@ -114,7 +115,7 @@ export async function heldRescheduleIsPlaceOnly(
   const [trip] = await db
     .select({ startsAt: trips.startsAt })
     .from(trips)
-    .where(and(eq(trips.id, payload.tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, payload.tripId), eq(trips.shopId, shopId)))
     .limit(1);
   return trip?.startsAt.getTime() === Date.parse(payload.previousStartsAt);
 }
@@ -143,13 +144,15 @@ async function clearDiversTold(
   expectedRevision?: number,
 ) {
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ diversToldStartsAt: null, diversToldMeetingPoint: false })
     .where(
       and(
-        eq(trips.id, tripId),
-        eq(trips.shopId, shopId),
-        ...(expectedRevision === undefined ? [] : [eq(trips.revision, expectedRevision)]),
+        eq(tripsWithDeleted.id, tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+        ...(expectedRevision === undefined
+          ? []
+          : [eq(tripsWithDeleted.revision, expectedRevision)]),
       ),
     );
 }
@@ -195,17 +198,22 @@ export async function holdRescheduleNotice(
     await lockTripRevisionNotificationFence(tx, input.shopId, input.tripId, "revision-write");
     const [trip] = await tx
       .select({
-        id: trips.id,
-        startsAt: trips.startsAt,
-        status: trips.status,
-        diversToldStartsAt: trips.diversToldStartsAt,
-        diversToldMeetingPoint: trips.diversToldMeetingPoint,
+        id: tripsWithDeleted.id,
+        startsAt: tripsWithDeleted.startsAt,
+        status: tripsWithDeleted.status,
+        diversToldStartsAt: tripsWithDeleted.diversToldStartsAt,
+        diversToldMeetingPoint: tripsWithDeleted.diversToldMeetingPoint,
       })
-      .from(trips)
+      .from(tripsWithDeleted)
       // A rehearsal tells nobody anything (ADR 20261012-rehearsal-departures):
       // its moves hold no notice, so "Tell them" has nothing to send.
       .where(
-        and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+          notRehearsal(tripsWithDeleted),
+        ),
       )
       .limit(1)
       .for("update");
@@ -323,9 +331,11 @@ export async function holdRescheduleNotice(
       trip.diversToldMeetingPoint !== merged.meetingPointMoved
     ) {
       await tx
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({ diversToldStartsAt: toldStartsAt, diversToldMeetingPoint: merged.meetingPointMoved })
-        .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)));
+        .where(
+          and(eq(tripsWithDeleted.id, input.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
+        );
     }
     // Equivalent to holdSend, performed on this transaction executor so the
     // pending-row replacement and new hold commit atomically under the fence.
@@ -367,12 +377,12 @@ export async function sendRescheduleNotices(
   let staleSnapshot = false;
   const now = options.now ?? nowDate();
   const [row] = await db
-    .select({ trip: trips, shop: shops })
+    .select({ trip: getViewSelectedFields(trips), shop: shops })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
     // The text path below goes straight to the courtesy primitive, so the
     // rehearsal guard sits on this read rather than at the email chokepoint.
-    .where(and(eq(trips.id, payload.tripId), eq(trips.shopId, shopId), liveTrip(), notRehearsal()))
+    .where(and(eq(trips.id, payload.tripId), eq(trips.shopId, shopId), notRehearsal(trips)))
     .limit(1);
   if (row?.trip.status !== "scheduled") return outcome;
   const { trip, shop } = row;
@@ -470,7 +480,7 @@ async function tellSeat(
   db: AppDb,
   input: {
     shop: typeof shops.$inferSelect;
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     booking: typeof bookings.$inferSelect;
     person: typeof peopleWithRemoved.$inferSelect;
     previousStartsAt: Date;
@@ -497,10 +507,10 @@ async function tellSeat(
     },
     async (tx) => {
       const [currentSnapshot] = await tx
-        .select({ trip: trips, shop: shops })
+        .select({ trip: getViewSelectedFields(trips), shop: shops })
         .from(trips)
         .innerJoin(shops, eq(shops.id, trips.shopId))
-        .where(and(eq(trips.id, trip.id), eq(trips.shopId, shop.id), liveTrip()))
+        .where(and(eq(trips.id, trip.id), eq(trips.shopId, shop.id)))
         .limit(1);
       const currentMeetingPoint = currentSnapshot
         ? meetingPointForMessage(meetingPointOfRows(currentSnapshot.shop, currentSnapshot.trip))
@@ -558,7 +568,7 @@ async function activeSeatContactChanged(
   db: AppDb,
   input: {
     shop: typeof shops.$inferSelect;
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     booking: typeof bookings.$inferSelect;
     person: typeof peopleWithRemoved.$inferSelect;
   },
@@ -592,7 +602,7 @@ async function tellSeatWithinFence(
   db: DbExecutor,
   input: {
     shop: typeof shops.$inferSelect;
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     booking: typeof bookings.$inferSelect;
     person: typeof peopleWithRemoved.$inferSelect;
     previousStartsAt: Date;
@@ -742,7 +752,12 @@ export async function sendSeatMoveNotice(
 ): Promise<"told" | "failed" | "skipped"> {
   const now = options.now ?? nowDate();
   const [row] = await db
-    .select({ trip: trips, shop: shops, booking: bookings, person: bookingRecipient(people) })
+    .select({
+      trip: getViewSelectedFields(trips),
+      shop: shops,
+      booking: bookings,
+      person: bookingRecipient(people),
+    })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
     .innerJoin(shops, eq(shops.id, trips.shopId))
@@ -753,8 +768,7 @@ export async function sendSeatMoveNotice(
         eq(bookings.shopId, input.shopId),
         eq(bookings.status, "booked"),
         isNull(bookings.identityUnconfirmedAt),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
       ),
     )
     .limit(1);
@@ -763,9 +777,10 @@ export async function sendSeatMoveNotice(
   // stood down still left from that time and place.
   const [from] = await db
     .select()
-    .from(trips)
-    // diveday:allow-deleted-trips: the seat left this departure's time, taken off the board since or not.
-    .where(and(eq(trips.id, input.fromTripId), eq(trips.shopId, input.shopId)))
+    .from(tripsWithDeleted)
+    .where(
+      and(eq(tripsWithDeleted.id, input.fromTripId), eq(tripsWithDeleted.shopId, input.shopId)),
+    )
     .limit(1);
   if (!from) return "skipped";
   if (row.trip.startsAt.getTime() === from.startsAt.getTime()) return "skipped";
@@ -832,7 +847,12 @@ export async function sendMissedRescheduleNotice(
   if (!owed) return "nothing";
 
   const [row] = await db
-    .select({ trip: trips, shop: shops, booking: bookings, person: bookingRecipient(people) })
+    .select({
+      trip: getViewSelectedFields(trips),
+      shop: shops,
+      booking: bookings,
+      person: bookingRecipient(people),
+    })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
     .innerJoin(shops, eq(shops.id, trips.shopId))
@@ -842,8 +862,7 @@ export async function sendMissedRescheduleNotice(
         eq(bookings.id, input.bookingId),
         eq(bookings.shopId, input.shopId),
         seatHeld,
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
       ),
     )
     .limit(1);

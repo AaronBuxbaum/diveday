@@ -7,7 +7,6 @@ import {
   peopleWithRemoved,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 
 export type CourseStepOutcome =
   | { ok: true }
@@ -77,7 +76,7 @@ export async function recordCourseStepDone(
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId), liveTrip()))
+    .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   if (!seat) return { ok: false, reason: "not_found" };
   if (!seat.courseId) return { ok: false, reason: "not_a_course_session" };

@@ -2,7 +2,6 @@ import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { cache } from "react";
 import type { AppDb } from "@/db/client";
 import { gearItems, orders, shops, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 
 /**
  * **The shop's rarely-changing facts, read once per staff render**.
@@ -26,10 +25,7 @@ export type ShopRenderFacts = {
 };
 
 async function readShopRenderFacts(db: AppDb, shopId: string): Promise<ShopRenderFacts> {
-  const tripCount = db
-    .select({ n: count() })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), liveTrip()));
+  const tripCount = db.select({ n: count() }).from(trips).where(eq(trips.shopId, shopId));
   const anyOrder = db.select({ one: sql`1` }).from(orders).where(eq(orders.shopId, shopId));
   const gearCount = db
     .select({ n: count() })

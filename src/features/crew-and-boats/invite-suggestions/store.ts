@@ -27,11 +27,12 @@ import {
   people,
   personRoles,
   trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { tripPrimarySiteId, tripVisitsSite } from "@/db/trips/trip-primary-site";
-import { liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
+import { notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 
 import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
@@ -168,24 +169,29 @@ async function pastDiversOfSite(
     .select({
       personId: people.id,
       fullName: people.fullName,
-      lastDivedAt: max(trips.startsAt),
+      lastDivedAt: max(tripsWithDeleted.startsAt),
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, input.shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), isNull(tripsWithDeleted.deletedAt)),
+    )
+    .leftJoin(
+      courses,
+      and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, input.shopId)),
+    )
     .innerJoin(people, eq(people.id, bookings.personId))
     .innerJoin(personRoles, and(eq(personRoles.personId, people.id), eq(personRoles.role, "diver")))
     .where(
       and(
         eq(bookings.shopId, input.shopId),
-        eq(trips.shopId, input.shopId),
+        eq(tripsWithDeleted.shopId, input.shopId),
         // A diver's seat, on anything but an intro session (review F1).
         eq(bookings.participantType, "diver"),
-        or(isNull(trips.courseId), eq(courses.isIntroCourse, false)),
-        tripVisitsSite(input.diveSiteId),
-        lt(trips.startsAt, sailedBefore),
-        liveTrip(),
-        notRehearsal(),
+        or(isNull(tripsWithDeleted.courseId), eq(courses.isIntroCourse, false)),
+        tripVisitsSite(tripsWithDeleted, input.diveSiteId),
+        lt(tripsWithDeleted.startsAt, sailedBefore),
+        notRehearsal(tripsWithDeleted),
         notInArray(bookings.status, ["cancelled", "no_show"]),
         eq(people.shopId, input.shopId),
         isNull(people.anonymizedAt),
@@ -196,7 +202,7 @@ async function pastDiversOfSite(
       ),
     )
     .groupBy(people.id, people.fullName)
-    .orderBy(desc(max(trips.startsAt)), people.fullName);
+    .orderBy(desc(max(tripsWithDeleted.startsAt)), people.fullName);
   const excluded = new Set(input.exclude);
   return rows.flatMap((row) =>
     row.lastDivedAt && !excluded.has(row.personId)
@@ -219,13 +225,13 @@ export async function listInviteSuggestions(
         .select({
           id: trips.id,
           startsAt: trips.startsAt,
-          diveSiteId: tripPrimarySiteId,
+          diveSiteId: tripPrimarySiteId(trips),
           courseId: trips.courseId,
           siteName: diveSites.name,
         })
         .from(trips)
-        .innerJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
-        .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+        .innerJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(trips)))
+        .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
         .limit(1),
     () =>
       db
@@ -295,7 +301,7 @@ export async function admittedToTrip<T extends { personId: string }>(
       db
         .select({ id: trips.id, startsAt: trips.startsAt })
         .from(trips)
-        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
         .limit(1),
     () => getTripRequirements(db, shopId, tripId),
     () => getTripSiteRequirement(db, shopId, tripId),

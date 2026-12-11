@@ -7,7 +7,7 @@ import {
   personRoles,
   shops,
   tripConservation,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
@@ -138,19 +138,19 @@ describe("trip conservation records", () => {
       .set({ status: "active" })
       .where(eq(userAccounts.personId, owner.id));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ endsAt: new Date(input.now.getTime() + DAY_MS) })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await recordTripConservation(db, input)).toEqual({ ok: false, reason: "not_returned" });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ endsAt: trip.endsAt, ...calledOffColumns() })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await recordTripConservation(db, input)).toEqual({ ok: false, reason: "unavailable" });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ status: "scheduled", cancelledAt: null, deletedAt: input.now })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await recordTripConservation(db, input)).toEqual({ ok: false, reason: "unavailable" });
     expect(await tripConservationFacts(db, shop.id, trip.id)).toEqual([]);
   });
@@ -177,7 +177,10 @@ describe("trip conservation records", () => {
         revision: row.revision,
       }),
     ).toEqual({ ok: false, reason: "stale" });
-    await db.update(trips).set({ isRehearsal: true, isPrivate: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await tripConservationFacts(db, shop.id, trip.id)).toEqual([]);
   });
 });

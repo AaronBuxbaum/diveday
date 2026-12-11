@@ -18,7 +18,7 @@ import {
   tripLenses,
   tripRequirements,
   tripReviews,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -961,7 +961,7 @@ async function seedSailedTrips(
 ) {
   const where = await sailedTripPlaces(db, shopId);
   const histTrips = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values(
       tripPlan.map((plan) => ({
         shopId,

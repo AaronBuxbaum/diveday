@@ -1,6 +1,11 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { notificationSendQueue, peopleWithRemoved, personRoles, trips } from "@/db/schema";
+import {
+  notificationSendQueue,
+  peopleWithRemoved,
+  personRoles,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { mergeDiverRecords } from "./diver-merge";
@@ -24,9 +29,9 @@ describe("diver merge and subject-bound notification retries", () => {
       ])
       .returning();
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!owner || !source || !survivor || !trip) throw new Error("merge fixture missing");
     await db.insert(personRoles).values([

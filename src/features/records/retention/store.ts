@@ -37,7 +37,7 @@ import {
   stripeWebhookEvents,
   todayReadMarks,
   tripReadMarks,
-  trips,
+  tripsWithDeleted,
   waiverDeliveries,
   walletPasses,
   walletPassRegistrations,
@@ -112,9 +112,10 @@ export async function clearExpiredDietaryNotes(
   const eligible = db
     .select({ id: bookings.id })
     .from(bookings)
-    // diveday:allow-deleted-trips: a deleted departure's food notes expire too.
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .where(and(isNotNull(bookings.dietaryNote), lt(trips.startsAt, dietaryNoteCutoff(now))))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .where(
+      and(isNotNull(bookings.dietaryNote), lt(tripsWithDeleted.startsAt, dietaryNoteCutoff(now))),
+    )
     .limit(batchLimit);
   const cleared = await db
     .update(bookings)

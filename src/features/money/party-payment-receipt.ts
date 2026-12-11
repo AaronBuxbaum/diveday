@@ -9,7 +9,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { type NotificationProvider, recipientLocale } from "@/lib/messages/notifications/index";
 import { log } from "@/lib/platform/log";
@@ -119,7 +119,7 @@ async function send(
     .select({
       booking: bookings,
       person: bookingRecipient(peopleWithRemoved),
-      trip: trips,
+      trip: tripsWithDeleted,
       shop: shops,
     })
     .from(bookings)
@@ -130,7 +130,10 @@ async function send(
         eq(peopleWithRemoved.shopId, bookings.shopId),
       ),
     )
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
+    )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(and(eq(bookings.id, leadId), eq(bookings.shopId, checkout.shopId)))
     .limit(1);

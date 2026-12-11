@@ -26,7 +26,6 @@ import {
   attachStandardCourseForms,
   courseFormsAwaitingTextByCourse,
 } from "@/db/training/course-forms";
-import { liveTrip } from "@/db/trips/trips";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { type RentableItemKind, toIncludedRentalKinds } from "@/lib/gear/rentals";
 import { containsPattern } from "@/lib/platform/like-pattern";
@@ -394,7 +393,6 @@ function courseListViewWhere(
       .from(trips)
       .where(
         and(
-          liveTrip(),
           eq(trips.shopId, shopId),
           eq(trips.courseId, courses.id),
           eq(trips.status, "scheduled"),
@@ -423,7 +421,6 @@ export async function courseIdsEverOnBoard(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         inArray(trips.courseId, [...courseIds]),
         ne(trips.status, "cancelled"),

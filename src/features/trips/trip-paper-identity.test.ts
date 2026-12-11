@@ -1,7 +1,6 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, shops, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips-live";
+import { boats, shops, trips, tripsWithDeleted } from "@/db/schema/index";
 import { seededShopContext } from "@/test/db";
 import { readTripPaperIdentity } from "./trip-paper-identity";
 
@@ -11,15 +10,21 @@ describe("packet identity reader", () => {
     const [trip] = await db
       .select()
       .from(trips)
-      .where(and(liveTrip(), eq(trips.shopId, shop.id), isNotNull(trips.boatId)))
+      .where(and(eq(trips.shopId, shop.id), isNotNull(trips.boatId)))
       .limit(1);
     const before = await readTripPaperIdentity(db, shop.id, trip.id);
     expect(before).not.toBeNull();
     expect(
       await readTripPaperIdentity(db, "00000000-0000-4000-8000-000000000001", trip.id),
     ).toBeNull();
-    await db.update(trips).set({ title: "Temporary title" }).where(eq(trips.id, trip.id));
-    await db.update(trips).set({ title: trip.title }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ title: "Temporary title" })
+      .where(eq(tripsWithDeleted.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ title: trip.title })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const afterTrip = await readTripPaperIdentity(db, shop.id, trip.id);
     expect(afterTrip?.title).toBe(before?.title);
     expect(afterTrip?.tripVersion).not.toBe(before?.tripVersion);

@@ -5,7 +5,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   peopleWithRemoved,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
 } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";

@@ -8,7 +8,12 @@ import {
   recordFlySafeTold,
   sendFlySafeCorrections,
 } from "@/db/safety/fly-safe-correction";
-import { bookings, notificationSendQueue, peopleWithRemoved, trips as tripRows } from "@/db/schema";
+import {
+  bookings,
+  notificationSendQueue,
+  peopleWithRemoved,
+  tripsWithDeleted as tripRows,
+} from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification } from "@/lib/messages/notifications";
 import { sealSecret, secretKeyFromEnvironment } from "@/lib/platform/secret-box";

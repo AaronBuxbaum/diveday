@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { createBooking } from "@/db/bookings/bookings";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
-import { notificationSendQueue, shops, trips } from "@/db/schema";
+import { notificationSendQueue, shops, tripsWithDeleted } from "@/db/schema";
 import { setShopAddress } from "@/db/shop-setup/shops";
 import { createTrip } from "@/db/trips/trips";
 import { editTrip } from "@/db/trips/trips-record";
@@ -53,7 +53,10 @@ async function fixture() {
     plannedDives: trip.plannedDives,
   });
   if (!rescheduled.ok) throw new Error("fixture reschedule failed");
-  const [liveTrip] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+  const [liveTrip] = await pg.db
+    .select()
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, trip.id));
   if (!liveTrip) throw new Error("live trip missing");
   const booking = await createBooking(pg.db, {
     actor: "staff",
@@ -274,7 +277,10 @@ describePostgres("queued reschedule revision fence", () => {
     ).resolves.toMatchObject([
       { status: "failed", errorCode: "stale_reschedule", payloadSealed: null },
     ]);
-    const [current] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+    const [current] = await pg.db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(current?.revision).toBe(trip.revision + 1);
   });
 
@@ -303,7 +309,10 @@ describePostgres("queued reschedule revision fence", () => {
       drainNotificationRetries(pg.connect(), { provider: { send } }),
     ).resolves.toMatchObject({ sent: 0, failed: 1 });
     expect(send).not.toHaveBeenCalled();
-    const [current] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+    const [current] = await pg.db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(current?.revision).toBe(trip.revision);
     await expect(
       pg.db

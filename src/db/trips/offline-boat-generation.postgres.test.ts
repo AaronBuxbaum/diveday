@@ -6,7 +6,7 @@ import {
   onTheWaterByRollCall,
   recordRollCall,
 } from "@/db/boarding/manifests";
-import { boats, rollCallEventsBothSubjects, trips } from "@/db/schema";
+import { boats, rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import {
@@ -79,12 +79,18 @@ describePostgres("offline evidence across a boat change", () => {
           source: "live",
         }),
       ).toMatchObject({ ok: true });
-      const [original] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+      const [original] = await pg.db
+        .select()
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, trip.id));
       if (!original) throw new Error("trip missing");
       expect(
         await editTripSection(pg.db, shop.id, trip.id, { boatId: original.boatId }),
       ).toMatchObject({ ok: true });
-      const [same] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+      const [same] = await pg.db
+        .select()
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, trip.id));
       expect(same?.offlineMeetingGeneration).toBe(original.offlineMeetingGeneration);
       const saved = (await buildOfflineManifestCopies(pg.db, shop, owner.person.id, [trip.id]))
         .payloads[0];
@@ -150,7 +156,10 @@ describePostgres("offline evidence across a boat change", () => {
       expect(
         await editTripSection(pg.db, shop.id, trip.id, { boatId: original.boatId }),
       ).toMatchObject({ ok: true });
-      const [restored] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+      const [restored] = await pg.db
+        .select()
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, trip.id));
       expect(restored?.offlineMeetingGeneration).not.toBe(original.offlineMeetingGeneration);
       if (order === "intake first" && checkpoint === "after_dive_1")
         await pg.db

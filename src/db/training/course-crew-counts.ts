@@ -2,7 +2,6 @@ import { and, eq, inArray } from "drizzle-orm";
 import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
 import type { AppDb } from "@/db/client";
 import { peopleWithRemoved, personRoles, shops, tripAssignments, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import {
   countBothClaims,
   groupCrewAssignments,
@@ -70,7 +69,6 @@ export async function courseCrewCountsByTrip(
     .leftJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         eq(peopleWithRemoved.shopId, shopId),
         inArray(tripAssignments.tripId, tripIds),

@@ -10,7 +10,7 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -123,7 +123,7 @@ describePostgres("createCounterRental under real concurrency", () => {
     const { shopId, gearItemId, personIds } = await counterShop(pg.db, 1);
     const startsAt = new Date(nowDate().getTime() + 24 * HOUR_MS);
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId,
         title: "Two-Tank Reef",

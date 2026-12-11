@@ -17,7 +17,7 @@ import {
   tripAssignments,
   tripSeries,
   tripSightings,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import {
@@ -73,7 +73,7 @@ it("rebinds known-unsailed safety provenance atomically when the demo moves a fu
   const boat = await createBoat(db, shop.id, "Demo Provenance Hull", 12);
   const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Future demo",
@@ -86,7 +86,7 @@ it("rebinds known-unsailed safety provenance atomically when the demo moves a fu
   if (!trip) throw new Error("trip missing");
   expect(await captureDepartureBoatSafety(db, shop.id, trip.id)).toBe("captured");
   expect(await ensureDemoSailsToday(db, shop.id, "UTC")).toBe("moved");
-  const [moved] = await db.select().from(trips).where(eq(trips.id, trip.id));
+  const [moved] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
   expect(moved?.offlineMeetingGeneration).not.toBe(trip.offlineMeetingGeneration);
   const [snapshot] = await db
     .select()
@@ -105,12 +105,12 @@ it("rebinds known-unsailed safety provenance atomically when the demo moves a fu
 async function ageTheBoard(db: AppDb, shopId: string, days: number): Promise<void> {
   const shift = sql.raw(`interval '${days} days'`);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
-      startsAt: sql`${trips.startsAt} - ${shift}`,
-      endsAt: sql`${trips.endsAt} - ${shift}`,
+      startsAt: sql`${tripsWithDeleted.startsAt} - ${shift}`,
+      endsAt: sql`${tripsWithDeleted.endsAt} - ${shift}`,
     })
-    .where(eq(trips.shopId, shopId));
+    .where(eq(tripsWithDeleted.shopId, shopId));
 }
 
 /**
@@ -126,27 +126,31 @@ async function ageTheBoard(db: AppDb, shopId: string, days: number): Promise<voi
 async function pushTheBoardLater(db: AppDb, shopId: string, days: number): Promise<void> {
   const shift = sql.raw(`interval '${days} days'`);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
-      startsAt: sql`${trips.startsAt} + ${shift}`,
-      endsAt: sql`${trips.endsAt} + ${shift}`,
+      startsAt: sql`${tripsWithDeleted.startsAt} + ${shift}`,
+      endsAt: sql`${tripsWithDeleted.endsAt} + ${shift}`,
     })
-    .where(and(eq(trips.shopId, shopId), gte(trips.startsAt, nowDate())));
+    .where(and(eq(tripsWithDeleted.shopId, shopId), gte(tripsWithDeleted.startsAt, nowDate())));
 
   // The close-out fixture is an ended departure on today's calendar day, and
   // the boat at sea sailed earlier today. Move both out of the way for tests
   // whose premise is an empty day; production refresh still treats a boat
   // that sailed today as a real boat.
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
-      startsAt: sql`${trips.startsAt} - interval '1 day'`,
-      endsAt: sql`${trips.endsAt} - interval '1 day'`,
+      startsAt: sql`${tripsWithDeleted.startsAt} - interval '1 day'`,
+      endsAt: sql`${tripsWithDeleted.endsAt} - interval '1 day'`,
     })
     .where(
       and(
-        eq(trips.shopId, shopId),
-        inArray(trips.title, [DEMO_COMPLETED_TRIP_TITLE, AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE]),
+        eq(tripsWithDeleted.shopId, shopId),
+        inArray(tripsWithDeleted.title, [
+          DEMO_COMPLETED_TRIP_TITLE,
+          AT_SEA_DAY_TITLE,
+          AT_SEA_DUSK_TITLE,
+        ]),
       ),
     );
 }
@@ -154,21 +158,33 @@ async function pushTheBoardLater(db: AppDb, shopId: string, days: number): Promi
 /** Every scheduled departure, oldest first — ids and times, to prove what moved. */
 async function board(db: AppDb, shopId: string) {
   return db
-    .select({ id: trips.id, startsAt: trips.startsAt, endsAt: trips.endsAt })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.status, "scheduled")))
-    .orderBy(asc(trips.startsAt));
+    .select({
+      id: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+    })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.status, "scheduled")))
+    .orderBy(asc(tripsWithDeleted.startsAt));
 }
 
 /** Just the departures still ahead — the pool the today nudge picks from. */
 async function upcoming(db: AppDb, shopId: string) {
   return db
-    .select({ id: trips.id, startsAt: trips.startsAt, endsAt: trips.endsAt })
-    .from(trips)
+    .select({
+      id: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+    })
+    .from(tripsWithDeleted)
     .where(
-      and(eq(trips.shopId, shopId), eq(trips.status, "scheduled"), gte(trips.startsAt, nowDate())),
+      and(
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.status, "scheduled"),
+        gte(tripsWithDeleted.startsAt, nowDate()),
+      ),
     )
-    .orderBy(asc(trips.startsAt));
+    .orderBy(asc(tripsWithDeleted.startsAt));
 }
 
 /** Whether anything sails on the shop's own calendar day containing `now`. */
@@ -459,9 +475,9 @@ describe("refreshCanonicalDemoSchedule", () => {
     const [todaysBoat] = await upcoming(db, shop.id);
     // Park it just after local midnight and give it a short, already-finished run.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: from, endsAt: new Date(from.getTime() + 60 * 60 * 1000) })
-      .where(eq(trips.id, todaysBoat.id));
+      .where(eq(tripsWithDeleted.id, todaysBoat.id));
     const before = await board(db, shop.id);
 
     expect(await ensureDemoSailsToday(db, shop.id, DEMO_SHOP_TIMEZONE)).toBe("already");
@@ -488,9 +504,9 @@ describe("refreshCanonicalDemoSchedule", () => {
       })
       .returning({ id: tripSeries.id });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ seriesId: series.id, seriesOccurrenceDate: "2026-08-15" })
-      .where(eq(trips.id, nearest.id));
+      .where(eq(tripsWithDeleted.id, nearest.id));
 
     expect(await ensureDemoSailsToday(db, shop.id, DEMO_SHOP_TIMEZONE)).toBe("moved");
 
@@ -542,8 +558,10 @@ describe("refreshCanonicalDemoSchedule", () => {
     async function boatAtSea(db: AppDb, shopId: string) {
       const [boat] = await db
         .select()
-        .from(trips)
-        .where(and(eq(trips.shopId, shopId), eq(trips.title, AT_SEA_DAY_TITLE)));
+        .from(tripsWithDeleted)
+        .where(
+          and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, AT_SEA_DAY_TITLE)),
+        );
       if (!boat) throw new Error("expected the boat at sea");
       return boat;
     }
@@ -593,13 +611,15 @@ describe("refreshCanonicalDemoSchedule", () => {
         .from(executedDives)
         .where(and(eq(executedDives.tripId, boat.id), eq(executedDives.diveNumber, 2)));
       const boatsBefore = await db
-        .select({ id: trips.id })
-        .from(trips)
-        .where(and(eq(trips.shopId, shop.id), eq(trips.title, AT_SEA_DAY_TITLE)));
+        .select({ id: tripsWithDeleted.id })
+        .from(tripsWithDeleted)
+        .where(
+          and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, AT_SEA_DAY_TITLE)),
+        );
       const [startsBefore] = await db
-        .select({ startsAt: trips.startsAt })
-        .from(trips)
-        .where(eq(trips.id, boat.id));
+        .select({ startsAt: tripsWithDeleted.startsAt })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, boat.id));
 
       await seedBoatAtSea(db, shop.id);
       await expect(ensureDemoSailsToday(db, shop.id, DEMO_SHOP_TIMEZONE)).resolves.toBe(
@@ -619,14 +639,16 @@ describe("refreshCanonicalDemoSchedule", () => {
         .where(and(eq(executedDives.tripId, boat.id), eq(executedDives.diveNumber, 2)));
       expect(afterDive).toEqual(beforeDive);
       const boatsAfter = await db
-        .select({ id: trips.id })
-        .from(trips)
-        .where(and(eq(trips.shopId, shop.id), eq(trips.title, AT_SEA_DAY_TITLE)));
+        .select({ id: tripsWithDeleted.id })
+        .from(tripsWithDeleted)
+        .where(
+          and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, AT_SEA_DAY_TITLE)),
+        );
       expect(boatsAfter).toEqual(boatsBefore);
       const [startsAfter] = await db
-        .select({ startsAt: trips.startsAt })
-        .from(trips)
-        .where(eq(trips.id, boat.id));
+        .select({ startsAt: tripsWithDeleted.startsAt })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, boat.id));
       expect(startsAfter).toEqual(startsBefore);
     });
 
@@ -656,13 +678,15 @@ describe("refreshCanonicalDemoSchedule", () => {
 
       const beforeMarks = await marks(db, boat.id);
       const boatsBefore = await db
-        .select({ id: trips.id })
-        .from(trips)
-        .where(and(eq(trips.shopId, shop.id), eq(trips.title, AT_SEA_DAY_TITLE)));
+        .select({ id: tripsWithDeleted.id })
+        .from(tripsWithDeleted)
+        .where(
+          and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, AT_SEA_DAY_TITLE)),
+        );
       const [startsBefore] = await db
-        .select({ startsAt: trips.startsAt })
-        .from(trips)
-        .where(eq(trips.id, boat.id));
+        .select({ startsAt: tripsWithDeleted.startsAt })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, boat.id));
 
       await seedBoatAtSea(db, shop.id);
       await expect(ensureDemoSailsToday(db, shop.id, DEMO_SHOP_TIMEZONE)).resolves.toBe(
@@ -682,14 +706,16 @@ describe("refreshCanonicalDemoSchedule", () => {
         .where(and(eq(executedDives.tripId, boat.id), eq(executedDives.diveNumber, 2)));
       expect(diveTwo).toHaveLength(0);
       const boatsAfter = await db
-        .select({ id: trips.id })
-        .from(trips)
-        .where(and(eq(trips.shopId, shop.id), eq(trips.title, AT_SEA_DAY_TITLE)));
+        .select({ id: tripsWithDeleted.id })
+        .from(tripsWithDeleted)
+        .where(
+          and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, AT_SEA_DAY_TITLE)),
+        );
       expect(boatsAfter).toEqual(boatsBefore);
       const [startsAfter] = await db
-        .select({ startsAt: trips.startsAt })
-        .from(trips)
-        .where(eq(trips.id, boat.id));
+        .select({ startsAt: tripsWithDeleted.startsAt })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, boat.id));
       expect(startsAfter).toEqual(startsBefore);
     });
 
@@ -818,7 +844,10 @@ describe("refreshCanonicalDemoSchedule", () => {
     it("leaves a cancelled boat at sea alone", async () => {
       const { db, shop } = historyCtx;
       const boat = await boatAtSea(db, shop.id);
-      await db.update(trips).set(calledOffColumns()).where(eq(trips.id, boat.id));
+      await db
+        .update(tripsWithDeleted)
+        .set(calledOffColumns())
+        .where(eq(tripsWithDeleted.id, boat.id));
       const before = await marks(db, boat.id);
 
       await bringDemoBoatsAtSeaHome(db, new Date(boat.endsAt.getTime() + 60 * 60_000));

@@ -12,7 +12,7 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip } from "@/db/trips/trips";
@@ -156,9 +156,9 @@ describe("clearFinishedRehearsals", () => {
     });
     expect(await clearFinishedRehearsals(db, late(kept.trip))).toBe(1);
     const rows = await db
-      .select({ id: trips.id, deletedAt: trips.deletedAt })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id));
+      .select({ id: tripsWithDeleted.id, deletedAt: tripsWithDeleted.deletedAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id));
     const byId = new Map(rows.map((row) => [row.id, row.deletedAt]));
     expect(byId.get(kept.trip.id)).toBeNull();
     expect(byId.get(cleared.trip.id)).not.toBeNull();
@@ -264,7 +264,7 @@ describe("clearFinishedRehearsals", () => {
     const { db, shop } = ctx;
     const { trip, bookingId } = await rehearsal(db, shop.id, false);
     await clearFinishedRehearsals(db, late(trip));
-    const [live] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [live] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, trip.id));
     expect(live?.deletedAt).toBeNull();
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     expect(seat?.status).not.toBe("cancelled");

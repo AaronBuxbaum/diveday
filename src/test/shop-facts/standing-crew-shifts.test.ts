@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { peopleWithRemoved, staffShifts, trips } from "@/db/schema";
+import { peopleWithRemoved, staffShifts, tripsWithDeleted } from "@/db/schema";
 import { createTripSeries } from "@/db/trips/trips";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
@@ -53,8 +53,8 @@ it("covers every materialized date with separate shifts for private fixture crew
     );
   const dates = await db
     .select()
-    .from(trips)
-    .where(and(eq(trips.shopId, shop.id), eq(trips.title, "Series Fixture")));
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, "Series Fixture")));
   for (const member of members) {
     const own = shifts.filter((shift) => shift.personId === member.id);
     expect(own).toHaveLength(dates.length);

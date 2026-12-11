@@ -31,8 +31,9 @@ import {
   checkoutsOfEitherPurpose,
   shops,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
-import { liveTrip, seatHeld } from "@/db/trips/trips";
+import { seatHeld } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import {
   type NotificationDelivery,
@@ -147,9 +148,9 @@ export async function sendDueCheckoutRecoveries(
   // batch rather than an arbitrary scan order silently starving them behind
   // fresher candidates.
   const candidates = await db
-    .select({ checkout: getViewSelectedFields(fareCheckouts), trip: trips, shop: shops })
+    .select({ checkout: getViewSelectedFields(fareCheckouts), trip: tripsWithDeleted, shop: shops })
     .from(fareCheckouts)
-    .innerJoin(trips, eq(trips.id, fareCheckouts.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, fareCheckouts.tripId))
     .innerJoin(shops, eq(shops.id, fareCheckouts.shopId))
     .where(
       and(
@@ -337,7 +338,7 @@ export async function sendDueCheckoutRecoveries(
     const [freshTrip] = await db
       .select({ status: trips.status })
       .from(trips)
-      .where(and(eq(trips.id, trip.id), liveTrip()))
+      .where(eq(trips.id, trip.id))
       .limit(1);
     if (freshTrip?.status !== "scheduled") {
       await markCheckoutExpiredBySessionId(db, checkout.stripeSessionId);

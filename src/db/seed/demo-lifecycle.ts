@@ -128,7 +128,7 @@ import {
   tripSeriesSkips,
   tripSightings,
   tripStageEvents,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverDeliveries,
   waiverDrafts,
@@ -192,7 +192,10 @@ export const DEFAULT_DEMO_TTL_MS = 7 * DAY_MS;
 export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Promise<void> {
   if (!isTransactionExecutor(db)) return db.transaction((tx) => deleteDemoShopCascade(tx, shopId));
   await clearCompletedDemoPhotoObligations(db, shopId);
-  const shopTrips = await db.select({ id: trips.id }).from(trips).where(eq(trips.shopId, shopId));
+  const shopTrips = await db
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shopId));
   const tripIds = shopTrips.map((t) => t.id);
   const shopPeople = await db
     .select({ id: peopleWithRemoved.id })
@@ -351,7 +354,7 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
   await db.delete(shopTextTranslations).where(eq(shopTextTranslations.shopId, shopId));
   // A crew request names its departure as well as the person who asked.
   await db.delete(crewAssignmentRequests).where(eq(crewAssignmentRequests.shopId, shopId));
-  await db.delete(trips).where(eq(trips.shopId, shopId));
+  await db.delete(tripsWithDeleted).where(eq(tripsWithDeleted.shopId, shopId));
   // Before the series it points at, and after the trips: a skip is the
   // memory of a date that is no longer there.
   await db.delete(tripSeriesSkips).where(eq(tripSeriesSkips.shopId, shopId));

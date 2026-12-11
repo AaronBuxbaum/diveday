@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { peopleWithRemoved, personRoles, tripAssignments, trips } from "@/db/schema";
+import { peopleWithRemoved, personRoles, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -85,7 +85,9 @@ describe("diver merge, staff records", () => {
 
   it("keeps a trip's own rows out of it: a departure with no crew leaves a pair mergeable", async () => {
     await departure();
-    expect(await ctx.db.select({ id: trips.id }).from(trips)).not.toHaveLength(0);
+    expect(
+      await ctx.db.select({ id: tripsWithDeleted.id }).from(tripsWithDeleted),
+    ).not.toHaveLength(0);
     expect(await merge(await pair("departure-only"))).toMatchObject({ ok: true });
   });
 });

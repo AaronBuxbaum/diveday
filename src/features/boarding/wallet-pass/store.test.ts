@@ -8,7 +8,7 @@ import {
   personRoles,
   shops,
   tripStageEvents,
-  trips,
+  tripsWithDeleted,
   walletPasses,
   walletPassRegistrations,
 } from "@/db/schema";
@@ -58,7 +58,7 @@ async function fixture(
     .values({ shopId, fullName: "Yara Wallet Test" })
     .returning();
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Wallet reef",
@@ -172,9 +172,9 @@ describe("native departure pass lifecycle", () => {
     send.apple.mockClear();
     advanceClock(60_000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date("2026-07-22T13:00:00Z"), revision: trip.revision + 1 })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await pushChangedWalletPasses(db, { providers: send })).toMatchObject({
       pushed: 1,
       failed: 0,
@@ -288,7 +288,10 @@ describe("native departure pass lifecycle", () => {
     const { db, pass, trip } = await fixture("google");
     const send = providers();
     await pushChangedWalletPasses(db, { providers: send });
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     send.google.mockRejectedValueOnce(new Error("private provider failure"));
     expect(await pushChangedWalletPasses(db, { providers: send })).toMatchObject({
       failed: 1,

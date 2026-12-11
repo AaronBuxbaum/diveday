@@ -1,7 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, rollCallEventsBothSubjects, tripAssignments, trips } from "@/db/schema";
+import {
+  bookings,
+  rollCallEventsBothSubjects,
+  tripAssignments,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -29,9 +34,9 @@ async function reefWithCrew(db: AppDb, shopId: string) {
     .values({ tripId: reef.id, personId: staff.person.id })
     .onConflictDoNothing();
   const [trip] = await db
-    .select({ meeting: trips.offlineMeetingGeneration })
-    .from(trips)
-    .where(eq(trips.id, reef.id));
+    .select({ meeting: tripsWithDeleted.offlineMeetingGeneration })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, reef.id));
   const [booking] = await db
     .select({ assignment: bookings.offlineAssignmentGeneration })
     .from(bookings)

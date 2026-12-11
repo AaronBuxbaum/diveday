@@ -8,7 +8,7 @@ import {
   deals,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { lastMinuteDealOutcomes, tripIdsSuitedToADeal } from "@/features/money/trip-promos";
 import { calledOffColumns } from "@/test/called-off";
@@ -28,7 +28,7 @@ async function fixture(db: AppDb, slug: string) {
   if (!shop) throw new Error("shop insert failed");
   const start = new Date("2026-06-10T13:00:00Z");
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Wreck",
@@ -206,9 +206,9 @@ describe("tripIdsSuitedToADeal (dive-domain review N7)", () => {
       .returning();
     if (!course) throw new Error("course insert failed");
     const start = new Date("2026-06-11T13:00:00Z");
-    const departure = async (values: Partial<typeof trips.$inferInsert>) => {
+    const departure = async (values: Partial<typeof tripsWithDeleted.$inferInsert>) => {
       const [row] = await db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId,
           title: "Other",

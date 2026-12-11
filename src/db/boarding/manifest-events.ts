@@ -5,7 +5,6 @@ import type { AppDb } from "@/db/client";
 import { pushManifestChanged } from "@/db/messages/push-subscriptions";
 import { withExplicitSslMode } from "@/db/platform/connection-string";
 import { bookings, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
@@ -453,7 +452,6 @@ export async function publishManifestEventsForPerson(
           seatNotCancelled,
           eq(trips.shopId, shopId),
           eq(trips.status, "scheduled"),
-          liveTrip(),
           // A day of slack under "now": the exact sailed test is `hasSailed`,
           // applied below, so the buffer has one spelling.
           gte(trips.startsAt, new Date(now.getTime() - DAY_MS)),

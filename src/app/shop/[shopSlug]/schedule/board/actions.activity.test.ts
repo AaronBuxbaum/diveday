@@ -67,7 +67,6 @@ async function emptyFutureTrip(db: AppDb, shopId: string) {
     .where(
       and(
         eq(trips.shopId, shopId),
-        isNull(trips.deletedAt),
         isNull(trips.courseId),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, new Date(nowDate().getTime() + 2 * 24 * 60 * 60 * 1000)),

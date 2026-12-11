@@ -6,7 +6,7 @@ import {
   integrationEvents,
   type ShopIntegration,
   shopIntegrations,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import {
   checkoutPaidKey,
@@ -113,13 +113,19 @@ async function candidatesSince(
     })
     .from(checkoutsOfEitherPurpose)
     // diveday:allow-rehearsal: filtered by `notRehearsal()` below; a rehearsal's checkout never reaches an integration.
-    .innerJoin(trips, and(eq(trips.id, checkoutsOfEitherPurpose.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(
+        eq(tripsWithDeleted.id, checkoutsOfEitherPurpose.tripId),
+        eq(tripsWithDeleted.shopId, shopId),
+      ),
+    )
     .where(
       and(
         eq(checkoutsOfEitherPurpose.shopId, shopId),
         eq(checkoutsOfEitherPurpose.status, "completed"),
         gte(checkoutsOfEitherPurpose.completedAt, since),
-        notRehearsal(),
+        notRehearsal(tripsWithDeleted),
       ),
     );
 

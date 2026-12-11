@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
@@ -32,7 +32,7 @@ async function countedAtTheDock(db: AppDb, shopId: string, daysAgo: number) {
   if (!staff || !diver) throw new Error("fixture staff or diver missing");
   const startsAt = new Date(nowMs() - daysAgo * DAY);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Past Two-Tank",
@@ -145,7 +145,7 @@ describe("a past day's close-out", () => {
       .returning();
     if (!other) throw new Error("other shop insert returned no row");
     const startsAt = new Date(nowMs() - 400 * DAY);
-    await db.insert(trips).values({
+    await db.insert(tripsWithDeleted).values({
       shopId: other.id,
       title: "Not ours",
       startsAt,
@@ -185,7 +185,7 @@ describe("a past day's dock count", () => {
   ) {
     const startsAt = input.startsAt;
     const [trip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: input.shopId,
         title: `Boat ${startsAt.toISOString()}`,
@@ -364,7 +364,7 @@ describe("listNotBackAfterDive", () => {
       .returning();
     const startsAt = new Date(nowMs() - 2 * DAY);
     const [trip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Two dives",
@@ -375,7 +375,7 @@ describe("listNotBackAfterDive", () => {
       })
       .returning();
     const [quiet] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Quiet",

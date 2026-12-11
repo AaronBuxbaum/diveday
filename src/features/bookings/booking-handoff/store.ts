@@ -11,9 +11,17 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { authorizesNitroxFill } from "@/db/gear/nitrox";
 import { getRentalFit } from "@/db/gear/rental-fit";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
-import { bookings, cards, notificationDeliveries, people, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  cards,
+  notificationDeliveries,
+  people,
+  shops,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { diveDay } from "@/db/trips/dive-days";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 import {
   getCurrentWaiverGeneration,
@@ -181,7 +189,7 @@ export async function lastGearFor(
   const [last] = await db
     .select({ wantsNitrox: bookings.wantsNitrox, paidRentalKinds: bookings.paidRentalKinds })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, input.shopId),
@@ -190,11 +198,11 @@ export async function lastGearFor(
         // A held seat's gear was chosen by whoever booked it, who may not be
         // this person (security review r5-4).
         isNull(bookings.identityUnconfirmedAt),
-        diveDay(),
-        lte(trips.startsAt, input.now),
+        diveDay(tripsWithDeleted),
+        lte(tripsWithDeleted.startsAt, input.now),
       ),
     )
-    .orderBy(desc(trips.startsAt), asc(trips.title), desc(bookings.id))
+    .orderBy(desc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), desc(bookings.id))
     .limit(1);
   if (!last) return null;
   const rentedKinds = toRentableKinds(last.paidRentalKinds).filter(
@@ -275,7 +283,7 @@ export async function offerBookingHandoffByEmail(
     })
     .from(people)
     .innerJoin(bookings, and(eq(bookings.personId, people.id), seatNotCancelled))
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), liveTrip()))
+    .innerJoin(trips, eq(trips.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, people.shopId))
     .where(and(eq(people.shopId, input.shopId), eq(people.email, email)))
     .orderBy(desc(trips.startsAt))
@@ -287,12 +295,7 @@ export async function offerBookingHandoffByEmail(
     .select({ title: trips.title })
     .from(trips)
     .where(
-      and(
-        eq(trips.id, input.tripId),
-        eq(trips.shopId, input.shopId),
-        eq(trips.isPrivate, false),
-        liveTrip(),
-      ),
+      and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), eq(trips.isPrivate, false)),
     )
     .limit(1);
   if (!trip) return "skipped";

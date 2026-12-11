@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { bookings, courses, peopleWithRemoved, shops, trips } from "@/db/schema";
+import { bookings, courses, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -56,7 +56,10 @@ async function context() {
   const [student] = await getTripRoster(db, shop.id, session.id);
   const [diver] = await getTripRoster(db, shop.id, funDive.id);
   if (!student || !diver) throw new Error("the seeded departures have empty rosters");
-  const [trip] = await db.select().from(trips).where(eq(trips.id, session.id));
+  const [trip] = await db
+    .select()
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, session.id));
   if (!trip?.courseId) throw new Error("the course session has no course");
   await db
     .update(courses)
@@ -155,7 +158,10 @@ describe("elearningCheckAction", () => {
 
   it("counts a colleague's tick on another departure of the same course as done", async () => {
     const { db, tripId, bookingId } = await context();
-    const [session] = await db.select().from(trips).where(eq(trips.id, tripId));
+    const [session] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId));
     const [seat] = await db.select().from(bookings).where(eq(bookings.id, bookingId));
     if (!session || !seat) throw new Error("the course seat is missing");
     const [other] = await db
@@ -165,13 +171,13 @@ describe("elearningCheckAction", () => {
       .limit(1);
     const { id: _trip, ...sessionFields } = session;
     const [poolWeekend] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         ...sessionFields,
         startsAt: new Date(session.startsAt.getTime() - 14 * 86_400_000),
         endsAt: new Date(session.endsAt.getTime() - 14 * 86_400_000),
       })
-      .returning({ id: trips.id });
+      .returning({ id: tripsWithDeleted.id });
     const { id: _seat, ...seatFields } = seat;
     const earlier = new Date("2026-10-01T09:00:00Z");
     await db.insert(bookings).values({

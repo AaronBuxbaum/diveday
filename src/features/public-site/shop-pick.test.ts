@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { shops, trips } from "@/db/schema/index";
+import { shops, tripsWithDeleted } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { pickChoices, readShopPick, setShopPick } from "./shop-pick";
@@ -52,7 +52,10 @@ describe("a shop's pick", () => {
   it("stops showing a departure that went private, without a cleanup", async () => {
     const { db, shop, now, trip, reload } = await freshShop();
     await setShopPick(db, shop, { kind: "trip", id: trip.id }, now);
-    await db.update(trips).set({ isPrivate: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isPrivate: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(await readShopPick(db, await reload(), now)).toBeNull();
     // ...and it is no longer offered to pick again.

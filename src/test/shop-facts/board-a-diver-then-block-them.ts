@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import { recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, trips, waiverRecords } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema/index";
 import { HOUR_MS } from "@/lib/time/clock";
 import { anActiveStaffPerson } from "./active-staff";
 
@@ -43,16 +43,16 @@ export async function boardADiverThenBlockThem(
     .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
     .from(bookings)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shopId),
         eq(bookings.status, "booked"),
-        eq(trips.status, "scheduled"),
-        gte(trips.startsAt, new Date(now.getTime() - HOUR_MS)),
+        eq(tripsWithDeleted.status, "scheduled"),
+        gte(tripsWithDeleted.startsAt, new Date(now.getTime() - HOUR_MS)),
       ),
     )
-    .orderBy(trips.startsAt, peopleWithRemoved.fullName);
+    .orderBy(tripsWithDeleted.startsAt, peopleWithRemoved.fullName);
 
   // **A staff person, not just any person.** `recordRollCall` refuses with
   // `staff_not_found` otherwise, and the route's shared `actor` is whichever

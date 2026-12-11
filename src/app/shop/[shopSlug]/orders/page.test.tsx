@@ -18,7 +18,7 @@ import {
   peopleWithRemoved,
   stripePayouts,
   stripeRefundFailures,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { setTripStatus } from "@/db/trips/trips";
@@ -698,9 +698,9 @@ describe("the trip filter", () => {
     const { db, session } = await sessionFor("owner");
     const shopId = session.user.shopId;
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shopId), eq(trips.title, TRIP_TITLE)))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, TRIP_TITLE)))
       .limit(1);
     if (!trip) throw new Error(`the seed has no trip titled ${TRIP_TITLE}`);
     const [booking] = await db
@@ -796,8 +796,8 @@ describe("the diver filter", () => {
     const booked = await db
       .select({ personId: bookings.personId })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .where(eq(trips.shopId, shopId));
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .where(eq(tripsWithDeleted.shopId, shopId));
     const [first, second] = [...new Set(booked.map((row) => row.personId))];
     if (!first || !second) throw new Error("the seed has fewer than two booked divers");
     await db.insert(orders).values(

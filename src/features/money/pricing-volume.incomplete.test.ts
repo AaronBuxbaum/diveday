@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkoutsOfEitherPurpose, shops, trips } from "@/db/schema";
+import { checkoutsOfEitherPurpose, shops, tripsWithDeleted } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import { closePricingMonth, hasIncompleteCollectionEvidence } from "./pricing-volume";
 
@@ -20,7 +20,7 @@ async function fixture() {
     .returning();
   const [trip] = shop
     ? await db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId: shop.id,
           title: "Reef",

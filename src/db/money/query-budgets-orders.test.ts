@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { peopleWithRemoved, trips, userAccounts } from "@/db/schema";
+import { peopleWithRemoved, tripsWithDeleted, userAccounts } from "@/db/schema";
 import { getOrdersIndex } from "@/features/money/orders-index";
 import { countingShopContext } from "@/test/query-count";
 import {
@@ -31,10 +31,10 @@ describe("what the Orders index costs", () => {
       .where(eq(peopleWithRemoved.shopId, ctx.shop.id))
       .limit(1);
     const [trip] = await ctx.uncounted
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, ctx.shop.id))
-      .orderBy(asc(trips.startsAt))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, ctx.shop.id))
+      .orderBy(asc(tripsWithDeleted.startsAt))
       .limit(1);
     if (!person || !trip) throw new Error("seeded person or trip missing");
 

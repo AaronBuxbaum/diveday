@@ -15,10 +15,11 @@ import {
   tripAssignments,
   tripDives,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
-import { listStaff, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { listStaff, seatNotCancelled } from "@/db/trips/trips";
 import { recordTripStage } from "@/features/trips/trip-stages";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { tripReservationWindow } from "@/lib/gear/gear";
@@ -138,7 +139,6 @@ export async function bringEveryBoatHome(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shop.id),
         eq(trips.status, "scheduled"),
         gte(trips.startsAt, bounds.from),
@@ -155,7 +155,10 @@ export async function bringEveryBoatHome(
     const endsAt = new Date(lastEnd - index * (DEPARTURE_MS + TURNAROUND_MS));
     const startsAt = new Date(endsAt.getTime() - DEPARTURE_MS);
     if (startsAt < bounds.from) break;
-    await db.update(trips).set({ startsAt, endsAt }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ startsAt, endsAt })
+      .where(eq(tripsWithDeleted.id, trip.id));
     moved.push({ id: trip.id, plannedDives: trip.plannedDives, startsAt, endsAt });
   }
   moved.reverse();
@@ -298,7 +301,7 @@ async function closeHeadCounts(
       .select({ tripId: tripAssignments.tripId, personId: tripAssignments.personId })
       .from(tripAssignments)
       .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-      .where(and(liveTrip(), eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds))),
+      .where(and(eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds))),
     db
       .select({
         bookingId: markBookingId(seatMarks),

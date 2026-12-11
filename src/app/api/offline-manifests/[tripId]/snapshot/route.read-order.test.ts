@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifests } from "@/db/boarding/manifests";
-import { bookings, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import {
   appendOfflineRollCall,
@@ -70,9 +70,9 @@ describe("a page save that lands after a newer copy (dock-operator review, issue
       });
     });
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, TITLE)))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, TITLE)))
       .limit(1);
     if (!trip) throw new Error("demo departure missing");
     const identity = {

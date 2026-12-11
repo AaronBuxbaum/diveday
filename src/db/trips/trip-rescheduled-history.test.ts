@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, notificationDeliveries, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, notificationDeliveries, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import type { Notification } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
@@ -191,9 +191,9 @@ describe("reschedule copy without per-seat delivery history", () => {
       ),
     ).toEqual({ [priya]: "sent", [sam]: "failed" });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ meetingPointLabel: "North Pier", meetingPointAddress: "1 Dock St" })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const { email, options } = providers();
     await sendRescheduleNotices(
       db,

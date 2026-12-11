@@ -115,7 +115,7 @@ import {
   tripSeriesSkips,
   tripSightings,
   tripStageEvents,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverDeliveries,
   waiverDrafts,
@@ -946,7 +946,10 @@ export async function clearDemoSchedule(
   await db.delete(platformBackupProgress).where(eq(platformBackupProgress.shopId, shopId));
   await db.delete(collectionEntries).where(eq(collectionEntries.shopId, shopId));
   await db.delete(shopBackupDeliveryClaims).where(eq(shopBackupDeliveryClaims.shopId, shopId));
-  const shopTrips = await db.select({ id: trips.id }).from(trips).where(eq(trips.shopId, shopId));
+  const shopTrips = await db
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shopId));
   const tripIds = shopTrips.map((t) => t.id);
 
   // Booking- and trip-dependent operational history first. Delete order is a
@@ -1193,7 +1196,7 @@ export async function clearDemoSchedule(
   // The shop's Spanish for the trips, sites and courses about to go: a
   // translation has no foreign key to its subject, so it goes with them.
   await db.delete(shopTextTranslations).where(eq(shopTextTranslations.shopId, shopId));
-  await db.delete(trips).where(eq(trips.shopId, shopId));
+  await db.delete(tripsWithDeleted).where(eq(tripsWithDeleted.shopId, shopId));
   // After the trips that point at them. The seed writes one run (the weekly
   // Saturday boat) and specs create more on the schedule board, so a reset
   // that left the series behind while its trips went opened the next spec's

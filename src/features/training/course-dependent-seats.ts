@@ -5,7 +5,7 @@ import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, trips } from "@/db/schema/index";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
-import { liveTrip, seatHeld } from "@/db/trips/trips";
+import { seatHeld } from "@/db/trips/trips";
 import { decideTripAdmission } from "@/lib/bookings/trip-admission";
 import { inTrainingBefore } from "@/lib/training/in-training";
 
@@ -63,7 +63,6 @@ export async function chartersRelyingOnCourseSeats(
             isNull(trips.courseId),
             eq(trips.status, "scheduled"),
             gt(trips.startsAt, now),
-            liveTrip(),
           ),
         ),
   ]);

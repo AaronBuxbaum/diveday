@@ -13,7 +13,7 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip, heldSeatCounts, setTripStatus } from "@/db/trips/trips";
 import { completeWaiver } from "@/db/waivers/waivers";
@@ -386,7 +386,10 @@ describe("addDockRider", () => {
     const actor = await staffActor(db, shop.id);
     const trip = await departure(db, shop.id);
     // A rider who comes free, stated by the shop (ADR 20261007-participant-types).
-    await db.update(trips).set({ riderPriceCents: 0 }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ riderPriceCents: 0 })
+      .where(eq(tripsWithDeleted.id, trip.id));
     await gate(db, shop.id, trip.id, { requiresWaiver: false, requiresPayment: true });
 
     const result = await addDockRider(db, rider(shop.id, trip.id, actor));

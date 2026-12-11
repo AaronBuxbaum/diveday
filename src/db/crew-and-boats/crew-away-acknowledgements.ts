@@ -8,9 +8,8 @@ import {
   shops,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { overlappingBlocks } from "@/lib/crew-and-boats/crew-requests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -47,21 +46,21 @@ export async function acknowledgeCrewAway(
   return db.transaction(async (tx) => {
     const [assigned] = await tx
       .select({
-        startsAt: trips.startsAt,
-        endsAt: trips.endsAt,
+        startsAt: tripsWithDeleted.startsAt,
+        endsAt: tripsWithDeleted.endsAt,
         timeZone: shops.timezone,
       })
       .from(tripAssignments)
-      .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
       .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
-      .innerJoin(shops, eq(shops.id, trips.shopId))
+      .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
       .where(
         and(
           eq(tripAssignments.tripId, input.tripId),
           eq(tripAssignments.personId, input.personId),
-          eq(trips.shopId, input.shopId),
+          eq(tripsWithDeleted.shopId, input.shopId),
           eq(peopleWithRemoved.shopId, input.shopId),
-          liveTrip(),
+          isNull(tripsWithDeleted.deletedAt),
         ),
       )
       .limit(1)

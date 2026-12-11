@@ -11,7 +11,7 @@ import {
   personRoles,
   priorVisits,
   rollCallEventsBothSubjects,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -1058,9 +1058,9 @@ describe("a counter arrival queued with no signal", () => {
   it("applies a queued arrival for a departure that has already sailed", async () => {
     const { db, shop, reef, staff, booking } = await readySeat();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(nowDate().getTime() - 3 * HOUR) })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
 
     await expect(
       checkInBooking(db, {

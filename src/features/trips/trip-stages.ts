@@ -1,9 +1,14 @@
-import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, max } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getTripManifests, listUnaccountedForByTrip } from "@/db/boarding/manifests";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { diveSites, peopleWithRemoved, tripDives, tripStageEvents, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import {
+  diveSites,
+  peopleWithRemoved,
+  tripDives,
+  tripStageEvents,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { isStaff } from "@/lib/accounts/authz";
 import {
@@ -78,9 +83,15 @@ export async function recordTripStage(
     if (!roles || !isStaff(roles)) return { ok: false, reason: "staff_not_found" } as const;
 
     const [trip] = await tx
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, input.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!trip) return { ok: false, reason: "trip_unavailable" } as const;

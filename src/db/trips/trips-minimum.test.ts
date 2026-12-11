@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { pagedShopActivity } from "@/db/day/shop-activity";
-import { activityEventsAllAudiences, crewNotices, trips } from "@/db/schema";
+import { activityEventsAllAudiences, crewNotices, tripsWithDeleted } from "@/db/schema";
 import { activityLine } from "@/i18n/activity-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
@@ -348,7 +348,10 @@ describe("cancelDeparturesBelowMinimum", () => {
 
     const second = await cancelDeparturesBelowMinimum(db, { now: NOW });
     expect(second.cancelled.map((row) => row.tripId)).not.toContain(trip.id);
-    const [stored] = await db.select().from(trips).where(eq(trips.id, trip.id));
+    const [stored] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(stored?.offlineMeetingGeneration).not.toBe(0);
   });
 

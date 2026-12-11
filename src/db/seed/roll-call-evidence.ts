@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import {
   causalMeetingDay,
   prepareCausalRollCall,
@@ -7,8 +7,7 @@ import {
 import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
-import { rollCallEventsBothSubjects, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import { rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { seedRollCallEvidenceBatch } from "./roll-call-evidence-batch";
 
@@ -50,9 +49,15 @@ export async function seedRollCallEvidence(
       const day = await causalMeetingDay(tx, value.tripId, value.meetingDay ?? undefined);
       // The same lock order as real writers; bad fixture FKs still fail in SQL.
       await tx
-        .select({ id: trips.id })
-        .from(trips)
-        .where(and(liveTrip(), eq(trips.shopId, value.shopId), eq(trips.id, value.tripId)))
+        .select({ id: tripsWithDeleted.id })
+        .from(tripsWithDeleted)
+        .where(
+          and(
+            isNull(tripsWithDeleted.deletedAt),
+            eq(tripsWithDeleted.shopId, value.shopId),
+            eq(tripsWithDeleted.id, value.tripId),
+          ),
+        )
         .for("no key update");
       const validSubject =
         kind === "crew"

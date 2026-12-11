@@ -7,7 +7,7 @@ import {
   peopleWithRemoved,
   personRoles,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -266,7 +266,10 @@ describe("buddy teams (in-memory PGlite)", () => {
 
   it("refuses a trip that is not scheduled, and a trip id from nowhere", async () => {
     const { db, shop, trip, a, b, staff } = await buddyContext();
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     const members = [diver(a.booking.id), diver(b.booking.id)];
     expect(
       await formBuddyTeam(db, {

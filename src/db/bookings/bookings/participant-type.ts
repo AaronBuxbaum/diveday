@@ -1,4 +1,4 @@
-import { and, eq, getViewSelectedFields, inArray } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray, isNull } from "drizzle-orm";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { effectiveCausalRowsForDb } from "@/db/boarding/roll-call-causal-store";
@@ -16,11 +16,10 @@ import {
   gearItemKind,
   peopleWithRemoved,
   seatMarks,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { dropTrainingMarkWithin } from "@/db/training/training-marks";
 import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
-import { liveTrip } from "@/db/trips/trips-live";
 import { heldSeatCounts } from "@/db/trips/trips-queries";
 import { BLOCKER_CATEGORY } from "@/lib/boarding/readiness";
 import { participantTypeRefusal } from "@/lib/bookings/booking-gates";
@@ -207,8 +206,14 @@ async function changeParticipantType(
     // next and the rail may hold it (`lockSeatDeparture`).
     const [trip] = await tx
       .select()
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, tripId),
+          eq(tripsWithDeleted.shopId, shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("no key update");
     const [booking] = await tx

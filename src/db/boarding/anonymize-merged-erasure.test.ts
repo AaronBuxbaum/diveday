@@ -7,7 +7,7 @@ import {
   rollCallEventsBothSubjects,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -137,7 +137,7 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
       .returning({ id: peopleWithRemoved.id });
     if (!otherPerson) throw new Error("fixture insert failed");
     const [shopTrip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Crew Note Dive",
@@ -145,9 +145,9 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
         endsAt: new Date("2026-11-01T15:00:00.000Z"),
         capacity: 8,
       })
-      .returning({ id: trips.id });
+      .returning({ id: tripsWithDeleted.id });
     const [otherTrip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: otherShop.id,
         title: "Other Shop Dive",
@@ -155,7 +155,7 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
         endsAt: new Date("2026-11-01T15:00:00.000Z"),
         capacity: 8,
       })
-      .returning({ id: trips.id });
+      .returning({ id: tripsWithDeleted.id });
     if (!shopTrip || !otherTrip) throw new Error("fixture insert failed");
     const occurredAt = new Date("2026-10-20T12:00:00.000Z");
     await db.insert(tripAssignments).values({ tripId: shopTrip.id, personId: owner.id });

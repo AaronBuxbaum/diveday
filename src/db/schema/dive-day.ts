@@ -29,7 +29,7 @@ import type { RecoveryOutcome } from "@/lib/trips/disruption-recovery";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
-import { boats, trips } from "./trips";
+import { boats, tripsWithDeleted } from "./trips";
 
 /**
  * The day on the boat: roll call (divers and crew), the pre-departure
@@ -63,7 +63,7 @@ export const rollCallEventsBothSubjects = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /**
      * Seat or crew, always named by the writer: there is no default, so a
      * writer that forgets fails at the database instead of writing a diver row.
@@ -391,7 +391,7 @@ export const preDepartureCheckEvents = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     checklistItemId: uuid("checklist_item_id")
       .notNull()
       .references(() => preDepartureChecklistItems.id, { onDelete: "cascade" }),
@@ -445,7 +445,7 @@ export const rollCallDeckCounts = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /** `departure` or `after_dive_N`, validated against the trip's planned dives. */
     checkpoint: text("checkpoint").notNull(),
     counted: integer("counted").notNull(),
@@ -493,7 +493,7 @@ export const diveParticipationNotes = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     bookingId: uuid("booking_id")
       .notNull()
       .references(() => bookings.id),
@@ -555,16 +555,16 @@ export const boatSnags = pgTable(
     /** The departure whose crew wrote it. */
     notedOnTripId: uuid("noted_on_trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     note: text("note").notNull(),
     notedByPersonId: uuid("noted_by_person_id")
       .notNull()
       .references(() => peopleWithRemoved.id),
     notedAt: timestamp("noted_at", { withTimezone: true }).notNull(),
-    stillThereOnTripId: uuid("still_there_on_trip_id").references(() => trips.id),
+    stillThereOnTripId: uuid("still_there_on_trip_id").references(() => tripsWithDeleted.id),
     stillThereByPersonId: uuid("still_there_by_person_id").references(() => peopleWithRemoved.id),
     stillThereAt: timestamp("still_there_at", { withTimezone: true }),
-    fixedOnTripId: uuid("fixed_on_trip_id").references(() => trips.id),
+    fixedOnTripId: uuid("fixed_on_trip_id").references(() => tripsWithDeleted.id),
     fixedByPersonId: uuid("fixed_by_person_id").references(() => peopleWithRemoved.id),
     fixedAt: timestamp("fixed_at", { withTimezone: true }),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -624,7 +624,7 @@ export const bookingArrivalEvents = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     bookingId: uuid("booking_id")
       .notNull()
       .references(() => bookings.id, { onDelete: "cascade" }),
@@ -684,7 +684,7 @@ export const buddyTeamMembers = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /** Groups the two members of one pair. Writer-generated, no parent row. */
     pairId: uuid("pair_id").notNull(),
     /**
@@ -754,7 +754,7 @@ export const buddyTeamEvents = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /** The team this act was about. No parent row — teams are a grouping, not an entity. */
     pairId: uuid("pair_id").notNull(),
     action: buddyTeamEventAction("action").notNull(),
@@ -825,7 +825,7 @@ export const tripBlowouts = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     /** The staff member who made the call — the go/no-go is a named act. */
     calledByPersonId: uuid("called_by_person_id")
       .notNull()
@@ -970,7 +970,7 @@ export const departureBoatSafetySnapshots = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     boatId: uuid("boat_id")
       .notNull()
       .references(() => boats.id),

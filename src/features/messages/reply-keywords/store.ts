@@ -13,7 +13,6 @@ import {
   shops,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import { markPersonRunningLate } from "@/features/boarding/running-late";
 import {
   type CancellationRefundSeen,
@@ -147,7 +146,7 @@ type CandidateBooking = {
  * Mirrors `selfCancelBooking`'s own pre-checks — a plain `booked` seat on a
  * departure that has not sailed, including the one-hour late-departure buffer
  * (AGENTS.md) — so this never offers to cancel something the domain function
- * would then refuse. The board read carries `liveTrip()`: a departure the shop
+ * would then refuse. The board read carries the `trips` view: a departure the shop
  * took down is not one a diver can be talked into cancelling.
  */
 async function cancellableBookings(
@@ -176,7 +175,6 @@ async function cancellableBookings(
         // Not a minor's seat whose contact a party's lead typed: that mailbox
         // may not cancel it (`seatAddressIsLeadTyped`).
         or(isNull(bookings.contactTypedByLeadAt), isNotNull(bookings.claimedAt)),
-        liveTrip(),
       ),
     )
     .orderBy(asc(trips.startsAt))

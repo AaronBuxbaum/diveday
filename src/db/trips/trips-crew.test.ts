@@ -925,7 +925,7 @@ describe("crewMoveConflicts", () => {
 
   it("ignores a departure that has been taken off the board or called off", async () => {
     // Both are boats nobody is standing on. `check:live-trips` refuses a read
-    // of `trips` that carries neither `liveTrip()` nor a written exemption,
+    // of `trips` that carries neither the `trips` view nor a written exemption,
     // and a called-off departure holds no crew member's hours either.
     const { db, shop } = ctx;
     const timeZone = await honoluluShop(db, shop.id);

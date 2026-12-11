@@ -7,7 +7,7 @@ import {
   recordIncidentDraft,
   startIncidentReport,
 } from "@/db/safety/incident-reports";
-import { incidentReports, personRoles, shops, trips, userAccounts } from "@/db/schema";
+import { incidentReports, personRoles, shops, tripsWithDeleted, userAccounts } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
@@ -199,15 +199,18 @@ describe("filing a report of a missing diver", () => {
   it("never alerts about a rehearsal, or from a demo shop", async () => {
     const rehearsal = await draft(missing);
     await rehearsal.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ isRehearsal: true, isPrivate: true })
-      .where(eq(trips.id, rehearsal.trip.id));
+      .where(eq(tripsWithDeleted.id, rehearsal.trip.id));
     const first = recorder();
     await fileIncidentReport(rehearsal.db, { ...rehearsal.target, provider: first.provider });
     expect(first.sent).toHaveLength(0);
 
     const demo = await draft(missing);
-    await demo.db.update(trips).set({ isRehearsal: false }).where(eq(trips.id, demo.trip.id));
+    await demo.db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: false })
+      .where(eq(tripsWithDeleted.id, demo.trip.id));
     await demo.db.update(shops).set({ isDemo: true }).where(eq(shops.id, demo.shop.id));
     const second = recorder();
     await fileIncidentReport(demo.db, { ...demo.target, provider: second.provider });
@@ -308,7 +311,10 @@ describe("filing a report of a missing diver", () => {
 
   it("never pages for a cancelled departure", async () => {
     const { db, target, trip } = await draft(missing);
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     const { sent, provider } = recorder();
     await fileIncidentReport(db, { ...target, provider });
     expect(sent).toHaveLength(0);

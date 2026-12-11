@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
-import { bookings, peopleWithRemoved, trips, waiverRecords } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { completeWaiver } from "@/db/waivers/waivers-completion";
 import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
@@ -327,9 +327,9 @@ describe("the doctor's page", () => {
     await db.update(bookings).set({ status: "booked" }).where(eq(bookings.id, booking.id));
     const longAgo = new Date("2020-01-01T12:00:00.000Z");
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(longAgo.getTime() - 3_600_000), endsAt: longAgo })
-      .where(eq(trips.id, booking.tripId));
+      .where(eq(tripsWithDeleted.id, booking.tripId));
     await expect(render(token)).rejects.toThrow(`REDIRECT:/ready/${token}`);
   });
 });

@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, gte, lt, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gte, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   courses,
@@ -6,9 +6,9 @@ import {
   peopleWithRemoved,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip, notRehearsal, tripPrimarySiteId } from "@/db/trips/trips";
+import { notRehearsal, tripPrimarySiteId } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import type { FeedTrip } from "./feed-document";
 import type { FeedScope } from "./feed-store";
@@ -46,48 +46,52 @@ export async function listFeedTrips(
   const until = new Date(now.getTime() + FEED_FUTURE_DAYS * 24 * 60 * 60 * 1000);
 
   const conditions = [
-    eq(trips.shopId, input.shopId),
-    eq(trips.status, "scheduled"),
-    gte(trips.endsAt, from),
-    lt(trips.startsAt, until),
+    eq(tripsWithDeleted.shopId, input.shopId),
+    eq(tripsWithDeleted.status, "scheduled"),
+    gte(tripsWithDeleted.endsAt, from),
+    lt(tripsWithDeleted.startsAt, until),
   ];
   // A crew member's own feed reads only their trips; the joins below still fold in the whole crew.
   if (input.scope !== "shop_trips")
     conditions.push(
       exists(
-        sql`(select 1 from ${tripAssignments} as mine where mine.trip_id = ${trips.id} and mine.person_id = ${input.personId})`,
+        sql`(select 1 from ${tripAssignments} as mine where mine.trip_id = ${tripsWithDeleted.id} and mine.person_id = ${input.personId})`,
       ),
     );
 
   const rows = await db
     .select({
-      tripId: trips.id,
-      title: trips.title,
-      tripStartsAt: trips.startsAt,
-      tripEndsAt: trips.endsAt,
-      revision: trips.revision,
+      tripId: tripsWithDeleted.id,
+      title: tripsWithDeleted.title,
+      tripStartsAt: tripsWithDeleted.startsAt,
+      tripEndsAt: tripsWithDeleted.endsAt,
+      revision: tripsWithDeleted.revision,
       courseTitle: courses.title,
       siteName: diveSites.name,
-      meetingPointLabel: trips.meetingPointLabel,
-      meetingPointAddress: trips.meetingPointAddress,
+      meetingPointLabel: tripsWithDeleted.meetingPointLabel,
+      meetingPointAddress: tripsWithDeleted.meetingPointAddress,
       dayNumber: tripScheduleDays.dayNumber,
       dayStartsAt: tripScheduleDays.startsAt,
       dayEndsAt: tripScheduleDays.endsAt,
       crewName: peopleWithRemoved.fullName,
       crewPersonId: tripAssignments.personId,
     })
-    .from(trips)
-    .leftJoin(courses, eq(courses.id, trips.courseId))
-    .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
+    .from(tripsWithDeleted)
+    .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
+    .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
     // Left, not inner: a trip with no `trip_schedule_days` rows is a
     // single-day trip whose span lives on the trip row itself. An inner join
     // silently drops those, which for a calendar means a captain's departure
     // is simply missing — the exact failure this feature exists to prevent.
-    .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, trips.id))
-    .leftJoin(tripAssignments, eq(tripAssignments.tripId, trips.id))
+    .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, tripsWithDeleted.id))
+    .leftJoin(tripAssignments, eq(tripAssignments.tripId, tripsWithDeleted.id))
     .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
-    .where(and(...conditions, liveTrip(), notRehearsal()))
-    .orderBy(asc(trips.startsAt), asc(tripScheduleDays.dayNumber), asc(peopleWithRemoved.fullName));
+    .where(and(...conditions, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)))
+    .orderBy(
+      asc(tripsWithDeleted.startsAt),
+      asc(tripScheduleDays.dayNumber),
+      asc(peopleWithRemoved.fullName),
+    );
 
   // A row is (trip × day × crew member), so fold back to one entry per
   // trip-day carrying the whole crew list.

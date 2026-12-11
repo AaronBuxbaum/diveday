@@ -17,7 +17,7 @@ import {
   rentalFitProfiles,
   rollCallEventsBothSubjects,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
   waiverTemplates,
@@ -824,7 +824,8 @@ describe("commitContactImport — prior visits and imported payment history", ()
     const { db, shop } = ctx;
     const importer = await accountPersonId(db, DEV_STAFF_LOGINS.owner.email);
     const before = {
-      trips: (await db.select().from(trips).where(eq(trips.shopId, shop.id))).length,
+      trips: (await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.shopId, shop.id)))
+        .length,
       bookings: (await db.select().from(bookings).where(eq(bookings.shopId, shop.id))).length,
       rollCall: (
         await db
@@ -836,7 +837,8 @@ describe("commitContactImport — prior visits and imported payment history", ()
     };
     await commitContactImport(db, shop.id, prepareContactImport(bookingsExport), importer);
     expect({
-      trips: (await db.select().from(trips).where(eq(trips.shopId, shop.id))).length,
+      trips: (await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.shopId, shop.id)))
+        .length,
       bookings: (await db.select().from(bookings).where(eq(bookings.shopId, shop.id))).length,
       rollCall: (
         await db

@@ -23,7 +23,7 @@ import {
   peopleWithRemoved,
   priorVisits,
   shops,
-  trips as tripTable,
+  tripsWithDeleted as tripTable,
   waiverRecords,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";

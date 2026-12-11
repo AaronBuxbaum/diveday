@@ -30,7 +30,7 @@ import {
   personRoles,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { setShopShoreAlertContact } from "@/db/shop-setup/shops";
@@ -78,7 +78,10 @@ async function departure(endedAgo: number, opts: { rehearsal?: boolean; title?: 
   });
   if (!trip) throw new Error("trip insert failed");
   if (opts.rehearsal) {
-    await db.update(trips).set({ isRehearsal: true, isPrivate: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isRehearsal: true, isPrivate: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
   }
   const [staff] = await listStaff(db, shop.id);
   const [person] = await db
@@ -139,9 +142,9 @@ describe("sendStaleRollCallAlerts", () => {
       expect(JSON.stringify(notification)).not.toContain("Ana Ruiz");
     }
     const [row] = await db
-      .select({ alertedAt: trips.rollCallAlertedAt })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ alertedAt: tripsWithDeleted.rollCallAlertedAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.alertedAt).toEqual(NOW);
 
     // Once per departure, however many passes still see it open.
@@ -222,9 +225,9 @@ describe("sendStaleRollCallAlerts", () => {
     await sendStaleRollCallAlerts(soon.db, { now: NOW, origin: ORIGIN, provider });
     expect(sent).toEqual([]);
     const rows = await soon.db
-      .select({ alertedAt: trips.rollCallAlertedAt })
-      .from(trips)
-      .where(inArray(trips.id, [soon.trip.id, old.trip.id]));
+      .select({ alertedAt: tripsWithDeleted.rollCallAlertedAt })
+      .from(tripsWithDeleted)
+      .where(inArray(tripsWithDeleted.id, [soon.trip.id, old.trip.id]));
     expect(rows.every((row) => row.alertedAt === null)).toBe(true);
   });
 
@@ -276,9 +279,9 @@ describe("sendStaleRollCallAlerts", () => {
     ).rejects.toThrow("push exploded");
     pushFault.throws = false;
     const [row] = await db
-      .select({ alertedAt: trips.rollCallAlertedAt })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ alertedAt: tripsWithDeleted.rollCallAlertedAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.alertedAt).toBeNull();
 
     const retry = recorder();
@@ -298,9 +301,9 @@ describe("sendStaleRollCallAlerts", () => {
     });
     expect(summary).toMatchObject({ alerted: 0, released: 1 });
     const [row] = await db
-      .select({ alertedAt: trips.rollCallAlertedAt })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ alertedAt: tripsWithDeleted.rollCallAlertedAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(row?.alertedAt).toBeNull();
   });
 
@@ -320,9 +323,12 @@ describe("sendStaleRollCallAlerts", () => {
       sent.filter((notification) => notification.kind === "roll_call_stale_shore");
     const claims = async (tripId: string) => {
       const [row] = await ctx.db
-        .select({ owners: trips.rollCallAlertedAt, shore: trips.rollCallShoreAlertedAt })
-        .from(trips)
-        .where(eq(trips.id, tripId));
+        .select({
+          owners: tripsWithDeleted.rollCallAlertedAt,
+          shore: tripsWithDeleted.rollCallShoreAlertedAt,
+        })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, tripId));
       return row;
     };
 
@@ -498,7 +504,10 @@ describe("sendStaleRollCallAlerts", () => {
       await consentedShore();
       await departure(2 * HOUR, { rehearsal: true, title: "Practice" });
       const canceled = await departure(2 * HOUR, { title: "Blown out" });
-      await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, canceled.trip.id));
+      await ctx.db
+        .update(tripsWithDeleted)
+        .set(calledOffColumns())
+        .where(eq(tripsWithDeleted.id, canceled.trip.id));
       const first = recorder();
       await sendStaleRollCallAlerts(ctx.db, { now: NOW, origin: ORIGIN, provider: first.provider });
       expect(toShore(first.sent)).toEqual([]);

@@ -7,7 +7,7 @@ import {
   peopleWithRemoved,
   shops,
   tripChangeEvents,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -152,7 +152,10 @@ describe("trip records (in-memory PGlite)", () => {
     expect((await getTripWithBooked(db, shop.id, trip.id))?.wetsuitThicknessMm).toBeNull();
     await expect(
       db.transaction((tx) =>
-        tx.update(trips).set({ wetsuitThicknessMm: 11 }).where(eq(trips.id, trip.id)),
+        tx
+          .update(tripsWithDeleted)
+          .set({ wetsuitThicknessMm: 11 })
+          .where(eq(tripsWithDeleted.id, trip.id)),
       ),
     ).rejects.toThrow();
   });

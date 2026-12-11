@@ -4,7 +4,13 @@ import { expect, it } from "vitest";
 import { cancelDeparture } from "@/db/boarding/aboard-at-sea";
 import { confirmBookingIdentity, createBooking } from "@/db/bookings/bookings";
 import { claimDueHeldSends } from "@/db/messages/held-sends.test-support";
-import { bookings, peopleWithRemoved, shops, tripScheduleDays, trips } from "@/db/schema";
+import {
+  bookings,
+  peopleWithRemoved,
+  shops,
+  tripScheduleDays,
+  tripsWithDeleted,
+} from "@/db/schema";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
@@ -97,9 +103,9 @@ describePostgres("initial held reschedule revision fence", () => {
       .where(eq(bookings.id, booking.bookingId));
     expect(missed?.from).toEqual(previousStartsAt);
     const [currentTrip] = await pg.db
-      .select({ toldStartsAt: trips.diversToldStartsAt })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ toldStartsAt: tripsWithDeleted.diversToldStartsAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(currentTrip?.toldStartsAt).toBeNull();
     expect(await heldRows(pg.db, { kind: "trip_rescheduled" })).toEqual([]);
 
@@ -144,9 +150,9 @@ describePostgres("initial held reschedule revision fence", () => {
       if (kind === "past") {
         const pastStartsAt = new Date(now.getTime() - HOUR_MS);
         await pg.db
-          .update(trips)
+          .update(tripsWithDeleted)
           .set({ startsAt: pastStartsAt, endsAt: now })
-          .where(eq(trips.id, trip.id));
+          .where(eq(tripsWithDeleted.id, trip.id));
         await pg.db
           .update(tripScheduleDays)
           .set({ startsAt: pastStartsAt, endsAt: now })
@@ -154,9 +160,9 @@ describePostgres("initial held reschedule revision fence", () => {
       }
       if (kind === "rehearsal") {
         await pg.db
-          .update(trips)
+          .update(tripsWithDeleted)
           .set({ isRehearsal: true, isPrivate: true })
-          .where(eq(trips.id, trip.id));
+          .where(eq(tripsWithDeleted.id, trip.id));
       }
       await holdRescheduleNotice(pg.db, {
         shopId: shop.id,
@@ -267,14 +273,14 @@ describePostgres("initial held reschedule revision fence", () => {
     });
     const startsAt = new Date(now.getTime() + 12 * HOUR_MS);
     await pg.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt,
         endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
         minimumBookings: 2,
         minimumDecisionHours: 24,
       })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     const providerEntered = barrier();
     const releaseProvider = barrier();
     let providerCalls = 0;
@@ -363,7 +369,10 @@ describePostgres("initial held reschedule revision fence", () => {
     const releaseWriter = barrier();
     const cancel = pg.connect().transaction(async (tx) => {
       await lockTripRevisionNotificationFence(tx, shop.id, trip.id, "revision-write");
-      await tx.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
+      await tx
+        .update(tripsWithDeleted)
+        .set(calledOffColumns())
+        .where(eq(tripsWithDeleted.id, trip.id));
       writerReady.resolve();
       await releaseWriter.promise;
     });
@@ -453,12 +462,12 @@ describePostgres("initial held reschedule revision fence", () => {
     const move = pg.connect().transaction(async (tx) => {
       await lockTripRevisionNotificationFence(tx, shop.id, trip.id, "revision-write");
       await tx
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
           startsAt: new Date(trip.startsAt.getTime() + HOUR_MS),
           endsAt: new Date(trip.endsAt.getTime() + HOUR_MS),
         })
-        .where(and(eq(trips.id, trip.id), eq(trips.shopId, shop.id)));
+        .where(and(eq(tripsWithDeleted.id, trip.id), eq(tripsWithDeleted.shopId, shop.id)));
       writerReady.resolve();
       await releaseWriter.promise;
     });
@@ -489,7 +498,10 @@ describePostgres("initial held reschedule revision fence", () => {
 
     await expect(send).resolves.toMatchObject({ told: 0, failed: 0 });
     expect(providerCalls).toBe(0);
-    const [current] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+    const [current] = await pg.db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(current?.revision).toBe(trip.revision + 1);
     // The stale claimed row is replaced with a fresh hold carrying the same
     // last-told start, so a later dispatch can tell divers the current time.
@@ -641,7 +653,10 @@ describePostgres("initial held reschedule revision fence", () => {
       now,
     });
 
-    const [current] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+    const [current] = await pg.db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(current?.diversToldStartsAt).toEqual(original);
     const pending = await heldRows(pg.db, { shopId: shop.id });
     expect(pending).toHaveLength(1);
@@ -705,9 +720,9 @@ describePostgres("initial held reschedule revision fence", () => {
     ).toBeNull();
 
     const [currentTrip] = await pg.db
-      .select({ toldStartsAt: trips.diversToldStartsAt })
-      .from(trips)
-      .where(eq(trips.id, trip.id));
+      .select({ toldStartsAt: tripsWithDeleted.diversToldStartsAt })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     const [currentBooking] = await pg.db
       .select({ missedFrom: bookings.rescheduleMissedFrom })
       .from(bookings)
@@ -728,9 +743,9 @@ describePostgres("initial held reschedule revision fence", () => {
           .where(eq(bookings.id, booking.bookingId));
       } else if (kind === "rehearsal") {
         await pg.db
-          .update(trips)
+          .update(tripsWithDeleted)
           .set({ isRehearsal: true, isPrivate: true })
-          .where(eq(trips.id, trip.id));
+          .where(eq(tripsWithDeleted.id, trip.id));
       }
       const nextStart =
         kind === "past"
@@ -743,9 +758,9 @@ describePostgres("initial held reschedule revision fence", () => {
         }),
       ).resolves.toMatchObject({ ok: true });
       const [current] = await pg.db
-        .select({ diversToldStartsAt: trips.diversToldStartsAt })
-        .from(trips)
-        .where(eq(trips.id, trip.id));
+        .select({ diversToldStartsAt: tripsWithDeleted.diversToldStartsAt })
+        .from(tripsWithDeleted)
+        .where(eq(tripsWithDeleted.id, trip.id));
       expect(current?.diversToldStartsAt).toBeNull();
     },
   );

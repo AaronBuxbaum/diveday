@@ -1,6 +1,6 @@
 import { type AnyColumn, and, gte, inArray, lt, or, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { tripScheduleDays, trips } from "@/db/schema";
+import { type TripRows, tripScheduleDays } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import type { MeetingWindow } from "@/lib/trips/trip-phase";
 
@@ -48,11 +48,11 @@ export async function meetingWindowsByTrip(
  * starting inside it, so day two of a course that began yesterday is today's
  * too. The rule `listShopDayDepartures` and `meetsOnShopDay` keep.
  */
-export function meetsOnShopDaySql(day: { from: Date; to: Date }): SQL {
+export function meetsOnShopDaySql(trip: TripRows, day: { from: Date; to: Date }): SQL {
   return or(
-    and(gte(trips.startsAt, day.from), lt(trips.startsAt, day.to)),
+    and(gte(trip.startsAt, day.from), lt(trip.startsAt, day.to)),
     inArray(
-      trips.id,
+      trip.id,
       sql`(select ${tripScheduleDays.tripId} from ${tripScheduleDays} where ${tripScheduleDays.startsAt} >= ${day.from.toISOString()}::timestamptz and ${tripScheduleDays.startsAt} < ${day.to.toISOString()}::timestamptz)`,
     ),
   ) as SQL;

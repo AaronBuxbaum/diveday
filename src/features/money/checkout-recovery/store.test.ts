@@ -9,7 +9,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { setShopTimezone } from "@/db/shop-setup/shops";
 import { setShopFeature, setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
@@ -609,7 +609,10 @@ describe("sendDueCheckoutRecoveries", () => {
 
   it("never emails a checkout whose trip was canceled since it started", async () => {
     const { db, tripId, checkoutId } = await pendingCheckoutContext(3);
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, tripId));
 
     const email = fakeEmail();
     const summary = await sendDueCheckoutRecoveries(db, {
@@ -707,12 +710,12 @@ describe("sendDueCheckoutRecoveries", () => {
     // Trips never leave "scheduled" on departure — only a backdated startsAt
     // simulates a boat that already sailed.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(NOW.getTime() - HOUR_MS),
         endsAt: new Date(NOW.getTime() - HOUR_MS / 2),
       })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
 
     const email = fakeEmail();
     const summary = await sendDueCheckoutRecoveries(db, {
@@ -737,12 +740,12 @@ describe("sendDueCheckoutRecoveries", () => {
     // Trips never leave "scheduled" on departure — only a backdated startsAt
     // simulates a boat that already sailed.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(NOW.getTime() - HOUR_MS),
         endsAt: new Date(NOW.getTime() - HOUR_MS / 2),
       })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
 
     const email = fakeEmail();
     const first = await sendDueCheckoutRecoveries(db, {

@@ -8,7 +8,7 @@ import {
   cards,
   peopleWithRemoved,
   type SpecialtyCertification,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { DAY_MS } from "@/lib/time/clock";
 
@@ -153,7 +153,7 @@ function waitingOn(kind: CardKind, shopId: string) {
 const personJoin = (shopId: string) =>
   and(eq(peopleWithRemoved.id, cards.personId), eq(peopleWithRemoved.shopId, shopId));
 const sessionJoin = (shopId: string) =>
-  and(eq(trips.id, cards.issuedFromTripId), eq(trips.shopId, shopId));
+  and(eq(tripsWithDeleted.id, cards.issuedFromTripId), eq(tripsWithDeleted.shopId, shopId));
 
 /**
  * Every card the shop issued and has not marked processed, of every kind and
@@ -173,12 +173,11 @@ export async function listCardsToProcess(db: DbExecutor, shopId: string): Promis
           level: levelCardLevel,
           personId: peopleWithRemoved.id,
           fullName: peopleWithRemoved.fullName,
-          courseId: trips.courseId,
+          courseId: tripsWithDeleted.courseId,
         })
         .from(cards)
         .innerJoin(peopleWithRemoved, personJoin(shopId))
-        // diveday:allow-deleted-trips: a card earned on a session since deleted is still the diver's to submit.
-        .leftJoin(trips, sessionJoin(shopId))
+        .leftJoin(tripsWithDeleted, sessionJoin(shopId))
         .where(waitingOn("level", shopId)),
     () =>
       db
@@ -188,12 +187,11 @@ export async function listCardsToProcess(db: DbExecutor, shopId: string): Promis
           issuedAt: cards.issuedByShopAt,
           personId: peopleWithRemoved.id,
           fullName: peopleWithRemoved.fullName,
-          courseId: trips.courseId,
+          courseId: tripsWithDeleted.courseId,
         })
         .from(cards)
         .innerJoin(peopleWithRemoved, personJoin(shopId))
-        // diveday:allow-deleted-trips: a card earned on a session since deleted is still the diver's to submit.
-        .leftJoin(trips, sessionJoin(shopId))
+        .leftJoin(tripsWithDeleted, sessionJoin(shopId))
         .where(waitingOn("nitrox", shopId)),
     () =>
       db
@@ -204,12 +202,11 @@ export async function listCardsToProcess(db: DbExecutor, shopId: string): Promis
           specialty: specialtyCardSpecialty,
           personId: peopleWithRemoved.id,
           fullName: peopleWithRemoved.fullName,
-          courseId: trips.courseId,
+          courseId: tripsWithDeleted.courseId,
         })
         .from(cards)
         .innerJoin(peopleWithRemoved, personJoin(shopId))
-        // diveday:allow-deleted-trips: a card earned on a session since deleted is still the diver's to submit.
-        .leftJoin(trips, sessionJoin(shopId))
+        .leftJoin(tripsWithDeleted, sessionJoin(shopId))
         .where(waitingOn("specialty", shopId)),
   ]);
   const list: CardToProcess[] = [];

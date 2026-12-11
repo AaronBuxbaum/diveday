@@ -6,7 +6,7 @@ import {
   interests,
   recapPulses,
   rollCallEventsBothSubjects,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, dateAt } from "./clock";
@@ -21,11 +21,11 @@ export async function seedDeskFollowThrough(
     .select({
       bookingId: bookings.id,
       personId: bookings.personId,
-      tripId: trips.id,
-      endedAt: trips.endsAt,
+      tripId: tripsWithDeleted.id,
+      endedAt: tripsWithDeleted.endsAt,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(
       rollCallEventsBothSubjects,
       and(
@@ -38,10 +38,10 @@ export async function seedDeskFollowThrough(
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
+        eq(tripsWithDeleted.description, "Sailed. Kept in the log for the shop's monthly numbers."),
       ),
     )
-    .orderBy(asc(trips.startsAt), asc(bookings.createdAt))
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(bookings.createdAt))
     .limit(2);
   if (sailed.length)
     await db.insert(recapPulses).values(

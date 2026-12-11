@@ -19,7 +19,7 @@ import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { courses } from "./courses";
 import { deals } from "./payments";
-import { trips } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * Everyone who wants a seat: one table, one lifecycle (ADR
@@ -102,7 +102,7 @@ export const interests = pgTable(
     phone: text("phone"),
 
     // departure
-    tripId: uuid("trip_id").references(() => trips.id),
+    tripId: uuid("trip_id").references(() => tripsWithDeleted.id),
 
     // date
     courseId: uuid("course_id").references(() => courses.id),

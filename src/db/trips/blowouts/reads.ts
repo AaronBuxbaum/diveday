@@ -14,11 +14,11 @@ import {
   tripBlowoutDivers,
   tripBlowouts,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { listNonBoatOfferOptions } from "@/db/trips/blowout-alternatives";
 import { readRecoveryActivities } from "@/db/trips/recovery-activities";
 import { listStaff } from "@/db/trips/trips-crew";
-import { liveTrip } from "@/db/trips/trips-live";
 import { getTripRoster } from "@/db/trips/trips-manifest";
 import { seatHeld, seatNotCancelled } from "@/db/trips/trips-queries";
 import { getTripWithBooked, rollCallStartedOn } from "@/db/trips/trips-record";
@@ -73,37 +73,39 @@ export async function listDayBlowoutDepartures(
 ): Promise<DayBlowoutDepartureRow[]> {
   const rows = await db
     .select({
-      id: trips.id,
-      title: trips.title,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
-      status: trips.status,
+      id: tripsWithDeleted.id,
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+      status: tripsWithDeleted.status,
       booked: count(bookings.id),
       calledOff:
-        sql<boolean>`exists (select 1 from ${tripBlowouts} where ${tripBlowouts.tripId} = ${trips.id} and ${tripBlowouts.shopId} = ${shopId})`.mapWith(
+        sql<boolean>`exists (select 1 from ${tripBlowouts} where ${tripBlowouts.tripId} = ${tripsWithDeleted.id} and ${tripBlowouts.shopId} = ${shopId})`.mapWith(
           Boolean,
         ),
-      rollCallStarted: rollCallStartedOn(trips.id),
+      rollCallStarted: rollCallStartedOn(tripsWithDeleted.id),
       unsent:
-        sql<number>`(select count(*) from ${tripBlowoutDivers} inner join ${tripBlowouts} on ${tripBlowouts.id} = ${tripBlowoutDivers.blowoutId} where ${tripBlowouts.tripId} = ${trips.id} and ${tripBlowouts.shopId} = ${shopId} and ${tripBlowoutDivers.messageStatus} in ('pending', 'sending', 'failed'))`.mapWith(
+        sql<number>`(select count(*) from ${tripBlowoutDivers} inner join ${tripBlowouts} on ${tripBlowouts.id} = ${tripBlowoutDivers.blowoutId} where ${tripBlowouts.tripId} = ${tripsWithDeleted.id} and ${tripBlowouts.shopId} = ${shopId} and ${tripBlowoutDivers.messageStatus} in ('pending', 'sending', 'failed'))`.mapWith(
           Number,
         ),
     })
-    .from(trips)
+    .from(tripsWithDeleted)
     .leftJoin(
       bookings,
-      and(eq(bookings.tripId, trips.id), eq(bookings.shopId, shopId), seatNotCancelled),
+      and(eq(bookings.tripId, tripsWithDeleted.id), eq(bookings.shopId, shopId), seatNotCancelled),
     )
     .where(
       and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        gte(trips.startsAt, bounds.from),
-        lt(trips.startsAt, bounds.to),
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          gte(tripsWithDeleted.startsAt, bounds.from),
+          lt(tripsWithDeleted.startsAt, bounds.to),
+        ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id)
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+    .groupBy(tripsWithDeleted.id)
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
   if (rows.length === 0) return [];
   const crewRows = await db
     .select({ tripId: tripAssignments.tripId, fullName: peopleWithRemoved.fullName })
@@ -203,7 +205,7 @@ export async function getTripBlowout(
     ? await db
         .select({ id: trips.id, title: trips.title, startsAt: trips.startsAt })
         .from(trips)
-        .where(and(eq(trips.shopId, shopId), inArray(trips.id, offeredIds), liveTrip()))
+        .where(and(eq(trips.shopId, shopId), inArray(trips.id, offeredIds)))
     : [];
   const offeredById = new Map(offeredTrips.map((trip) => [trip.id, trip]));
 
@@ -227,7 +229,6 @@ export async function getTripBlowout(
             isNull(bookings.identityUnconfirmedAt),
             ne(trips.id, tripId),
             eq(trips.status, "scheduled"),
-            liveTrip(),
           ),
         )
         .orderBy(asc(trips.startsAt), asc(trips.title), asc(bookings.id))
@@ -371,36 +372,38 @@ export async function weatherCallsInWindow(
   const called = and(
     eq(tripBlowouts.shopId, shopId),
     eq(tripBlowouts.cause, "weather"),
-    eq(trips.shopId, shopId),
+    eq(tripsWithDeleted.shopId, shopId),
     // A call the shop took back and sailed keeps its blow-out row; it was not
     // a departure the weather took (dive-domain review F2).
-    eq(trips.status, "cancelled"),
-    gte(trips.startsAt, window.startUtc),
-    lt(trips.startsAt, window.endUtc),
+    eq(tripsWithDeleted.status, "cancelled"),
+    gte(tripsWithDeleted.startsAt, window.startUtc),
+    lt(tripsWithDeleted.startsAt, window.endUtc),
   );
   const [departureRows, diverRows, refundRows, movedRows] = await queryAll(db, [
     () =>
       db
         .select({
           departures: count(tripBlowouts.id),
-          days: sql<number>`count(distinct to_char(${trips.startsAt} at time zone ${window.timeZone}::text, 'YYYY-MM-DD'))`,
+          days: sql<number>`count(distinct to_char(${tripsWithDeleted.startsAt} at time zone ${window.timeZone}::text, 'YYYY-MM-DD'))`,
         })
         .from(tripBlowouts)
-        .innerJoin(trips, eq(trips.id, tripBlowouts.tripId))
-        .where(and(called, liveTrip())),
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripBlowouts.tripId))
+        .where(and(called, isNull(tripsWithDeleted.deletedAt))),
     () =>
       db
         .select({ divers: count(tripBlowoutDivers.id) })
         .from(tripBlowoutDivers)
         .innerJoin(tripBlowouts, eq(tripBlowouts.id, tripBlowoutDivers.blowoutId))
-        .innerJoin(trips, eq(trips.id, tripBlowouts.tripId))
-        .where(and(called, liveTrip(), eq(tripBlowoutDivers.shopId, shopId))),
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripBlowouts.tripId))
+        .where(
+          and(called, isNull(tripsWithDeleted.deletedAt), eq(tripBlowoutDivers.shopId, shopId)),
+        ),
     () =>
       db
         .select({ cents: sql<string>`coalesce(sum(${bookingPayments.amountCents}), 0)` })
         .from(tripBlowoutDivers)
         .innerJoin(tripBlowouts, eq(tripBlowouts.id, tripBlowoutDivers.blowoutId))
-        .innerJoin(trips, eq(trips.id, tripBlowouts.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripBlowouts.tripId))
         .innerJoin(
           bookingPayments,
           and(
@@ -409,13 +412,15 @@ export async function weatherCallsInWindow(
             eq(bookingPayments.status, "refunded"),
           ),
         )
-        .where(and(called, liveTrip(), eq(tripBlowoutDivers.shopId, shopId))),
+        .where(
+          and(called, isNull(tripsWithDeleted.deletedAt), eq(tripBlowoutDivers.shopId, shopId)),
+        ),
     () =>
       db
         .select({ moved: countDistinct(tripBlowoutDivers.id) })
         .from(tripBlowoutDivers)
         .innerJoin(tripBlowouts, eq(tripBlowouts.id, tripBlowoutDivers.blowoutId))
-        .innerJoin(trips, eq(trips.id, tripBlowouts.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripBlowouts.tripId))
         .innerJoin(
           bookings,
           and(
@@ -427,7 +432,9 @@ export async function weatherCallsInWindow(
             lt(bookings.createdAt, sql`${tripBlowouts.calledAt} + interval '30 days'`),
           ),
         )
-        .where(and(called, liveTrip(), eq(tripBlowoutDivers.shopId, shopId))),
+        .where(
+          and(called, isNull(tripsWithDeleted.deletedAt), eq(tripBlowoutDivers.shopId, shopId)),
+        ),
   ]);
   return {
     departures: Number(departureRows[0]?.departures ?? 0),

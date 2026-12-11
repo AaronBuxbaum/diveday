@@ -1,5 +1,17 @@
 import { createHash } from "node:crypto";
-import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  getViewSelectedFields,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import type { AppDb, DbExecutor } from "@/db/client";
@@ -13,7 +25,7 @@ import {
   shops,
   trips,
 } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import {
@@ -336,8 +348,7 @@ export async function retryOwedFlySafeCorrections(
         isNotNull(bookings.flySafeHoursTold),
         isNull(bookings.flySafeCorrectedAt),
         eq(trips.status, "scheduled"),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
         gte(trips.endsAt, new Date(input.now.getTime() - FLY_SAFE_CORRECTION_WINDOW_MS)),
       ),
     );
@@ -528,12 +539,10 @@ async function readFlySafeFollowUps(
   { bookingId: string; name: string; status: "queued" | "follow_up"; fingerprint: string }[]
 > {
   const [trip] = await db
-    .select({ trip: trips, shop: shops })
+    .select({ trip: getViewSelectedFields(trips), shop: shops })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(
-      and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
-    )
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
     .limit(1);
   if (!trip) return [];
   const seats = await db
@@ -699,8 +708,7 @@ export async function listShopFlySafeFollowUps(db: AppDb, input: { shopId: strin
     .where(
       and(
         eq(trips.shopId, input.shopId),
-        liveTrip(),
-        notRehearsal(),
+        notRehearsal(trips),
         isNotNull(bookings.flySafeHoursTold),
       ),
     );
@@ -882,12 +890,10 @@ export async function sendFlySafeCorrections(
   const send = input.send ?? sendNotification;
   const now = input.now ?? nowDate();
   const [row] = await db
-    .select({ trip: trips, shop: shops })
+    .select({ trip: getViewSelectedFields(trips), shop: shops })
     .from(trips)
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(
-      and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
-    )
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
     .limit(1);
   if (row?.trip.status !== "scheduled") return outcome;
   // diveday:allow-departure-offset: the longest fly-safe wait after the boat is due back, not a lateness grace.

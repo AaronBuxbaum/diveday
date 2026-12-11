@@ -4,6 +4,7 @@ import {
   count,
   desc,
   eq,
+  getViewSelectedFields,
   gt,
   gte,
   inArray,
@@ -33,6 +34,7 @@ import {
   tripSeriesCrew,
   tripSeriesSkips,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
 import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
@@ -89,7 +91,6 @@ import {
   seatStandingCrew,
   setTripCrew,
 } from "./trips-crew";
-import { liveTrip } from "./trips-live";
 import {
   boatCertifiedPassengers,
   boatServiceWindowOf,
@@ -107,7 +108,7 @@ import {
 
 /** Where a materialization pass reads its per-occurrence shape from. */
 type InstanceTemplate = {
-  trip: typeof trips.$inferSelect;
+  trip: typeof tripsWithDeleted.$inferSelect;
   requirement: CopiedRequirement | null;
   days: Array<{ startsAt: Date; endsAt: Date }>;
   drafts: Array<{
@@ -178,13 +179,13 @@ async function loadTemplate(
   // The template's requirement row rides on the same read: a
   // second statement would cost the batched roll one more round trip.
   const [row] = await tx
-    .select({ trip: trips, requirement: copiedRequirementColumns })
+    .select({ trip: getViewSelectedFields(trips), requirement: copiedRequirementColumns })
     .from(trips)
     .leftJoin(
       tripRequirements,
       and(eq(tripRequirements.tripId, trips.id), eq(tripRequirements.shopId, trips.shopId)),
     )
-    .where(and(eq(trips.seriesId, seriesId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.seriesId, seriesId), eq(trips.shopId, shopId)))
     .orderBy(desc(trips.startsAt))
     .limit(1);
   if (!row) return null;
@@ -234,19 +235,14 @@ async function spokenForDates(
   const [taken, skipped] = await queryAll(tx, [
     () =>
       tx
-        .select({ date: trips.seriesOccurrenceDate })
-        .from(trips)
-        // diveday:allow-deleted-trips: this asks whether the cadence slot has ever
-        // been materialized, not whether it is on the board. A deleted instance
-        // also leaves a `trip_series_skips` row, so the roll is refused that date
-        // twice over — and reading the tombstone is the half that survives
-        // somebody deleting the skip.
+        .select({ date: tripsWithDeleted.seriesOccurrenceDate })
+        .from(tripsWithDeleted)
         .where(
           and(
-            eq(trips.seriesId, series.id),
-            eq(trips.shopId, series.shopId),
-            gte(trips.seriesOccurrenceDate, range.from),
-            lte(trips.seriesOccurrenceDate, range.through),
+            eq(tripsWithDeleted.seriesId, series.id),
+            eq(tripsWithDeleted.shopId, series.shopId),
+            gte(tripsWithDeleted.seriesOccurrenceDate, range.from),
+            lte(tripsWithDeleted.seriesOccurrenceDate, range.through),
           ),
         ),
     () =>
@@ -384,7 +380,6 @@ async function weeksOnBoardInYard(
       and(
         eq(trips.seriesId, series.id),
         eq(trips.shopId, series.shopId),
-        liveTrip(),
         eq(trips.status, "scheduled"),
         eq(trips.diveMode, "boat"),
         eq(trips.boatId, boatId),
@@ -579,7 +574,7 @@ async function materializeWindow(
 
 /** What {@link materializeWindow} put on the board, and the dates the yard kept off it. */
 type MaterializedWindow = {
-  created: Array<typeof trips.$inferSelect>;
+  created: Array<typeof tripsWithDeleted.$inferSelect>;
   inTheYard: CalendarDate[];
 };
 
@@ -973,7 +968,7 @@ export async function getTripSeriesSummary(
     .from(trips)
     .innerJoin(tripSeries, and(eq(tripSeries.id, trips.seriesId), eq(tripSeries.shopId, shopId)))
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!row) return null;
   const [counts] = await db
@@ -984,7 +979,7 @@ export async function getTripSeriesSummary(
     .from(trips)
     // Same reasoning as the skips read above: the shop condition travels with
     // the query, not with the caller's confidence in the series id.
-    .where(and(eq(trips.seriesId, row.series.id), eq(trips.shopId, shopId), liveTrip()));
+    .where(and(eq(trips.seriesId, row.series.id), eq(trips.shopId, shopId)));
   // Who "Cancel every upcoming date" would reach, and how many of them have
   // money with the shop: the confirm says both before anybody taps it.
   const [reach] = await db
@@ -1000,7 +995,6 @@ export async function getTripSeriesSummary(
     )
     .where(
       and(
-        liveTrip(),
         eq(trips.seriesId, row.series.id),
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
@@ -1076,7 +1070,6 @@ export async function listRunningPublicSeries(
         // never considers is not one the board may promise more of.
         gt(tripSeries.weekdayMask, 0),
         ne(tripSeries.anchorDate, ""),
-        liveTrip(),
         eq(trips.status, "scheduled"),
         eq(trips.isPrivate, false),
         gt(trips.startsAt, now),
@@ -1121,7 +1114,7 @@ async function seriesTemplatesThatCanRoll(
     })
     .from(trips)
     .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, trips.shopId)))
-    .where(and(inArray(trips.seriesId, seriesIds), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(inArray(trips.seriesId, seriesIds), eq(trips.shopId, shopId)))
     .orderBy(trips.seriesId, desc(trips.startsAt));
   return new Set(
     templates
@@ -1145,7 +1138,7 @@ export async function getLatestSeriesInstance(db: AppDb, shopId: string, seriesI
   const [row] = await db
     .select()
     .from(trips)
-    .where(and(eq(trips.seriesId, seriesId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.seriesId, seriesId), eq(trips.shopId, shopId)))
     .orderBy(desc(trips.startsAt))
     .limit(1);
   return row ?? null;
@@ -1197,25 +1190,27 @@ export async function listOffCadenceSeriesTrips(
   if (!series) return [];
   const rows = await db
     .select({
-      id: trips.id,
-      title: trips.title,
-      startsAt: trips.startsAt,
-      occurrenceDate: trips.seriesOccurrenceDate,
+      id: tripsWithDeleted.id,
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      occurrenceDate: tripsWithDeleted.seriesOccurrenceDate,
       booked: count(bookings.id),
     })
-    .from(trips)
-    .leftJoin(bookings, and(eq(bookings.tripId, trips.id), seatNotCancelled))
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, and(eq(bookings.tripId, tripsWithDeleted.id), seatNotCancelled))
     .where(
       and(
-        liveTrip(),
-        eq(trips.seriesId, seriesId),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        gte(trips.startsAt, now),
+        and(
+          eq(tripsWithDeleted.seriesId, seriesId),
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gte(tripsWithDeleted.startsAt, now),
+        ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id)
-    .orderBy(asc(trips.startsAt));
+    .groupBy(tripsWithDeleted.id)
+    .orderBy(asc(tripsWithDeleted.startsAt));
   const cadence = {
     anchorDate: series.anchorDate,
     pattern: { intervalWeeks: series.intervalWeeks, weekdays: series.weekdayMask },
@@ -1427,7 +1422,6 @@ export async function cancelFutureSeriesTrips(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.seriesId, input.seriesId),
         eq(trips.shopId, input.shopId),
         eq(trips.status, "scheduled"),
@@ -1482,7 +1476,6 @@ export async function setSeriesStandingCrew(
         eq(trips.shopId, input.shopId),
         eq(trips.seriesId, input.seriesId),
         eq(tripSeries.shopId, input.shopId),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -1518,7 +1511,6 @@ export async function setSeriesStandingCrew(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.seriesId, input.seriesId),
         eq(trips.shopId, input.shopId),
         eq(trips.status, "scheduled"),
@@ -1608,12 +1600,7 @@ export async function applyDetailsToFutureSeries(
       .select()
       .from(trips)
       .where(
-        and(
-          eq(trips.id, sourceTripId),
-          eq(trips.shopId, shopId),
-          eq(trips.seriesId, seriesId),
-          liveTrip(),
-        ),
+        and(eq(trips.id, sourceTripId), eq(trips.shopId, shopId), eq(trips.seriesId, seriesId)),
       )
       .limit(1);
     if (!source) return null;
@@ -1631,21 +1618,21 @@ export async function applyDetailsToFutureSeries(
     }));
 
     const siblingScope = and(
-      eq(trips.seriesId, seriesId),
-      eq(trips.shopId, shopId),
-      eq(trips.status, "scheduled"),
-      gte(trips.startsAt, now),
-      ne(trips.id, sourceTripId),
+      eq(tripsWithDeleted.seriesId, seriesId),
+      eq(tripsWithDeleted.shopId, shopId),
+      eq(tripsWithDeleted.status, "scheduled"),
+      gte(tripsWithDeleted.startsAt, now),
+      ne(tripsWithDeleted.id, sourceTripId),
     );
     // Take non-locking candidate ids first, then the revision fences in sorted
     // order. The order matters: a reschedule retry takes its shared fence
     // before the trip row, so this writer must never hold a sibling row while
     // waiting for that fence.
     const candidateIds = await tx
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(liveTrip(), siblingScope))
-      .orderBy(asc(trips.id));
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(isNull(tripsWithDeleted.deletedAt), siblingScope))
+      .orderBy(asc(tripsWithDeleted.id));
     const candidateTripIds = candidateIds.map((candidate) => candidate.id);
     await lockTripRevisionNotificationFences(tx, shopId, candidateTripIds);
 
@@ -1655,26 +1642,41 @@ export async function applyDetailsToFutureSeries(
     // (`for no key update`). This fresh predicate rechecks
     // eligibility after any wait on a fence and row lock.
     await tx
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(liveTrip(), siblingScope, inArray(trips.id, candidateTripIds)))
-      .orderBy(asc(trips.id))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          isNull(tripsWithDeleted.deletedAt),
+          siblingScope,
+          inArray(tripsWithDeleted.id, candidateTripIds),
+        ),
+      )
+      .orderBy(asc(tripsWithDeleted.id))
       .for("no key update");
     const siblings = await tx
       .select({
-        id: trips.id,
-        diverCapacity: trips.diverCapacity,
+        id: tripsWithDeleted.id,
+        diverCapacity: tripsWithDeleted.diverCapacity,
         certifiedPassengers: boats.certifiedPassengers,
         booked: count(bookings.id),
       })
-      .from(trips)
-      .leftJoin(boats, and(eq(boats.id, trips.boatId), eq(boats.shopId, trips.shopId)))
+      .from(tripsWithDeleted)
+      .leftJoin(
+        boats,
+        and(eq(boats.id, tripsWithDeleted.boatId), eq(boats.shopId, tripsWithDeleted.shopId)),
+      )
       // The seats somebody is holding, as everywhere else: a no-show has
       // released theirs (`seatHeld`).
-      .leftJoin(bookings, liveBookingJoin)
-      .where(and(liveTrip(), siblingScope, inArray(trips.id, candidateTripIds)))
-      .groupBy(trips.id, boats.id)
-      .orderBy(asc(trips.id));
+      .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+      .where(
+        and(
+          isNull(tripsWithDeleted.deletedAt),
+          siblingScope,
+          inArray(tripsWithDeleted.id, candidateTripIds),
+        ),
+      )
+      .groupBy(tripsWithDeleted.id, boats.id)
+      .orderBy(asc(tripsWithDeleted.id));
 
     // Same operational-history invariant editTrip enforces for a single
     // trip (CR-006) — a bulk apply must not silently orphan a sibling's
@@ -1759,7 +1761,7 @@ export async function applyDetailsToFutureSeries(
         sourceSites,
       );
       await tx
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
           title: source.title,
           description: source.description,
@@ -1770,7 +1772,7 @@ export async function applyDetailsToFutureSeries(
           depositCents: source.depositCents,
           cancellationWindowHours: source.cancellationWindowHours,
         })
-        .where(and(eq(trips.id, sibling.id), eq(trips.shopId, shopId)));
+        .where(and(eq(tripsWithDeleted.id, sibling.id), eq(tripsWithDeleted.shopId, shopId)));
       await replaceTripDives(tx, sibling.id, drafts);
       // Each date whose run of sites moved tells its own divers.
       if (siteListMoved) {

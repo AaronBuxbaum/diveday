@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { pushSubscriptions, trips } from "@/db/schema";
+import { pushSubscriptions, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
@@ -132,12 +132,12 @@ describe("pushManifestChanged", () => {
 
     const movedEarlier = new Date(trip.startsAt.getTime() - 5 * 60 * 60 * 1000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: movedEarlier,
         endsAt: new Date(movedEarlier.getTime() + 4 * 60 * 60 * 1000),
       })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     // One hour before the *new* departure — inside the moved window, and
     // outside the window the old copied value would have described.

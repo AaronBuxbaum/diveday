@@ -29,7 +29,6 @@ import {
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { operationalWindow } from "@/lib/day/operational-window";
 import { nowDate } from "@/lib/time/clock";
@@ -379,8 +378,7 @@ export async function standingWaiverExposure(
         // Re-proved here rather than rested on the person being shop-scoped
         // (CR-007), the way every other reader in `src/db` does it.
         eq(trips.shopId, shopId),
-        liveTrip(),
-        // `liveTrip()` is only `deleted_at is null`. A blow-out sets
+        // the `trips` view is only `deleted_at is null`. A blow-out sets
         // `status = 'cancelled'` and leaves the bookings alone until staff
         // work the cascade per seat, so without this a called-off Saturday
         // still counts a boatload of divers as boarding — the same filter

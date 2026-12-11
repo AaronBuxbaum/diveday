@@ -28,12 +28,12 @@ import {
   privatePersonPhotoUploads,
   rentalFitProfiles,
   trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { refileCourseFormRecords } from "@/db/training/course-forms";
 import { forgetTrainingPlanPeople } from "@/db/training/training-plan-privacy";
 import { reconcileRecoveryActivityIdentity } from "@/db/trips/recovery-activities-merge";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { refileWaiverRecords, setAsideImportedOverHold } from "@/db/waivers/waiver-refile";
 import { personPurposesThatMerge } from "@/lib/accounts/capabilities";
@@ -569,11 +569,23 @@ async function assessMerge(
   }
   if (conflicts.size > 0) {
     const departures = await db
-      .select({ tripId: trips.id, title: trips.title, startsAt: trips.startsAt })
-      .from(trips)
-      // diveday:allow-deleted-trips: the ids come from the seats above, and a live seat's departure is named whatever its state
-      .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...conflicts.keys()])))
-      .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+      .select({
+        tripId: tripsWithDeleted.id,
+        title: tripsWithDeleted.title,
+        startsAt: tripsWithDeleted.startsAt,
+      })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          inArray(tripsWithDeleted.id, [...conflicts.keys()]),
+        ),
+      )
+      .orderBy(
+        asc(tripsWithDeleted.startsAt),
+        asc(tripsWithDeleted.title),
+        asc(tripsWithDeleted.id),
+      );
     const sharedDepartures = departures.map((departure) => ({
       ...departure,
       keptSeatOver: conflicts.get(departure.tripId) === true,
@@ -597,7 +609,6 @@ async function assessMerge(
         inArray(bookings.personId, ids),
         seatNotCancelled,
         eq(trips.status, "scheduled"),
-        liveTrip(),
         or(lte(trips.startsAt, now), seatCheckedIn),
       ),
     );

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDepartureInterestForTrip, listDepartureInterests } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
-import { bookings, interests, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, interests, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
@@ -52,9 +52,9 @@ async function makeDiver(
  */
 async function twoTrips(db: AppDb, shopId: string) {
   const rows = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(eq(trips.shopId, shopId))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shopId))
     .limit(2);
   const [a, b] = rows;
   if (!a || !b) throw new Error("expected the seeded shop to have two departures");

@@ -19,7 +19,13 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { type ShopOrderFilter, shopOrderWhere } from "@/db/money/orders";
-import { bookings, orderLineItems, orders, peopleWithRemoved, trips } from "@/db/schema/index";
+import {
+  bookings,
+  orderLineItems,
+  orders,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 
 /**
  * The most rows one download will carry. A season of a busy shop is a few
@@ -70,8 +76,8 @@ export async function listOrderLinesForExport(
       paidAt: orders.paidAt,
       collection: orders.collection,
       diverName: peopleWithRemoved.fullName,
-      tripTitle: trips.title,
-      tripStartsAt: trips.startsAt,
+      tripTitle: tripsWithDeleted.title,
+      tripStartsAt: tripsWithDeleted.startsAt,
       lineId: orderLineItems.id,
       lineKind: orderLineItems.kind,
       lineDescription: orderLineItems.description,
@@ -86,8 +92,10 @@ export async function listOrderLinesForExport(
       and(eq(peopleWithRemoved.id, orders.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-    // diveday:allow-deleted-trips: an order names the departure it was raised for, deleted or not.
-    .leftJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .leftJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .leftJoin(
       orderLineItems,
       and(eq(orderLineItems.orderId, orders.id), eq(orderLineItems.shopId, shopId)),

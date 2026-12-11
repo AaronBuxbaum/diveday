@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import type { DiveIntent } from "@/lib/trips/dive-intent";
 import { demoTodayDepartureStart } from "./clock";
@@ -46,13 +46,13 @@ export async function seedDiveIntents(db: DbExecutor, shopId: string) {
   // replays the same reef departure across earlier weeks, so matching on it
   // resolves an arbitrary past board and the answers land where nobody looks.
   const [reef] = await db
-    .select({ id: trips.id })
-    .from(trips)
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
     .where(
       and(
-        eq(trips.shopId, shopId),
-        eq(trips.title, REEF_TRIP_TITLE),
-        eq(trips.startsAt, demoTodayDepartureStart()),
+        eq(tripsWithDeleted.shopId, shopId),
+        eq(tripsWithDeleted.title, REEF_TRIP_TITLE),
+        eq(tripsWithDeleted.startsAt, demoTodayDepartureStart()),
       ),
     )
     .limit(1);

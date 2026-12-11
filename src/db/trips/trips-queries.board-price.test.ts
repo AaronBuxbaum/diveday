@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, trips } from "@/db/schema";
+import { courses, tripsWithDeleted } from "@/db/schema";
 import { perDiverBookingPriceCents } from "@/lib/training/courses";
 import { fileScopedShopContext } from "@/test/db";
 import { weekBoard } from "./trips";
@@ -30,12 +30,12 @@ describe("the week board's course prices", () => {
     ];
     const shown = weeks.flatMap((week) => [...Object.values(week.days).flat(), ...week.spans]);
     const rows = await db
-      .select({ trip: trips, course: courses })
-      .from(trips)
-      .leftJoin(courses, eq(courses.id, trips.courseId))
+      .select({ trip: tripsWithDeleted, course: courses })
+      .from(tripsWithDeleted)
+      .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
       .where(
         inArray(
-          trips.id,
+          tripsWithDeleted.id,
           shown.map((cell) => cell.tripId),
         ),
       );

@@ -8,7 +8,7 @@ import {
   importedPaymentHistory,
   orders,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
 import { fileScopedShopContext } from "@/test/db";
@@ -39,7 +39,7 @@ async function makeTrip(
   title: string,
 ) {
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title,

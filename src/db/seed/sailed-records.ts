@@ -23,7 +23,6 @@ export async function seedSailedRecords(db: DbExecutor, shopId: string): Promise
       and(
         eq(trips.shopId, shopId),
         eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
-        isNull(trips.deletedAt),
       ),
     )
     .orderBy(asc(trips.startsAt));

@@ -11,7 +11,7 @@ import {
   pricingVolumeStatements,
   shopSubscriptions,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { latestPricingStatement } from "@/features/money/pricing-volume";
@@ -132,7 +132,7 @@ async function unconfirmedMay(db: AppDb, shopId: string, withKnownMayReceipt: bo
     });
   }
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Unconfirmed receipt",

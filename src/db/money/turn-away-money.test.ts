@@ -9,7 +9,7 @@ import {
   notificationDeliveries,
   peopleWithRemoved,
   personRoles,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { editTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -128,7 +128,10 @@ describe("a seat the desk turned away", () => {
    */
   it("hands its money to staff when removed, whatever the window says", async () => {
     const { db, shop, reef, bookingId, turnAway } = await seat();
-    await db.update(trips).set({ cancellationWindowHours: 48 }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ cancellationWindowHours: 48 })
+      .where(eq(tripsWithDeleted.id, reef.id));
     await setBookingPayment(db, {
       shopId: shop.id,
       bookingId,

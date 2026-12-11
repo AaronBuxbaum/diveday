@@ -6,7 +6,7 @@ import {
   courses,
   interests,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
@@ -38,7 +38,7 @@ async function trip(
 ): Promise<{ id: string; startsAt: Date }> {
   const start = new Date(startsAt);
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Reef",

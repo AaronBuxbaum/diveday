@@ -16,7 +16,7 @@ import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { diveSites } from "./dive-sites";
-import { trips } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * **The shop's own account of something that went wrong on a departure** (ADR
@@ -82,7 +82,7 @@ export const incidentReports = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     status: incidentReportStatus("status").notNull().default("draft"),
     /** When it happened. Entered and shown in the shop's zone; stored as an instant. */
     occurredAt: timestamp("occurred_at", { withTimezone: true }),

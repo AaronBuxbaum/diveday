@@ -4,7 +4,7 @@ import {
   orderLineItems,
   orders,
   type peopleWithRemoved,
-  type trips,
+  type tripsWithDeleted,
 } from "@/db/schema";
 import { at } from "./clock";
 
@@ -54,7 +54,7 @@ export async function seedOpenInvoice(
   shopId: string,
   ctx: {
     /** Today's reef departure — the boat a demo actually opens. */
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     /** That departure's roster, in seating order. */
     roster: (typeof bookings.$inferSelect)[];
     divers: (typeof peopleWithRemoved.$inferSelect)[];

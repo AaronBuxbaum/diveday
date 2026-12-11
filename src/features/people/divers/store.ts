@@ -46,6 +46,7 @@ import {
   shops,
   tripReviews,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { diveDay, numberedDiveDay } from "@/db/trips/dive-days";
 import { seatNotCancelled } from "@/db/trips/trips";
@@ -170,7 +171,6 @@ async function holdsAgeGatedSeat(db: DbExecutor, shopId: string, personId: strin
         eq(bookings.personId, personId),
         seatNotCancelled,
         eq(trips.shopId, shopId),
-        isNull(trips.deletedAt),
         gte(trips.endsAt, nowDate()),
         eq(courses.shopId, shopId),
         isNotNull(courses.minimumAge),
@@ -486,10 +486,10 @@ export function isDiverSort(value: string | undefined): value is DiverSort {
  */
 function lastDivedAtSql(shopId: string, now: Date) {
   return sql<Date | string | null>`greatest(
-    (select max(${trips.startsAt}) from ${bookings}
-      inner join ${trips} on ${trips.id} = ${bookings.tripId} and ${trips.shopId} = ${bookings.shopId}
+    (select max(${tripsWithDeleted.startsAt}) from ${bookings}
+      inner join ${tripsWithDeleted} on ${tripsWithDeleted.id} = ${bookings.tripId} and ${tripsWithDeleted.shopId} = ${bookings.shopId}
       where ${bookings.shopId} = ${shopId} and ${bookings.personId} = ${peopleWithRemoved.id}
-        and ${trips.startsAt} < ${now.toISOString()}::timestamptz and ${diveDay()}),
+        and ${tripsWithDeleted.startsAt} < ${now.toISOString()}::timestamptz and ${diveDay(tripsWithDeleted)}),
     (select max((${priorVisits.visitedOn} + time '12:00')::timestamp at time zone 'UTC') from ${priorVisits}
       where ${priorVisits.shopId} = ${shopId} and ${priorVisits.personId} = ${peopleWithRemoved.id})
   )`;
@@ -504,10 +504,10 @@ function lastDivedAtSql(shopId: string, now: Date) {
  */
 function diveDayCountSql(shopId: string, timeZone: string, now: Date) {
   return sql<number>`(select count(*) from (
-    select (${trips.startsAt} at time zone ${timeZone})::date as day from ${bookings}
-      inner join ${trips} on ${trips.id} = ${bookings.tripId} and ${trips.shopId} = ${bookings.shopId}
+    select (${tripsWithDeleted.startsAt} at time zone ${timeZone})::date as day from ${bookings}
+      inner join ${tripsWithDeleted} on ${tripsWithDeleted.id} = ${bookings.tripId} and ${tripsWithDeleted.shopId} = ${bookings.shopId}
       where ${bookings.shopId} = ${shopId} and ${bookings.personId} = ${peopleWithRemoved.id}
-        and ${trips.startsAt} < ${now.toISOString()}::timestamptz and ${diveDay()}
+        and ${tripsWithDeleted.startsAt} < ${now.toISOString()}::timestamptz and ${diveDay(tripsWithDeleted)}
     union
     select ${priorVisits.visitedOn}::date as day from ${priorVisits}
       where ${priorVisits.shopId} = ${shopId} and ${priorVisits.personId} = ${peopleWithRemoved.id}
@@ -602,14 +602,14 @@ function diverFilterCondition(
       db
         .select({ personId: bookings.personId })
         .from(bookings)
-        .innerJoin(trips, eq(trips.id, bookings.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
         .where(
           and(
-            eq(trips.shopId, shopId),
-            eq(trips.status, "scheduled"),
+            eq(tripsWithDeleted.shopId, shopId),
+            eq(tripsWithDeleted.status, "scheduled"),
             seatNotCancelled,
-            gte(trips.startsAt, day.from),
-            lt(trips.startsAt, day.to),
+            gte(tripsWithDeleted.startsAt, day.from),
+            lt(tripsWithDeleted.startsAt, day.to),
           ),
         ),
     );
@@ -1025,26 +1025,26 @@ export async function getDiverProfile(
       // booking, so the join never multiplies a row.
       .select({
         booking: bookings,
-        trip: trips,
+        trip: tripsWithDeleted,
         course: courses,
         reviewRating: tripReviews.rating,
         // The one dive-day rule, asked of this seat: the standing
         // line counts what the milestone and the recap count.
-        numberedDiveDay: sql<boolean>`${numberedDiveDay()}`,
+        numberedDiveDay: sql<boolean>`${numberedDiveDay(tripsWithDeleted)}`,
         // Out with the shop that day in any seat, a ride-along or a snorkel
         // included, on a seat known to be theirs: the standing line's "last
         // out", which a rider regular keeps.
-        outWithShop: sql<boolean>`(${diveDay()}) and ${bookings.identityUnconfirmedAt} is null`,
+        outWithShop: sql<boolean>`(${diveDay(tripsWithDeleted)}) and ${bookings.identityUnconfirmedAt} is null`,
       })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .leftJoin(courses, eq(courses.id, trips.courseId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
       .leftJoin(
         tripReviews,
         and(eq(tripReviews.bookingId, bookings.id), eq(tripReviews.shopId, shopId)),
       )
       .where(and(eq(bookings.shopId, shopId), eq(bookings.personId, personId)))
-      .orderBy(desc(trips.startsAt)),
+      .orderBy(desc(tripsWithDeleted.startsAt)),
     listOrdersForPerson(db, shopId, personId),
     listPersonBookingPayments(db, shopId, personId),
     // History from the shop's prior system (ADR 20260725-import-prior-visits).
@@ -1281,21 +1281,21 @@ export async function lastDiveDaysHere(
   if (personIds.length === 0) return new Map();
   const now = options.now ?? nowDate();
   const dived = await db
-    .select({ personId: bookings.personId, lastDiveDayAt: max(trips.startsAt) })
+    .select({ personId: bookings.personId, lastDiveDayAt: max(tripsWithDeleted.startsAt) })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         // Both tables scoped, not only the one this read starts from: this
         // answer must not be reachable from another shop's row by any path.
         eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
+        eq(tripsWithDeleted.shopId, shopId),
         inArray(bookings.personId, [...personIds]),
         // The one dive-day rule (`src/db/trips/dive-days.ts`), shared with the
         // recap's count and the fly-safe advisory.
-        diveDay(),
-        lt(trips.startsAt, now),
-        options.exceptTripId ? ne(trips.id, options.exceptTripId) : undefined,
+        diveDay(tripsWithDeleted),
+        lt(tripsWithDeleted.startsAt, now),
+        options.exceptTripId ? ne(tripsWithDeleted.id, options.exceptTripId) : undefined,
       ),
     )
     .groupBy(bookings.personId);

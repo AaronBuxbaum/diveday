@@ -9,7 +9,7 @@ import {
   peopleWithRemoved,
   personRoles,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -71,9 +71,9 @@ async function alerted() {
   const { db, shop } = ctx;
   vi.mocked(getDb).mockResolvedValue(db);
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.shopId, shop.id), eq(trips.title, TITLE)))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, TITLE)))
     .limit(1);
   if (!trip) throw new Error("demo departure missing");
   const releases = standingReleaseByBooking(await listTripReadiness(db, shop.id, trip.id));

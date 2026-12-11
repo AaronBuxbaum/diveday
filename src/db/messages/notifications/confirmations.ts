@@ -4,7 +4,14 @@ import { bookingRecipient } from "@/db/bookings/booking-address";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { settledPartyPayment } from "@/db/money/checkouts";
-import { bookingPayments, bookings, courses, peopleWithRemoved, shops, trips } from "@/db/schema";
+import {
+  bookingPayments,
+  bookings,
+  courses,
+  peopleWithRemoved,
+  shops,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { codeForConfirmation } from "@/db/training/course-codes";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import {
@@ -124,7 +131,7 @@ async function sendStoredBookingConfirmation(
       .select({
         booking: bookings,
         person: bookingRecipient(peopleWithRemoved),
-        trip: trips,
+        trip: tripsWithDeleted,
         shop: shops,
         course: courses,
         /** Who took the money, when anyone has: "stripe" is a card checkout. */
@@ -138,9 +145,15 @@ async function sendStoredBookingConfirmation(
           eq(peopleWithRemoved.shopId, bookings.shopId),
         ),
       )
-      .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+      .innerJoin(
+        tripsWithDeleted,
+        and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
+      )
       .innerJoin(shops, eq(shops.id, bookings.shopId))
-      .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, bookings.shopId)))
+      .leftJoin(
+        courses,
+        and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, bookings.shopId)),
+      )
       .leftJoin(
         bookingPayments,
         and(

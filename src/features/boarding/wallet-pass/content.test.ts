@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, peopleWithRemoved, shops, tripStageEvents, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, tripStageEvents, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { readPassContent } from "./content";
 
@@ -36,7 +36,7 @@ it.each([
     .values({ shopId: shop.id, fullName: "Public stage diver" })
     .returning();
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Day-scoped boat",

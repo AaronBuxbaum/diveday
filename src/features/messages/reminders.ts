@@ -27,7 +27,7 @@ import {
   notificationDeliveries,
   peopleWithRemoved,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { notRehearsal, seatHeld } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
@@ -637,7 +637,7 @@ export async function sendDueReminders(
     .select({
       booking: bookings,
       person: bookingRecipient(peopleWithRemoved),
-      trip: trips,
+      trip: tripsWithDeleted,
       shop: shops,
       // A course session's learning materials (ADR
       // 20261008-course-learning-materials); null on a fun dive. Joined on the
@@ -647,18 +647,21 @@ export async function sendDueReminders(
     })
     .from(bookings)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, trips.shopId)))
+    .leftJoin(
+      courses,
+      and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, tripsWithDeleted.shopId)),
+    )
     .where(
       and(
         // Only a seat the diver still holds: a released one (turned away at
         // the desk) is not a "see you tomorrow" (layer 3 review, dde-1 F2).
         seatHeld,
         isNull(peopleWithRemoved.anonymizedAt),
-        and(eq(trips.status, "scheduled"), notRehearsal()),
-        gt(trips.startsAt, now),
-        lte(trips.startsAt, horizon),
+        and(eq(tripsWithDeleted.status, "scheduled"), notRehearsal(tripsWithDeleted)),
+        gt(tripsWithDeleted.startsAt, now),
+        lte(tripsWithDeleted.startsAt, horizon),
       ),
     );
 

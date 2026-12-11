@@ -11,7 +11,7 @@ import {
   orderLineItems,
   orders,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { isUuid } from "@/lib/platform/uuid";
@@ -77,17 +77,19 @@ export async function getDisputeSheet(
       fullName: peopleWithRemoved.fullName,
       heldAt: bookings.identityUnconfirmedAt,
       bookedAs: bookings.identityBookedAs,
-      tripTitle: trips.title,
-      startsAt: trips.startsAt,
-      plannedDives: trips.plannedDives,
+      tripTitle: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      plannedDives: tripsWithDeleted.plannedDives,
     })
     .from(bookings)
     .innerJoin(
       peopleWithRemoved,
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
-    // diveday:allow-deleted-trips: a dispute is about a departure that happened, deleted since or not.
-    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!seat) return null;

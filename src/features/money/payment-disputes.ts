@@ -11,7 +11,7 @@ import {
   orders,
   paymentDisputes,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { isUuid } from "@/lib/platform/uuid";
@@ -280,10 +280,9 @@ export async function listOpenPaymentDisputes(
     tripIds.length === 0
       ? []
       : db
-          .select({ id: trips.id, title: trips.title })
-          .from(trips)
-          // diveday:allow-deleted-trips: a dispute on a departure since deleted is still money in question, and still needs its name.
-          .where(and(eq(trips.shopId, shopId), inArray(trips.id, tripIds))),
+          .select({ id: tripsWithDeleted.id, title: tripsWithDeleted.title })
+          .from(tripsWithDeleted)
+          .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.id, tripIds))),
   ]);
   const diverByCheckout = new Map<string, string>();
   for (const diver of divers) {

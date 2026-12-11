@@ -11,7 +11,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   paymentOperationIntents,
   peopleWithRemoved,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import { isUuid } from "@/lib/platform/uuid";
@@ -77,8 +77,8 @@ export async function listUnattributedRefunds(
       currency: fareCheckouts.currency,
       sessionId: fareCheckouts.stripeSessionId,
       tripId: fareCheckouts.tripId,
-      tripTitle: trips.title,
-      tripStartsAt: trips.startsAt,
+      tripTitle: tripsWithDeleted.title,
+      tripStartsAt: tripsWithDeleted.startsAt,
     })
     .from(paymentOperationIntents)
     .innerJoin(
@@ -88,9 +88,10 @@ export async function listUnattributedRefunds(
         eq(fareCheckouts.shopId, paymentOperationIntents.shopId),
       ),
     )
-    // diveday:allow-deleted-trips: money refunded on a deleted departure is
-    // still somebody's; the row names the departure as it stood.
-    .leftJoin(trips, and(eq(trips.id, fareCheckouts.tripId), eq(trips.shopId, shopId)))
+    .leftJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
     .where(
       and(
         eq(paymentOperationIntents.shopId, shopId),
@@ -101,7 +102,7 @@ export async function listUnattributedRefunds(
     )
     .orderBy(
       asc(paymentOperationIntents.startedAt),
-      asc(trips.title),
+      asc(tripsWithDeleted.title),
       asc(paymentOperationIntents.amountCents),
       asc(paymentOperationIntents.id),
     )

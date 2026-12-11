@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { recordFlySafeTold, sendFlySafeCorrections } from "@/db/safety/fly-safe-correction";
-import { bookings, peopleWithRemoved, personRoles, trips } from "@/db/schema/index";
+import { bookings, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema/index";
 import type { NotificationProvider } from "@/lib/messages/notifications/index";
 import { HOUR_MS } from "@/lib/time/clock";
 
@@ -14,7 +14,7 @@ import { HOUR_MS } from "@/lib/time/clock";
 export async function failTheFlySafeCorrections(db: AppDb, shop: { id: string }, now: Date) {
   const startsAt = new Date(now.getTime() + 20 * HOUR_MS);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Flying guidance fixture",
@@ -27,7 +27,7 @@ export async function failTheFlySafeCorrections(db: AppDb, shop: { id: string },
     .returning();
   if (!trip) throw new Error("flying guidance fixture trip missing");
   const [otherTrip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Other flying day",

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { rollCallEventsBothSubjects, trips } from "@/db/schema";
+import { rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { editTripSection, getTripRoster } from "@/db/trips/trips";
@@ -219,7 +219,10 @@ describePostgres("offline recovery drill", () => {
       clientEventId: device.clientEventId,
       status: "applied",
     });
-    const [tripRow] = await c.db.select().from(trips).where(eq(trips.id, c.trip.id));
+    const [tripRow] = await c.db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, c.trip.id));
     expect(tripRow).toBeDefined();
   });
 });

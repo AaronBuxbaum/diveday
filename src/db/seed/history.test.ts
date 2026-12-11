@@ -10,7 +10,7 @@ import {
   tripAssignments,
   tripDives,
   tripRequirements,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
 } from "@/db/schema";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import { getMonthlyReport, getShopYear } from "@/features/reports/reporting/store";
@@ -84,12 +84,12 @@ describe("seeded history manifests", () => {
       .select({
         id: tripsTable.id,
         title: tripsTable.title,
-        siteId: tripPrimarySiteId,
+        siteId: tripPrimarySiteId(tripsTable),
         siteMaxDepth: diveSites.maxDepthMeters,
         siteGate: diveSites.minimumCertificationLevel,
       })
       .from(tripsTable)
-      .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
+      .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsTable)))
       .where(and(eq(tripsTable.shopId, shop.id), eq(tripsTable.description, HISTORY_DESCRIPTION)));
     expect(history.length).toBeGreaterThan(0);
     expect(history.filter((trip) => /Duane|Bibb|Spiegel/.test(trip.title))).toEqual([]);

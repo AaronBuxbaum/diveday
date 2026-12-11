@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, rollCallEventsBothSubjects, trips } from "@/db/schema";
+import { bookings, rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -15,13 +15,13 @@ async function fixture() {
   const { db, shop } = ctx;
   const all = await db
     .select({
-      id: trips.id,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
-      dives: trips.plannedDives,
+      id: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+      dives: tripsWithDeleted.plannedDives,
     })
-    .from(trips)
-    .where(eq(trips.shopId, shop.id));
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shop.id));
   const now = new Date(Math.max(...all.map((trip) => trip.endsAt.getTime())) + 24 * HOUR_MS);
   const seats = await db
     .select({ id: bookings.id, tripId: bookings.tripId })
@@ -184,11 +184,14 @@ describe("the safety record", () => {
     const [trip, second, third, fourth] = f.withSeats;
     if (!trip || !second || !third || !fourth) throw new Error("fixture needs four departures");
     const base = (await readSafetyRecord(f.db, f.shop.id, f.shop.timezone, f.now))?.departures;
-    await f.db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
     await f.db
-      .update(trips)
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
+    await f.db
+      .update(tripsWithDeleted)
       .set({ isRehearsal: true, isPrivate: true })
-      .where(eq(trips.id, second.id));
+      .where(eq(tripsWithDeleted.id, second.id));
     await f.db
       .update(bookings)
       .set({ status: "cancelled" })

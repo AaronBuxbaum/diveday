@@ -9,7 +9,7 @@ import { STAFF_MESSAGES } from "./staff-messages";
  * honours it — `src/features/trips/trip-stages.ts`, `src/db/sites/dive-sites.ts` and
  * `src/features/bookings/booking-handoff/store.ts` all filter `eq(trips.isPrivate, false)`. The
  * departure's own page does not: `getTripWithBooked` (src/db/trips/trips-record.ts)
- * keys on id, shop and `liveTrip()` and nothing else, so
+ * keys on id, shop and the `trips` view and nothing else, so
  * `/s/{shop}/trips/{id}` renders the site, the times, the crew and the price
  * to anyone holding the URL, signed in or not. Unlisted, not private.
  *

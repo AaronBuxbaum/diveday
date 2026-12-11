@@ -124,11 +124,12 @@ teardown. This does **not** touch the rule above it: "There is no legacy" govern
 one governs *rows at runtime*.
 
 `deleteTrip` (`src/db/trips/trips-schedule.ts`) stamps `trips.deleted_at` and leaves all five child tables
-attached, and `scripts/check-live-trips.mjs` (in `pnpm check:repo`) fails the build on any read of
-`trips`, or any join from a surviving child table, that neither carries `liveTrip()`
-(`src/db/trips/trips-live.ts`) nor says `diveday:allow-deleted-trips: <why>`. That gate exists because the
-failure is silent and public: an unfiltered read shows an anonymous visitor a departure the shop
-took off the board. `deleted_at` is the only spelling in the tree, internal names included.
+attached. `trips` in code is the `live_trips` view, so a read that names no filter gets live
+departures; the table is `tripsWithDeleted`, and the `removedRowsRead` lint rule
+(`scripts/lint-rules/removedRowsRead.grit`) refuses a new read of it outside the files biome.json
+lists. `people` and `peopleWithRemoved` work the same way. The default matters because the failure
+is silent and public: an unfiltered read shows an anonymous visitor a departure the shop took off
+the board. `deleted_at` is the only spelling in the tree, internal names included.
 
 A departure that *moves* has a second obligation: `trips.revision` is published as the RFC 5545
 `SEQUENCE` (`src/features/trips/trip-calendar.ts`), so a write of `trips.starts_at` that leaves the revision

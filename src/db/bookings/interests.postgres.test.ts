@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { interests, peopleWithRemoved, trips } from "@/db/schema";
+import { interests, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
@@ -26,7 +26,7 @@ describePostgres("askForDeparture under real concurrency", () => {
     const shop = await raceShop(pg.db, "Waitlist Reef");
     const startsAt = new Date(nowDate().getTime() + 48 * HOUR_MS);
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Full Wreck",

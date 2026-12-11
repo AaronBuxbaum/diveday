@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { courseElearningCodes, trips } from "@/db/schema";
+import { courseElearningCodes, tripsWithDeleted } from "@/db/schema";
 import { courseCodesByBooking, recordCourseCodes } from "@/db/training/course-codes";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -43,7 +43,10 @@ async function context() {
   const session = upcoming.find((trip) => trip.title.startsWith("Advanced Open Water Diver"));
   if (!session) throw new Error("the seeded shop is missing a course session");
   const [student] = await getTripRoster(db, shop.id, session.id);
-  const [trip] = await db.select().from(trips).where(eq(trips.id, session.id));
+  const [trip] = await db
+    .select()
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, session.id));
   if (!student || !trip?.courseId) throw new Error("the course session has no student");
   await db.delete(courseElearningCodes).where(eq(courseElearningCodes.shopId, shop.id));
   return { db, shop, tripId: session.id, bookingId: student.booking.id, courseId: trip.courseId };

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, personRoles, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
 import { SEND_HOLD_MS } from "@/lib/messages/held-sends";
 import { fileScopedShopContext } from "@/test/db";
 import { heldRows, insertHeldRow } from "@/test/held-sends";
@@ -12,9 +12,9 @@ const ctx = fileScopedShopContext();
 async function fixture() {
   const { db, shop } = ctx;
   const [seat] = await db
-    .select({ bookingId: bookings.id, tripId: trips.id })
+    .select({ bookingId: bookings.id, tripId: tripsWithDeleted.id })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(eq(bookings.shopId, shop.id))
     .limit(1);
   const [owner] = await db

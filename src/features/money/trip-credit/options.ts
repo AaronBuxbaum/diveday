@@ -1,7 +1,6 @@
-import { and, asc, eq, gt, isNull, not, or } from "drizzle-orm";
+import { and, asc, eq, getViewSelectedFields, gt, isNull, not, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookingPayments, bookings, shops, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips";
 import { seatCheckoutCharge } from "@/lib/money/deposits";
 import { nowDate } from "@/lib/time/clock";
 import { unsupportedTripCreditSource } from "./sources";
@@ -14,7 +13,7 @@ export async function tripCreditBookingOptions(
   bookingId?: string,
 ) {
   const rows = await db
-    .select({ booking: bookings, trip: trips })
+    .select({ booking: bookings, trip: getViewSelectedFields(trips) })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
@@ -32,7 +31,6 @@ export async function tripCreditBookingOptions(
         isNull(bookings.identityUnconfirmedAt),
         eq(bookings.wantsNitrox, false),
         eq(trips.status, "scheduled"),
-        liveTrip(),
         isNull(trips.courseId),
         eq(trips.isPrivate, false),
         eq(trips.isRehearsal, false),

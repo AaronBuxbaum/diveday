@@ -2,9 +2,8 @@ import { and, asc, eq, gt } from "drizzle-orm";
 import { diveDaysBefore } from "@/db/after-the-dive/executed-dives";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, trips } from "@/db/schema";
+import { bookings, trips, tripsWithDeleted } from "@/db/schema";
 import { diveDay } from "@/db/trips/dive-days";
-import { liveTrip } from "@/db/trips/trips-live";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import {
   DEFAULT_FLY_SAFE_HOURS,
@@ -72,27 +71,27 @@ async function gatherPlannedFlySafe(
           exceedsNoDecoLimits: trips.exceedsNoDecoLimits,
         })
         .from(trips)
-        .where(and(eq(trips.id, trip.id), eq(trips.shopId, shopId), liveTrip()))
+        .where(and(eq(trips.id, trip.id), eq(trips.shopId, shopId)))
         .limit(1),
     () => diveDaysBefore(db, shopId, [personId], trip.startsAt, input.detail.shop.timezone),
     () =>
       db
-        .select({ startsAt: trips.startsAt })
+        .select({ startsAt: tripsWithDeleted.startsAt })
         .from(bookings)
-        .innerJoin(trips, eq(trips.id, bookings.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
         .where(
           and(
             eq(bookings.shopId, shopId),
-            eq(trips.shopId, shopId),
+            eq(tripsWithDeleted.shopId, shopId),
             eq(bookings.personId, personId),
             eq(bookings.participantType, "diver"),
-            gt(trips.startsAt, trip.startsAt),
+            gt(tripsWithDeleted.startsAt, trip.startsAt),
             // The one dive-day rule (`src/db/trips/dive-days.ts`): a live seat, not
             // cancelled or a no-show, on a live departure still scheduled.
-            diveDay(),
+            diveDay(tripsWithDeleted),
           ),
         )
-        .orderBy(asc(trips.startsAt))
+        .orderBy(asc(tripsWithDeleted.startsAt))
         .limit(1),
   ]);
   const row = tripRows[0];

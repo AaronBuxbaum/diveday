@@ -18,7 +18,7 @@ import {
   shops,
   tripBlowoutDivers,
   tripBlowouts,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { createDemoShop, deleteDemoShopCascade } from "@/db/seed";
@@ -112,7 +112,11 @@ describe("deleteDemoShopCascade", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
-    const [trip] = await db.select().from(trips).where(eq(trips.shopId, shop.id)).limit(1);
+    const [trip] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
+      .limit(1);
     if (!person || !trip) throw new Error("test setup: demo shop needs a person and departure");
     await db
       .insert(crewAssignmentRequests)
@@ -253,11 +257,11 @@ describe("deleteDemoShopCascade", () => {
       .limit(1);
     if (!person) throw new Error("test setup: demo shop has no people");
     const [bookedDeparture] = await db
-      .select({ trip: trips, booking: bookings })
-      .from(trips)
-      .innerJoin(bookings, eq(bookings.tripId, trips.id))
-      .where(and(eq(trips.shopId, shop.id), eq(bookings.shopId, shop.id)))
-      .orderBy(asc(trips.startsAt), asc(trips.id), asc(bookings.id))
+      .select({ trip: tripsWithDeleted, booking: bookings })
+      .from(tripsWithDeleted)
+      .innerJoin(bookings, eq(bookings.tripId, tripsWithDeleted.id))
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(bookings.shopId, shop.id)))
+      .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.id), asc(bookings.id))
       .limit(1);
     if (!bookedDeparture) throw new Error("test setup: demo shop has no booked trip");
     const { trip, booking } = bookedDeparture;
@@ -310,7 +314,11 @@ describe("deleteDemoShopCascade", () => {
       .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!person) throw new Error("test setup: demo shop has no people");
-    const [trip] = await db.select().from(trips).where(eq(trips.shopId, shop.id)).limit(1);
+    const [trip] = await db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
+      .limit(1);
     if (!trip) throw new Error("test setup: demo shop has no trips");
 
     await db.insert(buddyTeamEvents).values({

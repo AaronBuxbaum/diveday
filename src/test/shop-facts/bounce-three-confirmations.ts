@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { recordNotificationDelivery } from "@/db/messages/notifications";
 import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
@@ -23,7 +23,6 @@ export async function bounceThreeConfirmations(
       and(
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         gte(trips.startsAt, now),
         eq(bookings.status, "booked"),
       ),

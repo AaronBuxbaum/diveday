@@ -1,7 +1,7 @@
 import { and, count, desc, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, people, tripScheduleDays, trips } from "@/db/schema";
-import { liveTrip, notRehearsal } from "./trips-live";
+import { bookings, people, tripScheduleDays, trips, tripsWithDeleted } from "@/db/schema";
+import { notRehearsal } from "./trips-live";
 import { seatHeld } from "./trips-queries";
 
 /**
@@ -31,9 +31,7 @@ export async function rememberUnnotifiedTripStart(
       diversToldStartsAt: trips.diversToldStartsAt,
     })
     .from(trips)
-    .where(
-      and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip(), notRehearsal()),
-    )
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
     .limit(1);
   if (trip?.status !== "scheduled" || trip.diversToldStartsAt) return;
 
@@ -57,13 +55,13 @@ export async function rememberUnnotifiedTripStart(
   if ((audience?.count ?? 0) === 0) return;
 
   await tx
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ diversToldStartsAt: input.previousStartsAt })
     .where(
       and(
-        eq(trips.id, input.tripId),
-        eq(trips.shopId, input.shopId),
-        isNull(trips.diversToldStartsAt),
+        eq(tripsWithDeleted.id, input.tripId),
+        eq(tripsWithDeleted.shopId, input.shopId),
+        isNull(tripsWithDeleted.diversToldStartsAt),
       ),
     );
 }

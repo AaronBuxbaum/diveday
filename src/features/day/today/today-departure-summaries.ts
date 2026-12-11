@@ -23,7 +23,7 @@ import {
   rollCallCurrentDayIndex,
   rollCallDayIndex,
 } from "@/db/trips/trip-meeting-windows";
-import { boatClashesByTrip, crewClashesByTrip, liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { boatClashesByTrip, crewClashesByTrip, seatNotCancelled } from "@/db/trips/trips";
 import type { HorizonReadinessEvidence } from "@/features/boarding/blockers";
 import { diveIntentTallyForTrips } from "@/features/trips/dive-intent";
 import { plannedSitesByTrip } from "@/features/trips/trip-planned-sites";
@@ -210,7 +210,6 @@ export async function standingCrewClashes(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         lte(trips.startsAt, now),
@@ -467,10 +466,6 @@ export async function blockedAboardOnBoatsOut(
     .where(
       and(
         eq(trips.shopId, shopId),
-        // No status filter: a desk cancel written after the boat left does
-        // not bring anybody ashore. A cancelled departure stays only when its
-        // dock roll call says somebody boarded (below).
-        liveTrip(),
         gte(trips.startsAt, new Date(now.getTime() - OUT_LOOKBACK_MS)),
         lte(trips.startsAt, now),
       ),

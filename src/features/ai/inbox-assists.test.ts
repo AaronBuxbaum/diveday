@@ -7,7 +7,7 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { setShopFeature, setShopReplyNotes } from "@/db/shop-setup/shops.test-support";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
@@ -283,7 +283,10 @@ describe("replyFacts", () => {
     expect(confirmed).toContain("Desk hours:");
   });
   it("describes an empty public departure window using the actual 45-day horizon", async () => {
-    await ctx.db.update(trips).set({ isPrivate: true }).where(eq(trips.shopId, ctx.shop.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ isPrivate: true })
+      .where(eq(tripsWithDeleted.shopId, ctx.shop.id));
     const { window, lines } = await replyFacts(ctx.db, ctx.shop.id);
     expect(window).toContain("the next 45 days");
     expect(lines).toContain("- No public departures are listed in this 45-day window.");
@@ -296,12 +299,12 @@ describe("replyFacts", () => {
       .set({ addressStreet: "40 Public Shop Road" })
       .where(eq(shops.id, ctx.shop.id));
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         meetingPointLabel: "Private departure gate",
         meetingPointAddress: "101 Restricted Pier",
       })
-      .where(eq(trips.shopId, ctx.shop.id));
+      .where(eq(tripsWithDeleted.shopId, ctx.shop.id));
     const facts = (await replyFacts(ctx.db, ctx.shop.id)).lines.join("\n");
     expect(facts).toContain("Address: 40 Public Shop Road");
     expect(facts).not.toContain("Private departure gate");
@@ -331,7 +334,7 @@ describe("replyFacts", () => {
 
   it("says when the list stopped at its limit", async () => {
     const soon = new Date(nowMs() + 2 * 24 * 60 * 60 * 1000);
-    await ctx.db.insert(trips).values(
+    await ctx.db.insert(tripsWithDeleted).values(
       Array.from({ length: 31 }, (_, index) => ({
         shopId: ctx.shop.id,
         title: `Extra boat ${index}`,
@@ -375,7 +378,7 @@ describe("replyFacts", () => {
       priceCents: 43_210,
     });
     await ctx.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values([
         departure("Okafor family charter", true, false),
         departure("Crew rehearsal run", true, true),
@@ -394,7 +397,7 @@ describe("replyFacts", () => {
     // constraint ever goes, the clause still keeps a rehearsal out.
     await ctx.db.execute(sql`alter table trips drop constraint trips_rehearsal_is_private`);
     const soon = new Date(nowMs() + 2 * 24 * 60 * 60 * 1000);
-    await ctx.db.insert(trips).values({
+    await ctx.db.insert(tripsWithDeleted).values({
       shopId: ctx.shop.id,
       title: "Public rehearsal run",
       startsAt: soon,
@@ -582,12 +585,12 @@ describe("draftReplyToMessage", () => {
     "keeps structured meeting destinations out of a %s sender's provider context",
     async (kind) => {
       await ctx.db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
           meetingPointLabel: "Private departure gate",
           meetingPointAddress: "101 Restricted Pier",
         })
-        .where(eq(trips.shopId, ctx.shop.id));
+        .where(eq(tripsWithDeleted.shopId, ctx.shop.id));
       let messageId: string;
       if (kind === "matched") {
         ({ messageId } = await diverWithMessage("Where do we meet?"));

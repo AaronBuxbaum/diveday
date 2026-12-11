@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
@@ -97,7 +97,7 @@ async function occurrenceDatesOf(
   const rows = await db
     .select({ date: trips.seriesOccurrenceDate })
     .from(trips)
-    .where(and(eq(trips.seriesId, seriesId), isNull(trips.deletedAt)));
+    .where(eq(trips.seriesId, seriesId));
   return rows
     .map((row) => row.date)
     .filter((date): date is string => date !== null)
@@ -300,7 +300,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
     const materialized = await db
       .select({ lensId: trips.lensId })
       .from(trips)
-      .where(and(eq(trips.seriesId, result.series.id), isNull(trips.deletedAt)));
+      .where(eq(trips.seriesId, result.series.id));
     expect(materialized.every((trip) => trip.lensId === lens.id)).toBe(true);
   });
 

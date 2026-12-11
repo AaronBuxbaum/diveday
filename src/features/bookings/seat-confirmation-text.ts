@@ -7,7 +7,7 @@ import { recordNotificationDelivery } from "@/db/messages/notifications";
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
 import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
 import {
   type CourtesyChannel,
@@ -88,9 +88,7 @@ export async function textStaffSeatingConfirmation(
       )
       .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
       .innerJoin(shops, eq(shops.id, bookings.shopId))
-      .where(
-        and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled, liveTrip()),
-      )
+      .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatNotCancelled))
       .limit(1);
 
   const [observed] = await read(db);

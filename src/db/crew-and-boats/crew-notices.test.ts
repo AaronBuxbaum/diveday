@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { crewNotices, peopleWithRemoved, shops, trips, userAccounts } from "@/db/schema";
+import { crewNotices, peopleWithRemoved, shops, tripsWithDeleted, userAccounts } from "@/db/schema";
 import { createTrip, editTrip } from "@/db/trips/trips";
 import { changeTripCrew, listStaff, setTripCrew } from "@/db/trips/trips-crew";
 import { moveTrip } from "@/db/trips/trips-schedule";
@@ -128,7 +128,7 @@ describe("the write path", () => {
     const first = await departure(3);
     // A second departure in the same hours: the clash guard refuses it.
     const [clashing] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Same hours",
@@ -250,7 +250,10 @@ describe("the hourly pass", () => {
       { operation: "assign", personId: crew.id },
       { actorPersonId: owner.id },
     );
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     const { sent, provider } = recorder();
     await sendDueCrewNotices(db, { now: settled(), provider, origin: ORIGIN });
     expect(sent.filter((n) => n.to.startsWith("crew-"))).toEqual([]);

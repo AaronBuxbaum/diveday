@@ -8,7 +8,7 @@ import {
   disruptionRecoveryEvents,
   peopleWithRemoved,
   personRoles,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { callTripBlowout, getTripBlowout } from "@/db/trips/blowouts";
@@ -173,9 +173,9 @@ describe("explicit disruption recovery", () => {
       ).ok,
     ).toBe(true);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set(calledOffColumns())
-      .where(and(eq(trips.id, target.id), eq(trips.shopId, shop.id)));
+      .where(and(eq(tripsWithDeleted.id, target.id), eq(tripsWithDeleted.shopId, shop.id)));
     const diver = (await getTripBlowout(db, shop.id, source.id))?.divers[0];
     expect(diver?.rebooked).toBe(false);
     expect(diver?.recoveryEvents[0].replacementBookingId).toBe(replacement.bookingId);
@@ -221,9 +221,9 @@ describe("explicit disruption recovery", () => {
       ).ok,
     ).toBe(true);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(nowDate().getTime() - 3600000) })
-      .where(eq(trips.id, target.id));
+      .where(eq(tripsWithDeleted.id, target.id));
     expect((await getTripBlowout(db, shop.id, source.id))?.divers[0].rebooked).toBe(true);
     const before = await db
       .select()

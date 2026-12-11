@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { lockDiverSession, readDiverSession } from "@/db/accounts/diver-sign-in";
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
@@ -6,8 +6,13 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
-import { bookingCapabilities, bookings, shops, tripCreditEntries, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips";
+import {
+  bookingCapabilities,
+  bookings,
+  shops,
+  tripCreditEntries,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
 import { seatCheckoutCharge } from "@/lib/money/deposits";
 import {
@@ -218,8 +223,14 @@ async function redeemWithAuthority(
       // Departure first, matching cancellation and seating. Keep repricing from changing the quote.
       const [trip] = await tx
         .select()
-        .from(trips)
-        .where(and(eq(trips.shopId, input.shopId), eq(trips.id, hint.tripId), liveTrip()))
+        .from(tripsWithDeleted)
+        .where(
+          and(
+            eq(tripsWithDeleted.shopId, input.shopId),
+            eq(tripsWithDeleted.id, hint.tripId),
+            isNull(tripsWithDeleted.deletedAt),
+          ),
+        )
         .for("no key update");
       const [booking] = await tx
         .select()

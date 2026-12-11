@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { boats, bookings, people, trips } from "@/db/schema/index";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 
 /**
  * **The seat a paper pass is printed from** (ADR 20260908-one-hand, decision 6,
@@ -19,7 +19,7 @@ import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
  * left on a boat seat.
  *
  * Tenancy is the caller's shop, and the trip must be live: a departure the shop
- * has taken off the board has no pass to print, and `liveTrip` is what stops a
+ * has taken off the board has no pass to print, and the `trips` view is what stops a
  * deleted one printing (`scripts/check-live-trips.mjs`).
  */
 export type PassBooking = {
@@ -74,7 +74,6 @@ export async function getPassBooking(
         // soft), and printing one would hand a diver paper for a boat they are
         // not on.
         seatNotCancelled,
-        liveTrip(),
       ),
     );
   if (!row) return null;

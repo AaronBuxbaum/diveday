@@ -2,7 +2,7 @@ import { and, asc, count, eq, gte, inArray, isNull, lt, lte, or, sql, sum } from
 import type { DbExecutor } from "@/db/client";
 import { tipNetCents } from "@/db/money/tip-amounts";
 import { queryAll } from "@/db/platform/query-helpers";
-import { tipCheckouts } from "@/db/schema";
+import { tipCheckouts, tripsWithDeleted } from "@/db/schema";
 import {
   boats,
   executedDives,
@@ -11,7 +11,6 @@ import {
   tripScheduleDays,
   trips,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import { splitTipsEqually } from "@/features/crew-and-boats/crew-sheet";
 
 /**
@@ -43,23 +42,28 @@ export async function crewTipShare(
   window: { from: Date; to: Date },
 ): Promise<number> {
   const mine = await db
-    .select({ tripId: trips.id, total: sum(tipNetCents) })
+    .select({ tripId: tripsWithDeleted.id, total: sum(tipNetCents) })
     .from(tipCheckouts)
-    .innerJoin(trips, and(eq(trips.id, tipCheckouts.tripId), eq(trips.shopId, shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(
+        and(eq(tripsWithDeleted.id, tipCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+        isNull(tripsWithDeleted.deletedAt),
+      ),
+    )
     .innerJoin(
       tripAssignments,
-      and(eq(tripAssignments.tripId, trips.id), eq(tripAssignments.personId, personId)),
+      and(eq(tripAssignments.tripId, tripsWithDeleted.id), eq(tripAssignments.personId, personId)),
     )
     .where(
       and(
-        liveTrip(),
         eq(tipCheckouts.shopId, shopId),
         eq(tipCheckouts.status, "completed"),
-        gte(trips.startsAt, window.from),
-        lt(trips.startsAt, window.to),
+        gte(tripsWithDeleted.startsAt, window.from),
+        lt(tripsWithDeleted.startsAt, window.to),
       ),
     )
-    .groupBy(trips.id);
+    .groupBy(tripsWithDeleted.id);
   if (mine.length === 0) return 0;
   const crew = await db
     .select({ tripId: tripAssignments.tripId, personId: tripAssignments.personId })
@@ -105,26 +109,31 @@ export async function tipsByDeparture(
 ): Promise<DepartureTips[]> {
   const rows = await db
     .select({
-      tripId: trips.id,
-      startsAt: trips.startsAt,
-      title: trips.title,
+      tripId: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      title: tripsWithDeleted.title,
       boatName: boats.name,
       total: sum(tipNetCents),
     })
     .from(tipCheckouts)
-    .innerJoin(trips, and(eq(trips.id, tipCheckouts.tripId), eq(trips.shopId, shopId)))
-    .leftJoin(boats, and(eq(boats.id, trips.boatId), eq(boats.shopId, shopId)))
-    .where(
+    .innerJoin(
+      tripsWithDeleted,
       and(
-        liveTrip(),
-        eq(tipCheckouts.shopId, shopId),
-        eq(tipCheckouts.status, "completed"),
-        gte(trips.startsAt, window.from),
-        lt(trips.startsAt, window.to),
+        and(eq(tripsWithDeleted.id, tipCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id, trips.startsAt, trips.title, boats.name)
-    .orderBy(asc(trips.startsAt));
+    .leftJoin(boats, and(eq(boats.id, tripsWithDeleted.boatId), eq(boats.shopId, shopId)))
+    .where(
+      and(
+        eq(tipCheckouts.shopId, shopId),
+        eq(tipCheckouts.status, "completed"),
+        gte(tripsWithDeleted.startsAt, window.from),
+        lt(tripsWithDeleted.startsAt, window.to),
+      ),
+    )
+    .groupBy(tripsWithDeleted.id, tripsWithDeleted.startsAt, tripsWithDeleted.title, boats.name)
+    .orderBy(asc(tripsWithDeleted.startsAt));
   return rows
     .map((row) => ({
       tripId: row.tripId,
@@ -168,7 +177,6 @@ export async function crewMonth(
     )
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         gte(trips.startsAt, window.from),
         lte(trips.endsAt, window.now),

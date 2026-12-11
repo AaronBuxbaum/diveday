@@ -1,7 +1,14 @@
 import { and, asc, eq, gt, ne, notExists } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, inboundMessages, peopleWithRemoved, shops, trips } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import {
+  bookings,
+  inboundMessages,
+  peopleWithRemoved,
+  shops,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
+import { notRehearsal } from "@/db/trips/trips-live";
 import { MOVE_ASK_NOTE_MAX_LENGTH } from "@/lib/messages/inbox";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
@@ -56,8 +63,7 @@ describe("an Ask to move", () => {
           eq(bookings.shopId, shop.id),
           eq(bookings.status, "booked"),
           gt(trips.startsAt, NOW),
-          liveTrip(),
-          notRehearsal(),
+          notRehearsal(trips),
         ),
       )
       .limit(1);
@@ -132,8 +138,7 @@ describe("an Ask to move", () => {
           eq(trips.shopId, shop.id),
           ne(trips.id, tripId),
           gt(trips.startsAt, NOW),
-          liveTrip(),
-          notRehearsal(),
+          notRehearsal(trips),
           notExists(
             db
               .select({ id: bookings.id })
@@ -316,9 +321,15 @@ describe("an Ask to move", () => {
     if (state === "cancelled seat")
       await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
     if (state === "cancelled departure")
-      await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
+      await db
+        .update(tripsWithDeleted)
+        .set(calledOffColumns())
+        .where(eq(tripsWithDeleted.id, tripId));
     if (state === "deleted departure")
-      await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, tripId));
+      await db
+        .update(tripsWithDeleted)
+        .set({ deletedAt: NOW })
+        .where(eq(tripsWithDeleted.id, tripId));
     if (state === "held identity")
       await db
         .update(bookings)
@@ -344,21 +355,23 @@ describe("an Ask to move", () => {
     const { db, shop } = ctx;
     const { bookingId, personId, tripId } = await aBooking();
     const [other] = await db
-      .select({ id: trips.id })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
       .where(
         and(
-          eq(trips.shopId, shop.id),
-          ne(trips.id, tripId),
+          eq(tripsWithDeleted.shopId, shop.id),
+          ne(tripsWithDeleted.id, tripId),
           notExists(
             db
               .select({ id: bookings.id })
               .from(bookings)
-              .where(and(eq(bookings.tripId, trips.id), eq(bookings.personId, personId))),
+              .where(
+                and(eq(bookings.tripId, tripsWithDeleted.id), eq(bookings.personId, personId)),
+              ),
           ),
         ),
       )
-      .orderBy(asc(trips.startsAt), asc(trips.id))
+      .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.id))
       .limit(1);
     if (!other) throw new Error("expected another trip");
     await db.update(bookings).set({ tripId: other.id }).where(eq(bookings.id, bookingId));
@@ -381,11 +394,17 @@ describe("an Ask to move", () => {
       const { db, shop } = ctx;
       const { bookingId, tripId } = await aBooking();
       if (state !== "live departure")
-        await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
+        await db
+          .update(tripsWithDeleted)
+          .set(calledOffColumns())
+          .where(eq(tripsWithDeleted.id, tripId));
       if (state === "cancelled seat")
         await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, bookingId));
       if (state === "deleted departure")
-        await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, tripId));
+        await db
+          .update(tripsWithDeleted)
+          .set({ deletedAt: NOW })
+          .where(eq(tripsWithDeleted.id, tripId));
       if (state === "held identity")
         await db
           .update(bookings)
@@ -405,7 +424,10 @@ describe("an Ask to move", () => {
   it("files a called-off ask on a cancelled departure, which an ordinary read never sees", async () => {
     const { db, shop } = ctx;
     const { bookingId, tripId } = await aBooking();
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, tripId));
     const filed = await recordMoveAsk(db, {
       shopId: shop.id,
       bookingId,
@@ -430,9 +452,9 @@ describe("an Ask to move", () => {
     });
     expect(ordinary.status).toBe("recorded");
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ status: "cancelled", cancelledAt: calledOffAt })
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shop.id)));
+      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shop.id)));
 
     // The live-boat ask was about a departure that no longer sails: it does not
     // stand on the called-off card, which keeps offering the move.
@@ -484,9 +506,9 @@ describe("an Ask to move", () => {
     });
     expect(ordinary.status).toBe("recorded");
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ status: "cancelled", cancelledAt: new Date(NOW.getTime() - 60 * 60 * 1000) })
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shop.id)));
+      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shop.id)));
     const offer = "Please move me to Two-Tank Reef, Thu 12:00.";
     const filed = await recordMoveAsk(db, {
       shopId: shop.id,

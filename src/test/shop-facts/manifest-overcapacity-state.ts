@@ -1,8 +1,14 @@
 import { and, eq, gte, isNotNull } from "drizzle-orm";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { boats, bookings, cards, peopleWithRemoved, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips-live";
+import {
+  boats,
+  bookings,
+  cards,
+  peopleWithRemoved,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { markBookingNoShow } from "@/features/boarding/no-show";
@@ -30,7 +36,6 @@ export async function seedManifestOverCapacityState(
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         isNotNull(trips.boatId),
-        liveTrip(),
         gte(trips.startsAt, now),
       ),
     )
@@ -119,9 +124,9 @@ export async function seedManifestOverCapacityState(
 
     // The test seed places the old/overfull state that the warnings report.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: boardedPassengers - 1 })
-      .where(and(eq(trips.id, candidate.id), eq(trips.shopId, shopId)));
+      .where(and(eq(tripsWithDeleted.id, candidate.id), eq(tripsWithDeleted.shopId, shopId)));
     await db
       .update(boats)
       .set({ capacity: boardedPassengers + boardedCrew - 1 })

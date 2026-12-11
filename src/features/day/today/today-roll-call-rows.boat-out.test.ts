@@ -5,7 +5,7 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import {
   bookings as bookingsTable,
   rollCallEventsBothSubjects,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";

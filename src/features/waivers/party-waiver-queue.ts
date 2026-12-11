@@ -4,8 +4,7 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certif
 import { listTripReadiness } from "@/db/boarding/readiness";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
-import { bookings, shops, trips } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
+import { bookings, shops, trips, tripsWithDeleted } from "@/db/schema/index";
 import { getWaiverForToken, threadWaiverKey } from "@/db/waivers/waivers-completion";
 import { type DoctorReferral, getDoctorReferral } from "@/db/waivers/waivers-medical";
 import { openWaiverInThread } from "@/db/waivers/waivers-requests";
@@ -58,7 +57,6 @@ export async function getPartyWaiverQueue(
         eq(bookings.shopId, input.shopId),
         eq(bookings.tripId, input.tripId),
         eq(trips.shopId, input.shopId),
-        liveTrip(),
         ne(trips.status, "cancelled"),
         isNull(bookings.partyLeadBookingId),
       ),
@@ -173,15 +171,19 @@ export async function issuePartyWaiver(
     return await db.transaction(async (tx) => {
       await lockBoardingCertificationEvidence(tx, input.shopId, "boarding");
       const [trip] = await tx
-        .select({ startsAt: trips.startsAt, endsAt: trips.endsAt, timezone: shops.timezone })
-        .from(trips)
-        .innerJoin(shops, eq(shops.id, trips.shopId))
+        .select({
+          startsAt: tripsWithDeleted.startsAt,
+          endsAt: tripsWithDeleted.endsAt,
+          timezone: shops.timezone,
+        })
+        .from(tripsWithDeleted)
+        .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
         .where(
           and(
-            eq(trips.id, input.tripId),
-            eq(trips.shopId, input.shopId),
-            liveTrip(),
-            eq(trips.status, "scheduled"),
+            eq(tripsWithDeleted.id, input.tripId),
+            eq(tripsWithDeleted.shopId, input.shopId),
+            isNull(tripsWithDeleted.deletedAt),
+            eq(tripsWithDeleted.status, "scheduled"),
           ),
         )
         .for("no key update")

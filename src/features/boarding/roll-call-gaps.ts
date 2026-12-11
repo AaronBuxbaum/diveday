@@ -29,7 +29,7 @@ import {
 } from "@/db/schema/index";
 import { standingNotMadeDivesOf } from "@/db/trips/dive-not-made";
 import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import {
   isTurnedAwayOffBoat,
   isTurnedAwaySeat,
@@ -373,7 +373,6 @@ export async function listRollCallGaps(
     .leftJoin(courses, and(eq(courses.id, trips.courseId), eq(courses.shopId, trips.shopId)))
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         // A cancelled trip never sailed, so it has nobody to count back.
         eq(trips.status, "scheduled"),

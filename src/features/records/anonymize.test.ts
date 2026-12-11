@@ -29,7 +29,7 @@ import {
   recapPulses,
   rollCallEventsBothSubjects,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverDeliveries,
   waiverRecords,
@@ -78,13 +78,13 @@ describe("anonymizeDiver — the roll-call note (ADR 20260828-a-missing-diver-ge
     const [booking] = await db
       .select({ id: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           eq(bookings.shopId, shop.id),
           ne(bookings.status, "cancelled"),
-          eq(trips.status, "scheduled"),
-          gte(trips.plannedDives, 1),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gte(tripsWithDeleted.plannedDives, 1),
         ),
       )
       .orderBy(bookings.id)
@@ -484,10 +484,10 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
 
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
-      .orderBy(trips.id)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
+      .orderBy(tripsWithDeleted.id)
       .limit(1);
     if (!trip) throw new Error("expected a seeded departure");
     const [booking] = await db
@@ -827,10 +827,10 @@ describe("anonymizeDiver — a wait-listed diver who was also invited (issue #16
     await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
 
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shop.id))
-      .orderBy(trips.id)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shop.id))
+      .orderBy(tripsWithDeleted.id)
       .limit(1);
     if (!trip) throw new Error("expected a seeded departure");
 
@@ -1068,10 +1068,10 @@ describe("anonymizeDiver — the Stripe objects that live outside orders (issue 
     shopId: string,
   ) {
     const [trip] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(eq(trips.shopId, shopId))
-      .orderBy(trips.id)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, shopId))
+      .orderBy(tripsWithDeleted.id)
       .limit(1);
     if (!trip) throw new Error("expected a seeded departure");
     return trip.id;

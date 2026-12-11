@@ -12,8 +12,8 @@ import {
   shops,
   tripDives,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { canConfigureTrips, canManageWaiverTemplates } from "@/lib/accounts/authz";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
@@ -73,22 +73,22 @@ async function lockSeat(tx: DbExecutor, shopId: string, bookingId: string) {
       identityUnconfirmedAt: bookings.identityUnconfirmedAt,
       minorDeclaredAt: bookings.minorDeclaredAt,
       enrollmentBookingId: bookings.trainingEnrollmentBookingId,
-      tripId: trips.id,
-      tripStatus: trips.status,
-      courseId: trips.courseId,
-      startsAt: trips.startsAt,
-      endsAt: trips.endsAt,
+      tripId: tripsWithDeleted.id,
+      tripStatus: tripsWithDeleted.status,
+      courseId: tripsWithDeleted.courseId,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.id, bookingId),
         eq(bookings.shopId, shopId),
-        eq(trips.shopId, shopId),
+        eq(tripsWithDeleted.shopId, shopId),
         eq(peopleWithRemoved.shopId, shopId),
-        liveTrip(),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
     .limit(1)
@@ -486,7 +486,6 @@ export async function trainingMarksForRoster(
                 ne(trips.status, "cancelled"),
                 isNotNull(trips.courseId),
                 gte(trips.endsAt, trip.startsAt),
-                liveTrip(),
               ),
             ),
     () =>

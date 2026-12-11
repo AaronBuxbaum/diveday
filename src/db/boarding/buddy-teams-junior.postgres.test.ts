@@ -6,7 +6,7 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { restoreCard } from "@/features/certifications/card-restore";
@@ -42,7 +42,7 @@ describePostgres("one-tap party decisions against junior evidence changes", () =
       .insert(userAccounts)
       .values({ personId: staff.id, email: "owner@example.com", hashedPassword: "unused" });
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Race trip",
@@ -431,7 +431,7 @@ describePostgres("one-tap planning against erasure", () => {
       .insert(userAccounts)
       .values({ personId: staff.id, email: "owner@example.com", hashedPassword: "unused" });
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Maya Stone charter",
@@ -501,7 +501,10 @@ describePostgres("one-tap planning against erasure", () => {
     const [teamResult] = await (teamed ?? Promise.resolve([]));
     expect(eraseResult).toMatchObject({ status: "fulfilled", value: { ok: true } });
     expect(teamResult?.status).toBe("fulfilled");
-    const [saved] = await pg.db.select().from(trips).where(eq(trips.id, trip.id));
+    const [saved] = await pg.db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(saved?.title).toBe("Maya Stone charter");
     expect(await listTripBuddyTeams(pg.db, shop.id, trip.id)).toHaveLength(0);
   });

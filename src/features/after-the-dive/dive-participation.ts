@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { bookings, diveParticipationNotes, trips } from "@/db/schema";
-import { liveTrip, seatNotCancelled } from "@/db/trips/trips";
+import { seatNotCancelled } from "@/db/trips/trips";
 import {
   type DiveParticipation,
   isDiveParticipation,
@@ -42,7 +42,7 @@ export async function recordDiveParticipation(
   const [trip] = await db
     .select({ plannedDives: trips.plannedDives })
     .from(trips)
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip) return { ok: false, reason: "trip_not_found" };
   if (

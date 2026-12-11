@@ -12,7 +12,7 @@ import {
   tripAssignments,
   tripDives,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
@@ -44,7 +44,7 @@ async function departure(
 ) {
   const startsAt = new Date(input.startsAt);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: input.title,
@@ -281,7 +281,10 @@ describe("crewMonth (fifth-loop ideas, item 51)", () => {
       startsAt: "2026-10-05T13:00:00Z",
     });
     for (const trip of [blownOut, calledAfterOne, deletedLogOnly]) {
-      await db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
+      await db
+        .update(tripsWithDeleted)
+        .set(calledOffColumns())
+        .where(eq(tripsWithDeleted.id, trip.id));
       await db.insert(tripAssignments).values({ tripId: trip.id, personId: keiko.id });
       await db.insert(tripDives).values([
         { tripId: trip.id, diveNumber: 1 },
@@ -330,7 +333,7 @@ describe("crewMonth (fifth-loop ideas, item 51)", () => {
     const shop = await bareShop(db);
     const keiko = await person(db, shop.id, "Keiko Tanaka");
     const [trip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Liveaboard",

@@ -21,7 +21,7 @@ import {
   tripDives,
   tripRequirements,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
@@ -489,7 +489,7 @@ export async function seedMoreTrips(
   ];
 
   const insertedTrips = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values(
       tripDefs.map((def) => ({
         shopId,
@@ -869,7 +869,7 @@ function dawnCheckpointAt(trip: { startsAt: Date }, index: number): Date {
 async function seedDawnBoatRecord(
   db: DbExecutor,
   shopId: string,
-  trip: typeof trips.$inferSelect,
+  trip: typeof tripsWithDeleted.$inferSelect,
   recorderId: string,
 ): Promise<void> {
   const checkpoints = rollCallCheckpoints(trip.plannedDives);
@@ -885,7 +885,10 @@ async function seedDawnBoatRecord(
     .where(and(eq(boats.shopId, shopId), eq(boats.name, "Mantis II")))
     .limit(1);
   if (dawnHull) {
-    await db.update(trips).set({ boatId: dawnHull.id }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ boatId: dawnHull.id })
+      .where(eq(tripsWithDeleted.id, trip.id));
     // The papers it sailed with, kept at the checkpoint.
     await seedDepartureBoatSafetySnapshot(db, shopId, { ...trip, boatId: dawnHull.id });
   }

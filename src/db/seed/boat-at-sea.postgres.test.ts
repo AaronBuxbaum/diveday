@@ -9,7 +9,7 @@ import {
   rollCallEventsBothSubjects,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -41,7 +41,7 @@ describePostgres("the demo boat at sea under a doubled pass", () => {
     if (!shop) throw new Error("shop missing");
     const now = nowDate();
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: AT_SEA_DAY_TITLE,

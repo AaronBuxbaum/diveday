@@ -7,7 +7,7 @@ import {
   gearItems,
   gearReservations,
   gearServiceEvents,
-  type trips,
+  type tripsWithDeleted,
 } from "@/db/schema";
 import type { GearItemKind } from "@/lib/gear/gear";
 import { tripReservationWindow } from "@/lib/gear/gear";
@@ -34,7 +34,7 @@ export async function seedGear(
   shopId: string,
   ctx: {
     timezone: string;
-    tripRows: (typeof trips.$inferSelect)[];
+    tripRows: (typeof tripsWithDeleted.$inferSelect)[];
     bookingRows: (typeof bookings.$inferSelect)[];
   },
 ): Promise<void> {

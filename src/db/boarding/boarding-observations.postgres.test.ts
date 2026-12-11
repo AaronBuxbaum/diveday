@@ -5,7 +5,7 @@ import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { lockCrewSchedule } from "@/db/crew-and-boats/crew-schedule-lock";
 import { personClashesByTrip } from "@/db/people/person-clashes";
-import { boardingObservations, bookings, trips } from "@/db/schema";
+import { boardingObservations, bookings, tripsWithDeleted } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { changeTripCrewOutcome, createTrip, listStaff, moveTripCrewMember } from "@/db/trips/trips";
@@ -116,7 +116,11 @@ async function holding(pg: Pg, work: (tx: DbExecutor) => Promise<void>) {
 /** What a move or a sale holds: the departure and the seat, both `FOR UPDATE`. */
 function moveLocks(tripId: string, bookingId: string) {
   return async (tx: DbExecutor) => {
-    await tx.select({ id: trips.id }).from(trips).where(eq(trips.id, tripId)).for("update");
+    await tx
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId))
+      .for("update");
     await tx
       .select({ id: bookings.id })
       .from(bookings)
@@ -130,7 +134,11 @@ function crewEditLocks(shopId: string, tripId: string) {
   return async (tx: DbExecutor) => {
     await lockBoardingCertificationEvidence(tx, shopId, "boarding");
     await lockCrewSchedule(tx, shopId, "crew");
-    await tx.select({ id: trips.id }).from(trips).where(eq(trips.id, tripId)).for("update");
+    await tx
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId))
+      .for("update");
   };
 }
 
@@ -387,7 +395,10 @@ describePostgres("the freed seat, in either commit order", () => {
       bookingId: ctx.late,
       recordedByPersonId: ctx.staffId,
     });
-    await ctx.pg.db.update(trips).set(calledOffColumns()).where(eq(trips.id, ctx.trip.id));
+    await ctx.pg.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, ctx.trip.id));
     expect(
       await settleBoardingObservations(ctx.pg.db, {
         shopId: ctx.shopId,

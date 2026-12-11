@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, courses, trips } from "@/db/schema";
+import { bookings, courses, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { createTrip, upcomingSessionsByCourse } from "./trips";
 
@@ -25,9 +25,9 @@ describe("upcomingSessionsByCourse", () => {
       });
       if (!trip) throw new Error("trip creation failed");
       await db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({ courseId: course.id, isPrivate: n === 0, conditionsHold: n === 1 })
-        .where(eq(trips.id, trip.id));
+        .where(eq(tripsWithDeleted.id, trip.id));
       if (n === 2) {
         const [booking] = await db
           .select()

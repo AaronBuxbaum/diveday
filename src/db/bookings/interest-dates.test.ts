@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { interests, peopleWithRemoved, shops, trips } from "@/db/schema";
+import { interests, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver } from "@/features/people/divers/store";
 import { getCourseBySlug } from "@/features/training/courses/store";
@@ -694,7 +694,10 @@ describe("attachDateInterestsToDeparture", () => {
         createdByPersonId: crypto.randomUUID(),
       }),
     ).toBe(0);
-    await db.update(trips).set({ isPrivate: true, isRehearsal: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isPrivate: true, isRehearsal: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(
       await attachDateInterestsToDeparture(db, {
         shopId: shop.id,
@@ -833,14 +836,17 @@ describe("listDeparturesOnDates", () => {
     const [trip] = await upcomingTripsWithCounts(db, shop.id);
     if (!trip) throw new Error("seed trip missing");
     const day = calendarDateInTimezone(trip.startsAt, shop.timezone);
-    await db.update(trips).set({ isPrivate: true, isRehearsal: true }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ isPrivate: true, isRehearsal: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(
       (await listDeparturesOnDates(db, shop.id, [day], shop.timezone)).map((r) => r.tripId),
     ).not.toContain(trip.id);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ isPrivate: false, isRehearsal: false, ...calledOffColumns() })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(
       (await listDeparturesOnDates(db, shop.id, [day], shop.timezone)).map((r) => r.tripId),
     ).not.toContain(trip.id);

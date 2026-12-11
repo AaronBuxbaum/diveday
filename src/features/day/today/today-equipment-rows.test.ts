@@ -12,7 +12,7 @@ import {
   boats as boatsTable,
   bookings as bookingsTable,
   shops as shopsTable,
-  trips as tripsTable,
+  tripsWithDeleted as tripsTable,
   workOrders as workOrdersTable,
 } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";

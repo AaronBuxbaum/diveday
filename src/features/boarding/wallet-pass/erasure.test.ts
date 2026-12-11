@@ -7,7 +7,7 @@ import {
   peopleWithRemoved,
   personRoles,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   walletPasses,
   walletPassRegistrations,
@@ -68,7 +68,7 @@ it("erases a former crew member from owned and bystander expired snapshots and b
     .values({ shopId, fullName: "Bystander Wallet Diver" })
     .returning();
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Erasure reef",

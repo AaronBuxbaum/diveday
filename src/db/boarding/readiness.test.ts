@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createBooking, createBookingParty } from "@/db/bookings/bookings";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import { createNitroxCertification, reviewNitroxCertification } from "@/db/gear/nitrox";
-import { cards, courses, diveSites, shops, tripAssignments, trips } from "@/db/schema";
+import { cards, courses, diveSites, shops, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { createTrip, getTripRoster, listStaff, listTripDives } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
@@ -792,7 +792,7 @@ describe("site cert gate across the whole itinerary (DOM-C1)", () => {
   });
 
   it("stops reading a deleted departure's site requirement", async () => {
-    // The site-requirement join in `listTripsReadiness` had no `liveTrip()`,
+    // The site-requirement join in `listTripsReadiness` had no the `trips` view,
     // and passed `scripts/check-live-trips.mjs` only because the course/age
     // read twelve lines below it filtered (the checker looks 60
     // lines from the anchor, so a neighbouring query can cover for it).
@@ -817,9 +817,9 @@ describe("site cert gate across the whole itinerary (DOM-C1)", () => {
     // its children in place (ADR 20260820-every-delete-is-soft), which is what
     // makes a forgotten filter render it.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ deletedAt: nowDate() })
-      .where(and(eq(trips.shopId, shop.id), eq(trips.id, reef.id)));
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.id, reef.id)));
 
     for (const row of await listTripsReadiness(db, shop.id, [reef.id])) {
       expect(row.siteRequirement).toBeNull();

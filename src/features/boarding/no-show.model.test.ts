@@ -2,7 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -93,9 +93,9 @@ async function walkTheDock() {
   });
   if (!trip) throw new Error("model departure not created");
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ startsAt, endsAt: new Date(startsAt.getTime() + 4 * 60 * MINUTE) })
-    .where(eq(trips.id, trip.id));
+    .where(eq(tripsWithDeleted.id, trip.id));
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("the seeded shop has no staff");
   const world: World = { shopId: shop.id, tripId: trip.id, staffId: staff.person.id };

@@ -1,7 +1,7 @@
 import { eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { shops, tripAssignments, tripStageEvents, trips } from "@/db/schema";
+import { shops, tripAssignments, tripStageEvents, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -30,16 +30,19 @@ describe("cancelDeparture refuses a boat that may be on the water", () => {
   }
 
   async function statusOf(db: AppDb, tripId: string) {
-    const [row] = await db.select({ status: trips.status }).from(trips).where(eq(trips.id, tripId));
+    const [row] = await db
+      .select({ status: tripsWithDeleted.status })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId));
     return row?.status;
   }
 
   async function startedMinutesAgo(db: AppDb, tripId: string, minutes: number) {
     const startsAt = new Date(nowDate().getTime() - minutes * 60 * 1000);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt, endsAt: new Date(startsAt.getTime() + 4 * 60 * 60 * 1000) })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
   }
 
   async function markSeat(

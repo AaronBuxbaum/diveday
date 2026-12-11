@@ -10,8 +10,9 @@ import {
   tripAssignments,
   tripRecapPhotos,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip, notRehearsal } from "@/db/trips/trips-live";
+import { notRehearsal } from "@/db/trips/trips-live";
 import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -30,8 +31,7 @@ export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: s
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         lt(trips.endsAt, nowDate()),
-        notRehearsal(),
-        liveTrip(),
+        notRehearsal(trips),
       ),
     )
     .orderBy(desc(trips.endsAt))
@@ -49,9 +49,15 @@ export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: s
   ];
   for (const [index, trip] of returned.entries()) {
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ recapShoutout: notes[index % notes.length] })
-      .where(and(eq(trips.shopId, shopId), eq(trips.id, trip.id), isNull(trips.recapShoutout)));
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.id, trip.id),
+          isNull(tripsWithDeleted.recapShoutout),
+        ),
+      );
     await db
       .update(executedDives)
       .set({

@@ -5,7 +5,7 @@ import {
   type bookings,
   internalNotes,
   peopleWithRemoved,
-  type trips,
+  type tripsWithDeleted,
 } from "@/db/schema";
 import type { ActivityCode } from "@/lib/records/activity";
 import { at } from "./clock";
@@ -94,7 +94,7 @@ export async function seedDeskTrail(
   shopId: string,
   ctx: {
     /** Today's headline departure — the first trip the trips scenario seeded. */
-    trip: typeof trips.$inferSelect;
+    trip: typeof tripsWithDeleted.$inferSelect;
     /** Its roster, in the order the trip scenario booked it. */
     roster: (typeof bookings.$inferSelect)[];
     divers: (typeof peopleWithRemoved.$inferSelect)[];

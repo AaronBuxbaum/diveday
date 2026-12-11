@@ -10,7 +10,6 @@ import {
   trips,
 } from "@/db/schema";
 import { crewBusyElsewhere } from "@/db/trips/trips-crew";
-import { liveTrip } from "@/db/trips/trips-live";
 import { rollCallCheckpoints } from "@/lib/boarding/manifests";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -44,7 +43,6 @@ export async function seedHistoryCrew(
       .innerJoin(tripAssignments, eq(tripAssignments.tripId, trips.id))
       .where(
         and(
-          liveTrip(),
           eq(trips.shopId, shopId),
           eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
         ),

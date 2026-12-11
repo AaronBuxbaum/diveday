@@ -1,8 +1,14 @@
-import { and, desc, eq, gte, inArray, isNull, lt, ne } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, ne } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { listFitAdjustedReturns } from "@/db/gear/gear";
-import { bookings, rollCallEventsBothSubjects, type Shop, trips } from "@/db/schema";
+import {
+  bookings,
+  rollCallEventsBothSubjects,
+  type Shop,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE } from "@/db/seed/boat-at-sea";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
@@ -64,7 +70,6 @@ async function aSeatToday(db: Awaited<ReturnType<typeof seededShopContext>>["db"
       and(
         eq(trips.shopId, shop.id),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         gte(trips.startsAt, bounds.from),
         lt(trips.startsAt, bounds.to),
         ne(bookings.status, "cancelled"),
@@ -194,10 +199,13 @@ describe("the evening fact", () => {
     const { db, shop } = await seededShopContext({ history: true });
     vi.mocked(getDb).mockResolvedValue(db);
     const [atSea] = await db
-      .select({ id: trips.id })
-      .from(trips)
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
       .where(
-        and(eq(trips.shopId, shop.id), inArray(trips.title, [AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE])),
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          inArray(tripsWithDeleted.title, [AT_SEA_DAY_TITLE, AT_SEA_DUSK_TITLE]),
+        ),
       );
     if (!atSea) throw new Error("expected the seed's boat at sea under the frozen clock");
 

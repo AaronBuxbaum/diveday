@@ -11,7 +11,7 @@ import {
   seatMarks,
   shops,
   tripCreditEntries,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { numberedDiveDay } from "@/db/trips/dive-days";
 import { notRehearsal, seatHeld } from "@/db/trips/trips";
@@ -113,8 +113,11 @@ function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
         ),
       )
       .innerJoin(
-        trips,
-        and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookingReferrals.shopId)),
+        tripsWithDeleted,
+        and(
+          eq(tripsWithDeleted.id, bookings.tripId),
+          eq(tripsWithDeleted.shopId, bookingReferrals.shopId),
+        ),
       )
       .innerJoin(
         referrer,
@@ -136,18 +139,18 @@ function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
       .where(
         and(
           buddyBookingId ? eq(bookings.id, buddyBookingId) : undefined,
-          numberedDiveDay(),
+          numberedDiveDay(tripsWithDeleted),
           seatHeld,
-          eq(trips.status, "scheduled"),
-          notRehearsal(),
-          sql`${trips.endsAt} <= ${backBefore}`,
+          eq(tripsWithDeleted.status, "scheduled"),
+          notRehearsal(tripsWithDeleted),
+          sql`${tripsWithDeleted.endsAt} <= ${backBefore}`,
           ne(bookings.personId, referrer.personId),
           notExists(stayedAshore),
           notExists(alreadyCredited),
         ),
       )
       // diveday:allow-time-id-order: a sweep's drain order, never shown to anyone
-      .orderBy(asc(trips.endsAt), asc(bookings.id))
+      .orderBy(asc(tripsWithDeleted.endsAt), asc(bookings.id))
       // A booking id is unique, so the recheck already returns at most one row.
       .limit(BUDDY_CREDIT_SWEEP_LIMIT)
   );

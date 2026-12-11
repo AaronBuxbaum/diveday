@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { setBookingPayment } from "@/db/money/payments";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { createTrip, createTripSeries, getTripWithBooked } from "@/db/trips/trips";
 import { editSeriesCadence } from "@/db/trips/trips-series";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
@@ -332,7 +332,10 @@ describe("releasing the refunds a call-off left queued", () => {
     // Canceled the ordinary way (a trip cancel, not a call-off): releasing would
     // refund every seat of a departure this page never queued anything for.
     const trip = await tomorrowsTrip();
-    await ctx.db.update(trips).set(calledOffColumns()).where(eq(trips.id, trip.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, trip.id));
     await signInAs(SEEDED_OWNER_EMAIL);
     const to = await redirectedTo(() => releaseBlowoutRefundsAction(trip.id));
     expect(to).toContain("notice=error");

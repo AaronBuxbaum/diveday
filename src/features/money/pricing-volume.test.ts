@@ -8,7 +8,7 @@ import {
   peopleWithRemoved,
   pricingVolumeStatements,
   shops,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import {
@@ -42,7 +42,7 @@ async function fixture() {
     .returning();
   if (!person) throw new Error("person missing");
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Reef",
@@ -294,7 +294,11 @@ describe("original-rate refund fee credits", () => {
 
   it("keeps an incomplete old-currency receipt visible after the shop changes currency", async () => {
     const f = await fixture();
-    const [trip] = await f.db.select().from(trips).where(eq(trips.shopId, f.shop.id)).limit(1);
+    const [trip] = await f.db
+      .select()
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.shopId, f.shop.id))
+      .limit(1);
     if (!trip) throw new Error("trip missing");
     await f.db.insert(checkoutsOfEitherPurpose).values({
       expiresAt: new Date("2099-01-01T00:00:00Z"),

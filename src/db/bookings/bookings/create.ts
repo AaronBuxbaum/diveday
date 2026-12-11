@@ -1,10 +1,9 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { recordTripActivity } from "@/db/platform/operations";
-import { bookings, type peopleWithRemoved, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
+import { bookings, type peopleWithRemoved, trips, tripsWithDeleted } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { groupHoldDeadline } from "@/lib/bookings/group-holds";
 import { nowDate } from "@/lib/time/clock";
@@ -95,7 +94,7 @@ export async function createBookingParty(
         const [trip] = await tx
           .select({ startsAt: trips.startsAt })
           .from(trips)
-          .where(and(eq(trips.id, first.tripId), eq(trips.shopId, first.shopId), liveTrip()));
+          .where(and(eq(trips.id, first.tripId), eq(trips.shopId, first.shopId)));
         const until = trip ? groupHoldDeadline(nowDate(), trip.startsAt, options.holdUntil) : null;
         if (!until) throw new PartyBookingError({ ok: false, reason: "trip_unavailable" }, -1);
         await tx
@@ -170,9 +169,15 @@ export async function addPartySeat(
     if (!departure) return { ok: false, reason: "lead_unavailable" };
     // Match capacity/expiry lock order: departure first, then the organizer.
     await tx
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.id, departure.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, departure.tripId),
+          eq(tripsWithDeleted.shopId, input.shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .for("no key update");
     const [lead] = await tx
       .select({

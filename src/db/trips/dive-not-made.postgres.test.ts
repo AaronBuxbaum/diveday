@@ -9,7 +9,7 @@ import {
   rollCallEventsBothSubjects,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { nowMs } from "@/lib/time/clock";
@@ -48,7 +48,7 @@ describePostgres("a dive not made raced against its first count", () => {
     });
     const left = nowMs() - 2 * 60 * 60 * 1000;
     const [trip] = await pg.db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Not made race",
@@ -72,7 +72,7 @@ describePostgres("a dive not made raced against its first count", () => {
         checkpoint: "after_dive_2",
       });
     const gate = () =>
-      holdRowLock(pg, sql`select 1 from ${trips} where id = ${trip.id} for update`);
+      holdRowLock(pg, sql`select 1 from ${tripsWithDeleted} where id = ${trip.id} for update`);
     const counted = async () =>
       pg.db
         .select({ id: rollCallEventsBothSubjects.id })

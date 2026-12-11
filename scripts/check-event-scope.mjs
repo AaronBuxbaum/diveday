@@ -25,8 +25,7 @@ import { filesUnder } from "./files-under.mjs";
  * inside it (a projection, join or groupBy of the column does not count):
  * from the anchor to the next
  * `.from(` or {@link QUERY_WINDOW} lines, whichever is first, so one query is
- * never covered by its neighbour (issue #635's lesson, from
- * `check-live-trips.mjs`).
+ * never covered by its neighbour.
  *
  * ## Saying "this one is across shops on purpose"
  *

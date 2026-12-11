@@ -8,7 +8,7 @@ import {
   notificationSendQueue,
   peopleWithRemoved,
   personRoles,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { createTrip, listTripDiverContacts } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
@@ -66,7 +66,10 @@ async function heldSeat(db: AppDb, shop: { id: string; name: string; timezone: s
   });
   if (!booked.ok) throw new Error(`setup booking refused: ${booked.reason}`);
   // The crew calls the hold after the seat was sold, as the action does.
-  await db.update(trips).set({ conditionsHold: true }).where(eq(trips.id, trip.id));
+  await db
+    .update(tripsWithDeleted)
+    .set({ conditionsHold: true })
+    .where(eq(tripsWithDeleted.id, trip.id));
   const [contact] = await listTripDiverContacts(db, shop.id, trip.id);
   if (!contact?.email) throw new Error("expected the seat's contact");
   const publishedAt = nowDate();
@@ -265,7 +268,10 @@ describe("a failed conditions-hold notice", () => {
 
   it("is not sent once the crew lifts the hold", async () => {
     const { sent, row, seat } = await drainedAfter(async (db, { trip }) => {
-      await db.update(trips).set({ conditionsHold: false }).where(eq(trips.id, trip.id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ conditionsHold: false })
+        .where(eq(tripsWithDeleted.id, trip.id));
     });
     expect(sent).toEqual([]);
     expect(row).toMatchObject({ status: "failed", errorCode: "stale_hold", payloadSealed: null });
@@ -276,13 +282,13 @@ describe("a failed conditions-hold notice", () => {
     const { sent, row } = await drainedAfter(async (db, { trip }) => {
       const startsAt = new Date(trip.startsAt.getTime() + 24 * HOUR);
       await db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
           startsAt,
           endsAt: new Date(startsAt.getTime() + 4 * HOUR),
           revision: trip.revision + 1,
         })
-        .where(eq(trips.id, trip.id));
+        .where(eq(tripsWithDeleted.id, trip.id));
     });
     expect(sent).toEqual([]);
     expect(row).toMatchObject({ status: "failed", errorCode: "stale_hold" });
@@ -294,13 +300,13 @@ describe("a failed conditions-hold notice", () => {
       // the departure left two hours before the retry comes due.
       const startsAt = new Date(afterNextDailyTick().getTime() - 2 * HOUR);
       await db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
           startsAt,
           endsAt: new Date(startsAt.getTime() + 4 * HOUR),
           revision: trip.revision + 1,
         })
-        .where(eq(trips.id, trip.id));
+        .where(eq(tripsWithDeleted.id, trip.id));
     });
     expect(sent).toEqual([]);
     expect(row?.status).toBe("failed");
@@ -317,7 +323,10 @@ describe("a failed conditions-hold notice", () => {
         plannedDives: 2,
       });
       if (!other) throw new Error("second trip could not be created");
-      await db.update(trips).set({ conditionsHold: true }).where(eq(trips.id, other.id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ conditionsHold: true })
+        .where(eq(tripsWithDeleted.id, other.id));
       await db.update(bookings).set({ tripId: other.id }).where(eq(bookings.id, bookingId));
     });
     expect(sent).toEqual([]);

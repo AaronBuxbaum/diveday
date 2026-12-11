@@ -9,7 +9,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   integrationEvents,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { setShopCurrency, setShopPassThroughFee } from "@/db/shop-setup/shops";
 import { setShopTaxEnabled } from "@/db/shop-setup/shops.test-support";
@@ -2200,14 +2200,14 @@ describe("startBookingCheckout across participant types", () => {
     });
     const reef = await pricedReefTrip(db, shop.id);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         snorkelerPriceCents: prices.snorkelerPriceCents,
         riderPriceCents: prices.riderPriceCents,
         depositCents: prices.depositCents ?? null,
         capacity: 20,
       })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const base = { actor: "staff" as const, shopId: shop.id, tripId: reef.id };
     const party = await createBookingParty(db, [
       { ...base, fullName: "Dee Diver", email: "dee@example.com", participantType: "diver" },
@@ -2312,7 +2312,10 @@ describe("startBookingCheckout across participant types", () => {
     expect((await retirePendingCheckoutIfRepriced(db, shop.id, outcome.checkout)).status).toBe(
       "pending",
     );
-    await db.update(trips).set({ snorkelerPriceCents: 5_500 }).where(eq(trips.id, reef.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ snorkelerPriceCents: 5_500 })
+      .where(eq(tripsWithDeleted.id, reef.id));
     expect((await retirePendingCheckoutIfRepriced(db, shop.id, outcome.checkout)).status).toBe(
       "expired",
     );
@@ -2640,9 +2643,9 @@ describe("a capped discount on the pass-through path", () => {
     if (!counted) throw new Error("reef missing");
     // One open seat when the deal goes out, so Stripe's cap is one.
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: counted.booked + 1 })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const deal = await sentTripDeal(db, shop.id, reef.id, 25);
     const withDeal = (ids: string[]) => ({
       ...startInput(shop.id, reef.id, ids),
@@ -2778,9 +2781,9 @@ describe("a capped discount on the pass-through path", () => {
     if (!reef.boatId) throw new Error("reef boat missing");
     await db.update(boats).set({ capacity: 18 }).where(eq(boats.id, reef.boatId));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: counted.booked + 2 })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
     const deal = await sentTripDeal(db, shop.id, reef.id, 25);
     expect(deal.maxRedemptions).toBe(2);
     const later = await party(db, shop.id, reef.id, "Deal Second");

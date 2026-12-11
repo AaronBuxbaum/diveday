@@ -22,8 +22,8 @@ import {
   seatMarks,
   tripHelpRequests,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import {
   heldSeatCounts,
   liveBookingJoin,
@@ -120,7 +120,7 @@ export type MoveBookingOutcome =
 async function moveAdmissionRefusal(
   tx: DbExecutor,
   shopId: string,
-  target: typeof trips.$inferSelect,
+  target: typeof tripsWithDeleted.$inferSelect,
   booking: typeof bookings.$inferSelect,
 ): Promise<Extract<MoveBookingOutcome, { ok: false }> | null> {
   // Capacity, participant type, course ratio, and admission are checked under
@@ -215,12 +215,12 @@ async function moveBookingIn(
     tx
       .select()
       .from(trips)
-      .where(and(eq(trips.id, id), eq(trips.shopId, shopId), liveTrip()))
+      .where(and(eq(trips.id, id), eq(trips.shopId, shopId)))
       .limit(1);
   const lockSource = () => tripRow(fromTripId).for("no key update");
   const lockTarget = () => tripRow(toTripId).for("update");
-  let source: typeof trips.$inferSelect | undefined;
-  let target: typeof trips.$inferSelect | undefined;
+  let source: typeof tripsWithDeleted.$inferSelect | undefined;
+  let target: typeof tripsWithDeleted.$inferSelect | undefined;
   if (fromTripId < toTripId) {
     [source] = await lockSource();
     [target] = await lockTarget();
@@ -560,9 +560,15 @@ export async function moveParty(
       // Both trips, in id order, before any seat (the lock order `moveBookingIn` keeps).
       const lock = (id: string, mode: "update" | "no key update") =>
         tx
-          .select({ id: trips.id })
-          .from(trips)
-          .where(and(eq(trips.id, id), eq(trips.shopId, shopId), liveTrip()))
+          .select({ id: tripsWithDeleted.id })
+          .from(tripsWithDeleted)
+          .where(
+            and(
+              eq(tripsWithDeleted.id, id),
+              eq(tripsWithDeleted.shopId, shopId),
+              isNull(tripsWithDeleted.deletedAt),
+            ),
+          )
           .limit(1)
           .for(mode);
       if (fromTripId < toTripId) {
@@ -653,36 +659,40 @@ export async function listSeatMoveTargets(
   const [trip] = await db
     .select({ courseId: trips.courseId })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!trip) return [];
   const rows = await db
     .select({
-      id: trips.id,
-      title: trips.title,
-      startsAt: trips.startsAt,
-      capacity: trips.capacity,
-      certifiedPassengers: tripBoatCertifiedPassengers(),
-      boatCapacity: tripBoatCapacity(),
-      assignedCrewCount: tripAssignedCrewCount(),
+      id: tripsWithDeleted.id,
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      capacity: tripsWithDeleted.capacity,
+      certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+      boatCapacity: tripBoatCapacity(tripsWithDeleted),
+      assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
       held: sql<number>`count(${bookings.id})::int`,
     })
-    .from(trips)
-    .leftJoin(bookings, liveBookingJoin)
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .where(
       and(
-        eq(trips.shopId, shopId),
-        liveTrip(),
-        eq(trips.status, "scheduled"),
-        eq(trips.conditionsHold, false),
-        eq(trips.isRehearsal, false),
-        ne(trips.id, tripId),
-        gt(trips.startsAt, now),
-        trip.courseId ? eq(trips.courseId, trip.courseId) : isNull(trips.courseId),
+        and(
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.status, "scheduled"),
+          eq(tripsWithDeleted.conditionsHold, false),
+          eq(tripsWithDeleted.isRehearsal, false),
+          ne(tripsWithDeleted.id, tripId),
+          gt(tripsWithDeleted.startsAt, now),
+          trip.courseId
+            ? eq(tripsWithDeleted.courseId, trip.courseId)
+            : isNull(tripsWithDeleted.courseId),
+        ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id)
-    .orderBy(asc(trips.startsAt))
+    .groupBy(tripsWithDeleted.id)
+    .orderBy(asc(tripsWithDeleted.startsAt))
     .limit(limit);
   return rows.map(
     ({

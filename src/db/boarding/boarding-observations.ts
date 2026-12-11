@@ -11,8 +11,8 @@ import {
   bookings,
   peopleWithRemoved,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { isStaff } from "@/lib/accounts/authz";
 import {
@@ -266,9 +266,10 @@ export async function settleBoardingObservations(
       }
       const [trip] = await tx
         .select()
-        .from(trips)
-        // diveday:allow-deleted-trips: a lock first; a deleted departure is read below as cancelled.
-        .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
+        .from(tripsWithDeleted)
+        .where(
+          and(eq(tripsWithDeleted.id, input.tripId), eq(tripsWithDeleted.shopId, input.shopId)),
+        )
         .limit(1)
         .for("no key update");
       const open = await tx
@@ -306,7 +307,7 @@ export async function settleBoardingObservations(
 async function settleOne(
   tx: DbExecutor,
   observation: typeof boardingObservations.$inferSelect,
-  trip: typeof trips.$inferSelect | null,
+  trip: typeof tripsWithDeleted.$inferSelect | null,
   now: Date,
   automatic: boolean,
 ): Promise<SettledObservation> {
@@ -606,14 +607,11 @@ export async function settleOpenBoardingObservations(
       and(eq(trips.id, boardingObservations.tripId), eq(trips.shopId, boardingObservations.shopId)),
     )
     .where(
-      and(
-        liveTrip(),
-        or(
-          eq(boardingObservations.state, "pending"),
-          and(
-            eq(boardingObservations.state, "conflict"),
-            inArray(boardingObservations.conflictCode, [...SEAT_WAITING_CONFLICTS]),
-          ),
+      or(
+        eq(boardingObservations.state, "pending"),
+        and(
+          eq(boardingObservations.state, "conflict"),
+          inArray(boardingObservations.conflictCode, [...SEAT_WAITING_CONFLICTS]),
         ),
       ),
     )

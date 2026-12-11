@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip } from "@/db/trips/trips";
@@ -49,7 +49,10 @@ describePostgres("fly-safe correction leases across connections", () => {
       hours: 24,
       recipientEmail: "concurrent-flysafe@example.com",
     });
-    await pg.db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, reef.id));
+    await pg.db
+      .update(tripsWithDeleted)
+      .set({ exceedsNoDecoLimits: true })
+      .where(eq(tripsWithDeleted.id, reef.id));
     const now = new Date(reef.startsAt.getTime() - HOUR_MS);
     let started!: () => void;
     let release!: () => void;

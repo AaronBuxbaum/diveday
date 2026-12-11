@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import {
   observationStanding,
@@ -20,10 +20,11 @@ import {
   people,
   peopleWithRemoved,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
-import { liveTrip, pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
+import { pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
 
 import { isStaff } from "@/lib/accounts/authz";
 import type { BoardingObservationConflict } from "@/lib/boarding/boarding-observations";
@@ -159,15 +160,18 @@ export async function markBookingNoShow(
       .select({
         id: bookings.id,
         status: bookings.status,
-        tripId: trips.id,
-        tripStatus: trips.status,
-        startsAt: trips.startsAt,
+        tripId: tripsWithDeleted.id,
+        tripStatus: tripsWithDeleted.status,
+        startsAt: tripsWithDeleted.startsAt,
         fullName: peopleWithRemoved.fullName,
         identityUnconfirmedAt: bookings.identityUnconfirmedAt,
         identityBookedAs: bookings.identityBookedAs,
       })
       .from(bookings)
-      .innerJoin(trips, and(eq(trips.id, bookings.tripId), liveTrip()))
+      .innerJoin(
+        tripsWithDeleted,
+        and(eq(tripsWithDeleted.id, bookings.tripId), isNull(tripsWithDeleted.deletedAt)),
+      )
       .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
@@ -358,9 +362,9 @@ export async function noShowSalvage(
       on ? listDepartureInterests(db, input.shopId, input.tripId) : [],
     ),
     db
-      .select({ id: trips.id, courseId: trips.courseId, diveSiteId: tripPrimarySiteId })
+      .select({ id: trips.id, courseId: trips.courseId, diveSiteId: tripPrimarySiteId(trips) })
       .from(trips)
-      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), liveTrip()))
+      .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
       .limit(1),
   ]);
   const waitlistCount = waitlist.filter(

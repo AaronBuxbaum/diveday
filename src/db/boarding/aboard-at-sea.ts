@@ -1,4 +1,4 @@
-import { and, eq, getViewSelectedFields, inArray, sql } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   bookings,
@@ -8,11 +8,11 @@ import {
   tripAssignments,
   tripStageEvents,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { tripHasFinalHome } from "@/db/trips/trip-editability";
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { setTripStatus } from "@/db/trips/trips-record";
 import { nowDate } from "@/lib/time/clock";
@@ -73,7 +73,7 @@ export async function aboardAtSeaBookingIds(
   const [trip] = await db
     .select({ startsAt: trips.startsAt })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   if (!trip) return held;
   if (!(await boatHasLeft(db, { shopId, tripId, startsAt: trip.startsAt, now }))) return held;
@@ -161,7 +161,7 @@ async function tripsTheCrewTookOut(
       >`(select ${tripStageEvents.stage} from ${tripStageEvents} where ${tripStageEvents.shopId} = ${shopId} and ${tripStageEvents.tripId} = ${trips.id} order by ${tripStageEvents.recordedAt} desc, ${tripStageEvents.seq} desc limit 1)`,
     })
     .from(trips)
-    .where(and(inArray(trips.id, [...tripIds]), liveTrip()));
+    .where(inArray(trips.id, [...tripIds]));
   return new Set(
     rows
       .filter((row) => row.afterDive || (row.stage !== null && row.stage !== "boarding"))
@@ -277,9 +277,15 @@ export async function cancelDeparture(
     // Match reschedule dispatch ordering: fence before taking the trip row.
     await lockTripRevisionNotificationFence(tx, shopId, tripId, "revision-write");
     const [trip] = await tx
-      .select({ startsAt: trips.startsAt })
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+      .select({ startsAt: tripsWithDeleted.startsAt })
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.id, tripId),
+          eq(tripsWithDeleted.shopId, shopId),
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1)
       .for("update");
     if (!trip) return { ok: false as const, reason: "not_found" as const };

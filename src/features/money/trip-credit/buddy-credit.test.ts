@@ -10,7 +10,7 @@ import {
   rollCallEventsBothSubjects,
   shops,
   tripCreditEntries,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { buddyCreditEntryId } from "@/lib/money/trip-credit";
 import { nowDate } from "@/lib/time/clock";
@@ -56,7 +56,7 @@ async function referral(options: { endsAgoMs?: number } = {}) {
   });
   const endsAt = new Date(nowDate().getTime() - (options.endsAgoMs ?? DAY));
   const [past] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Yesterday's reef",
@@ -140,9 +140,9 @@ describe("buddy credit", () => {
     const second = await referral();
     await first.db.update(shops).set({ currency: "USD" }).where(eq(shops.id, first.shop.id));
     await first.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ endsAt: new Date(first.past.endsAt.getTime() - 60_000) })
-      .where(eq(trips.id, first.past.id));
+      .where(eq(tripsWithDeleted.id, first.past.id));
     expect(await grantBuddyCredits(first.db, { now: nowDate() })).toEqual({
       granted: 1,
       busy: 0,
@@ -317,7 +317,7 @@ describe("buddy credit", () => {
   it("credits a friend once, not each seat they book on the same link", async () => {
     const { db, shop, booking, friend, past, referrerId } = await referral();
     const [again] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Another past reef",
@@ -358,12 +358,15 @@ describe("buddy credit", () => {
 
   it("earns nothing for a cancelled departure or a rehearsal", async () => {
     const { db, shop, past } = await referral();
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, past.id));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, past.id));
     await grantBuddyCredits(db, { now: nowDate() });
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ status: "scheduled", cancelledAt: null, isRehearsal: true, isPrivate: true })
-      .where(eq(trips.id, past.id));
+      .where(eq(tripsWithDeleted.id, past.id));
     await grantBuddyCredits(db, { now: nowDate() });
     expect(await referralEntries(shop.id)).toHaveLength(0);
   });

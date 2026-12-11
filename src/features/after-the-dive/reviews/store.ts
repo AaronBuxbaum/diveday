@@ -33,9 +33,8 @@ import {
   tripAssignments,
   tripDives,
   tripReviews,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
-import { liveTrip } from "@/db/trips/trips";
 import { crewThanksChoice, isCrewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
 import {
   type CrewThanksRuling,
@@ -357,9 +356,9 @@ function hiddenReviewExists(db: DbExecutor) {
 /** Newest review days first; on a shared day, the higher rating leads. */
 function publicReviewOrder() {
   return [
-    desc(sql`date_trunc('day', ${trips.startsAt} at time zone ${shops.timezone})`),
+    desc(sql`date_trunc('day', ${tripsWithDeleted.startsAt} at time zone ${shops.timezone})`),
     desc(tripReviews.rating),
-    desc(trips.startsAt),
+    desc(tripsWithDeleted.startsAt),
     desc(tripReviews.publishedAt),
     desc(tripReviews.id),
   ] as const;
@@ -407,16 +406,16 @@ async function fetchPublicReviewRows(
       comment: tripReviews.comment,
       isStandout: tripReviews.isStandout,
       fullName: peopleWithRemoved.fullName,
-      tripTitle: trips.title,
-      tripIsPrivate: trips.isPrivate,
-      divedAt: trips.startsAt,
+      tripTitle: tripsWithDeleted.title,
+      tripIsPrivate: tripsWithDeleted.isPrivate,
+      divedAt: tripsWithDeleted.startsAt,
       publishedAt: tripReviews.publishedAt,
       replyBody: reviewReplies.body,
       shopName: shops.name,
     })
     .from(tripReviews)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
-    .innerJoin(trips, eq(trips.id, tripReviews.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripReviews.tripId))
     .innerJoin(shops, eq(shops.id, tripReviews.shopId))
     .leftJoin(reviewReplies, liveReplyJoin())
     .where(scope)
@@ -478,23 +477,36 @@ export async function listSiteReviews(
     db
       .select({ one: tripDives.id })
       .from(tripDives)
-      .where(and(eq(tripDives.tripId, trips.id), inArray(tripDives.diveSiteId, ids))),
+      .where(and(eq(tripDives.tripId, tripsWithDeleted.id), inArray(tripDives.diveSiteId, ids))),
   );
   const rows = await db
     .select({
       id: tripReviews.id,
       comment: tripReviews.comment,
       fullName: peopleWithRemoved.fullName,
-      divedAt: trips.startsAt,
+      divedAt: tripsWithDeleted.startsAt,
     })
     .from(tripReviews)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
-    .innerJoin(trips, and(eq(trips.id, tripReviews.tripId), eq(trips.shopId, tripReviews.shopId)))
+    .innerJoin(
+      tripsWithDeleted,
+      and(
+        eq(tripsWithDeleted.id, tripReviews.tripId),
+        eq(tripsWithDeleted.shopId, tripReviews.shopId),
+      ),
+    )
     .innerJoin(shops, eq(shops.id, tripReviews.shopId))
     // Never a private charter's: beside a public departure to the same site,
     // its date would say where that group dived and when (security review of
     // layer r5-3, N1). The archive only hides such a trip's title.
-    .where(and(publicWrittenReviewScope(shopId), liveTrip(), eq(trips.isPrivate, false), wentThere))
+    .where(
+      and(
+        publicWrittenReviewScope(shopId),
+        isNull(tripsWithDeleted.deletedAt),
+        eq(tripsWithDeleted.isPrivate, false),
+        wentThere,
+      ),
+    )
     .orderBy(...publicReviewOrder())
     .limit(limit);
   return rows.flatMap((row) =>
@@ -740,8 +752,8 @@ export async function listShopReviewsForStaff(
           diverName: peopleWithRemoved.fullName,
           personId: tripReviews.personId,
           tripId: tripReviews.tripId,
-          tripTitle: trips.title,
-          divedAt: trips.startsAt,
+          tripTitle: tripsWithDeleted.title,
+          divedAt: tripsWithDeleted.startsAt,
           createdAt: tripReviews.createdAt,
           updatedAt: tripReviews.updatedAt,
           replyBody: reviewReplies.body,
@@ -757,7 +769,7 @@ export async function listShopReviewsForStaff(
         })
         .from(tripReviews)
         .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
-        .innerJoin(trips, eq(trips.id, tripReviews.tripId))
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripReviews.tripId))
         .leftJoin(reviewReplies, liveReplyJoin())
         .leftJoin(
           thankedCrew,

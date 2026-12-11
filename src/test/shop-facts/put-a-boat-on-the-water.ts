@@ -3,7 +3,13 @@ import { z } from "zod";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
-import { diveSites, peopleWithRemoved, tripAssignments, tripDives, trips } from "@/db/schema/index";
+import {
+  diveSites,
+  peopleWithRemoved,
+  tripAssignments,
+  tripDives,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { recordLostItem } from "@/features/day/lost-items/store";
 import { recordTripSighting } from "@/features/sites/trip-sightings";
 import { MINUTE_MS } from "@/lib/time/clock";
@@ -49,12 +55,12 @@ export async function putABoatOnTheWater(
   const fixture = await seedOperationalTrust(db, shop, FIXTURE[state], now);
   const { tripId } = fixture;
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       title: "Two-Tank Reef — Molasses & French",
       ...(state === "cancelled" ? { status: "cancelled" as const, cancelledAt: now } : {}),
     })
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shop.id)));
+    .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shop.id)));
   if (state === "cancelled") return { tripId };
   const sent = await sendADepartureOut(
     db,

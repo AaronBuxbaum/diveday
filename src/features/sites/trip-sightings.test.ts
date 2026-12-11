@@ -7,7 +7,7 @@ import {
   personRoles,
   shops,
   tripSightings,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { SIGHTING_WINDOW_DAYS } from "@/lib/sites/sightings";
@@ -253,7 +253,10 @@ describe("recordTripSighting", () => {
   it("refuses a departure the shop deleted", async () => {
     const { db, shop, owner, site } = await reefFixture();
     const trip = await departure(db, shop.id, "Canceled and taken off", 1);
-    await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: NOW })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(
       await recordTripSighting(db, {
         shopId: shop.id,

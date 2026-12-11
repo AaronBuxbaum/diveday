@@ -6,7 +6,7 @@ import {
   preDepartureChecklistItems,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { getIncidentExport } from "@/features/safety/incident-export";
@@ -82,7 +82,7 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
 
     const boat = await createBoat(db, shop.id, "Sync Hull 2725", 12, null);
     const [trip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         boatId: boat.id,
@@ -184,7 +184,7 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
     const now = nowDate();
     const boat = await createBoat(db, shop.id, "Erasure checklist hull", 12, null);
     const [trip] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         boatId: boat.id,

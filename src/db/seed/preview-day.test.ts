@@ -1,6 +1,6 @@
 import { and, eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, shops, tripScheduleDays, trips } from "@/db/schema";
+import { boats, shops, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import { issuePreview } from "@/features/demo/demo-preview";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
@@ -129,13 +129,13 @@ describe("a preview shop's day", () => {
         .sort();
       const upcoming = await db
         .select({
-          id: trips.id,
-          status: trips.status,
-          startsAt: trips.startsAt,
-          courseId: trips.courseId,
+          id: tripsWithDeleted.id,
+          status: tripsWithDeleted.status,
+          startsAt: tripsWithDeleted.startsAt,
+          courseId: tripsWithDeleted.courseId,
         })
-        .from(trips)
-        .where(and(eq(trips.shopId, shop.id), gt(trips.startsAt, now)));
+        .from(tripsWithDeleted)
+        .where(and(eq(tripsWithDeleted.shopId, shop.id), gt(tripsWithDeleted.startsAt, now)));
       const times = upcoming
         .filter((row) => row.courseId === null && row.status === "scheduled")
         .map((row) => {

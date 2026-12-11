@@ -4,7 +4,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { syncDemoStripeAccount } from "@/db/money/stripe-accounts";
 import { rebindDepartureBoatSafetyTime } from "@/db/safety/boat-safety";
-import { shops, trips } from "@/db/schema";
+import { shops, trips, tripsWithDeleted } from "@/db/schema";
 import {
   bringDemoBoatsAtSeaHome,
   demoTodayDepartureStart,
@@ -15,7 +15,6 @@ import {
 } from "@/db/seed";
 import { lockTripRevisionNotificationFence } from "@/db/trips/trip-revision-notification-fence";
 import { upcomingScheduleRange } from "@/db/trips/trips";
-import { liveTrip } from "@/db/trips/trips-live";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { isDemoShopWithDemoOwnerOrCaptainAccount } from "./demo-account-guard";
@@ -263,7 +262,6 @@ async function ensureDemoSailsTodayInTransaction(
     .where(
       and(
         eq(trips.shopId, shopId),
-        liveTrip(),
         eq(trips.status, "scheduled"),
         gte(trips.startsAt, from),
         lt(trips.startsAt, to),
@@ -278,7 +276,6 @@ async function ensureDemoSailsTodayInTransaction(
     .where(
       and(
         eq(trips.shopId, shopId),
-        liveTrip(),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, now),
         // Never a series instance. A moved one keeps its `series_occurrence_date`
@@ -298,15 +295,15 @@ async function ensureDemoSailsTodayInTransaction(
     // Share its lock with capture and recheck every eligibility condition.
     const [current] = await tx
       .select()
-      .from(trips)
+      .from(tripsWithDeleted)
       .where(
         and(
-          eq(trips.shopId, shopId),
-          eq(trips.id, candidate.id),
-          liveTrip(),
-          eq(trips.status, "scheduled"),
-          gt(trips.startsAt, now),
-          isNull(trips.seriesId),
+          eq(tripsWithDeleted.shopId, shopId),
+          eq(tripsWithDeleted.id, candidate.id),
+          isNull(tripsWithDeleted.deletedAt),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gt(tripsWithDeleted.startsAt, now),
+          isNull(tripsWithDeleted.seriesId),
         ),
       )
       .limit(1)
@@ -318,7 +315,6 @@ async function ensureDemoSailsTodayInTransaction(
       .where(
         and(
           eq(trips.shopId, shopId),
-          liveTrip(),
           eq(trips.status, "scheduled"),
           gte(trips.startsAt, from),
           lt(trips.startsAt, to),
@@ -332,13 +328,13 @@ async function ensureDemoSailsTodayInTransaction(
       startsAt.getTime() + (current.endsAt.getTime() - current.startsAt.getTime()),
     );
     await tx
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt,
         endsAt,
-        offlineMeetingGeneration: sql`${nextOfflineGeneration(trips.offlineMeetingGeneration)}`,
+        offlineMeetingGeneration: sql`${nextOfflineGeneration(tripsWithDeleted.offlineMeetingGeneration)}`,
       })
-      .where(and(eq(trips.shopId, shopId), eq(trips.id, current.id)));
+      .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.id, current.id)));
     await rebindDepartureBoatSafetyTime(tx, shopId, current.id, current.startsAt, startsAt, now);
     await clearCrewAwayAcknowledgements(tx, { shopId, tripId: current.id });
     return "moved";

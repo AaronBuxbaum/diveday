@@ -22,7 +22,7 @@ import {
   shops,
   tripDives,
   tripRequirements,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip, getTripRoster, listStaff, setTripCrew, setTripStatus } from "@/db/trips/trips";
 import { seatHeld } from "@/db/trips/trips-queries";
@@ -214,7 +214,7 @@ async function otherTenant(db: Awaited<ReturnType<typeof context>>["db"], now: D
     .values({ shopId: shop.id, fullName: "Someone Else" })
     .returning();
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Their Reef Run",
@@ -711,9 +711,9 @@ describe("undoBookingNoShow", () => {
       .from(bookings)
       .where(and(eq(bookings.tripId, trip.id), seatHeld));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ capacity: held?.seats ?? 0 })
-      .where(eq(trips.id, trip.id));
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(
       await undoBookingNoShow(db, { shopId: shop.id, bookingId, recordedByPersonId: staffId, now }),
@@ -946,7 +946,7 @@ describe("noShowSalvage", () => {
     const { db, shop, trip, personId, now } = await context();
     const siteId = await siteOfTrip(db, trip.id);
     const [alternative] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Second Reef Run",
@@ -980,7 +980,7 @@ describe("noShowSalvage", () => {
       capacity: 8,
     });
     const [alreadyOn, gated, open] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values([day(20, "Booked Reef Run"), day(21, "Advanced Reef Run"), day(30, "Open Reef Run")])
       .returning();
     if (!alreadyOn || !gated || !open) throw new Error("alternative trip insert failed");
@@ -1041,7 +1041,7 @@ describe("noShowSalvage", () => {
       capacity: 8,
     });
     const [first, held, rescue, master, fifth] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values([
         day(20, "Rank One Reef Run"),
         day(21, "Rank Two Reef Run"),
@@ -1056,9 +1056,14 @@ describe("noShowSalvage", () => {
     // the salvage board never reads.
     const pool = [first, held, rescue, master, fifth].map((row) => row.id);
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ isPrivate: true })
-      .where(and(eq(trips.shopId, shop.id), notInArray(trips.id, [trip.id, ...pool])));
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          notInArray(tripsWithDeleted.id, [trip.id, ...pool]),
+        ),
+      );
     const seat = await createBooking(db, {
       actor: "staff",
       shopId: shop.id,
@@ -1097,7 +1102,7 @@ describe("noShowSalvage", () => {
     if (!other) throw new Error("expected a second seat on the reef trip");
     const siteId = await siteOfTrip(db, trip.id);
     const [alternative] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Third Reef Run",
@@ -1134,7 +1139,10 @@ describe("noShowSalvage", () => {
   it("says there is nothing rather than inventing an offer", async () => {
     const { db, shop, trip, personId, now } = await context();
     // Nothing else on this shop's board shares the reef trip's site or course.
-    await db.update(trips).set({ courseId: null }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ courseId: null })
+      .where(eq(tripsWithDeleted.id, trip.id));
     await db.update(tripDives).set({ diveSiteId: null }).where(eq(tripDives.tripId, trip.id));
     expect(await salvageFor(db, { shopId: shop.id, tripId: trip.id, personId, now })).toEqual({
       kind: "none",

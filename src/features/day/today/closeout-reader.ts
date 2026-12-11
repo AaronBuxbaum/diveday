@@ -30,7 +30,7 @@ import {
 } from "@/db/schema";
 import { AT_SEA_DUSK_TITLE, DEMO_SHOP_TIMEZONE, demoFinishedDuskDeparture } from "@/db/seed";
 import { meetingWindowsByTrip, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
-import { listShopDayDepartures, liveTrip, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
+import { listShopDayDepartures, notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import {
   listCrewRecapPhotosForTrips,
   listRecapPhotosForTrips,
@@ -125,12 +125,11 @@ async function dayTrips(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         // A cancelled trip never sailed; it has no end-state to confirm.
         eq(trips.status, "scheduled"),
         // diveday:allow-rehearsal: Today keeps a rehearsal in the water on its spine; a past day does not.
-        ...(options.rehearsals === false ? [notRehearsal()] : []),
+        ...(options.rehearsals === false ? [notRehearsal(trips)] : []),
         ...(options.tripId ? [eq(trips.id, options.tripId)] : []),
         gte(trips.startsAt, bounds.from),
         lt(trips.startsAt, bounds.to),
@@ -235,7 +234,7 @@ async function dayTrips(
       .select({ tripId: tripAssignments.tripId, personId: tripAssignments.personId })
       .from(tripAssignments)
       .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-      .where(and(liveTrip(), eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds))),
+      .where(and(eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds))),
     // Their results, joined back to the roster with the same guard
     // `listRollCallGaps` uses, so a person taken off the trip cannot answer
     // for it. Oldest first: the last row read per (trip, person, checkpoint)
@@ -278,7 +277,6 @@ async function dayTrips(
       )
       .where(
         and(
-          liveTrip(),
           eq(executedDives.shopId, shopId),
           inArray(executedDives.tripId, tripIds),
           isNull(executedDives.deletedAt),
@@ -528,7 +526,6 @@ async function demoDuskCarryover(
     .from(trips)
     .where(
       and(
-        liveTrip(),
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
         eq(trips.title, AT_SEA_DUSK_TITLE),
@@ -651,7 +648,7 @@ export async function listHeadCountCloses(
     db
       .select({ id: trips.id, plannedDives: trips.plannedDives })
       .from(trips)
-      .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...tripIds]), liveTrip())),
+      .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...tripIds]))),
     db
       .select({
         tripId: seatMarks.tripId,
@@ -772,14 +769,7 @@ export async function shopHasSailedBefore(
   const [row] = await db
     .select({ id: trips.id })
     .from(trips)
-    .where(
-      and(
-        liveTrip(),
-        eq(trips.shopId, shopId),
-        eq(trips.status, "scheduled"),
-        lt(trips.endsAt, before),
-      ),
-    )
+    .where(and(eq(trips.shopId, shopId), eq(trips.status, "scheduled"), lt(trips.endsAt, before)))
     .limit(1);
   return Boolean(row);
 }

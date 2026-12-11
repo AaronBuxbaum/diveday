@@ -8,7 +8,7 @@ import {
   shops,
   tripChangeEvents,
   tripReviews,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { editTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -269,7 +269,10 @@ describe("recordShopActivity", () => {
   it("records a departure deleted after the delete it describes", async () => {
     const { db, shop } = ctx;
     const { trip, owner } = await bookedSeat(db, shop.id);
-    await db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, trip.id));
 
     expect(
       await recordShopActivity(db, {

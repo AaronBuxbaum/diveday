@@ -4,7 +4,7 @@ import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import { askAnytime } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
 import { listUnfinished, type UnfinishedOptions } from "@/db/platform/unfinished";
-import { bookingPaymentEvents, paymentOperationIntents, trips } from "@/db/schema";
+import { bookingPaymentEvents, paymentOperationIntents, tripsWithDeleted } from "@/db/schema";
 import { setShopCurrency } from "@/db/shop-setup/shops";
 import { editTrip, getTripRoster, setTripStatus } from "@/db/trips/trips";
 import { reinstateTrip } from "@/db/trips/trips-minimum";
@@ -890,9 +890,9 @@ describe("owed shop-cancellation refunds", () => {
     // trip disagree about whether the shop owed them yet.
     const { db, shop, bookingIds, reef } = await cancelledDepartureContext();
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ cancelledAt: new Date(nowMs()) })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
 
     expect(await owedIds(db, shop.id, { olderThan: new Date(nowMs() - DAY_MS) })).not.toContain(
       bookingIds[0],
@@ -901,9 +901,9 @@ describe("owed shop-cancellation refunds", () => {
     expect(await owedIds(db, shop.id)).toContain(bookingIds[0]);
 
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ cancelledAt: new Date(nowMs() - 2 * DAY_MS) })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
 
     const stale = await owedIds(db, shop.id, { olderThan: new Date(nowMs() - DAY_MS) });
     expect(stale).toEqual(expect.arrayContaining(bookingIds));
@@ -921,9 +921,9 @@ describe("owed shop-cancellation refunds", () => {
       .set({ occurredAt: new Date(nowMs()) })
       .where(eq(bookingPaymentEvents.bookingId, bookingIds[0] as string));
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ cancelledAt: new Date(nowMs() - 2 * DAY_MS) })
-      .where(eq(trips.id, reef.id));
+      .where(eq(tripsWithDeleted.id, reef.id));
 
     expect(await owedIds(db, shop.id, { olderThan: new Date(nowMs() - DAY_MS) })).toContain(
       bookingIds[0],

@@ -5,7 +5,7 @@ import {
   activityEventsAllAudiences,
   boats,
   departureBoatSafetySnapshots,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { deleteBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
@@ -91,7 +91,10 @@ describe("boat changes and retained departure safety evidence", () => {
   it("keeps a sailed snapshot exactly, even when a swap also moves the departure into the future", async () => {
     const { db, shop, trip, hull, spare } = await boatTrip();
     const startsAt = new Date(nowDate().getTime() - 3 * 3_600_000);
-    await db.update(trips).set({ startsAt, revision: 1 }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ startsAt, revision: 1 })
+      .where(eq(tripsWithDeleted.id, trip.id));
     const tappedAt = new Date(startsAt.getTime() - 60_000);
     expect(await captureDepartureBoatSafety(db, shop.id, trip.id, tappedAt)).toBe("captured");
     const before = await departureBoatSafetySnapshot(db, shop.id, trip.id);

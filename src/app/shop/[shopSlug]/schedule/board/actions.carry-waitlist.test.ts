@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { interests, trips } from "@/db/schema";
+import { interests, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { createDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
@@ -108,9 +108,9 @@ function addForm(shop: { timezone: string }, carryFrom?: string, title = TITLE) 
 
 async function addedTripId(db: typeof ctx.db, shopId: string, title = TITLE) {
   const [added] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.shopId, shopId), eq(trips.title, title)));
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.title, title)));
   return added?.id;
 }
 

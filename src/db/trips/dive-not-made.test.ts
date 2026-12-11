@@ -12,7 +12,7 @@ import {
   shops,
   tripAssignments,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowMs } from "@/lib/time/clock";
@@ -64,9 +64,9 @@ async function departure() {
 async function sail(db: AppDb, tripId: string) {
   const left = new Date(nowMs() - 2 * HOUR);
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ startsAt: left, endsAt: new Date(left.getTime() + 4 * HOUR) })
-    .where(eq(trips.id, tripId));
+    .where(eq(tripsWithDeleted.id, tripId));
 }
 
 async function words(db: AppDb, tripId: string) {
@@ -128,9 +128,9 @@ describe("recordDiveNotMade refuses, and writes nothing", () => {
     const { db, shopId, tripId, crewId } = await departure();
     await sail(db, tripId);
     const [{ planned } = { planned: 0 }] = await db
-      .select({ planned: trips.plannedDives })
-      .from(trips)
-      .where(eq(trips.id, tripId));
+      .select({ planned: tripsWithDeleted.plannedDives })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, tripId));
     for (const diveNumber of [0, -1, planned + 1, 1.5]) {
       expect(await recordDiveNotMade(db, { shopId, tripId, diveNumber, personId: crewId })).toEqual(
         { ok: false, reason: "dive_not_planned" },
@@ -200,7 +200,10 @@ describe("recordDiveNotMade refuses, and writes nothing", () => {
         personId: crewId,
       }),
     ).toEqual({ ok: false, reason: "trip_unavailable" });
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, tripId));
     expect(
       await recordDiveNotMade(db, { shopId, tripId, diveNumber: 2, personId: crewId }),
     ).toEqual({ ok: false, reason: "trip_unavailable" });
@@ -292,9 +295,9 @@ describe("a departure that meets on two days", () => {
     const base = nowMs();
     const starts = [base - DAY - 2 * HOUR, base - 2 * HOUR];
     await db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({ startsAt: new Date(base - DAY - 2 * HOUR), endsAt: new Date(base + 2 * HOUR) })
-      .where(eq(trips.id, tripId));
+      .where(eq(tripsWithDeleted.id, tripId));
     await db.delete(tripScheduleDays).where(eq(tripScheduleDays.tripId, tripId));
     await db.insert(tripScheduleDays).values(
       starts.map((start, index) => ({

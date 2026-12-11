@@ -10,7 +10,7 @@ import {
   tripDives,
   tripRequirements,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { demoEmail } from "@/lib/messages/simulator-email";
 import { at, nextCreatedAt } from "./clock";
@@ -94,7 +94,7 @@ export async function seedCounterBlockers(
   const startsAt = at(1, 8, 0);
   const endsAt = at(1, 13, 0);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: DEMO_COUNTER_BLOCKED_TRIP,

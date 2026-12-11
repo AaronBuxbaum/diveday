@@ -29,7 +29,6 @@ export async function seedRentalHistory(
       and(
         eq(trips.shopId, shopId),
         eq(trips.description, "Sailed. Kept in the log for the shop's monthly numbers."),
-        isNull(trips.deletedAt),
       ),
     )
     .orderBy(desc(trips.startsAt))

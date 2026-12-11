@@ -1,9 +1,15 @@
 import { and, eq, inArray, isNotNull, lt, max, ne, notInArray, type SQL, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, peopleWithRemoved, priorVisits, shops, trips } from "@/db/schema";
+import {
+  bookings,
+  peopleWithRemoved,
+  priorVisits,
+  shops,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { numberedDiveDay } from "@/db/trips/dive-days";
-import { liveTrip } from "@/db/trips/trips-live";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { WelcomeHello } from "@/lib/day/welcome-cue";
 import { diveDayOrdinal } from "@/lib/people/prior-visits";
@@ -54,19 +60,19 @@ function priorSeats(db: DbExecutor, shopId: string, otherTrips: SQL, now: Date) 
     .select({
       personId: bookings.personId,
       lastDiveAt:
-        sql<Date | null>`max(case when ${bookings.participantType} = 'diver' then ${trips.startsAt} end)`
-          .mapWith(trips.startsAt)
+        sql<Date | null>`max(case when ${bookings.participantType} = 'diver' then ${tripsWithDeleted.startsAt} end)`
+          .mapWith(tripsWithDeleted.startsAt)
           .as("last_dive_at"),
-      lastSeatAt: max(trips.startsAt).as("last_seat_at"),
+      lastSeatAt: max(tripsWithDeleted.startsAt).as("last_seat_at"),
     })
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shopId),
         otherTrips,
         notInArray(bookings.status, ["cancelled", "no_show"]),
-        lt(trips.startsAt, now),
+        lt(tripsWithDeleted.startsAt, now),
       ),
     )
     .groupBy(bookings.personId)
@@ -117,14 +123,17 @@ async function diveDayCountsForSeats(
   const [days, visits] = await queryAll(db, [
     () =>
       db
-        .select({ personId: bookings.personId, startsAt: trips.startsAt })
+        .select({ personId: bookings.personId, startsAt: tripsWithDeleted.startsAt })
         .from(bookings)
-        .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
+        .innerJoin(
+          tripsWithDeleted,
+          and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
+        )
         .where(
           and(
             eq(bookings.shopId, shopId),
             inArray(bookings.personId, personIds),
-            numberedDiveDay(),
+            numberedDiveDay(tripsWithDeleted),
           ),
         ),
     () =>
@@ -197,7 +206,6 @@ export async function welcomeCueInputsByBooking(
         eq(bookings.tripId, tripId),
         seatNotCancelled,
         eq(trips.shopId, shopId),
-        liveTrip(),
       ),
     );
 
@@ -270,7 +278,6 @@ export async function sharedWelcomeSeatsByTrip(
         seatNotCancelled,
         isNotNull(bookings.welcomeSharedAt),
         eq(trips.shopId, shopId),
-        liveTrip(),
       ),
     )
     .orderBy(peopleWithRemoved.fullName, bookings.id);
@@ -330,7 +337,6 @@ export async function setWelcomeConsent(
         eq(bookings.shopId, input.shopId),
         seatNotCancelled,
         eq(trips.shopId, input.shopId),
-        liveTrip(),
       ),
     )
     .limit(1);
@@ -375,7 +381,7 @@ export async function diveDayCountForSeat(
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), liveTrip()))
+    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (seat?.participantType !== "diver" || seat.status === "cancelled") return null;
   const counts = await diveDayCountsForSeats(db, shopId, [{ bookingId, ...seat }]);

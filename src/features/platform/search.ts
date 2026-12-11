@@ -15,10 +15,10 @@ import {
   people,
   peopleWithRemoved,
   trips,
+  tripsWithDeleted,
   workOrders,
 } from "@/db/schema/index";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
-import { liveTrip } from "@/db/trips/trips";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { RecentRef } from "@/lib/platform/recent-refs";
@@ -78,7 +78,7 @@ export async function searchShop(
   // distance from `now` and past departures stay eligible. It has to be the
   // database's `ORDER BY`, not a re-sort in JavaScript: the `LIMIT` is what
   // truncates, and sorting eight already-wrong rows changes nothing.
-  const nearestToNow = sql`abs(extract(epoch from ${trips.startsAt} - ${now}::timestamptz))`;
+  const nearestToNow = sql`abs(extract(epoch from ${tripsWithDeleted.startsAt} - ${now}::timestamptz))`;
 
   // A bare ticket number, with or without its "#", finds that ticket; a name or a unit's tag finds
   // the tickets it is on, open or picked up long ago.
@@ -106,23 +106,23 @@ export async function searchShop(
         .limit(PER_GROUP),
       db
         .select({
-          id: trips.id,
-          title: trips.title,
-          startsAt: trips.startsAt,
+          id: tripsWithDeleted.id,
+          title: tripsWithDeleted.title,
+          startsAt: tripsWithDeleted.startsAt,
           siteName: diveSites.name,
         })
-        .from(trips)
-        .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
+        .from(tripsWithDeleted)
+        .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(tripsWithDeleted)))
         .where(
           and(
-            eq(trips.shopId, shopId),
-            liveTrip(),
-            or(ilike(trips.title, like), ilike(diveSites.name, like)),
+            eq(tripsWithDeleted.shopId, shopId),
+            isNull(tripsWithDeleted.deletedAt),
+            or(ilike(tripsWithDeleted.title, like), ilike(diveSites.name, like)),
           ),
         )
         // The tie-break: a departure the same distance either side of now reads
         // as the upcoming one first, which is the old idiom kept where it is right.
-        .orderBy(nearestToNow, desc(trips.startsAt))
+        .orderBy(nearestToNow, desc(tripsWithDeleted.startsAt))
         .limit(PER_GROUP),
       db
         .select({ id: diveSites.id, name: diveSites.name })
@@ -336,8 +336,8 @@ export async function resolveRecentRecords(
             siteName: diveSites.name,
           })
           .from(trips)
-          .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId))
-          .where(and(eq(trips.shopId, shopId), liveTrip(), inArray(trips.id, tripIds))),
+          .leftJoin(diveSites, eq(diveSites.id, tripPrimarySiteId(trips)))
+          .where(and(eq(trips.shopId, shopId), inArray(trips.id, tripIds))),
     orderIds.length === 0
       ? none
       : db

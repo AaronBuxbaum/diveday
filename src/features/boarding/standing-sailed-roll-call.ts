@@ -2,7 +2,7 @@ import { and, eq, exists, ne, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { isNewerMark } from "@/db/boarding/roll-call-order";
 import type { DbExecutor } from "@/db/client";
-import { crewMarks, seatMarks, trips } from "@/db/schema/index";
+import { crewMarks, seatMarks, tripsWithDeleted } from "@/db/schema/index";
 
 /**
  * Whether the trip in the outer query has any **standing** roll-call result
@@ -38,8 +38,8 @@ export function tripHasStandingSailedRollCall(db: DbExecutor) {
     .from(diver)
     .where(
       and(
-        eq(diver.shopId, trips.shopId),
-        eq(diver.tripId, trips.id),
+        eq(diver.shopId, tripsWithDeleted.shopId),
+        eq(diver.tripId, tripsWithDeleted.id),
         or(
           eq(diver.status, "boarded"),
           and(eq(diver.status, "not_boarded"), ne(diver.checkpoint, "departure")),
@@ -66,8 +66,8 @@ export function tripHasStandingSailedRollCall(db: DbExecutor) {
     .from(crew)
     .where(
       and(
-        eq(crew.shopId, trips.shopId),
-        eq(crew.tripId, trips.id),
+        eq(crew.shopId, tripsWithDeleted.shopId),
+        eq(crew.tripId, tripsWithDeleted.id),
         or(
           eq(crew.status, "boarded"),
           and(eq(crew.status, "not_boarded"), ne(crew.checkpoint, "departure")),

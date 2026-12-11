@@ -7,7 +7,7 @@ import {
   startIncidentReport,
   startMissingDiverReport,
 } from "@/db/safety/incident-reports";
-import { bookings, incidentReports, tripAssignments, trips } from "@/db/schema";
+import { bookings, incidentReports, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -62,10 +62,10 @@ async function context() {
   const { db, shop } = ctx;
   vi.mocked(getDb).mockResolvedValue(db);
   const [trip] = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .innerJoin(bookings, eq(bookings.tripId, trips.id))
-    .where(eq(trips.shopId, shop.id))
+    .select({ id: tripsWithDeleted.id })
+    .from(tripsWithDeleted)
+    .innerJoin(bookings, eq(bookings.tripId, tripsWithDeleted.id))
+    .where(eq(tripsWithDeleted.shopId, shop.id))
     .limit(1);
   if (!trip) throw new Error("seeded shop has no booked departure");
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
@@ -132,9 +132,9 @@ describe("incident report actions refuse staff who may not write", () => {
     });
     if (!started.ok) throw new Error("expected the owner's draft");
     const [other] = await db
-      .select({ id: trips.id })
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), ne(trips.id, tripId)))
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(and(eq(tripsWithDeleted.shopId, shop.id), ne(tripsWithDeleted.id, tripId)))
       .limit(1);
     if (!other) throw new Error("expected a second departure");
     signIn(db, shop, owner);

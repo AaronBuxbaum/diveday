@@ -10,7 +10,7 @@ import {
   shops,
   tripDives,
   tripStageEvents,
-  trips,
+  tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -75,7 +75,11 @@ async function aDeparture(
     plannedDives: 2,
   });
   if (!trip) throw new Error("test trip insert failed");
-  if (opts.isPrivate) await db.update(trips).set({ isPrivate: true }).where(eq(trips.id, trip.id));
+  if (opts.isPrivate)
+    await db
+      .update(tripsWithDeleted)
+      .set({ isPrivate: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
   if (opts.siteName !== null) {
     const [site] = await db
       .insert(diveSites)
@@ -135,7 +139,10 @@ describe("recordTripStage", () => {
     const { db, shopId } = await freshShop("stage-deleted");
     const trip = await aDeparture(db, shopId);
     const staffer = await aStaffer(db, shopId);
-    await db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, trip.id));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: NOW })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(
       await recordTripStage(db, {
         shopId,

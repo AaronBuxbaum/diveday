@@ -8,7 +8,7 @@ import {
   rollCallEventsBothSubjects,
   shops,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   waiverRecords,
 } from "@/db/schema";
@@ -3402,7 +3402,10 @@ describe("departureRollCallTakenTripIds", () => {
  */
 describe("roll call on a cancelled trip that is already counting heads", () => {
   async function cancel(db: Awaited<ReturnType<typeof manifestContext>>["db"], tripId: string) {
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, tripId));
   }
 
   it("says so on the manifest, so the dock-rider form stays shut (#2394)", async () => {

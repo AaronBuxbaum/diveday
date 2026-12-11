@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, isNull } from "drizzle-orm";
 import {
   withErasureCoordinatedBookingSend,
   withErasureCoordinatedPersonSend,
@@ -7,7 +7,6 @@ import type { AppDb } from "@/db/client";
 import { notificationHeldBeforeSend } from "@/db/messages/send-holds";
 import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-correction";
 import { notificationSendQueue, shops, trips, waiverRecords } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import {
   type Notification,
   type NotificationDelivery,
@@ -88,7 +87,7 @@ export async function dispatchQueuedRetry(
               ? await tx
                   .select({ startsAt: trips.startsAt })
                   .from(trips)
-                  .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId), liveTrip()))
+                  .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId)))
                   .limit(1)
               : [];
             if (current && hasSailed(current.startsAt, now)) {
@@ -100,12 +99,12 @@ export async function dispatchQueuedRetry(
             const [current] = tripId
               ? await tx
                   .select({
-                    trip: trips,
+                    trip: getViewSelectedFields(trips),
                     shop: shops,
                   })
                   .from(trips)
                   .innerJoin(shops, eq(shops.id, trips.shopId))
-                  .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId), liveTrip()))
+                  .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId)))
                   .limit(1)
               : [];
             const currentMeetingPoint = current
@@ -143,7 +142,7 @@ export async function dispatchQueuedRetry(
               ? await tx
                   .select({ conditionsHold: trips.conditionsHold, startsAt: trips.startsAt })
                   .from(trips)
-                  .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId), liveTrip()))
+                  .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId)))
                   .limit(1)
               : [];
             if (

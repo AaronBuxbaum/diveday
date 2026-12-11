@@ -16,7 +16,7 @@ import {
   peopleWithRemoved,
   shops,
   stripePayouts,
-  trips,
+  tripsWithDeleted,
   workOrderBills,
   workOrders,
 } from "@/db/schema/index";
@@ -62,7 +62,7 @@ async function person(db: AppDb, shopId: string, name: string) {
 
 async function trip(db: AppDb, shopId: string, startsAt: Date, courseId: string | null = null) {
   const [row] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId,
       title: "Two-Tank Reef",

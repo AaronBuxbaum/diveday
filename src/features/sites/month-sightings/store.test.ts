@@ -8,7 +8,7 @@ import {
   personRoles,
   shops,
   tripSightings,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
@@ -155,7 +155,10 @@ describe("monthSightings", () => {
     for (let index = 0; index < MIN_MONTH_TRIPS; index += 1) {
       created.push(await marchDeparture(f, march(2029, index + 1), ["green-sea-turtle"]));
     }
-    await f.db.update(trips).set({ deletedAt: NOW }).where(eq(trips.id, created[0].id));
+    await f.db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: NOW })
+      .where(eq(tripsWithDeleted.id, created[0].id));
     expect(await monthSightings(f.db, f.shop.id, "America/New_York", NOW)).toBeNull();
   });
 

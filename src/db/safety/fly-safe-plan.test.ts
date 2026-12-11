@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { trips } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
@@ -93,7 +93,10 @@ describe("readPlannedFlySafe", () => {
   it("says nothing past no-decompression limits (H-20260916-may-diveday-assert-about)", async () => {
     const trip = await departure("Deco", base);
     const booking = await seat(trip.id);
-    await ctx.db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, trip.id));
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ exceedsNoDecoLimits: true })
+      .where(eq(tripsWithDeleted.id, trip.id));
     expect(await ask(trip, booking.personId)).toBeNull();
   });
 
@@ -143,7 +146,10 @@ describe("readPlannedFlySafe", () => {
     it("falls silent where the recap does, past no-decompression limits (H-20260916-may-diveday-assert-about)", async () => {
       const deco = await departure("Deco", base);
       const decoPerson = (await seat(deco.id)).personId;
-      await ctx.db.update(trips).set({ exceedsNoDecoLimits: true }).where(eq(trips.id, deco.id));
+      await ctx.db
+        .update(tripsWithDeleted)
+        .set({ exceedsNoDecoLimits: true })
+        .where(eq(tripsWithDeleted.id, deco.id));
       expect(await hoursFor(deco, decoPerson)).toBeNull();
     });
 

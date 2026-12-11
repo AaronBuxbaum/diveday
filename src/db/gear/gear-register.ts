@@ -26,7 +26,7 @@ import {
   gearReservations,
   peopleWithRemoved,
   priorGearAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import {
   type GearItemKind,
@@ -300,10 +300,10 @@ export async function listOpenReservations(
       returnOutcome: gearReservations.returnOutcome,
       returnNote: gearReservations.returnNote,
       personName: peopleWithRemoved.fullName,
-      tripTitle: trips.title,
+      tripTitle: tripsWithDeleted.title,
       // The clock an Out row shows on the last day of its window — taken off
       // the trip join this reader already makes (ADR 20260827-the-shops-shelves).
-      tripEndsAt: trips.endsAt,
+      tripEndsAt: tripsWithDeleted.endsAt,
     })
     .from(gearReservations)
     // Both holder shapes: a seat names its diver through the booking, and a
@@ -316,7 +316,7 @@ export async function listOpenReservations(
       peopleWithRemoved,
       and(eq(peopleWithRemoved.id, reservationHolder()), eq(peopleWithRemoved.shopId, shopId)),
     )
-    .leftJoin(trips, eq(trips.id, bookings.tripId))
+    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(gearReservations.shopId, shopId),
@@ -494,8 +494,8 @@ async function listItemReservationHistory(
       returnOutcome: gearReservations.returnOutcome,
       returnNote: gearReservations.returnNote,
       personName: peopleWithRemoved.fullName,
-      tripTitle: trips.title,
-      tripEndsAt: trips.endsAt,
+      tripTitle: tripsWithDeleted.title,
+      tripEndsAt: tripsWithDeleted.endsAt,
     })
     .from(gearReservations)
     .leftJoin(bookings, eq(bookings.id, gearReservations.bookingId))
@@ -506,7 +506,7 @@ async function listItemReservationHistory(
       peopleWithRemoved,
       and(eq(peopleWithRemoved.id, reservationHolder()), eq(peopleWithRemoved.shopId, shopId)),
     )
-    .leftJoin(trips, eq(trips.id, bookings.tripId))
+    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(gearReservations.shopId, shopId),

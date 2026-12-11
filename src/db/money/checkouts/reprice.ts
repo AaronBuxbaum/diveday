@@ -11,7 +11,6 @@ import {
   trips,
 } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
-import { liveTrip } from "@/db/trips/trips-live";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { checkoutCharge, seatCheckoutCharge } from "@/lib/money/deposits";
 import { parsePassThroughFee, passThroughTotalCents } from "@/lib/money/pass-through-fee";
@@ -131,10 +130,10 @@ export async function retirePendingCheckoutIfRepriced(
   if (existing.status !== "pending") return existing;
 
   const [tripRow] = await db
-    .select({ trip: trips, course: courses })
+    .select({ trip: getViewSelectedFields(trips), course: courses })
     .from(trips)
     .leftJoin(courses, eq(courses.id, trips.courseId))
-    .where(and(eq(trips.id, existing.tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, existing.tripId), eq(trips.shopId, shopId)))
     .limit(1);
   // No trip, or a trip that no longer prices at all: nothing to compare
   // against, and inventing a mismatch out of missing data would retire a

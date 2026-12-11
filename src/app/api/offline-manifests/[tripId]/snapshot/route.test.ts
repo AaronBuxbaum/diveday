@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
-import { offlineManifestSnapshotRevisions, shops, trips } from "@/db/schema";
+import { offlineManifestSnapshotRevisions, shops, tripsWithDeleted } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import { nextOfflineManifestSnapshotRevision } from "@/features/boarding/offline-manifest-snapshots";
 import type { Role } from "@/lib/accounts/authz";
@@ -57,9 +57,13 @@ async function departure() {
   const { db, shop } = ctx;
   vi.mocked(getDb).mockResolvedValue(db);
   const [trip] = await db
-    .select({ id: trips.id, startsAt: trips.startsAt, endsAt: trips.endsAt })
-    .from(trips)
-    .where(and(eq(trips.shopId, shop.id), eq(trips.title, TITLE)))
+    .select({
+      id: tripsWithDeleted.id,
+      startsAt: tripsWithDeleted.startsAt,
+      endsAt: tripsWithDeleted.endsAt,
+    })
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, TITLE)))
     .limit(1);
   if (!trip) throw new Error("demo departure missing");
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);

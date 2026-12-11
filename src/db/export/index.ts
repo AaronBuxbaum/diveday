@@ -62,7 +62,7 @@ import {
   tripRecapPhotos,
   tripReviews,
   tripScheduleDays,
-  trips,
+  tripsWithDeleted,
   userAccounts,
   workOrderCare,
   workOrderLines,
@@ -274,8 +274,8 @@ async function readTripAssignmentRows(tx: AppTransaction, shopId: string) {
   return tx
     .select(getTableColumns(tripAssignments))
     .from(tripAssignments)
-    .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .where(eq(trips.shopId, shopId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
+    .where(eq(tripsWithDeleted.shopId, shopId))
     .orderBy(asc(tripAssignments.tripId), asc(tripAssignments.personId));
 }
 
@@ -349,6 +349,29 @@ async function readPersonalInstrumentHistory(
   };
 }
 
+function readTripRecapPhotoRows(tx: AppTransaction, shopId: string) {
+  return tx
+    .select({
+      photo: tripRecapPhotos,
+      tripTitle: tripsWithDeleted.title,
+      uploadedByName: peopleWithRemoved.fullName,
+    })
+    .from(tripRecapPhotos)
+    .innerJoin(
+      tripsWithDeleted,
+      and(eq(tripsWithDeleted.id, tripRecapPhotos.tripId), eq(tripsWithDeleted.shopId, shopId)),
+    )
+    .innerJoin(
+      peopleWithRemoved,
+      and(
+        eq(peopleWithRemoved.id, tripRecapPhotos.uploadedByPersonId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
+    )
+    .where(eq(tripRecapPhotos.shopId, shopId))
+    .orderBy(asc(tripRecapPhotos.createdAt), asc(tripRecapPhotos.id));
+}
+
 async function loadShopExportContext(tx: AppTransaction, shopId: string) {
   const [shop] = await tx.select().from(shops).where(eq(shops.id, shopId)).limit(1);
   if (!shop) return null;
@@ -384,23 +407,7 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
 
   const recapPhotoRows = await readScoped(tx, "recapPhotos", scope);
 
-  const tripRecapPhotoRows = await tx
-    .select({
-      photo: tripRecapPhotos,
-      tripTitle: trips.title,
-      uploadedByName: peopleWithRemoved.fullName,
-    })
-    .from(tripRecapPhotos)
-    .innerJoin(trips, and(eq(trips.id, tripRecapPhotos.tripId), eq(trips.shopId, shopId)))
-    .innerJoin(
-      peopleWithRemoved,
-      and(
-        eq(peopleWithRemoved.id, tripRecapPhotos.uploadedByPersonId),
-        eq(peopleWithRemoved.shopId, shopId),
-      ),
-    )
-    .where(eq(tripRecapPhotos.shopId, shopId))
-    .orderBy(asc(tripRecapPhotos.createdAt), asc(tripRecapPhotos.id));
+  const tripRecapPhotoRows = await readTripRecapPhotoRows(tx, shopId);
 
   const reviewModerationRows = await tx
     .select({ event: reviewModerationEvents, staffName: peopleWithRemoved.fullName })
@@ -463,16 +470,11 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
     scope,
   );
 
-  // diveday:allow-deleted-trips: the bundle is the shop taking everything it
-  // has, tombstones included — a departure they deleted is still a row they
-  // own, and a backup that quietly drops rows is not a backup. The same
-  // applies to the three child joins below, which read through this bundle's
-  // own trip set rather than the board.
   const tripRows = await tx
     .select()
-    .from(trips)
-    .where(eq(trips.shopId, shopId))
-    .orderBy(asc(trips.startsAt), asc(trips.id));
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.shopId, shopId))
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.id));
   const tripTitle = new Map(tripRows.map((row) => [row.id, row.title]));
   const tripStartsAt = new Map(tripRows.map((row) => [row.id, row.startsAt]));
 
@@ -481,15 +483,15 @@ async function loadShopExportContext(tx: AppTransaction, shopId: string) {
   const scheduleDayRows = await tx
     .select()
     .from(tripScheduleDays)
-    .innerJoin(trips, eq(trips.id, tripScheduleDays.tripId))
-    .where(eq(trips.shopId, shopId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripScheduleDays.tripId))
+    .where(eq(tripsWithDeleted.shopId, shopId))
     .orderBy(asc(tripScheduleDays.tripId), asc(tripScheduleDays.dayNumber));
 
   const tripDiveRows = await tx
     .select(getTableColumns(tripDives))
     .from(tripDives)
-    .innerJoin(trips, eq(trips.id, tripDives.tripId))
-    .where(eq(trips.shopId, shopId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripDives.tripId))
+    .where(eq(tripsWithDeleted.shopId, shopId))
     .orderBy(asc(tripDives.tripId), asc(tripDives.diveNumber));
 
   const requirementRows = await readScoped(tx, "tripRequirements", scope);
@@ -894,6 +896,14 @@ export function loadDiverExportBundleInput(
   return loadExportBundleInput(db, { kind: "diver", shopId, personId });
 }
 
+function readTripsById(tx: AppTransaction, shopId: string, ids: string[]) {
+  const { id, title, startsAt } = tripsWithDeleted;
+  return tx
+    .select({ id, title, startsAt })
+    .from(tripsWithDeleted)
+    .where(and(inArray(tripsWithDeleted.id, ids), eq(tripsWithDeleted.shopId, shopId)));
+}
+
 /**
  * {@link loadShopExportContext}'s per-diver twin: every read here is scoped to
  * `shopId` **and** to `personId` (or to an id already proven to be theirs),
@@ -912,31 +922,17 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
   if (!shop) return null;
 
   // The spine every via-booking table below joins against.
-  // diveday:allow-deleted-trips: a booking on a departure the shop later
-  // deleted is still the diver's own booking history — dropping it from
-  // their own export would be exactly the "migration loses data" failure
-  // the shop bundle's own rule refuses, applied to a bundle of one.
-  //
-  // **Ordered by the departure, not by the diver's name.** Every row here
-  // is the *same* person, so the key `bookings.csv` uses in the shop
-  // bundle is a constant here and buys nothing. What a diver
-  // reading their own history can predict is the boat: seat time, then the
-  // departure's own clock and title, with the booking id last as the only
-  // resort. The tie above it is real — `createBooking` stamps `created_at`
-  // from the application clock, frozen for tests and e2e, so two of this
-  // diver's seats written in one run share an instant — and it used to be
-  // broken by `asc(bookings.id)`, a `defaultRandom()` uuid.
-  //
-  // `trips` is joined only to order by; `getTableColumns` keeps the row
-  // shape flat, and the title/starts-at maps below still come from the
-  // separate `trips` read, which is the one that has to answer for
-  // deleted departures.
   const bookingRows = await tx
     .select(getTableColumns(bookings))
     .from(bookings)
-    .innerJoin(trips, eq(trips.id, bookings.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(bookings.shopId, shopId), diverOwnRows(bookings.personId, personId)))
-    .orderBy(asc(bookings.createdAt), asc(trips.startsAt), asc(trips.title), asc(bookings.id));
+    .orderBy(
+      asc(bookings.createdAt),
+      asc(tripsWithDeleted.startsAt),
+      asc(tripsWithDeleted.title),
+      asc(bookings.id),
+    );
   const bookingIds = bookingRows.map((row) => row.id);
   // Every plain read below is this diver's: by their person id, or by these
   // bookings (`readScoped`).
@@ -945,8 +941,8 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
   const tripRows = tripIds.length
     ? await tx
         .select()
-        .from(trips)
-        .where(and(inArray(trips.id, tripIds), eq(trips.shopId, shopId)))
+        .from(tripsWithDeleted)
+        .where(and(inArray(tripsWithDeleted.id, tripIds), eq(tripsWithDeleted.shopId, shopId)))
     : [];
   const tripTitle = new Map(tripRows.map((row) => [row.id, row.title]));
   const tripStartsAt = new Map(tripRows.map((row) => [row.id, row.startsAt]));
@@ -1020,11 +1016,7 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
     ),
   ];
   if (interestTripIds.length > 0) {
-    const interestTrips = await tx
-      .select({ id: trips.id, title: trips.title, startsAt: trips.startsAt })
-      .from(trips)
-      // diveday:allow-deleted-trips: a diver's own export names every departure they asked about.
-      .where(and(inArray(trips.id, interestTripIds), eq(trips.shopId, shopId)));
+    const interestTrips = await readTripsById(tx, shopId, interestTripIds);
     for (const row of interestTrips) {
       tripTitle.set(row.id, row.title);
       tripStartsAt.set(row.id, row.startsAt);
@@ -1057,7 +1049,7 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
   const buddyPairRows = await tx
     .select(getTableColumns(buddyTeamMembers))
     .from(buddyTeamMembers)
-    .innerJoin(trips, eq(trips.id, buddyTeamMembers.tripId))
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, buddyTeamMembers.tripId))
     .where(
       and(
         eq(buddyTeamMembers.shopId, shopId),
@@ -1069,8 +1061,8 @@ async function loadDiverExportContext(tx: AppTransaction, shopId: string, person
     )
     .orderBy(
       asc(buddyTeamMembers.createdAt),
-      asc(trips.startsAt),
-      asc(trips.title),
+      asc(tripsWithDeleted.startsAt),
+      asc(tripsWithDeleted.title),
       asc(buddyTeamMembers.pairId),
       asc(buddyTeamMembers.id),
     );
@@ -1318,6 +1310,17 @@ export async function loadShopExportCounts(
     countShopScoped(db, key, shopId, exclusion(file, EXPORT_TABLES[key].table));
 
   const countOf = async (query: Promise<{ n: number }[]>) => (await query)[0]?.n ?? 0;
+  const tripChildCount = (
+    file: keyof typeof EXPORT_FILE_NOTES,
+    table: typeof tripScheduleDays | typeof tripDives | typeof tripAssignments,
+  ) =>
+    countOf(
+      db
+        .select({ n: count() })
+        .from(table)
+        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, table.tripId))
+        .where(and(eq(tripsWithDeleted.shopId, shopId), exclusion(file, table))),
+    );
   const peopleCount = await countShopScoped(db, "people", shopId);
   const tasks: Record<keyof typeof EXPORT_FILE_NOTES, () => Promise<number>> = {
     "shop.csv": async () => 1,
@@ -1329,15 +1332,14 @@ export async function loadShopExportCounts(
     "cards.csv": async () => scoped("cards.csv", "cards"),
     "certification_junior_reviews.csv": async () =>
       scoped("certification_junior_reviews.csv", "certificationJuniorReviews"),
-    // diveday:allow-deleted-trips: this counts what the bundle above writes, and
-    // the bundle writes every row the shop owns. A count that filtered would
-    // disagree with its own file.
     "trips.csv": async () =>
       countOf(
         db
           .select({ n: count() })
-          .from(trips)
-          .where(and(eq(trips.shopId, shopId), exclusion("trips.csv", trips))),
+          .from(tripsWithDeleted)
+          .where(
+            and(eq(tripsWithDeleted.shopId, shopId), exclusion("trips.csv", tripsWithDeleted)),
+          ),
       ),
     "recovery_activities.csv": async () => scoped("recovery_activities.csv", "recoveryActivities"),
     "recovery_activity_offers.csv": async () =>
@@ -1357,32 +1359,10 @@ export async function loadShopExportCounts(
     "trip_series_skips.csv": async () => scoped("trip_series_skips.csv", "tripSeriesSkips"),
     "trip_series_crew.csv": async () => scoped("trip_series_crew.csv", "tripSeriesCrew"),
     "trip_schedule_days.csv": async () =>
-      countOf(
-        db
-          .select({ n: count() })
-          .from(tripScheduleDays)
-          .innerJoin(trips, eq(trips.id, tripScheduleDays.tripId))
-          .where(
-            and(eq(trips.shopId, shopId), exclusion("trip_schedule_days.csv", tripScheduleDays)),
-          ),
-      ),
-    "trip_dives.csv": async () =>
-      countOf(
-        db
-          .select({ n: count() })
-          .from(tripDives)
-          .innerJoin(trips, eq(trips.id, tripDives.tripId))
-          .where(and(eq(trips.shopId, shopId), exclusion("trip_dives.csv", tripDives))),
-      ),
+      tripChildCount("trip_schedule_days.csv", tripScheduleDays),
+    "trip_dives.csv": async () => tripChildCount("trip_dives.csv", tripDives),
     "trip_requirements.csv": async () => scoped("trip_requirements.csv", "tripRequirements"),
-    "trip_assignments.csv": async () =>
-      countOf(
-        db
-          .select({ n: count() })
-          .from(tripAssignments)
-          .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-          .where(and(eq(trips.shopId, shopId), exclusion("trip_assignments.csv", tripAssignments))),
-      ),
+    "trip_assignments.csv": async () => tripChildCount("trip_assignments.csv", tripAssignments),
     "staff_shifts.csv": async () =>
       countOf(
         db

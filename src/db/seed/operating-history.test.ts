@@ -25,7 +25,7 @@ import {
   tripAssignments,
   tripDives,
   tripSightings,
-  trips,
+  tripsWithDeleted,
   waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
@@ -41,8 +41,13 @@ describe("a shop with an operating history", () => {
     const { db, shop } = ctx;
     const history = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.description, historyDescription)));
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.description, historyDescription),
+        ),
+      );
     expect(history.length).toBeGreaterThan(20);
     const plans = await db
       .select({
@@ -162,21 +167,21 @@ describe("a shop with an operating history", () => {
     const rows = await db
       .select({
         reservation: gearReservations,
-        trip: trips,
+        trip: tripsWithDeleted,
         status: bookings.status,
         gearCreated: gearItems.createdAt,
         fit: rentalFitProfiles,
       })
       .from(gearReservations)
       .innerJoin(bookings, eq(bookings.id, gearReservations.bookingId))
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .innerJoin(gearItems, eq(gearItems.id, gearReservations.gearItemId))
       .leftJoin(rentalFitProfiles, eq(rentalFitProfiles.personId, bookings.personId))
       .where(
         and(
           eq(gearReservations.shopId, shop.id),
           isNotNull(gearReservations.returnedAt),
-          lt(trips.endsAt, nowDate()),
+          lt(tripsWithDeleted.endsAt, nowDate()),
         ),
       );
     expect(rows.length).toBeGreaterThan(20);
@@ -215,10 +220,10 @@ describe("a shop with an operating history", () => {
   it("shows current divers returning, with profiles and cards predating their visits", async () => {
     const { db, shop } = ctx;
     const rows = await db
-      .select({ person: peopleWithRemoved, booking: bookings, trip: trips })
+      .select({ person: peopleWithRemoved, booking: bookings, trip: tripsWithDeleted })
       .from(peopleWithRemoved)
       .innerJoin(bookings, eq(bookings.personId, peopleWithRemoved.id))
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           eq(peopleWithRemoved.shopId, shop.id),
@@ -381,8 +386,13 @@ describe("a shop with an operating history", () => {
 
     const [dawn] = await db
       .select()
-      .from(trips)
-      .where(and(eq(trips.shopId, shop.id), eq(trips.title, DEMO_COMPLETED_TRIP_TITLE)));
+      .from(tripsWithDeleted)
+      .where(
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.title, DEMO_COMPLETED_TRIP_TITLE),
+        ),
+      );
     if (!dawn) throw new Error("no dawn departure");
     const dawnBoarded = await db
       .select({ bookedAt: bookings.createdAt })

@@ -1,7 +1,7 @@
 import { inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
-import { trips } from "@/db/schema/index";
+import { tripsWithDeleted } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
@@ -50,19 +50,27 @@ describe("boat-clash trouble state", () => {
 
     const tripIds = [host.id, mover.id];
     const before = await db
-      .select({ id: trips.id, boatId: trips.boatId, startsAt: trips.startsAt })
-      .from(trips)
-      .where(inArray(trips.id, tripIds))
-      .orderBy(trips.startsAt);
+      .select({
+        id: tripsWithDeleted.id,
+        boatId: tripsWithDeleted.boatId,
+        startsAt: tripsWithDeleted.startsAt,
+      })
+      .from(tripsWithDeleted)
+      .where(inArray(tripsWithDeleted.id, tripIds))
+      .orderBy(tripsWithDeleted.startsAt);
 
     const result = await slideOneDepartureOntoAnotherHull(db, shop.id, now);
 
     expect(result).toBeNull();
     const after = await db
-      .select({ id: trips.id, boatId: trips.boatId, startsAt: trips.startsAt })
-      .from(trips)
-      .where(inArray(trips.id, tripIds))
-      .orderBy(trips.startsAt);
+      .select({
+        id: tripsWithDeleted.id,
+        boatId: tripsWithDeleted.boatId,
+        startsAt: tripsWithDeleted.startsAt,
+      })
+      .from(tripsWithDeleted)
+      .where(inArray(tripsWithDeleted.id, tripIds))
+      .orderBy(tripsWithDeleted.startsAt);
     expect(after).toEqual(before);
     expect(after.map((trip) => trip.boatId)).toEqual([null, null]);
   });

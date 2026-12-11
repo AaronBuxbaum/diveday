@@ -14,8 +14,8 @@ import {
   shops,
   tripRequirements,
   trips,
+  tripsWithDeleted,
 } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips-live";
 import { closePricingMonth } from "@/features/money/pricing-volume";
 import { heldAfterDepositReceipt } from "@/lib/money/payment-marks";
 import { addMonths } from "@/lib/time/calendar";
@@ -162,16 +162,14 @@ async function collectionSeat(db: AppDb, shop: { id: string }, now: Date) {
   const [trip] = await db
     .select()
     .from(trips)
-    .where(
-      and(eq(trips.shopId, shop.id), liveTrip(), gt(trips.startsAt, now), isNull(trips.courseId)),
-    )
+    .where(and(eq(trips.shopId, shop.id), gt(trips.startsAt, now), isNull(trips.courseId)))
     .orderBy(asc(trips.startsAt), asc(trips.id))
     .limit(1);
   if (!trip) throw new FactRefused("not_available");
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({ priceCents: 12_000 })
-    .where(and(eq(trips.shopId, shop.id), eq(trips.id, trip.id)));
+    .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.id, trip.id)));
   await db
     .update(tripRequirements)
     .set({ requiresPayment: true })

@@ -21,7 +21,7 @@ import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { CANCELLED_BY, OWED_AFTER_CANCEL_REASONS } from "@/lib/money/owed-after-cancel";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
-import { trips } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * Seats: `bookings`, help requests, waitlist, invitations, the last-minute list
@@ -638,7 +638,7 @@ export const bookings = pgTable(
     foreignKey({
       name: "bookings_trip_shop_fk",
       columns: [table.shopId, table.tripId],
-      foreignColumns: [trips.shopId, trips.id],
+      foreignColumns: [tripsWithDeleted.shopId, tripsWithDeleted.id],
     }),
     // The course seat a mark names is this shop's, in the database and not
     // only in every reader (security review U6): the key runs over the shop
@@ -779,7 +779,7 @@ export const tripHelpRequests = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id, { onDelete: "cascade" }),
+      .references(() => tripsWithDeleted.id, { onDelete: "cascade" }),
     bookingId: uuid("booking_id")
       .notNull()
       .references(() => bookings.id, { onDelete: "cascade" }),

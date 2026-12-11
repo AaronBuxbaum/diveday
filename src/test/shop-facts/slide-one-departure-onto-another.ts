@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { tripAssignments, trips } from "@/db/schema/index";
 import { moveTrip } from "@/db/trips/trips";
@@ -52,7 +52,6 @@ export async function slideOneDepartureOntoAnother(
       and(
         eq(trips.shopId, shopId),
         eq(trips.status, "scheduled"),
-        isNull(trips.deletedAt),
         gte(trips.startsAt, new Date(now.getTime() + HOUR_MS)),
       ),
     )

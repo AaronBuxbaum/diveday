@@ -20,7 +20,7 @@ import { PROMO_SCOPES } from "@/lib/money/promo-codes";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
-import { trips } from "./trips";
+import { tripsWithDeleted } from "./trips";
 
 /**
  * Money: promo codes and dive packages, booking payments and their events,
@@ -121,7 +121,7 @@ export const deals = pgTable(
     foreignKey({
       name: "deals_shop_trip_fk",
       columns: [table.shopId, table.tripId],
-      foreignColumns: [trips.shopId, trips.id],
+      foreignColumns: [tripsWithDeleted.shopId, tripsWithDeleted.id],
     }),
     index("deals_shop_created_idx").on(table.shopId, table.createdAt),
     index("deals_trip_created_idx")
@@ -908,7 +908,7 @@ export const checkoutsOfEitherPurpose = pgTable(
       .references(() => shops.id),
     tripId: uuid("trip_id")
       .notNull()
-      .references(() => trips.id),
+      .references(() => tripsWithDeleted.id),
     status: checkoutStatus("status").notNull().default("pending"),
     /** See `checkoutPurpose`: only a `fare` completion settles a seat. */
     purpose: checkoutPurpose("purpose").notNull().default("fare"),
@@ -1423,7 +1423,7 @@ export const paymentOperationIntents = pgTable(
     kind: paymentOperationKind("kind").notNull(),
     status: paymentOperationStatus("status").notNull().default("started"),
     /** Set for a checkout_session intent — which trip's booking(s) this session is for. */
-    tripId: uuid("trip_id").references(() => trips.id),
+    tripId: uuid("trip_id").references(() => tripsWithDeleted.id),
     /**
      * Set for an invoice intent that settles a booking's payment gate (null
      * for a booking-less order), or for a checkout-refund intent

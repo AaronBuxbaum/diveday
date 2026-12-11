@@ -1,7 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { activityEventsAllAudiences, courses, peopleWithRemoved, trips } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  courses,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver, editDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
@@ -297,7 +302,10 @@ describe("editDiver and the date of birth", () => {
         .values({ shopId: shop.id, title: "Age gate", slug: "age-gate-2167", minimumAge: 15 })
         .returning();
       if (!course) throw new Error("course setup failed");
-      await db.update(trips).set({ courseId: course.id }).where(eq(trips.id, trip.id));
+      await db
+        .update(tripsWithDeleted)
+        .set({ courseId: course.id })
+        .where(eq(tripsWithDeleted.id, trip.id));
 
       const result = await editDiver(db, {
         shopId: shop.id,

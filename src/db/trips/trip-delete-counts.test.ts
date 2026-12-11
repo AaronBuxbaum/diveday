@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, tripAssignments, trips } from "@/db/schema";
+import { bookings, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { countDeparturesByBoat, createBoat } from "@/features/crew-and-boats/boats/store";
 import { countDeparturesByTripLens, createTripLens } from "@/features/trips/trip-lenses";
@@ -51,7 +51,7 @@ describe("boat and trip-tag deletion counts", () => {
       const [seat] = await getTripRoster(db, shop.id, trip.id);
       if (!seat) throw new Error(`booking roster missing: ${label}`);
 
-      await db.update(trips).set({ lensId }).where(eq(trips.id, trip.id));
+      await db.update(tripsWithDeleted).set({ lensId }).where(eq(tripsWithDeleted.id, trip.id));
       return { trip, bookingId: seat.booking.id };
     }
 
@@ -74,7 +74,10 @@ describe("boat and trip-tag deletion counts", () => {
     }
 
     async function cancelTrip(tripId: string) {
-      await db.update(trips).set(calledOffColumns()).where(eq(trips.id, tripId));
+      await db
+        .update(tripsWithDeleted)
+        .set(calledOffColumns())
+        .where(eq(tripsWithDeleted.id, tripId));
     }
 
     // Every non-cancelled trip still counts, regardless of roll-call evidence.

@@ -1,9 +1,8 @@
-import { and, asc, countDistinct, eq, gte, lt } from "drizzle-orm";
+import { and, asc, countDistinct, eq, gte, isNull, lt } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import {
   liveBookingJoin,
-  liveTrip,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
@@ -30,30 +29,32 @@ export async function getScheduleMonth(
   const rows = await db
     .select({
       trip: {
-        id: trips.id,
-        title: trips.title,
-        startsAt: trips.startsAt,
-        endsAt: trips.endsAt,
-        capacity: trips.capacity,
+        id: tripsWithDeleted.id,
+        title: tripsWithDeleted.title,
+        startsAt: tripsWithDeleted.startsAt,
+        endsAt: tripsWithDeleted.endsAt,
+        capacity: tripsWithDeleted.capacity,
       },
-      certifiedPassengers: tripBoatCertifiedPassengers(),
-      boatCapacity: tripBoatCapacity(),
-      assignedCrewCount: tripAssignedCrewCount(),
+      certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
+      boatCapacity: tripBoatCapacity(tripsWithDeleted),
+      assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
       booked: countDistinct(bookings.id),
     })
-    .from(trips)
-    .leftJoin(bookings, liveBookingJoin)
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
     .where(
       and(
-        liveTrip(),
-        eq(trips.shopId, shop.id),
-        eq(trips.status, "scheduled"),
-        gte(trips.startsAt, from),
-        lt(trips.startsAt, to),
+        and(
+          eq(tripsWithDeleted.shopId, shop.id),
+          eq(tripsWithDeleted.status, "scheduled"),
+          gte(tripsWithDeleted.startsAt, from),
+          lt(tripsWithDeleted.startsAt, to),
+        ),
+        isNull(tripsWithDeleted.deletedAt),
       ),
     )
-    .groupBy(trips.id)
-    .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
+    .groupBy(tripsWithDeleted.id)
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
   const weeks = scheduleMonthWeeks(
     input.month,
     rows.map(({ trip, booked, certifiedPassengers, boatCapacity, assignedCrewCount }) => ({

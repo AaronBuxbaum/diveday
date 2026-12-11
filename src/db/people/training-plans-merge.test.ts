@@ -1,6 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, peopleWithRemoved, personRoles, tripAssignments, trips } from "@/db/schema";
+import {
+  bookings,
+  peopleWithRemoved,
+  personRoles,
+  tripAssignments,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -25,7 +31,7 @@ it("clears plans involving a merged person before moving their booking", async (
     { personId: survivor.id, role: "diver" },
   ]);
   const [trip] = await db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Planning trip",

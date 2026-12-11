@@ -10,7 +10,7 @@ import {
   courses,
   peopleWithRemoved,
   tripAssignments,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -165,20 +165,20 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
     it("on a session that ends before the charter leaves", async () => {
       const ctx = await charterContext();
       await ctx.db
-        .update(trips)
+        .update(tripsWithDeleted)
         .set({
           startsAt: new Date(ctx.charter.startsAt.getTime() - 4 * HOUR),
           endsAt: new Date(ctx.charter.startsAt.getTime() - HOUR),
           revision: 2,
         })
-        .where(eq(trips.id, ctx.course.tripId));
+        .where(eq(tripsWithDeleted.id, ctx.course.tripId));
       expect(await mark(ctx)).toEqual({ ok: false, reason: "ends_before_departure" });
     });
 
     it("on a seat that is not on a course session, or from a seat that is", async () => {
       const ctx = await charterContext();
       const [second] = await ctx.db
-        .insert(trips)
+        .insert(tripsWithDeleted)
         .values({
           shopId: ctx.shop.id,
           title: "Night dive",
@@ -272,13 +272,13 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
     const ctx = await charterContext();
     await mark(ctx);
     await ctx.db
-      .update(trips)
+      .update(tripsWithDeleted)
       .set({
         startsAt: new Date(ctx.charter.startsAt.getTime() - 4 * HOUR),
         endsAt: new Date(ctx.charter.startsAt.getTime() - HOUR),
         revision: 2,
       })
-      .where(eq(trips.id, ctx.course.tripId));
+      .where(eq(tripsWithDeleted.id, ctx.course.tripId));
     expect(await codes(ctx)).toContain("training_mark_invalid");
   });
 

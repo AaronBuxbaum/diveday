@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -19,10 +19,10 @@ describe("the waiver signing page's reads (in-memory PGlite)", () => {
   it("reads a booking's departure and the trip it names", async () => {
     const { db, shop } = ctx;
     const [row] = await db
-      .select({ bookingId: bookings.id, tripId: bookings.tripId, title: trips.title })
+      .select({ bookingId: bookings.id, tripId: bookings.tripId, title: tripsWithDeleted.title })
       .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .where(eq(trips.shopId, shop.id))
+      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .where(eq(tripsWithDeleted.shopId, shop.id))
       .limit(1);
     if (!row) throw new Error("seed has no booking");
 
@@ -53,7 +53,10 @@ describe("the waiver signing page's reads (in-memory PGlite)", () => {
       .where(eq(bookings.shopId, shop.id))
       .limit(1);
     if (!seat) throw new Error("seat missing");
-    await db.update(trips).set(calledOffColumns()).where(eq(trips.id, seat.tripId));
+    await db
+      .update(tripsWithDeleted)
+      .set(calledOffColumns())
+      .where(eq(tripsWithDeleted.id, seat.tripId));
     expect(await getBookingTripId(db, shop.id, seat.id)).toBeNull();
     expect(await getWaiverTripHeader(db, shop.id, seat.id)).toBeNull();
   });

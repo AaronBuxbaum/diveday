@@ -7,7 +7,7 @@ import {
   incidentReportAddenda,
   incidentReportPeople,
   incidentReports,
-  trips,
+  tripsWithDeleted,
 } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -883,7 +883,10 @@ describe("discarding a draft", () => {
   it("lets a discarded draft's departure keep reading as a trip with no report", async () => {
     const d = await draftBy((await fixture(ctx.db, ctx.shop.id)).crew.id);
     await discardIncidentDraft(d.db, d.target(d.f.owner.id));
-    const [trip] = await d.db.select({ id: trips.id }).from(trips).where(eq(trips.id, d.f.trip.id));
+    const [trip] = await d.db
+      .select({ id: tripsWithDeleted.id })
+      .from(tripsWithDeleted)
+      .where(eq(tripsWithDeleted.id, d.f.trip.id));
     expect(trip?.id).toBe(d.f.trip.id);
   });
 });

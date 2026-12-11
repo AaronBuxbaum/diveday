@@ -1,7 +1,7 @@
 import { and, eq, getTableColumns, inArray, isNull, isTable, notInArray, or } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
-import { bookings, trips } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { rehearsalExportColumns } from "@/lib/demo/rehearsal-export";
 
 /** SQL counterpart of withoutRehearsals, driven by its same file/header policy. */
@@ -18,10 +18,9 @@ export function exportCountScope(
       const column = byName[name];
       if (!column) throw new Error(`export count: ${file.file} has no SQL column for ${name}`);
       const rehearsalTrips = db
-        .select({ id: trips.id })
-        .from(trips)
-        // diveday:allow-deleted-trips: historical rehearsals are excluded too, as in the bundle.
-        .where(and(eq(trips.shopId, shopId), eq(trips.isRehearsal, true)));
+        .select({ id: tripsWithDeleted.id })
+        .from(tripsWithDeleted)
+        .where(and(eq(tripsWithDeleted.shopId, shopId), eq(tripsWithDeleted.isRehearsal, true)));
       const excluded =
         ids === "tripIds"
           ? rehearsalTrips

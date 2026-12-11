@@ -1,7 +1,6 @@
 import { and, asc, eq, exists, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { peopleWithRemoved, shops, tripAssignments, trips } from "@/db/schema";
-import { liveTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 
 /** One upcoming demo departure; a captain only lands on a boat they crew. */
@@ -17,7 +16,6 @@ export async function demoStartDeparture(
     .where(
       and(
         eq(trips.shopId, shopId),
-        liveTrip(),
         eq(trips.status, "scheduled"),
         gte(trips.startsAt, nowDate()),
         captainEmail

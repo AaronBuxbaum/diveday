@@ -1,7 +1,7 @@
 import { and, desc, eq, gt, isNull, notExists } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, staffShifts, tripAssignments, trips } from "@/db/schema";
+import { bookings, staffShifts, tripAssignments, trips, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
@@ -65,7 +65,6 @@ async function emptyFutureTrip(db: AppDb, shopId: string) {
     .where(
       and(
         eq(trips.shopId, shopId),
-        isNull(trips.deletedAt),
         isNull(trips.courseId),
         eq(trips.status, "scheduled"),
         gt(trips.startsAt, new Date(nowDate().getTime() + 2 * 24 * 60 * 60 * 1000)),
@@ -105,9 +104,13 @@ async function copyAWeekOn(
   scheduled = true,
 ) {
   const [source] = await db
-    .select({ title: trips.title, endsAt: trips.endsAt, startsAt: trips.startsAt })
-    .from(trips)
-    .where(eq(trips.id, trip.id));
+    .select({
+      title: tripsWithDeleted.title,
+      endsAt: tripsWithDeleted.endsAt,
+      startsAt: tripsWithDeleted.startsAt,
+    })
+    .from(tripsWithDeleted)
+    .where(eq(tripsWithDeleted.id, trip.id));
   const startsAt = new Date(trip.startsAt.getTime() + LATER_MS);
   if (sameCrew && scheduled && source) {
     const crew = await crewOf(db, trip.id);
@@ -138,7 +141,6 @@ async function copyAWeekOn(
         eq(trips.shopId, shop.id),
         eq(trips.startsAt, startsAt),
         eq(trips.title, source?.title ?? ""),
-        isNull(trips.deletedAt),
       ),
     )
     .orderBy(desc(trips.createdAt))
@@ -160,7 +162,10 @@ describe("copying a departure with its crew", () => {
     expect(kept.to).not.toContain("copied-no-crew");
     expect(await crewOf(db, kept.copyId)).toEqual([captain]);
 
-    await db.update(trips).set({ deletedAt: nowDate() }).where(eq(trips.id, kept.copyId));
+    await db
+      .update(tripsWithDeleted)
+      .set({ deletedAt: nowDate() })
+      .where(eq(tripsWithDeleted.id, kept.copyId));
     const bare = await copyAWeekOn(shop, db, trip, false);
     expect(await crewOf(db, bare.copyId)).toEqual([]);
   });
@@ -173,7 +178,7 @@ describe("copying a departure with its crew", () => {
     // The captain already crews a boat at the copy's very hour.
     const weekOn = new Date(trip.startsAt.getTime() + LATER_MS);
     const [busy] = await db
-      .insert(trips)
+      .insert(tripsWithDeleted)
       .values({
         shopId: shop.id,
         title: "Already crewed",
@@ -181,7 +186,7 @@ describe("copying a departure with its crew", () => {
         endsAt: new Date(weekOn.getTime() + 4 * 60 * 60 * 1000),
         capacity: 6,
       })
-      .returning({ id: trips.id });
+      .returning({ id: tripsWithDeleted.id });
     if (!busy) throw new Error("trip insert failed");
     await db.insert(tripAssignments).values({ tripId: busy.id, personId: captain });
     signIn(shop, owner);

@@ -1,6 +1,13 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, peopleWithRemoved, personRoles, shops, trips, userAccounts } from "@/db/schema";
+import {
+  bookings,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  tripsWithDeleted,
+  userAccounts,
+} from "@/db/schema";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -35,7 +42,7 @@ async function fixture(operation: Operation) {
     .insert(userAccounts)
     .values({ personId: owner.id, email: "owner@example.com", hashedPassword: "unused" });
   const [trip] = await pg.db
-    .insert(trips)
+    .insert(tripsWithDeleted)
     .values({
       shopId: shop.id,
       title: "Reef trip",

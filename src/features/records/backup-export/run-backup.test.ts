@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { unzipSync } from "fflate";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { shopBackupDeliveries, shopBackupDeliveryClaims, trips } from "@/db/schema";
+import { shopBackupDeliveries, shopBackupDeliveryClaims, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { listBackupDeliveries } from "./delivery-store";
 import {
@@ -338,11 +338,11 @@ it("keeps a partial zip but never marks a backup with missing media as verified"
   vi.stubEnv("MEDIA_BUCKET_NAME", "diveday-media");
   vi.stubEnv("MEDIA_AWS_REGION", "us-east-1");
   await db
-    .update(trips)
+    .update(tripsWithDeleted)
     .set({
       arrivalPhotoUrl: "https://diveday-media.s3.us-east-1.amazonaws.com/arrival/missing.jpg",
     })
-    .where(eq(trips.shopId, shop.id));
+    .where(eq(tripsWithDeleted.shopId, shop.id));
   let stored: Uint8Array | undefined;
   const fetchImpl = vi.fn(async (_url: URL | RequestInfo, init?: RequestInit) => {
     if (init?.method === "PUT") {

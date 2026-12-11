@@ -14,7 +14,6 @@ import {
 } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training/training-mark-resolve";
-import { liveTrip } from "@/db/trips/trips-live";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import type { BookingActor } from "@/lib/bookings/booking-gates";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
@@ -266,7 +265,7 @@ async function levelsInTrainingBefore(
       tx
         .select({ id: trips.id, startsAt: trips.startsAt })
         .from(trips)
-        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
         .limit(1),
     () => listCourseSeatsInTraining(tx, shopId, [personId]),
   ]);
@@ -290,7 +289,7 @@ async function trainingDivesOn(
   const [trip] = await tx
     .select({ id: trips.id, startsAt: trips.startsAt })
     .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), liveTrip()))
+    .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
   return trip ? markableTrainingDives(tx, shopId, personId, trip) : [];
 }

@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { courses, staffShifts, trips } from "@/db/schema";
 import { addCalendarDays, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
@@ -217,7 +217,7 @@ describe("a run's standing crew (2026-10-12): applied per date, never assumed", 
       await run.db
         .select({ id: trips.id, startsAt: trips.startsAt })
         .from(trips)
-        .where(and(eq(trips.seriesId, run.result.series.id), isNull(trips.deletedAt)))
+        .where(eq(trips.seriesId, run.result.series.id))
     ).filter((trip) => !before.has(trip.id));
     expect(added.some((trip) => trip.startsAt.getTime() === later.getTime())).toBe(true);
     for (const trip of added) {
@@ -265,13 +265,7 @@ describe("a run's standing crew (2026-10-12): applied per date, never assumed", 
     const [rolled] = await run.db
       .select({ id: trips.id })
       .from(trips)
-      .where(
-        and(
-          eq(trips.seriesId, run.result.series.id),
-          eq(trips.startsAt, later),
-          isNull(trips.deletedAt),
-        ),
-      );
+      .where(and(eq(trips.seriesId, run.result.series.id), eq(trips.startsAt, later)));
     if (!rolled) throw new Error("the roll did not add the date");
     expect(await crewOn(run.db, run.shop.id, rolled.id)).toEqual(
       [`${run.crew.captain}:captain`, `${run.crew.other}:`].sort(),
@@ -291,7 +285,7 @@ describe("a run's standing crew (2026-10-12): applied per date, never assumed", 
       await run.db
         .select({ id: trips.id })
         .from(trips)
-        .where(and(eq(trips.seriesId, run.result.series.id), isNull(trips.deletedAt)))
+        .where(eq(trips.seriesId, run.result.series.id))
     ).filter((trip) => !before.has(trip.id));
     expect(added.length).toBeGreaterThan(0);
     for (const trip of added) expect(await crewOn(run.db, run.shop.id, trip.id)).toEqual([]);
@@ -365,13 +359,7 @@ describe("a run's standing crew (2026-10-12): applied per date, never assumed", 
     const [rolled] = await db
       .select({ id: trips.id })
       .from(trips)
-      .where(
-        and(
-          eq(trips.seriesId, result.series.id),
-          eq(trips.startsAt, later),
-          isNull(trips.deletedAt),
-        ),
-      );
+      .where(and(eq(trips.seriesId, result.series.id), eq(trips.startsAt, later)));
     if (!rolled) throw new Error("the roll did not add the later date");
     // The helper alone would be a course session with no instructor: nobody.
     expect(await getTripCrewAssignments(db, shop.id, rolled.id)).toEqual([]);
@@ -383,7 +371,6 @@ describe("a run's standing crew (2026-10-12): applied per date, never assumed", 
         and(
           eq(trips.seriesId, result.series.id),
           eq(trips.startsAt, at("2031-02-08T12:00:00.000Z")),
-          isNull(trips.deletedAt),
         ),
       );
     if (!free) throw new Error("the roll did not add the following date");
@@ -427,13 +414,7 @@ describe("a run's standing crew (2026-10-12): applied per date, never assumed", 
       const [row] = await run.db
         .select({ id: trips.id })
         .from(trips)
-        .where(
-          and(
-            eq(trips.seriesId, run.result.series.id),
-            eq(trips.startsAt, startsAt),
-            isNull(trips.deletedAt),
-          ),
-        );
+        .where(and(eq(trips.seriesId, run.result.series.id), eq(trips.startsAt, startsAt)));
       if (!row) throw new Error(`the roll did not add ${startsAt.toISOString()}`);
       return row.id;
     };
@@ -506,7 +487,6 @@ describe("a run's standing crew (2026-10-12): applied per date, never assumed", 
         and(
           eq(trips.seriesId, result.series.id),
           eq(trips.startsAt, at("2031-03-08T12:00:00.000Z")),
-          isNull(trips.deletedAt),
         ),
       );
     if (!next) throw new Error("the second roll did not add the next date");
