@@ -101,6 +101,8 @@ export const ES_LIB = "es2024";
  */
 export const STACK_SOURCE = "infra/lib/stack/*";
 
+export const WORKFLOW_SOURCE = ".github/workflows/*";
+
 const DECLARATIONS = [
   {
     file: "package.json",
@@ -119,6 +121,15 @@ const DECLARATIONS = [
     find: (text) => text.match(/^\s*node-version:\s*(\S+)\s*$/m)?.[1],
     want: CI_NODE_VERSION,
     where: "node-version:",
+  },
+  {
+    file: WORKFLOW_SOURCE,
+    find: (text) =>
+      [...new Set([...text.matchAll(/^\s*node-version:\s*(\S+)\s*$/gm)].map((m) => m[1]))].join(
+        ", ",
+      ),
+    want: CI_NODE_VERSION,
+    where: "every workflow's node-version:",
   },
   {
     file: ".github/actions/setup/action.yml",
@@ -231,6 +242,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     await Promise.all(
       files.map(async (file) => {
         try {
+          if (file === WORKFLOW_SOURCE) {
+            const folder = path.join(ROOT, ".github/workflows");
+            const names = (await readdir(folder)).filter((name) => /\.ya?ml$/.test(name)).sort();
+            const parts = await Promise.all(
+              names.map((name) => readFile(path.join(folder, name), "utf8")),
+            );
+            return [file, parts.join("\n")];
+          }
           if (file === STACK_SOURCE) {
             const folder = path.join(ROOT, "infra/lib/stack");
             const names = (await readdir(folder)).filter((name) => name.endsWith(".ts")).sort();
