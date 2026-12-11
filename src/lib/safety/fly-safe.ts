@@ -22,7 +22,7 @@ import { hasReturned } from "@/lib/trips/trips";
  * return only after `hasReturned`; never anchor an earlier answer on a partial
  * dive log.
  */
-export type FlySafeBasis = "single" | "repetitive";
+type FlySafeBasis = "single" | "repetitive";
 
 /**
  * Where the clock started: the last recorded exit, or the buffered return —

@@ -5,7 +5,7 @@ import { keepRecents, readRecents } from "./palette-recents";
 import { NO_RECENTS, type PaletteRecents } from "./palette-start-rows";
 
 /** No records before the current request succeeds. */
-export const EMPTY: SearchResults = {
+const EMPTY: SearchResults = {
   divers: [],
   trips: [],
   diveSites: [],

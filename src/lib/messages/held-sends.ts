@@ -31,7 +31,7 @@ export const SEND_HOLD_MS = 8_000;
  */
 const SEND_HOLD_TOLERANCE_MS = 750;
 
-export const HELD_SEND_KINDS = [
+const HELD_SEND_KINDS = [
   "waiver_send",
   "seat_offer",
   "trip_rescheduled",
@@ -161,7 +161,6 @@ export const heldSendPayloadSchema = z.discriminatedUnion("kind", [
 ]);
 
 export type HeldSendPayload = z.infer<typeof heldSendPayloadSchema>;
-export type WaiverSendPayload = z.infer<typeof waiverSendPayload>;
 export type TripRescheduledPayload = z.infer<typeof tripRescheduledPayload>;
 export type CounterPaymentPayload = z.infer<typeof counterPaymentPayload>;
 export type ConditionsNoticePayload = z.infer<typeof conditionsNoticePayload>;

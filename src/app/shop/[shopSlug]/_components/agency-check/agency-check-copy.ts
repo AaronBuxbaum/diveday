@@ -162,7 +162,7 @@ export function agencyLinkLabel(
  * sign-in's "(member sign-in)": with the extension, the staffer's own signed-in
  * browser does the lookup, and a signed-out one says so when it is pressed.
  */
-export function agencyCheckCopy(
+function agencyCheckCopy(
   t: StaffTranslator,
   agency: CertificationAgency,
   link: string,

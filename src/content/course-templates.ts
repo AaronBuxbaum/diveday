@@ -92,7 +92,7 @@ export type CourseTemplate = {
  * One form an agency names for a course, and where DiveDay read that it does.
  * The source is for whoever maintains this list, never shown to a diver.
  */
-export type StandardCourseForm = {
+type StandardCourseForm = {
   title: string;
   /**
    * Asked only of a student this age or younger on the session's first day

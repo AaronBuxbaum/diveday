@@ -558,7 +558,7 @@ export function dietaryNoteCutoff(now: Date): Date {
  * first and keeps the trail's window: the strip reads it only after a mark,
  * and marks are themselves gone after 30 days.
  */
-export const DESK_LINE_RETENTION_DAYS = 30;
+const DESK_LINE_RETENTION_DAYS = 30;
 
 /**
  * **The per-code rule inside `activity_events`**, written once: a desk-only

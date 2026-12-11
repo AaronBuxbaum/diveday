@@ -26,7 +26,7 @@ export type TidePrediction = {
  * current eases before it reverses.
  */
 const TIDE_PHASES = ["slack", "flood", "ebb"] as const;
-export type TidePhase = (typeof TIDE_PHASES)[number];
+type TidePhase = (typeof TIDE_PHASES)[number];
 
 /**
  * When a shop says a site dives best. `any` is the ordinary case and the

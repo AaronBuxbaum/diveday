@@ -34,9 +34,9 @@ import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
  */
 
 /** How many past days a page lists, newest first. The rest stay a find-my-booking away. */
-export const YOUR_DAYS_PAST_LIMIT = 6;
+const YOUR_DAYS_PAST_LIMIT = 6;
 
-export type YourDay = {
+type YourDay = {
   bookingId: string;
   startsAt: Date;
   title: string;

@@ -92,7 +92,7 @@ export function submittedValues(formData: FormData): SubmittedFormValues {
  * (it only scans JSX), so it sits latent until the first surface renders an
  * issue and leaks untranslated. Failures come back as `DiveSiteFormError`.
  */
-export const diveSiteFormSchema = z.object({
+const diveSiteFormSchema = z.object({
   name: z.string().trim().min(1).max(120),
   description: z.string().trim().max(1_200),
   locationName: z.string().trim().max(160),
@@ -201,10 +201,10 @@ export const diveSiteFormSchema = z.object({
   planningNote: z.string().trim().max(4_000).optional().default(""),
 });
 
-export type DiveSiteFormFields = z.output<typeof diveSiteFormSchema>;
+type DiveSiteFormFields = z.output<typeof diveSiteFormSchema>;
 
 /** The normalised route half of a parsed submission. */
-export type DiveSiteFormRoute = {
+type DiveSiteFormRoute = {
   points: RoutePoint[];
   zoom: number;
   label: string;

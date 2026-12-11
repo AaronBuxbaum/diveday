@@ -14,7 +14,6 @@
  */
 
 export {
-  type ConfirmationSignStep,
   retryBookingConfirmation,
   sendClaimedSeatConfirmation,
   sendCourseSeatConfirmation,
@@ -22,13 +21,11 @@ export {
 } from "./confirmations";
 export { recordNotificationDelivery, sendAndRecordNotification } from "./delivery";
 export { drainNotificationRetries } from "./drain";
-export type { NotificationRetrySummary } from "./drain-checks";
+
 export { notificationProviderForDb, UNREADABLE_RETRY_MAX_ATTEMPTS } from "./queue";
 export { sendNotification, sendNotificationBatch, shopSenderFor } from "./send";
 export {
   currentSendActor,
-  type SendActor,
   scopedSendActor,
-  sentByFor,
   withSendActor,
 } from "./send-actor";

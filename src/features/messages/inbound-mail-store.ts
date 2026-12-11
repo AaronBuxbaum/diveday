@@ -33,7 +33,7 @@ export interface InboundMailObjectClient {
   }>;
 }
 
-export type InboundMailRead =
+type InboundMailRead =
   /** The raw bytes: the message declares its own charset, so they are never decoded here. */
   | { status: "ok"; message: Uint8Array }
   /** Recorded as arrived and not read — see MAX_INBOUND_MESSAGE_BYTES. */

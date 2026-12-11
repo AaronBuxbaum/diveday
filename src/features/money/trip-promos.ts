@@ -121,7 +121,7 @@ export type OutstandingLastMinutePromo = TripLastMinutePromo & {
 };
 
 /** How many deals the Promos page's "Trip deals" list shows per page. */
-export const TRIP_DEAL_PAGE_SIZE = PAGE_SIZE.list;
+const TRIP_DEAL_PAGE_SIZE = PAGE_SIZE.list;
 
 export type OutstandingLastMinutePromoPage = {
   deals: OutstandingLastMinutePromo[];

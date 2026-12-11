@@ -13,7 +13,7 @@ export {
   releaseNavigationGate,
   waitForNavigationGate,
 } from "./navigation-gate";
-export type { DemoTenant } from "./rules";
+
 export {
   e2eTestRouteAuthorized,
   holdNonDemoFixture,

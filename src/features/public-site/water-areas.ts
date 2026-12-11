@@ -12,7 +12,7 @@ import { distanceKm, type GeoPoint } from "@/lib/sites/geo";
  */
 
 export const WATER_REGIONS = ["florida-keys", "southeast-florida", "florida-panhandle"] as const;
-export type WaterRegion = (typeof WATER_REGIONS)[number];
+type WaterRegion = (typeof WATER_REGIONS)[number];
 
 export type WaterArea = {
   slug: string;

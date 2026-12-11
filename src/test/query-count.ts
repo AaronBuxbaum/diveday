@@ -93,7 +93,7 @@ export async function countingShopContext(options: { history?: boolean } = {}) {
  * might have taken one different branch. `1, 2, 4` separates them — a loop
  * grows with every step, and nothing else does.
  */
-export async function queryCountsBySize<T>(
+async function queryCountsBySize<T>(
   log: QueryLog,
   sizes: readonly number[],
   read: (size: number) => Promise<T>,

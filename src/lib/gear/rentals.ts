@@ -679,8 +679,6 @@ export const CORE_RENTAL_KINDS = [
   "dive_computer",
 ] as const satisfies readonly RentableItemKind[];
 
-export type CoreRentalKind = (typeof CORE_RENTAL_KINDS)[number];
-
 /**
  * A shop's rental price list, all in minor units (cents). Nothing here is an
  * inventory or an allocation — it is only what a diver is quoted for the gear

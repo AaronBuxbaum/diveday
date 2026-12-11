@@ -96,7 +96,7 @@ async function MonthSightingsLoaded({
  * orders the animals; the page prints no tallies (a number reads as a promise),
  * just each animal's name and its one-line description from the catalog.
  */
-export function MonthSightingsShelf({
+function MonthSightingsShelf({
   sightings,
   locale,
   t,

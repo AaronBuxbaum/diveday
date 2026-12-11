@@ -10,7 +10,7 @@ import {
 import { rescheduleCountLine } from "@/app/shop/[shopSlug]/_components/reschedule-hold-copy";
 import { type HeldTicket, SendHold } from "@/components/SendHold";
 
-export type ConditionsNoticeCopy = {
+type ConditionsNoticeCopy = {
   locale: string;
   telling: string;
   told: { one: string; other: string };

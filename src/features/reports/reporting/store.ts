@@ -917,7 +917,7 @@ export async function earliestImportedFinancialHistoryDate(
 }
 
 /** How many trips the "Trips this month" table shows per page. */
-export const REPORT_TRIPS_PAGE_SIZE = PAGE_SIZE.list;
+const REPORT_TRIPS_PAGE_SIZE = PAGE_SIZE.list;
 
 export type MonthlyReportTripPage = {
   trips: ReportTrip[];

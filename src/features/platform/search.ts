@@ -1,14 +1,6 @@
 import type { CourseHit, DiveSiteHit, SearchResults } from "@/lib/platform/search-results";
 
-export type {
-  CourseHit,
-  DiverHit,
-  DiveSiteHit,
-  GearHit,
-  OrderHit,
-  SearchResults,
-  TripHit,
-} from "@/lib/platform/search-results";
+export type { SearchResults } from "@/lib/platform/search-results";
 
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";

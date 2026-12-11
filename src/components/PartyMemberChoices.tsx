@@ -15,9 +15,6 @@ export type JuniorFacts = {
   depthUnit: DepthUnit;
 };
 
-/** Per-input error keyed by the field's form name, e.g. `email-0` or `phone`. */
-export type BookingFieldErrors = Record<string, string>;
-
 /** "Use the main contact's email", under the email it stands in for. */
 export function LeadEmailChoice({
   checked,

@@ -7,8 +7,6 @@ export const DEMO_STARTS = [
   { id: "diver", feature: "online-booking", copy: "startDiver" },
 ] as const;
 
-export type DemoStart = (typeof DEMO_STARTS)[number]["id"];
-
 export function demoStartFrom(value: unknown) {
   const start = DEMO_STARTS.find(({ id }) => id === value);
   const feature = start && getFeaturePage(start.feature);

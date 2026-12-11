@@ -53,7 +53,7 @@ export type MoneyBlockSeatLine = {
  *   seat never renders a deposit line, because nothing is being taken now and
  *   splitting a payment nobody is making invents a transaction.
  */
-export type MoneyBlockDueNow = "checkout" | "at_shop" | "none";
+type MoneyBlockDueNow = "checkout" | "at_shop" | "none";
 
 /** "Pay by card or cash when you arrive." under "Due at the shop", by the shop's code. */
 const DESK_PAYMENT_BOOKING_KEYS = {
