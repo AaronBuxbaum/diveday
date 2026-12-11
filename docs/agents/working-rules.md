@@ -170,4 +170,5 @@ The rule is `.claude/rules/comments.md` (`pnpm check:comments`).
   (`.claude/rules/docs.md`).
 - **A turn ends done, filed as `needs-triage`, handed over in as many words, or on a question** —
   never on an intention. More than one item in flight goes in the task list, never in prose.
-- **Secrets never enter the repo.**
+- **Secrets never enter the repo.** `check-source-text.mjs` refuses the common live-key shapes;
+  anything else is your judgment.

@@ -4,7 +4,7 @@ When a thread steers parallel layers ([working-rules.md](working-rules.md#parall
 ticket or stack layer goes to a fresh worker, a subagent or a new thread, with one file written
 from this template. The spec is the worker's whole brief. Write it so a session with none of your
 context can finish the work from it alone, and save it beside the run's other notes (the
-scratchpad, or the project's build folder), never in `docs/`.
+scratchpad, or the project's build folder); `pnpm check:docs` refuses one in `docs/`.
 
 Copy the block below and fill in every heading. A heading you cannot fill is a question to answer
 before the worker starts.

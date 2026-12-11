@@ -562,6 +562,10 @@
       }
     },
     {
+      "includes": ["scripts/**/*.mjs", "!scripts/**/*.test.mjs", "!scripts/tracker.mjs"],
+      "plugins": ["./scripts/lint-rules/trackerDoor.grit"]
+    },
+    {
       "includes": ["e2e/**/*.spec.ts"],
       "linter": {
         "rules": {

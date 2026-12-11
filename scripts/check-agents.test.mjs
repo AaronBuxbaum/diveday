@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
+  duplicatedRouteRows,
   gitignoredPaths,
   linkedSkillProblems,
   missingDocPaths,
@@ -294,5 +295,21 @@ describe("a reviewer's model and effort live only in its frontmatter", () => {
       restatedAgentPins(file, readFileSync(path.join(ROOT, file), "utf8")),
     );
     expect(problems).toEqual([]);
+  });
+});
+
+describe("a route-map row lives in AGENTS.md or route-map.md, not both", () => {
+  const agents = "| You need | Go to |\n| --- | --- |\n| Staff surfaces | `src/app/shop/` |\n";
+
+  it("refuses a row whose need appears in both tables", () => {
+    const full = "| You need | Go to |\n| --- | --- |\n| Staff surfaces | elsewhere |\n";
+    expect(duplicatedRouteRows(agents, full)).toEqual([
+      expect.stringContaining('the row "Staff surfaces" is also in AGENTS.md'),
+    ]);
+  });
+
+  it("leaves the shared header row and distinct needs alone", () => {
+    const full = "| You need | Go to |\n| --- | --- |\n| DB client | `src/db/client.ts` |\n";
+    expect(duplicatedRouteRows(agents, full)).toEqual([]);
   });
 });

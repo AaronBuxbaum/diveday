@@ -4,7 +4,6 @@
 rest: where each area lives, by what you need. Read this file when the task names an area
 AGENTS.md's rows do not, before searching for it. Each row says *where*; the path-scoped rule in
 `.claude/rules/` for that area says *how* and *why*, and loads when you open a matching file.
-A row moves between here and AGENTS.md in one commit, never duplicated.
 
 | You need | Go to |
 | --- | --- |

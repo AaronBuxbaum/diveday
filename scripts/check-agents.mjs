@@ -7,6 +7,7 @@ import path from "node:path";
 import process from "node:process";
 
 import {
+  duplicatedRouteRows,
   gitignoredPaths,
   linkedSkillProblems,
   missingDocPaths,
@@ -148,6 +149,12 @@ const repoPathTokens = (markdown) =>
       .filter((token) => !token.includes("*") && !token.includes("<")),
   );
 const routePathTokens = repoPathTokens(agentsMd);
+problems.push(
+  ...duplicatedRouteRows(
+    agentsMd,
+    await readFile(path.join(ROOT, "docs/agents/route-map.md"), "utf8").catch(() => ""),
+  ),
+);
 for (const token of routePathTokens) {
   try {
     await access(path.join(ROOT, token));

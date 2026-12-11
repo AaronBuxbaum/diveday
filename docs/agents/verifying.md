@@ -28,8 +28,7 @@ is an optional local run against the layer below: regen and a clean tree, lint, 
 captures `pnpm verify --plan` selects. It stops at the first red step. `E2E_WORKERS` overrides its
 worker count. Budget about 1.4 times the recorded CI time plus three minutes for a cold build.
 
-A green run ends with **"Not run here"**: what it left to CI. Report "verify --push green", never
-"all tests pass locally".
+A green run ends with **"Not run here"**: what it left to CI; report it as "verify --push green".
 
 ### The quick run, and fixing forward
 

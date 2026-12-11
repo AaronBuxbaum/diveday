@@ -154,3 +154,7 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in a `src/app/(token)/**`
 ## tokenNotFound
 
 Refuses `<anything>.notFound()` under `src/app/(token)` (tests excluded), which is the namespace-import way around the `noRestrictedImports` entry that refuses the named `notFound` import there. A capability page renders its own expired-link card.
+
+## trackerDoor
+
+Refuses `runBounded`, `readBounded`, `runBoundedAsync` or `captureBoundedAsync` spawning `gh` with an argument array that starts `"issue"` or `"pr"`, in `scripts/**/*.mjs` outside tests and `scripts/tracker.mjs`. Those subcommands go through GitHub's GraphQL API, which answers 403 in Claude Code's cloud containers; `createTracker()` speaks REST through `gh api`. Tests: `scripts/lint-rules/trackerDoor.test.mjs`.

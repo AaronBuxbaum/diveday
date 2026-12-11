@@ -244,3 +244,21 @@ export function restatedAgentPins(file, contents) {
         : [],
     );
 }
+
+function routeRowNeeds(markdown) {
+  return markdown
+    .split("\n")
+    .filter((line) => line.startsWith("| ") && !/^\|\s*-+/.test(line))
+    .map((line) => line.split("|")[1].trim())
+    .filter((need) => need && need !== "You need");
+}
+
+export function duplicatedRouteRows(agentsMd, routeMapMd) {
+  const core = new Set(routeRowNeeds(agentsMd));
+  return routeRowNeeds(routeMapMd)
+    .filter((need) => core.has(need))
+    .map(
+      (need) =>
+        `docs/agents/route-map.md: the row "${need}" is also in AGENTS.md's route map; keep it in one of the two`,
+    );
+}

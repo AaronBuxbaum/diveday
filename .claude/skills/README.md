@@ -74,8 +74,8 @@ collateral — recommended after drafting or editing a marketing page, switching
 floors, ratchets and checks — required when `## Rules changed` is not "none"). Each agent's
 frontmatter pins its model and effort. Every reviewer's finding cites the line it violates,
 labelled confirmed or possible; the two required reviewers confirm a finding only with a
-`*.review.test.ts` they ran and saw fail, which the implementer turns into the regression test; a
-safety-critical surface gets one run
+`*.review.test.ts` they ran and saw fail, which the implementer renames into the regression
+test (`pnpm check:repo` refuses one left behind); a safety-critical surface gets one run
 ([working-rules.md](../../docs/agents/working-rules.md#hard-rules)). `Explore` is not a reviewer:
 it replaces the built-in scout with a read-only one.
 

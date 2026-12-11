@@ -25,7 +25,7 @@ Hooks load at session start; a change needs a restart. `pnpm agent:health` lists
 | `PostToolUse` on `Edit`/`Write` | `scripts/format-touched.mjs` | Biome over the touched file; hands back what safe fixes could not clear |
 | `PostToolUseFailure` on `Bash` | `scripts/explain-failure.mjs` | attaches the known answer to a failure the debug skill explains |
 | `Stop` | `scripts/stray-processes.mjs` | reports background shells alive past ten minutes, orphaned dev/test processes, and files written beside the checkouts |
-| `Stop` | `scripts/unfinished-promises.mjs` | blocks a closing message that promises work while the tree is dirty, unless it ends on a question |
+| `Stop` | `scripts/unfinished-promises.mjs` | blocks a closing message that promises work while the tree is dirty, unless it ends on a question, and one claiming all tests pass locally |
 | `Stop` | `scripts/unpushed-work.mjs` | in a cloud container, blocks an ending with commits on no remote branch |
 | `SubagentStop` | `scripts/stray-processes.mjs` | the same report for a subagent's shells |
 | `SessionEnd` | `scripts/stray-processes.mjs --kill` | reaps this session's own shells and orphans |
