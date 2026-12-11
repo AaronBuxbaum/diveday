@@ -1,0 +1,9 @@
+language js
+
+`$params.set($name, $_)` as $call where {
+  $name <: or {
+    `"notice"`,
+    `'notice'`
+  },
+  register_diagnostic(span=$call, message="noticeParam: build the URL with noticeUrl(path, code) from src/lib/platform/staff-notices.ts, which encodes the code and holds a literal one to lower-case kebab in tsc; a hand-set notice param escapes both, and a code the destination page does not spell renders no banner.", severity="error")
+}

@@ -5,78 +5,18 @@ import { fileURLToPath } from "node:url";
 import { filesUnder } from "./files-under.mjs";
 
 /**
- * Every staff `?notice=` code is spelled one way: lower-case kebab,
- * `/^[a-z0-9-]+$/`.
+ * Every staff `?notice=` code that tsc cannot see is spelled one way: lower-case kebab,
+ * `/^[a-z0-9-]+$/`. A code with no matching key on the destination page renders no banner.
  *
- * The `?notice=` pattern is a page redirecting back to itself (or to a parent)
- * with a code the destination looks up in its own `Record<code, …>` map. Both
- * halves are written by hand, in different files, often by different sessions —
- * so the only thing holding them together is the code spelling exactly the
- * same way on both sides. It did not. By 2026-08-15 three meanings existed in
- * *both* casings at once (`not_authorized`/`not-authorized`,
- * `payment_not_connected`/`payment-not-connected`,
- * `demo_disabled`/`demo-disabled`), and the new-order page emitted two
- * casings of one concept on adjacent lines of a single ternary because the two
- * destination pages' maps had been written by different hands.
+ * tsc holds the emitters: `noticeUrl`'s second argument, and every helper that forwards to it
+ * through `NoticeArg` (src/lib/platform/staff-notices.ts); the `noticeParam` lint rule refuses a
+ * hand-set `searchParams.set("notice", …)`. This scan reads what no type reaches:
  *
- * The failure mode is the reason this is a check rather than a convention: a
- * code with no matching map key renders **no banner at all**. The staffer is
- * bounced to a page that says nothing about why, which is indistinguishable
- * from a dead link — and nothing goes red, so it survives review, CI, and
- * production until a human reports "it just doesn't do anything".
- *
- * Two shapes are checked, because after the migration to
- * `noticeUrl`/`noticeCode` (src/lib/platform/staff-notices.ts) most codes no longer sit
- * next to the literal text `notice=`:
- *
- * 1. **`notice=<literal>`** anywhere in the guarded roots — the raw query
- *    string, in source, in a comment, or in an e2e URL assertion. An
- *    interpolated `notice=${…}` is skipped: its value is a runtime one, and
- *    `noticeCode` normalises those at the one door instead.
- * 2. **The second argument of `noticeUrl(…)`** when it is a string literal.
- *    Without this the rule would go blind the moment the migration finished.
- * 3. **`searchParams.set("notice", …)`** — the `URL`-object spelling the two
- *    Stripe Connect callback routes use. It builds the same query as the other
- *    two and forked the same way, but shares no syntax with either.
- * 4. **`notice === "<literal>"`** — the *reader* side. The first three shapes
- *    are all emitters, and an emitter renamed without its reader is precisely
- *    the silent banner this rule exists to stop. Not hypothetical: the
- *    2026-08-15 migration renamed `walkin_trip_prerequisite` in the walk-in
- *    page's `NOTICE_KEYS` and left the `notice === "walkin_trip_prerequisite"`
- *    two lines below it, which quietly turned the counter's "which card is
- *    missing" sentence back into the generic one. A security review caught it;
- *    nothing else could have.
- * 5. **A page-local helper that forwards its own argument to `noticeUrl`** —
- *    `done(path, notice)` in the WhatsApp settings actions, `done(path, notice,
- *    reason?)` in the export actions, `backTo(base, notice, form?, card?)` on
- *    the diver record. Together those three carry about 60 literals the guard
- *    could not see, because shape 2 reads only a literal passed *directly* to
- *    `noticeUrl` and these pass a variable. A snake_case code sat on the
- *    WhatsApp page for a while and worked, because `noticeCode` lower-cases and
- *    replaces underscores on the way through — one code with two spellings in
- *    the tree, which is the fork this rule exists to prevent, one indirection
- *    to the left (issue #1768). Every large staff page eventually grows a
- *    `done`-shaped helper, so this is not a one-off.
- *
- * **The helper rule is syntactic, and deliberately narrow.** A sink is a
- * function whose parameter is passed as `noticeUrl`'s *second argument* in the
- * same file; the literal is then checked at **that parameter's position only**,
- * which is what keeps `backTo(base, "invalid", "notes")`'s third argument — a
- * form name, not a notice — out of the rule. Dataflow analysis is not on the
- * table: a false refusal teaches people to route around the guard, so anything
- * this cannot read syntactically it declines to judge. A signature it cannot
- * read as a plain list of named parameters (destructuring, a rest argument, a
- * type with a comma in it) makes the helper invisible rather than guessed at,
- * and a helper called from another file is out of reach of a per-file scan.
- *
- * **A conditional in the notice position is read, both branches.**
- * `noticeUrl(path, deleted ? "shift-deleted" : "invalid")` and `done(path,
- * saved ? "captured" : "invalid")` are the ordinary way a refusal rides beside
- * a success, and there are a dozen of them in `src/app/shop/**`. A literal in
- * that argument is a notice code by position, whatever expression surrounds it,
- * so every top-level literal there is checked. Nested one call deeper —
- * `noticeUrl(path, codeFor(x, "raw"))` — is not: at that depth the literal
- * belongs to the inner call's vocabulary, not to this one.
+ * 1. **`notice=<literal>`** in source, tests and e2e URLs. An interpolated `notice=${…}` is a
+ *    runtime value that `noticeCode` normalises.
+ * 2. **`notice === "<literal>"`**, the reader side, on an identifier ending in `notice`.
+ * 3. **A notice map's keys**: the map passed to `noticeFromParam`, or an object typed
+ *    `NoticeTone`/`FormNotice` whose every value has a `tone` and a `key`.
  */
 
 const ROOT = process.cwd();
@@ -91,11 +31,6 @@ const NOTICE_CODE_PATTERN = /^[a-z0-9-]+$/;
 const allowed = new Set([
   path.normalize("scripts/check-notice-codes.mjs"),
   path.normalize("scripts/check-notice-codes.test.mjs"),
-  // `noticeUrl`'s own test, which must feed it the spellings this rule refuses:
-  // its whole job is proving that a `snake_case` domain reason comes out kebab
-  // and that a code trying to smuggle a second `notice=` comes out inert. Given
-  // only canonical codes it would assert nothing.
-  path.normalize("src/lib/platform/staff-notices.test.ts"),
 ]);
 
 async function walk(relativeDirectory) {
@@ -117,9 +52,6 @@ async function walk(relativeDirectory) {
  * to the pattern itself. None of those has a literal in it to hold to anything.
  */
 const literalNoticeParam = /notice=(\w[\w-]*)/g;
-
-/** `searchParams.set("notice", "<code>")` — the same query, built through `URL`. */
-const searchParamsSet = /\.set\(\s*(["'])notice\1\s*,\s*(["'])([^"']*)\2/g;
 
 /**
  * `notice === "<code>"` and its negation — a page asking which code it got.
@@ -176,128 +108,8 @@ function callArguments(contents, at) {
 }
 
 /**
- * Every string literal at the top level of one argument's text that is a
- * *value* there rather than something being compared.
- *
- * Top level is half the rule: a literal directly in the notice argument is a
- * notice code whatever surrounds it — including both branches of the `deleted ?
- * "shift-deleted" : "invalid"` shape a dozen staff actions write — while one
- * nested inside a further call belongs to that call's vocabulary instead.
- *
- * A comparison is the other half, and skipping it is not a nicety. The notice
- * argument is routinely a ternary whose *condition* tests a domain reason in
- * its own snake_case spelling — `outcome.reason === "not_checked_in" ?
- * "not-bookable" : outcome.reason`. That literal is not a notice code and never
- * reaches a URL; reading it as one would refuse eight correct call sites in
- * `src/app/shop/**` and teach everyone to route around the guard.
- */
-function topLevelLiterals(text) {
-  const found = [];
-  let depth = 0;
-  let quote = null;
-  let start = -1;
-  for (let index = 0; index < text.length; index += 1) {
-    const character = text[index];
-    if (quote) {
-      if (character === "\\") index += 1;
-      else if (character === quote) {
-        const before = text.slice(0, start);
-        const after = text.slice(index + 1);
-        const compared = /[=!]==?\s*$/.test(before) || /^\s*[=!]==?/.test(after);
-        // A template literal is not a code either: assembled at runtime.
-        if (quote !== "`" && depth === 0 && !compared) found.push(text.slice(start + 1, index));
-        quote = null;
-      }
-      continue;
-    }
-    if (character === '"' || character === "'" || character === "`") {
-      quote = character;
-      start = index;
-    } else if ("([{".includes(character)) depth += 1;
-    else if (")]}".includes(character)) depth -= 1;
-  }
-  return found;
-}
-
-/**
- * The parameter names of a signature, or `null` when it is not a plain list of
- * them.
- *
- * `null` is the honest answer for a destructured or rest parameter, and for a
- * type carrying its own comma (`Record<string, string>`), which splits into
- * fragments that are no longer parameters. Either way the helper goes unseen
- * rather than being read at a guessed position — a miss costs a check, and a
- * position read wrong costs a false refusal.
- */
-function parameterNames(chunks) {
-  if (chunks.length === 1 && chunks[0].text.trim() === "") return [];
-  const names = [];
-  for (const chunk of chunks) {
-    const match = /^\s*(\w+)\s*\??\s*(?::|=|$)/.exec(chunk.text);
-    if (!match) return null;
-    names.push(match[1]);
-  }
-  return names;
-}
-
-/** `function name(`, `const name = (`, and the `async` forms of each. */
-const DECLARATION =
-  /\b(?:export\s+)?(?:async\s+)?function\s+(\w+)\s*\(|\b(?:const|let)\s+(\w+)\s*=\s*(?:async\s+)?\(/g;
-
-/**
- * Functions in this file that forward one of their own parameters into
- * `noticeUrl`'s second argument, as `name -> the position of that parameter`.
- *
- * Found by reading each `noticeUrl(` call whose notice argument is a bare
- * identifier and asking whether the nearest declaration above it takes a
- * parameter of that name. That is the whole rule — no dataflow, no scope
- * analysis — and it covers the shape that actually appears: a one-line `done`
- * or `backTo` beside the actions that call it (issue #1768).
- */
-export function noticeSinks(contents) {
-  const declarations = [...contents.matchAll(DECLARATION)].map((match) => ({
-    name: match[1] ?? match[2],
-    parameters: parameterNames(callArguments(contents, match.index + match[0].length) ?? []),
-    index: match.index,
-  }));
-  const sinks = new Map();
-  for (const match of contents.matchAll(/\bnoticeUrl\s*\(/g)) {
-    const args = callArguments(contents, match.index + match[0].length);
-    const forwarded = /^\s*(\w+)\s*$/.exec(args?.[1]?.text ?? "");
-    if (!forwarded) continue;
-    const enclosing = declarations.filter((item) => item.index < match.index).at(-1);
-    const position = enclosing?.parameters?.indexOf(forwarded[1]) ?? -1;
-    if (enclosing && position !== -1) sinks.set(enclosing.name, position);
-  }
-  return sinks;
-}
-
-/**
- * Every literal notice code passed to `noticeUrl` directly, or to a helper that
- * forwards to it, with the line and the shape it was written in.
- */
-function noticeUrlArguments(contents) {
-  const found = [];
-  const calls = [["noticeUrl", 1]];
-  for (const [name, position] of noticeSinks(contents)) calls.push([name, position]);
-  for (const [name, position] of calls) {
-    for (const match of contents.matchAll(new RegExp(String.raw`\b${name}\s*\(`, "g"))) {
-      const args = callArguments(contents, match.index + match[0].length);
-      const argument = args?.[position];
-      if (!argument) continue;
-      for (const code of topLevelLiterals(argument.text)) {
-        found.push({ code, line: lineAt(contents, argument.index), call: name });
-      }
-    }
-  }
-  return found;
-}
-
-/**
  * Every notice code one file spells out, with the line and the shape it was
- * written in. Exported so `check-notice-codes.test.mjs` can exercise the three
- * shapes — and the several near-misses that must NOT be flagged — without a
- * fixture tree on disk.
+ * written in.
  */
 export function findNoticeCodes(contents) {
   const found = [];
@@ -305,24 +117,10 @@ export function findNoticeCodes(contents) {
     for (const match of line.matchAll(literalNoticeParam)) {
       found.push({ code: match[1], line: index + 1, shape: `?notice=${match[1]}` });
     }
-    for (const match of line.matchAll(searchParamsSet)) {
-      found.push({
-        code: match[3],
-        line: index + 1,
-        shape: `searchParams.set("notice", "${match[3]}")`,
-      });
-    }
     for (const match of line.matchAll(noticeComparison)) {
       found.push({ code: match[2], line: index + 1, shape: `notice === "${match[2]}"` });
     }
   });
-  for (const { code, line, call } of noticeUrlArguments(contents)) {
-    found.push({
-      code,
-      line,
-      shape: call === "noticeUrl" ? `noticeUrl(…, "${code}")` : `${call}(…, "${code}") → noticeUrl`,
-    });
-  }
   return found;
 }
 
@@ -356,11 +154,10 @@ const isNoticeDefinition = (value) =>
   /^\s*\{/.test(value) && /\btone\s*:/.test(value) && /\bkey\s*:/.test(value);
 
 /**
- * The keys of every notice map in one file — the destination half of the pair
- * (issue #1845). The emitter half is spelled by `noticeUrl`, which writes every
- * code kebab; a map keyed any other way (`"import-no_gear_column"`) matches
- * nothing, and the page renders no banner at all, which is the failure this
- * guard exists for. It had shipped in two importers.
+ * The keys of every notice map in one file — the destination half of the pair.
+ * The emitter half is spelled by `noticeUrl`, which writes every code kebab; a
+ * map keyed any other way (`"import-no_gear_column"`) matches nothing, and the
+ * page renders no banner at all.
  *
  * A map is found two ways. Exactly: the identifier passed as the second
  * argument of `noticeFromParam(…)`, resolved to its object literal in the same

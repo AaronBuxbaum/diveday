@@ -11,12 +11,12 @@ import {
   squareConfigFromEnvironment,
 } from "@/features/shop-setup/integrations";
 import { publicAppUrl } from "@/lib/messages/notifications";
-import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { type NoticeArg, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 export async function GET(request: Request) {
   const session = await requireStaffSession();
   const db = await getDb();
-  const destination = (notice: string) =>
+  const destination = <Code extends string>(notice: NoticeArg<Code>) =>
     NextResponse.redirect(
       new URL(
         noticeUrl(shopPath(session.user.shopSlug, "settings", "integrations"), notice),

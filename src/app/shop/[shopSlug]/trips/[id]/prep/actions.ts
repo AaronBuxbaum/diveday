@@ -30,8 +30,7 @@ import { PREP_SECTION_ID } from "@/lib/trips/element-id";
  *
  * These used to be built as `` `gear-${outcome.reason}` ``. Every code that
  * produced happened to exist in the packing list's `GEAR_NOTICES` map — but
- * `scripts/check-notice-codes.mjs` cannot read an interpolated string, so
- * nothing checked it, and a reason added to either union tomorrow would have
+ * no check reads an interpolated string, and a reason added to either union would have
  * produced a code with no map entry. That renders **no banner at all**, which
  * looks exactly like a dead link and fails nothing.
  *

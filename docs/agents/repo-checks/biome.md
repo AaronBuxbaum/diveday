@@ -109,3 +109,7 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in an `e2e/**/*.spec.ts` 
 ## notFound in capability pages
 
 Not a plugin: Biome's own `style/noRestrictedImports`, in a `src/app/(token)/**` override (tests excluded), refuses `notFound` from `next/navigation`. `src/app/not-found.tsx` ends in one button to the sales homepage, which is the wrong answer for a diver holding a dead waiver link; a capability page answers its own dead token with its expired-link card. The override repeats the `libphonenumber-js` pattern because a later override replaces the rule's options. `src/app/observability.routes.test.ts` keeps every capability page inside `(token)` (and under its `error.tsx`), so the override reaches them all. Tests: `scripts/lint-rules/capabilityNotFound.test.mjs`.
+
+## noticeParam
+
+`scripts/lint-rules/noticeParam.grit` refuses `$x.set("notice", …)` in `src` (tests excluded). Build the URL with `noticeUrl(path, code)` (`src/lib/platform/staff-notices.ts`): it encodes the value, and its `NoticeArg` parameter makes tsc refuse a literal code that is not lower-case kebab, which a hand-set param escapes. Tests: `scripts/lint-rules/noticeParam.test.mjs`.

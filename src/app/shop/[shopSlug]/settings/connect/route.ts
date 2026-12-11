@@ -10,7 +10,7 @@ import {
   stripeConnectCallbackUrl,
 } from "@/lib/money/payments/connect";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
-import { shopPath } from "@/lib/platform/staff-notices";
+import { type NoticeArg, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Kicks off Standard Stripe Connect OAuth: a random state nonce goes into a
@@ -19,7 +19,10 @@ import { shopPath } from "@/lib/platform/staff-notices";
  */
 export async function GET(request: Request) {
   const session = await requireStaffSession();
-  const settingsUrl = new URL(shopPath(session.user.shopSlug, "settings"), request.url);
+  const landOnSettings = <Code extends string>(notice: NoticeArg<Code>) =>
+    NextResponse.redirect(
+      new URL(noticeUrl(shopPath(session.user.shopSlug, "settings"), notice), request.url),
+    );
 
   // Connecting the shop's Stripe account is a payment setting — owner/manager
   // only (H-20260724-staff-role-reach, ADR 20260724-role-authorization), re-checked against live roles.
@@ -29,14 +32,12 @@ export async function GET(request: Request) {
     session.user.personId,
   );
   if (!canPayments) {
-    settingsUrl.searchParams.set("notice", "not-authorized");
-    return NextResponse.redirect(settingsUrl);
+    return landOnSettings("not-authorized");
   }
 
   const appHost = publicAppUrl();
   if (!appHost) {
-    settingsUrl.searchParams.set("notice", "not-configured");
-    return NextResponse.redirect(settingsUrl);
+    return landOnSettings("not-configured");
   }
 
   const provider = connectProviderFromEnvironment();
@@ -44,8 +45,7 @@ export async function GET(request: Request) {
   const state = crypto.randomUUID();
   const authorizeUrl = provider.authorizeUrl({ redirectUri, state });
   if (!authorizeUrl) {
-    settingsUrl.searchParams.set("notice", "not-configured");
-    return NextResponse.redirect(settingsUrl);
+    return landOnSettings("not-configured");
   }
 
   const cookieStore = await cookies();
