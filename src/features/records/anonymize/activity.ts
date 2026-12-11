@@ -83,7 +83,7 @@ export async function scrubActivityEvents(
         eq(activityEventsAllAudiences.shopId, shopId),
         inArray(activityEventsAllAudiences.code, [...DESK_ONLY_CODES]),
         or(
-          owned ? inArray(activityEventsAllAudiences.bookingId, bookingIds) : undefined,
+          inArray(activityEventsAllAudiences.bookingId, bookingIds),
           eq(activityEventsAllAudiences.actorPersonId, personId),
           eq(activityEventsAllAudiences.subjectPersonId, personId),
         ),
@@ -146,7 +146,7 @@ export async function scrubActivityEvents(
       and(
         eq(activityEventsAllAudiences.shopId, shopId),
         or(
-          owned ? inArray(activityEventsAllAudiences.bookingId, bookingIds) : undefined,
+          inArray(activityEventsAllAudiences.bookingId, bookingIds),
           and(eq(activityEventsAllAudiences.actorPersonId, personId), not(wroteAboutSomeoneElse)),
           eq(activityEventsAllAudiences.subjectPersonId, personId),
         ),

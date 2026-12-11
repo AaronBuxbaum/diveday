@@ -375,12 +375,6 @@
           "src/features/records/anonymize.test.ts": "1542 -> 1547",
           "src/features/records/import/store.test.ts": "1075 -> 1083"
         }
-      },
-      {
-        "why": "the meeting-day helpers take the marks they read; the extra argument re-wraps lines",
-        "files": {
-          "src/db/boarding/roll-call-causal-store.ts": "958 -> 961"
-        }
       }
     ],
     ".github/workflows/ci.yml": 1394,
@@ -427,7 +421,7 @@
     "src/db/boarding/manifests.test.ts": 3590,
     "src/db/boarding/participant-types.test.ts": 1196,
     "src/db/boarding/readiness.test.ts": 1323,
-    "src/db/boarding/roll-call-causal-store.ts": 961,
+    "src/db/boarding/roll-call-causal-store.ts": 959,
     "src/db/bookings/booking-capabilities.ts": 1453,
     "src/db/bookings/bookings.test.ts": 3513,
     "src/db/bookings/interest-offers.ts": 1123,

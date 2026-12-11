@@ -236,8 +236,8 @@ async function offlineSourcesForRows<T extends { event: CausalEvent; day: number
         inArray(rollCallEventsBothSubjects.shopId, shops),
         eq(rollCallEventsBothSubjects.source, "offline"),
         or(
-          seats.length ? inArray(rollCallEventsBothSubjects.bookingId, seats) : undefined,
-          crew.length ? inArray(rollCallEventsBothSubjects.crewPersonId, crew) : undefined,
+          inArray(rollCallEventsBothSubjects.bookingId, seats),
+          inArray(rollCallEventsBothSubjects.crewPersonId, crew),
         ),
       ),
     );
@@ -348,10 +348,8 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
               inArray(rollCallEventsBothSubjects.shopId, shopIds),
               eq(rollCallEventsBothSubjects.source, "live"),
               or(
-                seatIds.length ? inArray(rollCallEventsBothSubjects.bookingId, seatIds) : undefined,
-                crewIds.length
-                  ? inArray(rollCallEventsBothSubjects.crewPersonId, crewIds)
-                  : undefined,
+                inArray(rollCallEventsBothSubjects.bookingId, seatIds),
+                inArray(rollCallEventsBothSubjects.crewPersonId, crewIds),
               ),
             ),
           )

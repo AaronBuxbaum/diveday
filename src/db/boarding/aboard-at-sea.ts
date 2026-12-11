@@ -78,8 +78,6 @@ export async function aboardAtSeaBookingIds(
   if (!trip) return held;
   if (!(await boatHasLeft(db, { shopId, tripId, startsAt: trip.startsAt, now }))) return held;
   const sailed = hasSailed(trip.startsAt, now);
-  const dock = await dockWordBySeat(db, shopId, tripId, bookingIds);
-
   const seats = await db
     .select({ id: bookings.id, status: bookings.status, personId: bookings.personId })
     .from(bookings)
@@ -91,6 +89,12 @@ export async function aboardAtSeaBookingIds(
         bookingIds ? inArray(bookings.id, [...bookingIds]) : undefined,
       ),
     );
+  const dock = await dockWordBySeat(
+    db,
+    shopId,
+    tripId,
+    seats.map((seat) => seat.id),
+  );
   for (const seat of seats) {
     const presence = await onTheWaterByRollCall(db, shopId, tripId, seat.id);
     if (presence !== null) {
@@ -295,7 +299,7 @@ async function dockWordBySeat(
   db: DbExecutor,
   shopId: string,
   tripId: string,
-  bookingIds: readonly string[] | undefined,
+  bookingIds: readonly string[],
 ): Promise<Map<string, "boarded" | "not_boarded" | "cleared">> {
   const rows = await db
     .select({
@@ -309,7 +313,7 @@ async function dockWordBySeat(
         eq(seatMarks.shopId, shopId),
         eq(seatMarks.tripId, tripId),
         eq(seatMarks.checkpoint, "departure"),
-        bookingIds ? inArray(seatMarks.bookingId, [...bookingIds]) : undefined,
+        inArray(seatMarks.bookingId, [...bookingIds]),
       ),
     )
     .orderBy(...newestMarkFirst(seatMarks));
