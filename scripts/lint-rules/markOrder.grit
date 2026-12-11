@@ -51,10 +51,19 @@ or {
         $left <: `$_.$column` where { $column <: order_column() },
         $right <: `$_.$column` where { $column <: order_column() }
       }
+    },
+    `isNewerMark($_, $_)`,
+    `$_.orderBy($columns)` where {
+      $columns <: contains `$_.$column` where { $column <: order_column() }
+    },
+    JsTemplateExpression(tag=`sql`) as $raw where {
+      $raw <: contains JsTemplateElement(expression=`$_.$column`) where {
+        $column <: order_column()
+      }
     }
   } as $aliased where {
     $program <: r"(?s).*\bmarkWithNewer\(.*",
-    register_diagnostic(span=$aliased, message="markOrder: this file holds roll-call marks under other names (markWithNewer), so every order and newer-than comparison here goes through @/db/boarding/roll-call-order: isNewerMark(newer, mark), newestMarkFirst(mark), oldestMarkFirst(mark). A hand-written order is how seq goes missing and a diver reads as back aboard.", severity="error")
+    register_diagnostic(span=$aliased, message="markOrder: this file holds roll-call marks under other names (markWithNewer), so every order and newer-than comparison here goes through @/db/boarding/roll-call-order: the newerIsLater that markWithNewer hands back with the pair, newestMarkFirst(mark), oldestMarkFirst(mark). A hand-written order is how seq goes missing and a diver reads as back aboard.", severity="error")
   },
   `alias($marks, $_)` as $copy where {
     $marks <: mark_source(),

@@ -38,5 +38,7 @@ export function markWithNewer<Marks extends typeof seatMarks | typeof crewMarks>
   marks: Marks,
   name: string,
 ) {
-  return { mark: alias(marks, name), newer: alias(marks, `newer_${name}`) };
+  const mark = alias(marks, name);
+  const newer = alias(marks, `newer_${name}`);
+  return { mark, newer, newerIsLater: isNewerMark(newer, mark) };
 }

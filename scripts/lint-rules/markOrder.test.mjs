@@ -100,13 +100,17 @@ describe("markOrder", () => {
     ["an order on a copy", "desc(dock.occurredAt)"],
     ["a comparison with the copy on the left", "gt(newerDock.occurredAt, crewMarks.occurredAt)"],
     ["a seq comparison between the two copies", "gt(newerDock.seq, dock.seq)"],
+    ["the newer-than helper with its arguments swapped", "isNewerMark(dock, newerDock)"],
+    ["a bare order on a copy", "(db) => db.select().from(dock).orderBy(dock.occurredAt)"],
+    ["a raw order on a copy", "sql`${dock.occurredAt} desc`"],
+    ["a raw seq comparison", "sql`${newerDock.seq} > ${dock.seq}`"],
   ])("refuses %s handed back by markWithNewer", (_name, expression) => {
     const body = `import { markWithNewer } from "@/db/boarding/roll-call-order";\nconst { mark: dock, newer: newerDock } = markWithNewer(seatMarks, "dock");\nexport const c = ${expression};`;
     expect(lint(body)).not.toEqual([]);
   });
 
-  it("leaves the door's own helpers alone in a file that holds copies", () => {
-    const body = `import { isNewerMark, markWithNewer } from "@/db/boarding/roll-call-order";\nconst { mark: dock, newer: newerDock } = markWithNewer(seatMarks, "dock");\nexport const c = isNewerMark(newerDock, dock);`;
+  it("leaves the pair's own newer-than and the order helpers alone", () => {
+    const body = `import { markWithNewer, newestMarkFirst } from "@/db/boarding/roll-call-order";\nconst { mark: dock, newer: newerDock, newerIsLater } = markWithNewer(seatMarks, "dock");\nexport const c = (db) => db.select({ at: dock.occurredAt }).from(newerDock).where(newerIsLater).orderBy(...newestMarkFirst(dock));`;
     expect(lint(body)).toEqual([]);
   });
 });

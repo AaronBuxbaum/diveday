@@ -1,5 +1,5 @@
 import { and, eq, exists, ne, notExists, or, sql } from "drizzle-orm";
-import { isNewerMark, markWithNewer } from "@/db/boarding/roll-call-order";
+import { markWithNewer } from "@/db/boarding/roll-call-order";
 import type { DbExecutor } from "@/db/client";
 import { crewMarks, seatMarks, tripsWithDeleted } from "@/db/schema/index";
 
@@ -14,8 +14,16 @@ import { crewMarks, seatMarks, tripsWithDeleted } from "@/db/schema/index";
  * either at a desk later cannot undo a result recorded on the boat.
  */
 export function tripHasStandingSailedRollCall(db: DbExecutor) {
-  const { mark: diver, newer: newerDiver } = markWithNewer(seatMarks, "sailed_diver_event");
-  const { mark: crew, newer: newerCrew } = markWithNewer(crewMarks, "sailed_crew_event");
+  const {
+    mark: diver,
+    newer: newerDiver,
+    newerIsLater: diverIsLater,
+  } = markWithNewer(seatMarks, "sailed_diver_event");
+  const {
+    mark: crew,
+    newer: newerCrew,
+    newerIsLater: crewIsLater,
+  } = markWithNewer(crewMarks, "sailed_crew_event");
 
   const diverHasNewerAtCheckpoint = db
     .select({ one: sql`1` })
@@ -27,7 +35,7 @@ export function tripHasStandingSailedRollCall(db: DbExecutor) {
         eq(newerDiver.bookingId, diver.bookingId),
         eq(newerDiver.checkpoint, diver.checkpoint),
         sql`coalesce(${newerDiver.meetingDay}, 0) = coalesce(${diver.meetingDay}, 0)`,
-        isNewerMark(newerDiver, diver),
+        diverIsLater,
       ),
     );
   const diverEvidence = db
@@ -55,7 +63,7 @@ export function tripHasStandingSailedRollCall(db: DbExecutor) {
         eq(newerCrew.crewPersonId, crew.crewPersonId),
         eq(newerCrew.checkpoint, crew.checkpoint),
         sql`coalesce(${newerCrew.meetingDay}, 0) = coalesce(${crew.meetingDay}, 0)`,
-        isNewerMark(newerCrew, crew),
+        crewIsLater,
       ),
     );
   const crewEvidence = db
