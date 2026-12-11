@@ -94,6 +94,7 @@ async function discardUnusedBuyer(db: AppDb, shopId: string, personId: string): 
       if (!own) return;
       await tx.delete(personRoles).where(eq(personRoles.personId, personId));
       await tx
+        // biome-ignore lint/plugin/personDelete: takes back the emailless buyer this refused public order created a moment ago, before anything names it
         .delete(peopleWithRemoved)
         .where(
           and(

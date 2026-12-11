@@ -158,5 +158,5 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   a bounce carries the token in an HttpOnly, SameSite=Strict cookie scoped to `/onboard`, never a
   URL; every bad link draws the same closed door.
 - **Retention**: every append-only table is in exactly one of `RETENTION_DAYS`,
-  `UNBOUNDED_BY_DECISION` or `OUTSIDE_RETENTION`; retention prunes trails, never people; the
+  `UNBOUNDED_BY_DECISION` or `OUTSIDE_RETENTION`; retention prunes trails, never people (Biome rule `personDelete`); the
   windows are a human decision (HD-11); one pass is bounded.
