@@ -331,5 +331,6 @@
   "src/features/boarding/offline/changes.ts": 81.57,
   "src/features/boarding/offline/queue.ts": 92.92,
   "src/features/boarding/offline/review.ts": 81.53,
-  "src/features/boarding/offline/storage.ts": 86.06
+  "src/features/boarding/offline/storage.ts": 86.06,
+  "src/features/boarding/manifest-boat-safety.ts": 100
 }
