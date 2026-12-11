@@ -18,8 +18,7 @@ state fails order-dependently: `pnpm test:lib --sequence.shuffle` reproduces it.
 
 Four coverage guards assert over `src/db/schema/` from files nothing you edit selects (the list is
 step 3 of the verify skill). After any edit under `src/db/schema/`, even one column, run them by
-path. Do not reach for `vitest related` instead mid-iteration: a schema diff selects the whole
-suite.
+path.
 
 ## The pre-push gate
 

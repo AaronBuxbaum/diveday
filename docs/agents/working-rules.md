@@ -102,9 +102,8 @@ The rule is `.claude/rules/comments.md` (`pnpm check:comments`).
 ## Hard rules
 
 - **A background job you start is yours to end, and `TaskList` is not how you check**: `node
-  scripts/stray-processes.mjs --list` reads the process table. Never write a wait whose only exit
-  is a success marker; when you kill a producer, stop its watcher too. Never watch CI with `curl`
-  against `api.github.com`: an empty response reads as green ([verifying.md](verifying.md)).
+  scripts/stray-processes.mjs --list` reads the process table. When you kill a producer, stop its
+  watcher too.
 - **Verify before commit; CI runs anything whole.** The checklist is the **verify** skill; the
   split is [verifying.md](verifying.md). Nothing gates a push: CI is the gate, and a red run is
   fixed forward. Push once per round. Open the PR before green when that is the fastest way to

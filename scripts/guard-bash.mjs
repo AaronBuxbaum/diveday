@@ -84,7 +84,115 @@ const WHOLE_SUITE_SCRIPTS = new Set(["test", "e2e", "e2e:run", "check", "visual"
 
 /** Flags that narrow a run to something a session can wait for. */
 const FOCUS_FLAGS =
-  /^(?:--changed|--related|--shard|-t|--testNamePattern|-g|--grep|--project|--last-failed)(?:=|$)/;
+  /^(?:--changed|--shard|-t|--testNamePattern|-g|--grep|--project|--last-failed)(?:=|$)/;
+
+const flagsOnly = (args) => args.every((token) => token.startsWith("-"));
+
+export const LONGEST_PLAIN_SLEEP_SECONDS = 30;
+
+function sleepSeconds(segment) {
+  const match = segment.match(/^(?:do\s+|then\s+)?sleep\s+(\d+(?:\.\d+)?)([smhd]?)$/);
+  if (!match) return null;
+  const unit = { "": 1, s: 1, m: 60, h: 3600, d: 86400 }[match[2]];
+  return Number(match[1]) * unit;
+}
+
+const PLAYBOOK_FORMS = [
+  {
+    refuses: (tokens) => tokens[0] === "curl" && tokens.some((t) => /api\.github\.com/.test(t)),
+    form:
+      "watches GitHub through `curl`, where an empty or rate-limited answer reads as green. Read checks with " +
+      "`pnpm gates`, or `gh api repos/{owner}/{repo}/commits/<sha>/check-runs` for one commit.",
+  },
+  {
+    refuses: (tokens) =>
+      (tokens.includes("vitest") && tokens.includes("related")) ||
+      (tokens[0] === "pnpm" && tokens.includes("--related")),
+    form:
+      "runs every test that imports the file, which for a schema or a shared module is the whole suite. " +
+      "Run the test you are iterating on by path: `pnpm test <file>`; the verify skill names the schema guards to run after a schema edit.",
+  },
+  {
+    refuses: (tokens) =>
+      tokens[0] === "gh" &&
+      ["pr", "issue"].includes(tokens[1]) &&
+      ["view", "list", "checks", "status"].includes(tokens[2]),
+    form:
+      "goes through GitHub's GraphQL API, which cloud sessions are refused. Read through REST: " +
+      '`gh api repos/{owner}/{repo}/pulls/<n>` (or `issues/<n>`), `gh api "repos/{owner}/{repo}/pulls?state=open"`, or ' +
+      "`gh api repos/{owner}/{repo}/commits/<sha>/check-runs` (or `pnpm gates`).",
+  },
+  {
+    refuses: (tokens) =>
+      tokens[0] === "gh" &&
+      tokens[1] === "pr" &&
+      tokens[2] === "edit" &&
+      tokens.some((t) => /^(?:--base|-B)(?:=|$)/.test(t)),
+    form:
+      "moves a pull request's base, which GitHub refuses on a stacked layer. Bring layers forward with " +
+      "`gh stack rebase` then `gh stack push`; adopt an existing pull request with `gh stack link` (the stacked-prs skill).",
+  },
+  {
+    refuses: (tokens) =>
+      tokens[0] === "gh" &&
+      tokens[1] === "pr" &&
+      tokens[2] === "close" &&
+      tokens.some((t) => t === "--delete-branch" || t === "-d"),
+    form:
+      "deletes the branch the layer above is based on, which closes that layer too and leaves a stray stack record. " +
+      "Close it without `--delete-branch`; `node scripts/branch-gc.mjs` collects merged branches.",
+  },
+  {
+    refuses: (tokens) =>
+      tokens[0] === "gh" &&
+      tokens[1] === "stack" &&
+      ((tokens[2] === "view" && !tokens.some((t) => t === "--json" || t === "--short")) ||
+        (tokens[2] === "submit" && !tokens.includes("--auto")) ||
+        (["init", "add", "checkout"].includes(tokens[2]) && flagsOnly(tokens.slice(3))) ||
+        ["switch", "modify"].includes(tokens[2])),
+    form:
+      "opens a prompt or a full-screen TUI under a terminal and waits forever. Run it non-interactively: " +
+      '`gh stack view --json`, `gh stack submit --auto </dev/null`, `gh stack add -Am "<message>" <branch> </dev/null`, ' +
+      "`gh stack init <branch>`, `gh stack checkout <target>`, `gh stack up`/`down` (the gh-stack skill's table).",
+  },
+  {
+    refuses: (tokens) =>
+      tokens[0] === "pnpm" &&
+      (tokens[1] === "db:generate" || (tokens[1] === "run" && tokens[2] === "db:generate")) &&
+      !tokens.some((t) => /^--name(?:=|$)/.test(t)),
+    form:
+      "makes drizzle-kit prompt for a migration name, which waits forever in a session. Name it: " +
+      "`pnpm db:generate --name=<kebab-slug>` (the schema-change skill).",
+  },
+  {
+    refuses: (tokens) =>
+      tokens[0] === "claude" &&
+      tokens.includes("--bg") &&
+      !tokens.some((t) => /^(?:-n|--name)(?:=|$)/.test(t)),
+    form:
+      "launches a background agent nobody can find again in `claude agents`. Name it: " +
+      '`claude --bg --name "<what it is doing>" "<handoff summary>"` (the claude-handoff skill).',
+  },
+  {
+    refuses: (tokens) => (sleepSeconds(tokens.join(" ")) ?? 0) > LONGEST_PLAIN_SLEEP_SECONDS,
+    form:
+      `sleeps longer than ${LONGEST_PLAIN_SLEEP_SECONDS} seconds, which blocks the session and outlives tool timeouts. ` +
+      "Wait for the thing itself with a bounded poll (`timeout 300 sh -c 'until <check>; do sleep 5; done'`), or end the turn with a wake-up.",
+  },
+];
+
+function playbookViolation(segment) {
+  const tokens = withoutEnvAssignments(segment.split(/\s+/));
+  const rule = PLAYBOOK_FORMS.find(({ refuses }) => refuses(tokens));
+  return rule ? `\`${segment}\` ${rule.form}` : null;
+}
+
+const POLL_LOOP = /(?:^|[\s;&|(])(?:until|while)\s[\s\S]*?\bdo\b[\s\S]*?\bsleep\b/;
+const LOOP_BOUND = /\$\(\(|\(\(|\s-(?:lt|le|gt|ge)\s|\bseq\b|\{\d+\.\.\d+\}/;
+
+export function unboundedWait(liveCommand) {
+  return POLL_LOOP.test(liveCommand) && !LOOP_BOUND.test(liveCommand);
+}
 
 /** Generated artifacts nobody reads whole; the shell's half of `guard-read.mjs`. */
 const GENERATED_ARTIFACT =
@@ -412,7 +520,18 @@ export function violationFor(
   scripts = packageScripts(),
   { changes = workingTreeChanges, runOf = actionsRun } = {},
 ) {
-  for (const segment of segments(withoutInertText(command))) {
+  const live = withoutInertText(command);
+  if (unboundedWait(live)) {
+    return (
+      "This wait loop's only exit is its success marker: if the thing it waits for never comes, it waits forever. " +
+      "Bound it: `timeout 300 sh -c 'until <check>; do sleep 5; done' || <what to do when it never came>`, or count tries " +
+      "(`n=0; until <check> || [ $n -ge 60 ]; do n=$((n+1)); sleep 5; done`)."
+    );
+  }
+  for (const segment of segments(live)) {
+    const playbook = playbookViolation(segment);
+    if (playbook) return playbook;
+
     const pnpmScript = segment.match(/^pnpm\s+(?:run\s+)?([\w:.-]+)\b/);
     if (pnpmScript && scripts.has(pnpmScript[1]) && hasBareDoubleDash(segment)) {
       return (

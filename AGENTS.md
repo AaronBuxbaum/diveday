@@ -15,8 +15,8 @@ and tests are the provider-neutral source of truth; each rule's full text:
 
 ## Context economy
 
-Grep generated files (`pnpm-lock.yaml`, `drizzle/`, `.next/`), never whole; read big files by
-range and `foo.test.ts` before `foo.ts`; run one focused test; redirect long runs to a file ([working-rules.md](docs/agents/working-rules.md#context-economy)).
+Read `foo.test.ts` before `foo.ts` ([working-rules.md](docs/agents/working-rules.md#context-economy));
+the Read and Bash hooks refuse whole generated or large files and whole-suite runs.
 
 ## Delegating
 
@@ -34,8 +34,7 @@ objective, output format and boundary, returning a path plus ten lines
 | `pnpm check:repo` | every static guard, each naming itself and the offending line ([repo-checks.md](docs/agents/repo-checks.md)) |
 | `pnpm agent:doctor`, `node scripts/stack-map.mjs` | what this environment trips you on; your stack's layers |
 
-Other commands: [working-rules.md](docs/agents/working-rules.md#commands). Pass args to a `pnpm`
-script directly, never after a literal `--` (that runs the whole suite).
+Other commands: [working-rules.md](docs/agents/working-rules.md#commands).
 
 ## Route map
 
@@ -68,7 +67,7 @@ Other sessions share this checkout ([rules](docs/agents/working-rules.md#paralle
 - **Claim the issue before you start**, clear it when you stop
   ([issue-tracker.md](docs/agents/issue-tracker.md)); read open PRs and `pnpm gates` first; a
   **stale** claim is a dead session: take it.
-- Worktree from the shell; no bare `git stash`; never switch a live thread's model.
+- Never switch a live thread's model.
 - Unique branch slug; early draft PR naming owned paths, schema changes and ADR ids; trial-merge
   the target before calling work done.
 - **A thread builds one layer itself**; independent parallel layers go to fresh workers with a
@@ -78,8 +77,8 @@ Other sessions share this checkout ([rules](docs/agents/working-rules.md#paralle
 
 ## Hard rules
 
-- **A background job you start is yours to end** (`node scripts/stray-processes.mjs --list`, never
-  `TaskList`); never pipe a long run through `tail`/`head`.
+- **A background job you start is yours to end**: `node scripts/stray-processes.mjs --list` reads
+  the process table.
 - **Verify before commit, push freely, fix CI forward** (**verify**); never report unverified
   work as done.
 - **Push requested changes, open a PR, and drive its CI to passing** by default.
