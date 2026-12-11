@@ -136,8 +136,8 @@ export async function refundOwedCancellationByCard(
 }
 
 /**
- * Staff gave the money back by hand (cash, the shop's own terminal): the seat reads refunded for
- * the amount it held, with the staffer's note in their own language.
+ * Staff gave the money back by hand (cash, the shop's own terminal): the seat reads refunded and
+ * holds nothing, with the staffer's note in their own language.
  */
 export async function markOwedCancellationReturned(
   db: AppDb,
@@ -153,7 +153,7 @@ export async function markOwedCancellationReturned(
       shopId: input.shopId,
       bookingId: input.bookingId,
       status: "refunded",
-      amountCents: payment.amountCents,
+      amountCents: 0,
       currency: payment.currency,
       note: input.note,
       recordedByPersonId: input.personId,

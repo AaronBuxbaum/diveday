@@ -351,6 +351,7 @@ describe("booking_payment_events (append-only money trail)", () => {
     const current = await getBookingPayment(db, shop.id, entry.booking.id);
     expect(current?.status).toBe("refunded");
     expect(current?.providerRef).toBe("re_reversal");
+    expect(current?.amountCents).toBe(0);
 
     // …while the trail still knows money actually arrived, and against what.
     const events = await listBookingPaymentEvents(db, shop.id, entry.booking.id);

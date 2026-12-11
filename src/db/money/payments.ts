@@ -183,18 +183,20 @@ export async function setBookingPayment(
 ): Promise<BookingPayment | null> {
   return withBookingPaymentLock(db, input.shopId, input.bookingId, async (tx) => {
     const now = nowDate();
+    const refundedInFull = input.status === "refunded";
     const next = {
       shopId: input.shopId,
       bookingId: input.bookingId,
       status: input.status,
-      amountCents: input.amountCents ?? null,
-      manualHeldCents:
-        input.manualHeldCents ??
-        (input.provider
-          ? 0
-          : ["paid", "deposit_paid", "partly_refunded"].includes(input.status)
-            ? (input.amountCents ?? 0)
-            : 0),
+      amountCents: refundedInFull ? 0 : (input.amountCents ?? null),
+      manualHeldCents: refundedInFull
+        ? 0
+        : (input.manualHeldCents ??
+          (input.provider
+            ? 0
+            : ["paid", "deposit_paid", "partly_refunded"].includes(input.status)
+              ? (input.amountCents ?? 0)
+              : 0)),
       currency: input.currency,
       provider: input.provider ?? null,
       providerRef: input.providerRef ?? null,
