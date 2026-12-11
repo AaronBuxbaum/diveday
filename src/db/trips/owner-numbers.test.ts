@@ -416,13 +416,24 @@ describe("weatherCallsInWindow (item 27)", () => {
     const [first, second] = snapshot;
     if (!first || !second) throw new Error("snapshot missing");
     await db.insert(bookingPaymentEvents).values(
-      paymentEntries({
-        shopId,
-        bookingId: first.id,
-        status: "refunded",
-        amountCents: 9_500,
-        currency: "usd",
-      }),
+      paymentEntries([
+        {
+          shopId,
+          bookingId: first.id,
+          status: "paid",
+          amountCents: 9_500,
+          currency: "usd",
+          updatedAt: new Date("2026-06-01T00:00:00Z"),
+        },
+        {
+          shopId,
+          bookingId: first.id,
+          status: "refunded",
+          amountCents: 0,
+          currency: "usd",
+          updatedAt: new Date("2026-06-02T00:00:00Z"),
+        },
+      ]),
     );
     // The second diver books the make-up boat after the call.
     await db.insert(bookings).values({

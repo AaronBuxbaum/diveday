@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { getBookingPayment, setBookingPaymentIfNotFinal } from "@/db/money/payments";
-import { tripsWithDeleted } from "@/db/schema";
+import { recordStripeChargeRefund } from "@/db/money/refunds";
+import {
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { walkEveryState } from "@/test/model-walk";
@@ -55,7 +60,8 @@ type Door =
       receiptCents?: number;
       refundAmount?: string;
     }
-  | { kind: "online_charge"; status: "paid" | "deposit_paid"; cents: number };
+  | { kind: "online_charge"; status: "paid" | "deposit_paid"; cents: number }
+  | { kind: "online_refund" };
 
 const HAND_MARKS: readonly Omit<Extract<Door, { kind: "mark" }>, "actor">[] = [
   { kind: "mark", status: "unpaid" },
@@ -72,6 +78,7 @@ const DOORS: readonly Door[] = [
   ...HAND_MARKS.map((mark) => ({ ...mark, actor: "captain" as const })),
   { kind: "online_charge", status: "paid", cents: PRICE_CENTS },
   { kind: "online_charge", status: "deposit_paid", cents: 3_000 },
+  { kind: "online_refund" },
 ];
 
 type Row = {
@@ -92,7 +99,7 @@ type World = {
   people: Record<Actor, string>;
 };
 
-type Findings = { handMovesTheTableRefuses: Set<string>; mostHeldCents: number };
+type Findings = { mostHeldCents: number };
 
 const held = (row: Row): number =>
   row && STATUSES_HOLDING_MONEY.includes(row.status) ? (row.amountCents ?? 0) : 0;
@@ -109,10 +116,11 @@ function expectMoneyAddsUp(state: State, trail: string) {
   expect(held(row), trail).toBeLessThanOrEqual(ledger.capturedCents - ledger.returnedCents);
 }
 
-function tableAllows(from: Row, to: string): boolean {
+function tableAllows(from: Row, to: string, by: "provider" | "hand"): boolean {
   if (STATUSES_NOTHING_LEAVES.includes(to) || !from) return true;
   if (STATUSES_NOTHING_LEAVES.includes(from.status)) return false;
   return !(
+    by === "provider" &&
     from.status === "partly_refunded" &&
     (from.provider === "stripe" || from.provider === "mixed")
   );
@@ -178,9 +186,53 @@ async function chargeOnline(
   );
 }
 
+async function checkoutForThePaidCharge(db: AppDb, world: World) {
+  const [checkout] = await db
+    .insert(checkoutsOfEitherPurpose)
+    .values({
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
+      shopId: world.shopId,
+      tripId: world.tripId,
+      currency: "usd",
+      amountPerDiverCents: PRICE_CENTS,
+      totalCents: PRICE_CENTS,
+      settledTotalCents: PRICE_CENTS,
+      taxCents: 0,
+      status: "completed",
+      stripeAccountId: "acct_model",
+      stripeSessionId: "cs_model_paid",
+      stripePaymentIntentId: "pi_model_paid",
+      completedAt: new Date("2031-07-01T12:00:00Z"),
+    })
+    .returning();
+  if (!checkout) throw new Error("model checkout not created");
+  await db.insert(checkoutBookingsOfEitherPurpose).values({
+    shopId: world.shopId,
+    checkoutId: checkout.id,
+    bookingId: world.bookingId,
+    tripCents: PRICE_CENTS,
+  });
+}
+
+async function refundOnline(inside: AppDb) {
+  await recordStripeChargeRefund(inside, {
+    stripeAccountId: "acct_model",
+    paymentIntentId: "pi_model_paid",
+    chargeId: "ch_model_paid",
+    amountRefundedCents: PRICE_CENTS,
+    occurredAt: new Date("2031-07-02T12:00:00Z"),
+  });
+}
+
 function ledgerAfter(before: State, after: Row, door: Door, accepted: boolean): Ledger {
   const { capturedCents, returnedCents } = before.ledger;
   if (!accepted) return before.ledger;
+  if (door.kind === "online_refund") {
+    return {
+      capturedCents,
+      returnedCents: returnedCents + Math.max(0, held(before.row) - held(after)),
+    };
+  }
   if (door.kind === "online_charge") {
     const gained = Math.max(0, held(after) - held(before.row));
     return { capturedCents: capturedCents + gained, returnedCents };
@@ -246,7 +298,8 @@ async function walkPayments(doors: readonly Door[], maxDepth: number) {
       captain: await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL),
     },
   };
-  const findings: Findings = { handMovesTheTableRefuses: new Set(), mostHeldCents: 0 };
+  await checkoutForThePaidCharge(db, world);
+  const findings: Findings = { mostHeldCents: 0 };
   const start: State = { row: null, ledger: { capturedCents: 0, returnedCents: 0 } };
   const walked = await walkEveryState<State, Door, string | null>({
     db,
@@ -256,7 +309,8 @@ async function walkPayments(doors: readonly Door[], maxDepth: number) {
     steps: () => doors,
     take: async (inside, { state, real: entryId }, door) => {
       if (door.kind === "mark") await markByHand(inside, world, door, entryId);
-      else await chargeOnline(inside, world, door);
+      else if (door.kind === "online_charge") await chargeOnline(inside, world, door);
+      else await refundOnline(inside);
       const after = await rowOf(inside, world);
       const accepted = after.id !== entryId;
       const next: State = {
@@ -267,15 +321,14 @@ async function walkPayments(doors: readonly Door[], maxDepth: number) {
       expectMoneyAddsUp(next, trail);
       findings.mostHeldCents = Math.max(findings.mostHeldCents, held(after.row));
       if (accepted && after.row) {
-        if (door.kind === "mark") {
-          expectHandRules(state, after.row, door, trail);
-          if (!tableAllows(state.row, after.row.status)) {
-            findings.handMovesTheTableRefuses.add(
-              `${door.actor}: ${state.row?.status} -> ${after.row.status}`,
-            );
-          }
+        if (door.kind === "mark") expectHandRules(state, after.row, door, trail);
+        if (door.kind === "online_refund") {
+          expect(held(after.row), trail).toBeLessThan(held(state.row));
         } else {
-          expect(tableAllows(state.row, after.row.status), trail).toBe(true);
+          expect(
+            tableAllows(state.row, after.row.status, door.kind === "mark" ? "hand" : "provider"),
+            trail,
+          ).toBe(true);
         }
       }
       return { accepted, state: next, real: after.id };
@@ -283,7 +336,6 @@ async function walkPayments(doors: readonly Door[], maxDepth: number) {
   });
   return {
     ...walked,
-    handMovesTheTableRefuses: [...findings.handMovesTheTableRefuses].sort(),
     mostHeldOnTheSeatCents: findings.mostHeldCents,
     seatPriceCents: PRICE_CENTS,
   };
@@ -295,20 +347,11 @@ describe("a seat's payment, checked in every state four moves deep", () => {
 
     expect(walked).toMatchInlineSnapshot(`
       {
-        "handMovesTheTableRefuses": [
-          "owner: partly_refunded -> partly_refunded",
-          "owner: refunded -> deposit_paid",
-          "owner: refunded -> paid",
-          "owner: refunded -> unpaid",
-          "owner: waived -> deposit_paid",
-          "owner: waived -> paid",
-          "owner: waived -> unpaid",
-        ],
         "mostHeldOnTheSeatCents": 29000,
-        "refused": 1158,
+        "refused": 1330,
         "seatPriceCents": 12000,
-        "states": 281,
-        "steps": 1968,
+        "states": 254,
+        "steps": 1972,
       }
     `);
   }, 60_000);

@@ -82,8 +82,14 @@ export async function subjectRollCallEvents(
         eq(rollCallEventsBothSubjects.shopId, input.shopId),
         eq(rollCallEventsBothSubjects.tripId, input.tripId),
         subject.kind === "diver"
-          ? and(markKindIs("seat"), eq(rollCallEventsBothSubjects.bookingId, subject.bookingId))
-          : and(markKindIs("crew"), eq(rollCallEventsBothSubjects.crewPersonId, subject.personId)),
+          ? and(
+              markKindIs(rollCallEventsBothSubjects, "seat"),
+              eq(rollCallEventsBothSubjects.bookingId, subject.bookingId),
+            )
+          : and(
+              markKindIs(rollCallEventsBothSubjects, "crew"),
+              eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
+            ),
       ),
     )
     .orderBy(...oldestMarkFirst(rollCallEventsBothSubjects));

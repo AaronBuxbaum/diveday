@@ -8,17 +8,16 @@ import {
   listChecklistItems,
 } from "@/db/boarding/pre-departure-check";
 import type { AppDb } from "@/db/client";
-import { departureBoatSafetyFor } from "@/db/safety/boat-safety";
 import { bookings, tripAssignments } from "@/db/schema";
 import type { getShopById } from "@/db/shop-setup/shops";
 import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
+import { departureBoatSafetyOfManifest } from "@/features/boarding/manifest-boat-safety";
 import { departureVessels } from "@/features/crew-and-boats/boats";
 import { boatSafetySection } from "@/i18n/boat-safety-labels";
 import { depthWarningText } from "@/i18n/depth-labels";
 import { crewBlockerText } from "@/i18n/identity-check-labels";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { manifestPhysicalCounts } from "@/lib/boarding/manifests";
 import { mapWithLimit } from "@/lib/boarding/map-limit";
 import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import type {
@@ -30,7 +29,6 @@ import {
   offlineRollCallWitnessEnabled,
   signRollCallWitness,
 } from "@/lib/boarding/offline-roll-call-witness";
-import { departureCrewCount } from "@/lib/safety/boat-safety";
 import { emergencyReferenceForDeparture } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { rollCallDayBoundariesOf } from "@/lib/trips/trip-days";
@@ -117,17 +115,9 @@ export async function buildOfflineManifestCopies(
           ? boatSafetySection(
               t,
               locale,
-              await departureBoatSafetyFor(tx, shop.id, {
-                tripId,
-                startsAt: departure.trip.startsAt,
+              await departureBoatSafetyOfManifest(tx, shop.id, departure, {
                 timeZone: shop.timezone,
                 now,
-                passengers: {
-                  booked: departure.summary.totalDivers,
-                  boarded: departure.summary.boarded,
-                },
-                crew: departureCrewCount(departure.crew),
-                persons: manifestPhysicalCounts(departure),
               }),
             )
           : null;

@@ -514,7 +514,7 @@ export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCau
         eq(rollCallEventsBothSubjects.shopId, subject.shopId),
         eq(rollCallEventsBothSubjects.tripId, subject.tripId),
         eq(rollCallEventsBothSubjects.checkpoint, subject.checkpoint),
-        markKindIs("bookingId" in subject ? "seat" : "crew"),
+        markKindIs(rollCallEventsBothSubjects, "bookingId" in subject ? "seat" : "crew"),
         "bookingId" in subject
           ? eq(rollCallEventsBothSubjects.bookingId, subject.bookingId)
           : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
@@ -563,7 +563,7 @@ export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCau
         and(
           eq(rollCallEventsBothSubjects.shopId, subject.shopId),
           eq(rollCallEventsBothSubjects.id, latest.id),
-          markKindIs("bookingId" in subject ? "seat" : "crew"),
+          markKindIs(rollCallEventsBothSubjects, "bookingId" in subject ? "seat" : "crew"),
         ),
       );
     await db
@@ -578,7 +578,7 @@ export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCau
         and(
           eq(rollCallEventsBothSubjects.shopId, subject.shopId),
           eq(rollCallEventsBothSubjects.id, latest.id),
-          markKindIs("bookingId" in subject ? "seat" : "crew"),
+          markKindIs(rollCallEventsBothSubjects, "bookingId" in subject ? "seat" : "crew"),
         ),
       );
   }
@@ -781,7 +781,7 @@ export async function causalRetractionTarget(
         eq(rollCallEventsBothSubjects.shopId, subject.shopId),
         eq(rollCallEventsBothSubjects.tripId, subject.tripId),
         eq(rollCallEventsBothSubjects.checkpoint, subject.checkpoint),
-        markKindIs("bookingId" in subject ? "seat" : "crew"),
+        markKindIs(rollCallEventsBothSubjects, "bookingId" in subject ? "seat" : "crew"),
         "bookingId" in subject
           ? eq(rollCallEventsBothSubjects.bookingId, subject.bookingId)
           : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
@@ -899,7 +899,7 @@ export async function prepareCausalRollCall(
         eq(rollCallEventsBothSubjects.shopId, subject.shopId),
         eq(rollCallEventsBothSubjects.tripId, subject.tripId),
         eq(rollCallEventsBothSubjects.checkpoint, subject.checkpoint),
-        markKindIs("bookingId" in subject ? "seat" : "crew"),
+        markKindIs(rollCallEventsBothSubjects, "bookingId" in subject ? "seat" : "crew"),
         "bookingId" in subject
           ? eq(rollCallEventsBothSubjects.bookingId, subject.bookingId)
           : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),

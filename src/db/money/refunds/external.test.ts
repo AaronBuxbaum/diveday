@@ -9,9 +9,9 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
-import { recordCheckoutCollection } from "./collection-ledger";
-import { getBookingPayment, setBookingPayment } from "./payments";
-import { recordStripeChargeRefund } from "./refunds";
+import { recordCheckoutCollection } from "../collection-ledger";
+import { getBookingPayment, setBookingPayment } from "../payments";
+import { recordStripeChargeRefund } from "./external";
 
 async function fixture() {
   const db = await unseededTestDb();
@@ -133,6 +133,7 @@ describe("a dashboard refund of a single-seat checkout", () => {
     expect(await f.refundedCents()).toBe(10_000);
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       status: "refunded",
+      amountCents: 0,
     });
     // A refund after a full one, even a nonsensical one, moves nothing.
     expect(await f.refund(12_000, "2026-07-21T16:00:00Z")).toEqual({ status: "already_recorded" });

@@ -154,7 +154,7 @@ export async function scrubBookingRows(
       .where(
         and(
           eq(rollCallEventsBothSubjects.shopId, shopId),
-          markKindIs("seat"),
+          markKindIs(rollCallEventsBothSubjects, "seat"),
           inArray(rollCallEventsBothSubjects.bookingId, bookingIds),
           isNotNull(rollCallEventsBothSubjects.note),
         ),
@@ -171,7 +171,7 @@ export async function scrubBookingRows(
       .where(
         and(
           eq(rollCallEventsBothSubjects.shopId, shopId),
-          markKindIs("seat"),
+          markKindIs(rollCallEventsBothSubjects, "seat"),
           inArray(rollCallEventsBothSubjects.bookingId, bookingIds),
           isNotNull(rollCallEventsBothSubjects.readinessBlockers),
         ),
@@ -252,7 +252,7 @@ async function redactBoardingSnapshots(
     .where(
       and(
         eq(rollCallEventsBothSubjects.shopId, shopId),
-        markKindIs("seat"),
+        markKindIs(rollCallEventsBothSubjects, "seat"),
         inArray(rollCallEventsBothSubjects.bookingId, [...bookingIds]),
         isNotNull(rollCallEventsBothSubjects.certificationSnapshot),
       ),

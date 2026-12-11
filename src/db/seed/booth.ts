@@ -564,16 +564,12 @@ async function seedWeatherCall(
       })
       .returning({ id: bookings.id });
     if (!booking) continue;
+    const seatEntry = { shopId, bookingId: booking.id, currency: "usd", createdAt: bookedAt };
     await db.insert(bookingPaymentEvents).values(
-      paymentEntries({
-        shopId,
-        bookingId: booking.id,
-        status: "refunded",
-        amountCents: WEATHER_PRICE_CENTS,
-        currency: "usd",
-        createdAt: bookedAt,
-        updatedAt: refundedAt,
-      }),
+      paymentEntries([
+        { ...seatEntry, status: "paid", amountCents: WEATHER_PRICE_CENTS, updatedAt: bookedAt },
+        { ...seatEntry, status: "refunded", amountCents: 0, updatedAt: refundedAt },
+      ]),
     );
     const [canceledDiver] = await db
       .insert(tripBlowoutDivers)

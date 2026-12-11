@@ -847,7 +847,7 @@ describe("money on the trip page", () => {
     signIn(shop, captain);
     const to = await redirectedTo(() => markPaymentAction(tripId, paymentForm(booking.id, "paid")));
 
-    expect(to).toContain("notice=not-authorized");
+    expect(to).toContain("notice=invalid");
     // And the row still says what the owner decided.
     const after = await getBookingPayment(db, shop.id, booking.id);
     expect(after?.status).toBe("refunded");

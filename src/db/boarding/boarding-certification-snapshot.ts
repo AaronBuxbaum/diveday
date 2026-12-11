@@ -97,7 +97,7 @@ export async function rewriteBoardingSnapshotReviewer(
     .where(
       and(
         eq(rollCallEventsBothSubjects.shopId, shopId),
-        markKindIs("seat"),
+        markKindIs(rollCallEventsBothSubjects, "seat"),
         sql`exists (select 1 from jsonb_array_elements(${rollCallEventsBothSubjects.certificationSnapshot}) as held(card) where held.card ->> 'reviewedByPersonId' in (${sql.join(
           fromPersonIds.map((id) => sql`${id}`),
           sql`, `,

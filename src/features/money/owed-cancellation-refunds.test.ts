@@ -143,7 +143,11 @@ describe("money a diver's own cancel left owed", () => {
     expect(
       await markOwedCancellationReturned(db, { shopId, bookingId, personId, note: "Given back" }),
     ).toBe("returned");
-    expect((await getBookingPayment(db, shopId, bookingId))?.status).toBe("refunded");
+    expect(await getBookingPayment(db, shopId, bookingId)).toMatchObject({
+      status: "refunded",
+      amountCents: 0,
+      manualHeldCents: 0,
+    });
     expect(await owed(shopId)).toEqual([]);
   });
 

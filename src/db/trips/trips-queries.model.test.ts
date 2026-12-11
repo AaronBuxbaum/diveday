@@ -1,9 +1,12 @@
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getTripManifests } from "@/db/boarding/manifests";
 import { cancelBooking, createBooking, restoreBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { boats, bookings, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import { createTrip, setTripCrew } from "@/db/trips/trips";
+import { departureBoatSafetyOfManifest } from "@/features/boarding/manifest-boat-safety";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { walkEveryState } from "@/test/model-walk";
 import {
@@ -26,7 +29,7 @@ type Step =
   | { kind: "book" | "cancel" | "restore"; guest: number }
   | { kind: "crew"; member: number };
 type Real = readonly (string | null)[];
-type World = { shopId: string; tripId: string; crewIds: readonly string[] };
+type World = { shopId: string; tripId: string; timeZone: string; crewIds: readonly string[] };
 
 const passengers = (state: State) => state.seats.filter((seat) => seat === "held").length;
 const crewAboard = (state: State) => state.crew.filter(Boolean).length;
@@ -123,6 +126,19 @@ async function realState(db: AppDb, world: World, ids: Real): Promise<State> {
   };
 }
 
+async function departureSaysOverTotalPersons(db: AppDb, world: World): Promise<number | null> {
+  const departure = (await getTripManifests(db, world.shopId, world.tripId))?.find(
+    (manifest) => manifest.checkpoint === "departure",
+  );
+  if (!departure) throw new Error("model departure has no manifest");
+  const safety = await departureBoatSafetyOfManifest(db, world.shopId, departure, {
+    timeZone: world.timeZone,
+    now: nowDate(),
+  });
+  const notice = safety?.notices.find((entry) => entry.code === "over_total_persons");
+  return notice?.code === "over_total_persons" ? notice.persons : null;
+}
+
 async function walkTheHull() {
   const { db, shop } = ctx;
   const [boat] = await db
@@ -132,6 +148,7 @@ async function walkTheHull() {
       name: "Model hull",
       capacity: HULL_TOTAL_PEOPLE,
       certifiedPassengers: PASSENGER_CERTIFICATE,
+      certifiedTotalPersons: HULL_TOTAL_PEOPLE,
     })
     .returning({ id: boats.id });
   if (!boat) throw new Error("model hull not created");
@@ -148,9 +165,11 @@ async function walkTheHull() {
     .set({ boatId: boat.id, capacity: DEPARTURE_PLACES })
     .where(eq(tripsWithDeleted.id, trip.id));
   const crewIds = await Promise.all(CREW.map((email) => seededStaffPersonId(db, shop.id, email)));
-  const world: World = { shopId: shop.id, tripId: trip.id, crewIds };
+  const world: World = { shopId: shop.id, tripId: trip.id, timeZone: shop.timezone, crewIds };
+  let overTheHullSaid = 0;
+  const hullRead = new Set<string>();
   const start: State = { seats: GUESTS.map(() => null), crew: CREW.map(() => false) };
-  return walkEveryState<State, Step, Real>({
+  const walked = await walkEveryState<State, Step, Real>({
     db,
     start,
     startReal: GUESTS.map(() => null),
@@ -163,17 +182,28 @@ async function walkTheHull() {
       const trail = JSON.stringify({ state, step });
       expect(real.accepted, trail).toBe(expected.accepted);
       expect(await realState(inside, world, real.ids), trail).toEqual(expected.state);
+      const people = passengers(expected.state) + crewAboard(expected.state);
+      const key = JSON.stringify(expected.state);
+      if (!hullRead.has(key)) {
+        hullRead.add(key);
+        const said = await departureSaysOverTotalPersons(inside, world);
+        expect(said, trail).toBe(people > HULL_TOTAL_PEOPLE ? people : null);
+        if (said !== null) overTheHullSaid += 1;
+      }
       return { accepted: expected.accepted, state: expected.state, real: real.ids };
     },
   });
+  return { ...walked, overTheHullSaid };
 }
 
 describe("a boat's certificate and hull, counting crew, in every reachable state", () => {
-  it("never grants a seat past the certificate or past the hull with its crew aboard", async () => {
+  it("never grants a seat past the certificate or past the hull with its crew aboard, and says so when crew overfill it", async () => {
     const walked = await walkTheHull();
 
+    expect(walked.overTheHullSaid).toBeGreaterThan(0);
     expect(walked).toMatchInlineSnapshot(`
       {
+        "overTheHullSaid": 6,
         "refused": 48,
         "states": 104,
         "steps": 520,
