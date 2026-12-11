@@ -61,10 +61,7 @@ export function PaymentActionControl({
   hostedInvoiceUrl: string | null;
   copy: PaymentActionCopy;
 }) {
-  const [state, formAction] = useActionState(
-    resendInvoiceAction,
-    IDLE_INVOICE_RESEND_STATE,
-  );
+  const [state, formAction] = useActionState(resendInvoiceAction, IDLE_INVOICE_RESEND_STATE);
   const errorCopy = {
     not_found: copy.errors.notFound,
     not_open: copy.errors.notOpen,

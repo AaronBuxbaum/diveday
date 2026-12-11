@@ -36,10 +36,7 @@ export function ResendConfirmationControl({
   label: string;
   copy: ResendConfirmationCopy;
 }) {
-  const [state, formAction] = useActionState(
-    resendConfirmationAction,
-    IDLE_RESEND_STATE,
-  );
+  const [state, formAction] = useActionState(resendConfirmationAction, IDLE_RESEND_STATE);
   const errorCopy = {
     invalid: copy.errors.invalid,
     no_email: copy.errors.noEmail,

@@ -57,13 +57,7 @@ describe("PaymentActionControl", () => {
     );
     expect(screen.getByRole("button", { name: COPY.copyLink })).toBeInTheDocument();
 
-    rerender(
-      <PaymentActionControl
-        orderId="order-1"
-        hostedInvoiceUrl={null}
-        copy={COPY}
-      />,
-    );
+    rerender(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} copy={COPY} />);
     expect(screen.queryByRole("button", { name: COPY.copyLink })).toBeNull();
     // Resend invoice stays available either way — a hosted link may not exist
     // yet even though the invoice itself does.
@@ -90,22 +84,13 @@ describe("PaymentActionControl", () => {
 
   it("resends the invoice in place and reports success", async () => {
     mockResend.mockResolvedValue({ status: "sent" } satisfies InvoiceResendState);
-    render(
-      <PaymentActionControl
-        orderId="order-1"
-        hostedInvoiceUrl={null}
-        copy={COPY}
-      />,
-    );
+    render(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} copy={COPY} />);
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: COPY.resendInvoice }));
     });
 
-    expect(mockResend).toHaveBeenCalledWith(
-      { status: "idle" },
-      expect.any(FormData),
-    );
+    expect(mockResend).toHaveBeenCalledWith({ status: "idle" }, expect.any(FormData));
     expect(screen.getByRole("status")).toHaveTextContent(COPY.invoiceResent);
   });
 
@@ -114,13 +99,7 @@ describe("PaymentActionControl", () => {
       status: "error",
       reason: "failed",
     } satisfies InvoiceResendState);
-    render(
-      <PaymentActionControl
-        orderId="order-1"
-        hostedInvoiceUrl={null}
-        copy={COPY}
-      />,
-    );
+    render(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} copy={COPY} />);
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: COPY.resendInvoice }));
@@ -134,13 +113,7 @@ describe("PaymentActionControl", () => {
       status: "error",
       reason: "not_configured",
     } satisfies InvoiceResendState);
-    render(
-      <PaymentActionControl
-        orderId="order-1"
-        hostedInvoiceUrl={null}
-        copy={COPY}
-      />,
-    );
+    render(<PaymentActionControl orderId="order-1" hostedInvoiceUrl={null} copy={COPY} />);
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: COPY.resendInvoice }));
