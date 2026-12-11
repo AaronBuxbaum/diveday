@@ -263,7 +263,7 @@ describe("the party read and its lock", () => {
   it("previews without locking a seat", async () => {
     const { db, base } = await aPartyOfThree();
     vi.mocked(lockSeatRows).mockClear();
-    await previewPartyPayment(db, base);
+    await previewPartyPayment(db, { ...base, amountCents: FARE * 3 });
     expect(partyLocks()).toBe(0);
   });
 
