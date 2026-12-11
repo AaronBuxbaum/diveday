@@ -416,7 +416,12 @@ export function knownFactNames(): string[] {
 }
 
 /** One entry of a caller's list: a fact or set by name, or a fact with its arguments. */
-export type FactRequest = string | ({ name: string } & Record<string, unknown>);
+export type FactRequest =
+  | FactName
+  | keyof typeof FACT_SETS
+  | ({ name: FactName } & Record<string, unknown>);
+
+type FactAsked = string | ({ name: string } & Record<string, unknown>);
 
 /** A fact the door will write, with the arguments its schema accepted. */
 export type ResolvedFact = { name: FactName; args: unknown; privateOnly: boolean };
@@ -431,7 +436,7 @@ export type FactResolution =
  * A set expands to its members; naming one fact twice with arguments is refused,
  * because which of the two was meant is the caller's to say.
  */
-export function resolveFacts(requested: readonly FactRequest[]): FactResolution {
+export function resolveFacts(requested: readonly FactAsked[]): FactResolution {
   const unknown: string[] = [];
   const invalid: Array<{ name: string; issues: string[] }> = [];
   const wanted = new Map<FactName, unknown>();
@@ -488,7 +493,7 @@ export function resolveFacts(requested: readonly FactRequest[]): FactResolution 
  * error. A fact that cannot be written throws {@link FactRefused}.
  */
 export async function applyFacts(
-  requested: readonly FactRequest[],
+  requested: readonly FactAsked[],
   context: FactContext,
 ): Promise<Record<string, unknown>> {
   const resolved = resolveFacts(requested);

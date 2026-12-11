@@ -1,0 +1,15 @@
+// A handler under src/app/api/test is a door the e2e fleet reaches state through: reset, mint a
+// tenant, mint a password-reset token. defineTestRoute refuses without the harness bearer before
+// the handler reads a body or opens the database, so every handler is one.
+language js
+
+or {
+  JsFunctionDeclaration(id=$name),
+  JsVariableDeclarator(id=$name, initializer=$init) where {
+    $init <: not JsInitializerClause(expression=`defineTestRoute($_)`)
+  }
+} as $handler where {
+  $handler <: within JsExport(),
+  $name <: r"GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS",
+  register_diagnostic(span=$name, message="testRoute: a test route handler is export const VERB = defineTestRoute(async (request) => …) (src/features/platform/e2e-test-routes/rules.ts), which refuses without the harness bearer before the handler runs.", severity="error")
+}

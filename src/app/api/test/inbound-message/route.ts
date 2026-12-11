@@ -6,11 +6,7 @@ import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import { people } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords/store";
-import {
-  e2eTestRouteAuthorized,
-  requireDemoTenant,
-  testRouteRefused,
-} from "@/features/platform/e2e-test-routes";
+import { defineTestRoute, requireDemoTenant } from "@/features/platform/e2e-test-routes";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -41,9 +37,7 @@ const bodySchema = z.object({
   body: z.string().min(1).max(2_000),
 });
 
-export async function POST(request: Request) {
-  if (!e2eTestRouteAuthorized(request)) return testRouteRefused();
-
+export const POST = defineTestRoute(async (request) => {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid_body" }, { status: 400 });
 
@@ -88,4 +82,4 @@ export async function POST(request: Request) {
     inboundMessageId: received.id,
   });
   return NextResponse.json({ ok: true, outcome });
-}
+});

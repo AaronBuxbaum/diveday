@@ -5,11 +5,7 @@ import { getDb } from "@/db/client";
 import { countPendingCrewNotices, previewCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { people } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import {
-  e2eTestRouteAuthorized,
-  requireDemoTenant,
-  testRouteRefused,
-} from "@/features/platform/e2e-test-routes";
+import { defineTestRoute, requireDemoTenant } from "@/features/platform/e2e-test-routes";
 
 /**
  * **What a crew member would be told, without telling them** (ADR
@@ -29,8 +25,7 @@ const bodySchema = z.object({
   personName: z.string().trim().min(1),
 });
 
-export async function POST(request: Request) {
-  if (!e2eTestRouteAuthorized(request)) return testRouteRefused();
+export const POST = defineTestRoute(async (request) => {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid_body" }, { status: 400 });
 
@@ -55,4 +50,4 @@ export async function POST(request: Request) {
     }),
   ]);
   return NextResponse.json({ pending, notification });
-}
+});

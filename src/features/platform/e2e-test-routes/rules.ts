@@ -48,6 +48,21 @@ export function testRouteRefused(): Response {
   return Response.json({ error: "not_available" }, { status: 404 });
 }
 
+type TestRouteHandler = (request: Request) => Promise<Response>;
+
+const doorMade = new WeakSet<TestRouteHandler>();
+
+export function defineTestRoute(handler: TestRouteHandler): TestRouteHandler {
+  const guarded: TestRouteHandler = async (request) =>
+    e2eTestRouteAuthorized(request) ? handler(request) : testRouteRefused();
+  doorMade.add(guarded);
+  return guarded;
+}
+
+export function isDoorMadeTestRoute(handler: unknown): boolean {
+  return typeof handler === "function" && doorMade.has(handler as TestRouteHandler);
+}
+
 /** What `requireDemoTenant` hands back: the demo shop, or the one refusal. */
 export type DemoTenant<Shop> = { ok: true; shop: Shop } | { ok: false; response: Response };
 

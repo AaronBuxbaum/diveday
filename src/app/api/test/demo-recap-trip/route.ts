@@ -5,11 +5,7 @@ import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 import { DEMO_RECAP_BOOKING_ID } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
-import {
-  e2eTestRouteAuthorized,
-  requireDemoTenant,
-  testRouteRefused,
-} from "@/features/platform/e2e-test-routes";
+import { defineTestRoute, requireDemoTenant } from "@/features/platform/e2e-test-routes";
 
 /**
  * Returns the one demo recap fixture's trip id so the browser fleet can reach
@@ -20,8 +16,7 @@ import {
  * Gated like every `/api/test/*` route and refuses if the canonical fixture is
  * not still a demo shop.
  */
-export async function GET(request: Request) {
-  if (!e2eTestRouteAuthorized(request)) return testRouteRefused();
+export const GET = defineTestRoute(async (request) => {
   const db = await getDb();
   const tenant = await requireDemoTenant(request, () => getShopBySlug(db, DEMO_SHOP_SLUG));
   if (!tenant.ok) return tenant.response;
@@ -42,4 +37,4 @@ export async function GET(request: Request) {
   if (!booking) return NextResponse.json({ error: "booking_not_found" }, { status: 404 });
 
   return NextResponse.json({ tripId: booking.tripId });
-}
+});

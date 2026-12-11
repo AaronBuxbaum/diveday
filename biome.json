@@ -215,6 +215,10 @@
       "plugins": ["./scripts/lint-rules/redirectSlugs.grit"]
     },
     {
+      "includes": ["src/app/api/test/**/route.ts"],
+      "plugins": ["./scripts/lint-rules/testRoute.grit"]
+    },
+    {
       "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
       "plugins": ["./scripts/lint-rules/slugAction.grit"]
     },

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db/client";
 import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
-import { e2eTestRouteAuthorized, testRouteRefused } from "@/features/platform/e2e-test-routes";
+import { defineTestRoute } from "@/features/platform/e2e-test-routes";
 import { moveServerClock } from "@/features/platform/test-clock";
 import { nowDate } from "@/lib/time/clock";
 
@@ -29,13 +29,11 @@ import { nowDate } from "@/lib/time/clock";
  * `DATABASE_URL` is configured, so no deployment can be frozen from here even
  * if the gate were misconfigured.
  */
-export async function GET(request: Request) {
-  if (!e2eTestRouteAuthorized(request)) return testRouteRefused();
+export const GET = defineTestRoute(async () => {
   return NextResponse.json({ now: nowDate().toISOString() });
-}
+});
 
-export async function POST(request: Request) {
-  if (!e2eTestRouteAuthorized(request)) return testRouteRefused();
+export const POST = defineTestRoute(async (request) => {
   const body = (await request.json().catch(() => null)) as { now?: unknown } | null;
   const requested = typeof body?.now === "string" ? Date.parse(body.now) : Number.NaN;
   if (Number.isNaN(requested)) {
@@ -54,4 +52,4 @@ export async function POST(request: Request) {
   // new clock is left at sea.
   await bringDemoBoatsAtSeaHome(await getDb(), nowDate());
   return NextResponse.json({ now: nowDate().toISOString() });
-}
+});
