@@ -9,7 +9,7 @@ runs:
     # `ubuntu-24.04`), because `runner.os` says only "Linux": a browser
     # downloaded on one image must not be restored onto the next, and the
     # visual baselines are rendered by whatever this cache hands back.
-    # scripts/check-runner-image.mjs holds the key to it.
+    # scripts/check-action-pins.mjs holds the key to it.
     - id: image
       run: echo "os=${ImageOS:?the hosted runner sets ImageOS}" >> "$GITHUB_OUTPUT"
       shell: bash

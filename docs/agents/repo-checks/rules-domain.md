@@ -105,10 +105,10 @@ sixteenth ([docs/agents/repo-checks.md](../repo-checks.md)).
 ## Codes, not sentences
 
 `src/lib` and `src/db` return **codes, not sentences**; the UI picks the words (ADR
-20260731-domain-layer-copy-leaks, enforced by `pnpm check:domain-strings`). A data module that
+20260731-domain-layer-copy-leaks, enforced by `pnpm check:copy`). A data module that
 *feeds* the UI (marketing claims, switching guides, demo roles) holds **message-bundle keys, never
 words** — the key-registry pattern of `src/lib/public-site/marketing.ts` / `src/lib/demo/demo-roles.ts` — and the
-registries listed in `scripts/check-domain-strings.mjs`'s `proseFreeFiles` hard-fail on any
+registries listed in `scripts/check-copy.mjs`'s `proseFreeFiles` hard-fail on any
 unexempted prose literal.
 
 ## Every formatter names its zone

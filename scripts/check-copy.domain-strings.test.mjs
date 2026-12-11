@@ -3,13 +3,13 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  EXEMPT_FILE,
+  DOMAIN_EXEMPT_FILE as EXEMPT_FILE,
   findDomainStrings,
   findProseLiterals,
-  guardedRoots,
-  looksLikeCopy,
+  DOMAIN_ROOTS as guardedRoots,
+  domainLooksLikeCopy as looksLikeCopy,
   proseFreeFiles,
-} from "./check-domain-strings.mjs";
+} from "./check-copy.mjs";
 
 /**
  * The `domain-strings` section of `scripts/ratchets.json` is empty, so this check is a **full

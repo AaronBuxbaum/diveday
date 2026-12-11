@@ -890,7 +890,7 @@ structure* live; none of them may contain an English sentence:
 | Switching-guide content (per incumbent) | `src/lib/public-site/migration-guides.ts` (key registry; slugs, URLs, source citations); pages in `src/app/(marketing)/switching/` | `marketing.guides.*` in the bundles |
 
 A claim used on more than one page belongs in `src/lib/public-site/marketing.ts` as a shared *key*, not
-copy-pasted. The key-registry files hard-fail `pnpm check:domain-strings` on any unexempted
+copy-pasted. The key-registry files hard-fail `pnpm check:copy` on any unexempted
 prose literal (`proseFreeFiles` in the script), so a claim written as English in the registry
 never reaches a review. Page `metadata` blocks (titles/descriptions for search engines and link
 unfurls) are the deliberate exception: they stay English in the page file until a locale-routing

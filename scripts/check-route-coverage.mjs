@@ -1,80 +1,44 @@
-// Route → test-coverage ledger.
-//
 // Every route a person reaches is driven by an `e2e/` spec and photographed by a capture in an
-// `e2e/visual-*.spec.ts`, or says in writing why not. A page with no coverage is silent by
-// construction; it produces no failure to notice.
+// `e2e/visual-*.spec.ts`, or says in writing why not.
 //
-// So the coverage is checked against the tree. For every `page.tsx` under
-// `src/app`, the check works out which specs exercise it and which visual
-// captures photograph it, and a route that genuinely warrants less carries an
-// `exempt` reason a human had to type:
+// For every `page.tsx` under `src/app` the check works out which specs exercise it and which
+// visual captures photograph it:
 //
-//   - every route has both a spec and a capture, or a written reason;
+//   - every route has both a spec and a capture, or a written `exempt` reason;
 //   - every hand-written entry still names a real route;
 //   - every spec file it names exists under `e2e/`;
-//   - every capture name it names appears as `capture(page, "<name>"` in
-//     a visual spec (`e2e/visual-*.spec.ts`) or a visual registration module one imports.
-//
-// A route with a spec and no capture is a decision too, and this is where it gets written down.
+//   - every capture name it names appears as `capture(page, "<name>"` in a visual spec
+//     (`e2e/visual-*.spec.ts`) or a visual registration module one imports.
 //
 // ## Derived coverage, and the exceptions written by hand
 //
-// The ledger used to list every route's specs and captures by hand, so every
-// new page touched `scripts/route-coverage.json` — 18 of 322 commits in three
-// days, the one file every feature layer of a stack conflicted on (code review
-// 2026-10-10, finding 10). Most of that list is mechanical: a spec that visits
-// `/shop/blue-mantis/staffing` says so in a string. So the coverage is derived:
-//
-//   - **a spec covers a route** when its source holds a path literal that
-//     resolves to it (`"/shop/blue-mantis/staffing"`, `` `/s/${SHOP}/trips/${id}` ``,
-//     or `` `${tripPath}/print` `` where `tripPath` is a path constant in the same
-//     file). A `${…}` segment matches a dynamic segment; a literal one prefers a
-//     static route over a dynamic sibling (`/gear/rentals` over `/gear/[id]`);
-//   - **a capture photographs a route** when the last path literal before its
-//     `capture(page, …)` call, inside the same `test(`, resolves to it;
+//   - **a spec covers a route** when its source holds a path literal that resolves to it
+//     (`"/shop/blue-mantis/staffing"`, `` `/s/${SHOP}/trips/${id}` ``, or `` `${tripPath}/print` ``
+//     where `tripPath` is a path constant in the same file). A `${…}` segment matches a dynamic
+//     segment; a literal one prefers a static route over a dynamic sibling;
+//   - **a capture photographs a route** when the last path literal before its `capture(page, …)`
+//     call, inside the same `test(`, resolves to it;
 //   - these source associations do not prove the test actually ran;
-//   - a visual spec is never a route's spec: a capture photographs a page
-//     and does not drive it. Three routes once passed "has a spec" on a
-//     photograph alone (test review 2026-10-14).
+//   - a visual spec is never a route's spec: a capture photographs a page and does not drive it.
 //
-// What no string shows is a route reached by clicks: `e2e/waivers.spec.ts`
-// reaches `/waivers/[token]` by pressing "Send waiver" and following a toast.
-// Guessing those would invent coverage, so they stay in the ledger by hand —
-// a `reached` entry naming the specs and captures that land there — beside the
-// `exempt` reasons. Nothing else lives in the file; a new route a spec visits
-// by URL needs no edit at all.
+// A route reached only by clicks stays in `scripts/route-coverage.json` by hand, as a `reached`
+// entry naming the specs and captures that land there, beside the `exempt` reasons.
 //
-// ## The ratchet (mirrors scripts/check-copy.mjs)
+// ## The ratchet
 //
-// `--write` keeps the file to its exceptions. It drops an entry for a deleted
-// route, drops a hand-written name the derivation now finds by itself, and banks
-// a closed gap by removing an `exempt` that the route no longer needs. It will
-// never ADD an exemption and never REMOVE a name whose spec or capture vanished:
-// both of those weaken the gate, so both stay deliberate hand edits that show up
-// in review. If a listed
-// spec or capture has genuinely vanished, `--write` refuses and says
-// so; `--absorb` is the loud escape hatch for the one case that is not new debt
-// — a merge from a branch that deleted the spec.
-//
-// **That paragraph was false for a year, in the two directions it promises
-// hardest** (issue #1362). `planLedgerWrite` rebuilt each entry as
-// `{ e2e, visual }`, so every list of axe-scanned routes (an `a11y` column the
-// ledger carried until 2026-10-24) was silently deleted by any `--write`;
-// and it banked an exemption whenever *either* a spec or a
-// capture survived, where the audit banks only when *both* do, so the one route
-// legitimately exempt from half the bar lost its written reason and then failed
-// the audit for the half it was exempt from. Both are now pinned by
-// `scripts/check-route-coverage.test.ts`, which fails against the old writer.
-// The rule this settles: a writer for a hand-maintained ledger carries every
-// field it does not itself compute, and a promise about a flag is worth exactly
-// as much as the test under it.
+// `--write` keeps the file to its exceptions: it drops an entry for a deleted route, drops a
+// hand-written name the derivation now finds by itself, and banks a closed gap by removing an
+// `exempt` the route no longer needs. It never adds an exemption and never removes a name whose
+// spec or capture vanished; it refuses instead, and `--absorb` is the escape hatch for a merge
+// from a branch that deleted the spec. A writer for this ledger carries every field it does not
+// itself compute.
 
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { DAY_STATES } from "../src/features/day/world.ts";
-import { filesUnder } from "./files-under.mjs";
+import { pageRoutes } from "./source-tree.mjs";
 import { isVisualSpec, visualSpecs } from "./visual-specs.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -87,13 +51,6 @@ export const LEDGER_NOTE =
   "Only what scripts/check-route-coverage.mjs cannot derive from the tree. A route's specs and captures are read from the path literals in e2e/ (see that script); an entry here adds `e2e` specs and `visual` captures that reach the route by clicks a literal cannot show, or an `exempt` reason saying why the route warrants less than both. `node scripts/check-route-coverage.mjs --write` prunes it; it never adds an exemption.";
 
 const ENTRY_KEYS = new Set(["e2e", "visual", "exempt"]);
-
-// ---------------------------------------------------------------------------
-// Enumerating the tree — pure-ish readers, each rooted at a directory so the
-// unit test can point them at a fixture instead of the repo.
-
-const listDirectory = (root) => (relative) =>
-  readdir(path.join(root, relative), { withFileTypes: true });
 
 /**
  * `src/app/shop/[shopSlug]/staffing/page.tsx` → `/shop/[shopSlug]/staffing`.
@@ -114,12 +71,8 @@ export function routePatternFor(relativeFile) {
 }
 
 export async function collectRoutes(root) {
-  const files = await filesUnder(
-    APP_DIR,
-    listDirectory(root),
-    (relative) => path.basename(relative) === "page.tsx",
-  );
-  return [...new Set(files.map(routePatternFor))].sort();
+  const pages = await pageRoutes(root, APP_DIR);
+  return [...new Set(pages.map(({ page }) => routePatternFor(page)))].sort();
 }
 
 export async function collectSpecFiles(root) {

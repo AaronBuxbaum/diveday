@@ -22,4 +22,4 @@ The money itself (`money`), the queries under each line (`src/db/`), and the wor
 - `demand.ts` is deliberately conservative: the departure must be full and the wait list must hold
   at least two people or a quarter of another boat.
 - `year-card.ts` is composited into a standalone bitmap, so its palette is exempt from the token
-  guard (`scripts/check-tokens.mjs`).
+  guard (`scripts/check-styles.mjs`).

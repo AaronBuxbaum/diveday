@@ -55,7 +55,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 
 - **A surface draws its empty, loading, validation, error and success states**, not only the
   happy path.
-- **Semantic tokens only**, no raw hex or palette classes: `pnpm check:tokens` (ADR-0004).
+- **Semantic tokens only**, no raw hex or palette classes: `pnpm check:styles` (ADR-0004).
 - **Fields, buttons, controls and panels go through the wrappers**; never a `text-<colour>` into
   `buttonClass()` (`button.test.ts`); sections space with `space-y-10`.
 - **An error is a toast, never a component left on the page** (Aaron, 2026-11-13): `ErrorToast`

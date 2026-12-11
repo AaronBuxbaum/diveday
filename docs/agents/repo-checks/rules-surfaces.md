@@ -98,7 +98,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
   `src/components/ui/` — `form.tsx` (`Field`, `FieldGrid`, `controlClass`, `FormStatus`,
   `FieldErrorFocus`, and `StatusInView`, which `FormStatus` carries), `button.ts` (`buttonClass`),
   `card.tsx` (`SectionCard`, `sectionCardClass`), `tone.ts` (`toneMark`). Readiness words: `src/i18n/readiness-labels.ts` — never spell a status
-  inline. Heading levels come from `src/components/ui/typography.ts` (`pnpm check:type-ramp`).
+  inline. Heading levels come from `src/components/ui/typography.ts` (`pnpm check:styles`).
 - **Paging a staff list**: `src/components/Pager.tsx` + `offsetPage` in `src/db/platform/paging.ts`. Every
   paged staff list wears it with `words={staffPagerWords(t)}`, and the public reviews archive with
   the diver bundle's words (ADR 20260803-one-pagination-model); keyset cursors (`src/db/platform/cursor.ts`)
@@ -129,7 +129,7 @@ For `src/app/` and `src/components/`; the rules themselves are in `.claude/rules
 
 ## Semantic tokens only
 
-No raw hex, no palette-scale classes in components (ADR-0004; `pnpm check:tokens`). Next
+No raw hex, no palette-scale classes in components (ADR-0004; `pnpm check:styles`). Next
 metadata-file conventions (OG images, icons, manifest) are exempt by design — tokens cannot reach a
 Satori bitmap.
 

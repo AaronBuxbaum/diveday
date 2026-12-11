@@ -8,7 +8,7 @@ import {
   findTokenViolations,
   findUndefinedColorClasses,
   scanTree,
-} from "./check-tokens.mjs";
+} from "./check-styles.mjs";
 
 const texts = (source) => findTokenViolations(source).map((hit) => hit.text);
 

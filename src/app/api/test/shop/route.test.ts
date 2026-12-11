@@ -120,7 +120,7 @@ describe("POST /api/test/shop", () => {
     vi.mocked(getDb).mockResolvedValue(db);
     const before = await cancelledTripIds(db);
 
-    const response = await POST(seedRequest(["boatSafety"]));
+    const response = await POST(seedRequest(["runningLate"]));
     expect(response.status).toBe(200);
 
     expect(await cancelledTripIds(db)).toEqual(before);
@@ -172,7 +172,7 @@ describe("POST /api/test/shop", () => {
     const { db, shop } = await seededShopContext();
     vi.mocked(getDb).mockResolvedValue(db);
 
-    const calm = (await valuesOf(await POST(seedRequest(["boatSafety"])))) as {
+    const calm = (await valuesOf(await POST(seedRequest(["runningLate"])))) as {
       gearConcern?: unknown;
     };
     expect(calm.gearConcern).toBeUndefined();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findRampSpellings } from "./check-type-ramp.mjs";
+import { findRampSpellings } from "./check-styles.mjs";
 
 const hits = (source) => findRampSpellings(source).map((h) => h.text);
 

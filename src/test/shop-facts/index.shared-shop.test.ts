@@ -9,11 +9,6 @@ import { FactRefused } from "./refusal";
 
 const ctx = fileScopedShopContext();
 
-const SHARED_SHOP_SETTING_WRITERS: ReadonlyMap<string, string> = new Map([
-  ["boatSafety", "boats: lowers the reef boat's certificate for the shared trip captures"],
-  ["manifestOverCapacity", "boats: lowers a hull's capacity for the shared roll-call capture"],
-]);
-
 const sharedFacts = knownFactNames().filter((name) => {
   const resolution = resolveFacts([name]);
   return resolution.ok && resolution.facts.length === 1 && !resolution.facts[0]?.privateOnly;
@@ -72,6 +67,6 @@ describe("a fact the shared demo shop may take", () => {
     }
     const after = await keptSettings(db, shop.id);
     const changed = Object.keys(after).filter((table) => after[table] !== before[table]);
-    expect(changed.length > 0).toBe(SHARED_SHOP_SETTING_WRITERS.has(name));
+    expect(changed).toEqual([]);
   });
 });

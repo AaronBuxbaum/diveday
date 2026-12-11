@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { instantProblems, layoutProblems, pageProblems } from "./check-instant.mjs";
+import { instantProblems, layoutProblems, pageProblems } from "./check-loading-skeletons.mjs";
 
 const INSTANT = "export const instant = true;\nexport default function Page() { return (<p />); }";
 

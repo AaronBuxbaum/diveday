@@ -7,8 +7,8 @@ Part of the **i18n-copy** skill ([SKILL.md](SKILL.md)). Read it when a sentence 
 **A domain layer must return codes, not sentences.** `src/lib` and `src/db` state facts; `src/app`
 and `src/components` choose words. An English string returned from a query is copy the JSX scanner
 never sees — it reaches a page through a variable reference (`{blocker.message}`), not a string
-literal — and `pnpm check:domain-strings` is what catches it instead
-(`node scripts/check-domain-strings.mjs --report src/lib` to see what it sees, same workflow as
+literal — and `pnpm check:copy` is what catches it instead
+(`node scripts/check-copy.mjs --report src/lib` to see what it sees, same workflow as
 `check-copy.mjs`). A data module whose *job* is feeding words to pages doesn't get codes — it gets
 message-bundle **keys** (`DiverMessageKey`-typed, the `src/lib/public-site/marketing.ts` pattern) and a place
 in the script's `proseFreeFiles` list, which fails on any prose literal outright rather than
@@ -34,7 +34,7 @@ that needs interpolation and is itself a word, not a raw number (a certification
 agency name), gets resolved through its own key-map *before* being interpolated into the parent
 template — never a raw code passed into `t()`.
 
-`check-domain-strings.mjs` only flags object-literal properties named `message`, `label`, `text`,
+`check-copy.mjs`'s domain scan only flags object-literal properties named `message`, `label`, `text`,
 `reason`, or `summary` holding a string-literal sentence — the same narrow discipline
 `check-copy.mjs` uses for its `.ts` label-map scan. It will not catch every shape (a template
 literal with `${}` interpolation reads as code and is skipped on purpose, to avoid false-positiving
@@ -65,7 +65,7 @@ like everything else on those routes, with their words in `content/marketing.jso
 `src/lib/public-site/marketing.ts`, `src/lib/public-site/migration-guides.ts`, and `src/lib/demo/demo-roles.ts` are
 key registries — they hold `DiverMessageKey` values and structure (slugs, ordering, URLs,
 the price figure), and the words live in the bundles under `marketing.price/export/capabilities/
-featurePages/guides.*`. These files are listed in `check-domain-strings.mjs`'s `proseFreeFiles`
+featurePages/guides.*`. These files are listed in `check-copy.mjs`'s `proseFreeFiles`
 and hard-fail on any prose literal without an `// i18n-exempt: reason` marker (reserved for
 genuine non-language: proper names, cited document titles, currency figures). When a new data
 module starts feeding words to a page, add it to `proseFreeFiles` in the same change.

@@ -587,7 +587,7 @@ describe("buttonClass", () => {
    * `.text-foreground` and `.text-muted`. Nothing errors, nothing looks broken,
    * and the class string reads as though someone already fixed it.
    *
-   * `check-tokens.mjs` polices raw hex the same way; this is the equivalent for
+   * `check-styles.mjs` polices raw hex the same way; this is the equivalent for
    * "a colour a button will never wear". The answer to a button that needs a
    * label colour no variant offers is a **new variant**, the same answer
    * `flush` gave for padding — never Tailwind's `!` suffix, which papers over

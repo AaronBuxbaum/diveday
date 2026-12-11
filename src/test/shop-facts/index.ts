@@ -238,7 +238,9 @@ const FACTS = {
   droppedRental: ({ db, shop }) => askForAPieceTheShopNoLongerRents(db, shop.id),
   mixedBoat: ({ db, shop, actorId, now }) => carrySomebodyWhoIsNotDiving(db, shop.id, actorId, now),
   runningLate: ({ db, shop, now }) => sayPriyaIsRunningLate(db, shop.id, now),
-  boatSafety: ({ db, shop, now }) => letTheReefBoatsKitLapse(db, shop.id, now, shop.timezone),
+  boatSafety: privateOnly(({ db, shop, now }) =>
+    letTheReefBoatsKitLapse(db, shop.id, now, shop.timezone),
+  ),
   rehearsal: ({ db, shop, actorId, now }) => putARehearsalOnTomorrow(db, shop.id, actorId, now),
   monthSightings: ({ db, shop, actorId, now }) =>
     logPastSeasonsOfThisMonth(db, shop.id, actorId, now, shop.timezone),
@@ -265,7 +267,9 @@ const FACTS = {
     ({ db, shop }, args) => standingCrewShifts(db, shop.id, args.title),
     { privateOnly: true },
   ),
-  manifestOverCapacity: ({ db, shop, now }) => seedManifestOverCapacityState(db, shop.id, now),
+  manifestOverCapacity: privateOnly(({ db, shop, now }) =>
+    seedManifestOverCapacityState(db, shop.id, now),
+  ),
   operationalTrust: withArgs(
     operationalTrustArgs,
     ({ db, shop, now }, args) => seedOperationalTrustFact(db, shop, args, now),

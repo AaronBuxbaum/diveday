@@ -6,7 +6,7 @@ import {
   pairProblems,
   staffPageWidths,
   staffWidthProblems,
-} from "./check-staff-widths.mjs";
+} from "./check-loading-skeletons.mjs";
 
 const MAIN = (cls) => `export default function Page() { return (<main className="${cls}" />); }`;
 

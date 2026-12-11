@@ -4,7 +4,8 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 /**
- * e2e-shaped invariants nothing else enforces.
+ * The e2e harness holds three invariants: a page a spec opens itself is Activity-safe, a test
+ * route that reaches a shop is demo-gated, and every test route a caller names exists.
  *
  * One Activity-safety invariant for `e2e/*.spec.ts` (docs/engineering/testing.md,
  * the e2e-and-visual skill, ADR 20260801-cache-components-e2e-activity-migration); the other,
