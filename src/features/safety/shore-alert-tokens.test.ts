@@ -99,7 +99,7 @@ describe("confirming a shore contact's address", () => {
     expect((await shoreColumns())?.confirmedAt).toBeNull();
   });
 
-  it("expires, and a fresh mint supersedes the outstanding link", async () => {
+  it("expires, and a resend leaves the link already out working", async () => {
     const { db, shop } = await shoreOnFile();
     const first = await issueShoreAlertConfirmation(db, {
       shopId: shop.id,
@@ -111,11 +111,12 @@ describe("confirming a shore contact's address", () => {
       email: "shore@example.com",
       now: at,
     });
-    expect(await consumeShoreAlertConfirmation(db, { token: first.token, now: at })).toBeNull();
     const late = new Date(second.expiresAt.getTime() + 1);
     expect(await consumeShoreAlertConfirmation(db, { token: second.token, now: late })).toBeNull();
     expect((await shoreColumns())?.confirmedAt).toBeNull();
-    // Still known as a shore link, so the page says so in the shore's words.
+    expect(await checkShoreAlertConfirmation(db, { token: second.token, now: at })).not.toBeNull();
+    expect(await consumeShoreAlertConfirmation(db, { token: first.token, now: at })).not.toBeNull();
+    expect((await shoreColumns())?.confirmedAt).not.toBeNull();
     expect(await isShoreAlertToken(db, { token: second.token })).toBe(true);
     expect(await isShoreAlertToken(db, { token: "nope" })).toBe(false);
   });

@@ -183,10 +183,10 @@ describe("spendCapability", () => {
 
 /**
  * **The first expiring purpose**: the shore contact's confirm
- * link. Adversarial: an expired, superseded or spent link opens nothing and
+ * link. Adversarial: an expired or spent link opens nothing and
  * cannot be spent, and the table refuses a deadline on the wrong purpose.
  */
-describe("a purpose that expires and supersedes", () => {
+describe("a purpose that expires", () => {
   const purpose = "shore_alert_confirm" as const;
   const at = new Date("2026-10-15T12:00:00Z");
   const later = new Date(at.getTime() + CAPABILITY_POLICY.shore_alert_confirm.ttlMs);
@@ -231,8 +231,38 @@ describe("a purpose that expires and supersedes", () => {
     expect(await openCapability(db, { purpose, token, now: at })).toBeNull();
   });
 
+  it("a resend leaves the link already out opening", async () => {
+    const { db, shop } = ctx;
+    const input = { purpose, shopId: shop.id, subjectId: ADDRESS, now: at };
+    const first = await issueCapability(db, input);
+    const second = await issueCapability(db, input);
+    expect(await openCapability(db, { purpose, token: first, now: at })).not.toBeNull();
+    expect(await openCapability(db, { purpose, token: second, now: at })).not.toBeNull();
+    expect(await spendCapability(db, { purpose, token: first, now: at })).toMatchObject({
+      usedAt: at,
+    });
+  });
+});
+
+describe("a purpose that supersedes per shop", () => {
+  it("is only an account token, a staff calendar feed or the dock board", () => {
+    expect(
+      CAPABILITY_PURPOSES.filter((purpose) => CAPABILITY_POLICY[purpose].reissue === "supersedes"),
+    ).toEqual([
+      "email_verification",
+      "password_reset",
+      "magic_sign_in",
+      "demo_sign_in",
+      "invite",
+      "calendar_assignments",
+      "calendar_shop_trips",
+      "dock_board",
+    ]);
+  });
+
   it("a fresh mint revokes the outstanding one, in this shop only", async () => {
     const { db, shop } = ctx;
+    const at = new Date("2026-10-15T12:00:00Z");
     const [other] = await db
       .insert(shops)
       .values({
@@ -242,19 +272,39 @@ describe("a purpose that expires and supersedes", () => {
       })
       .returning({ id: shops.id });
     if (!other) throw new Error("second shop missing");
-    const input = { purpose, subjectId: ADDRESS, now: at };
-    const elsewhere = await issueCapability(db, { ...input, shopId: other.id });
-    const first = await issueCapability(db, { ...input, shopId: shop.id });
-    const second = await issueCapability(db, { ...input, shopId: shop.id });
+    const ownerIn = async (shopId: string, email: string) =>
+      (await findOrCreatePerson(db, { shopId, fullName: "Dock Owner", email, origin: "counter" }))
+        .person.id;
+    const purpose = "dock_board" as const;
+    const elsewhere = await issueCapability(db, {
+      purpose,
+      shopId: other.id,
+      subjectId: await ownerIn(other.id, "dock-elsewhere@example.com"),
+      now: at,
+    });
+    const input = {
+      purpose,
+      shopId: shop.id,
+      subjectId: await ownerIn(shop.id, "dock-here@example.com"),
+      now: at,
+    };
+    const first = await issueCapability(db, input);
+    const second = await issueCapability(db, input);
 
     expect(await openCapability(db, { purpose, token: first, now: at })).toBeNull();
-    expect(await spendCapability(db, { purpose, token: first, now: at })).toBeNull();
     expect(await verifyCapability(db, { purpose, token: first })).toMatchObject({
       revokedAt: at,
     });
     expect(await openCapability(db, { purpose, token: second, now: at })).not.toBeNull();
     expect(await openCapability(db, { purpose, token: elsewhere, now: at })).not.toBeNull();
   });
+});
+
+describe("an expiring purpose's deadline in the table", () => {
+  const purpose = "shore_alert_confirm" as const;
+  const later = new Date(
+    new Date("2026-10-15T12:00:00Z").getTime() + CAPABILITY_POLICY.shore_alert_confirm.ttlMs,
+  );
 
   it("the table refuses an expiring purpose with no deadline, and a deadline on any other", async () => {
     const { db, shop } = ctx;

@@ -28,7 +28,7 @@ import { signPayload, tagMatches } from "@/lib/platform/signed-token";
 /** The query parameter the marking link carries. Redacted from telemetry (`capability-urls.ts`). */
 export const QUIET_DEMO_PARAM = "key";
 
-/** The cookie a marked browser carries. Host-only, like every cookie here (`cookie-scope.test.ts`). */
+/** The cookie a marked browser carries. Host-only, like every cookie here (`cookieScope` lint rule). */
 export const QUIET_DEMO_COOKIE = "diveday_quiet_demo";
 
 /** Browsers cap a cookie's life near 400 days; ask for that and re-open the link when it lapses. */

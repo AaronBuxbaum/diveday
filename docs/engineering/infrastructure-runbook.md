@@ -937,8 +937,8 @@ deploy costs a window in which every photo 404s, because the deploy is what flip
 **configuration** one, and two things pay for it in the same change:
 
 - **No cookie this app sets carries a `Domain` attribute**, so the session cookie is host-only and is
-  never attached to an image request. That was previously true by accident; `src/lib/accounts/cookie-scope.test.ts`
-  now asserts it, including the better-auth switches that would turn it on. The `__Secure-` prefix
+  never attached to an image request. That was previously true by accident; the `cookieScope` lint rule
+  (`scripts/lint-rules/cookieScope.grit`) now refuses it, including the better-auth switches that would turn it on. The `__Secure-` prefix
   does not forbid a `Domain` — only `__Host-` does — so this is a guard rather than a property.
 - **The media behaviours carry `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`.**
   `src/features/platform/security-headers.ts` is a Next `headers()` rule and reaches nothing CloudFront serves, and

@@ -24,7 +24,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 3. Create the integration branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
 
-4. Implement each ticket on its own branch off the integration branch: yourself, in order, or with one **implementer subagent** per independent ticket under the rule above, each in its own worktree made from the shell (never `EnterWorktree`). Whoever builds a ticket:
+4. Implement each ticket on its own branch off the integration branch: yourself, in order, or with one **implementer subagent** per independent ticket under the rule above, each in its own worktree made from the shell. Whoever builds a ticket:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - loads the `tdd` skill (the host's skill mechanism; in Claude Code, the Skill tool) to build the ticket, running one focused test file per cycle and never the full suite;
    - merges the integration branch tip into its own branch before reporting done
