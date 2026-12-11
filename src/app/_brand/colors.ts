@@ -5,7 +5,7 @@
  * Everything DiveDay renders styles through semantic tokens (ADR-0004), and
  * this file is the exception the rule needs: a rasterized PNG and a `<meta>`
  * attribute are not stylesheets, so a custom property has nothing to resolve
- * against in either. `scripts/check-tokens.mjs` names this exact path in
+ * against in either. `scripts/check-styles.mjs` names this exact path in
  * `exemptPaths`, the same arrangement `src/app/_og/card.tsx` already has.
  *
  * One module rather than a literal at each call site, because the mark was

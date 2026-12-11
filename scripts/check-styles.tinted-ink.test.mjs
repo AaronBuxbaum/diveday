@@ -1,13 +1,13 @@
-import { copyFile, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { matchesTintedInk } from "./check-tinted-ink.mjs";
+import { matchesTintedInk } from "./check-styles.mjs";
 import { readBounded, runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
-const CHECK_SCRIPT = fileURLToPath(new URL("./check-tinted-ink.mjs", import.meta.url));
+const CHECK_SCRIPT = fileURLToPath(new URL("./check-styles.mjs", import.meta.url));
 
 /**
  * The check's judgement, not its plumbing. It shipped matching `/10` only, on
@@ -57,7 +57,7 @@ describe("what the tinted-ink check flags", () => {
   });
 
   it("runs the scanner with its source-tree exemptions and output", () => {
-    const output = readBounded(process.execPath, [CHECK_SCRIPT], {
+    const output = readBounded(process.execPath, [CHECK_SCRIPT, "--only", "tinted-ink"], {
       encoding: "utf8",
       timeoutMs: SUBPROCESS_TIMEOUTS.nodeScript,
     });
@@ -67,7 +67,6 @@ describe("what the tinted-ink check flags", () => {
 
   it("honors line and boat-mode exemptions in a controlled scanner tree", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "tinted-ink-scanner-"));
-    const scriptDirectory = path.join(root, "scripts");
     const sourceDirectory = path.join(root, "src");
     const boatModeFile = path.join(
       sourceDirectory,
@@ -77,10 +76,8 @@ describe("what the tinted-ink check flags", () => {
     const violation = 'const violation = "bg-danger/10 text-danger";';
 
     try {
-      await mkdir(scriptDirectory, { recursive: true });
       await mkdir(sourceDirectory, { recursive: true });
       await mkdir(path.dirname(boatModeFile), { recursive: true });
-      await copyFile(CHECK_SCRIPT, path.join(scriptDirectory, "check-tinted-ink.mjs"));
       await writeFile(
         path.join(sourceDirectory, "exemptions.tsx"),
         [
@@ -92,11 +89,11 @@ describe("what the tinted-ink check flags", () => {
       await writeFile(boatModeFile, 'const boatMode = "bg-warning/15 text-warning";');
       await writeFile(path.join(sourceDirectory, "unannotated.tsx"), violation);
 
-      const result = runBounded(
-        process.execPath,
-        [await realpath(path.join(scriptDirectory, "check-tinted-ink.mjs"))],
-        { encoding: "utf8", timeoutMs: SUBPROCESS_TIMEOUTS.nodeScript },
-      );
+      const result = runBounded(process.execPath, [CHECK_SCRIPT, "--only", "tinted-ink"], {
+        cwd: root,
+        encoding: "utf8",
+        timeoutMs: SUBPROCESS_TIMEOUTS.nodeScript,
+      });
       const diagnostics = result.stderr.match(/^- src[\\/].*$/gm) ?? [];
 
       expect(result.status).toBe(1);

@@ -53,7 +53,7 @@ export function NextDiveCard({
       {/* The departure's own name, not a heading: `SectionCard` already owns the
           only heading on this card, and a second one would give a keepsake two
           titles a screen reader reads in a row. Weighted rather than ramped for
-          the same reason (`pnpm check:type-ramp`).
+          the same reason (`pnpm check:styles`).
 
           The card's one door, so a 44px target (`tapTargetLinkClass`): bare,
           it was 21px tall (K-187). The target grows and the line does not:

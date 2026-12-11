@@ -15,7 +15,7 @@ three ship together:
 Then `pnpm verify --plan`, which names every spec still quoting a sentence you deleted — and, because a
 deleted paragraph changes a layout, look at the surface in light ([verify](../verify/SKILL.md)).
 
-Deleting copy usually **lowers** the `check:copy` / `check:domain-strings` counts, which is fine:
+Deleting copy usually **lowers** the `check:copy` counts, which is fine:
 both baselines sit at zero and the checks refuse an increase, never a decrease.
 
 ## Sweeping a surface

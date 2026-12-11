@@ -36,8 +36,7 @@ import { isDataModule, surfaceReaders } from "./surface-readers.mjs";
  *      value imports): `src/db` returns codes and data and the caller words them.
  *      An outbound message is worded by its renderer in `src/lib/messages/notifications/`
  *      (`reminder-text.ts`, `staff-push.ts`, `reply-keyword-text.ts`, …), which
- *      the db sender calls with a locale and the facts. Today's queue still
- *      words its rows and is banked until the Today move (issue #2756).
+ *      the db sender calls with a locale and the facts.
  *    - Anything outside `src/db` → `@/db/trips/trips-*`. The trips modules are
  *      reached through the `@/db/trips/trips` barrel (AGENTS.md route map), so a
  *      sibling can be split or merged without a repo-wide edit. A trip page's

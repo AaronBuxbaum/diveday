@@ -5,7 +5,7 @@
  * spellings at call sites are **two ramps**, one of which the ADR deliberately excludes from
  * itself ("the marketing, legal and error surfaces are also outside every recomposition here").
  *
- * So both are named here, and `pnpm check:type-ramp` refuses a new spelling in
+ * So both are named here, and `pnpm check:styles` refuses a new spelling in
  * either. A level is chosen by what the heading *is*, never by what it should
  * measure — that is the whole point of taking the numbers out of the call site.
  *
@@ -100,7 +100,7 @@ export const BANNER_TITLE_CLASS = "text-3xl font-semibold tracking-[-0.035em] te
  * A section lead inside a reading page: a course page's `<h2>`, a modal-scale
  * title. Same size as the app's `SECTION_TITLE_CLASS` below, but a different
  * rung: this one belongs to the reading ramp, and a staff page never reaches
- * for it (`pnpm check:type-ramp` refuses it under `src/app/shop`).
+ * for it (`pnpm check:styles` refuses it under `src/app/shop`).
  */
 export const LEAD_TITLE_CLASS = "text-2xl font-semibold tracking-tight";
 
@@ -123,7 +123,7 @@ export const SECTION_TITLE_CLASS = "text-2xl font-semibold tracking-tight";
  * a roll-call row, a departure on the Today spine, a card in a marketing grid,
  * a course day. 18px, one clear step under the section heading above it. Never
  * an `<h2>` — a page section takes `SECTION_TITLE_CLASS`
- * (`pnpm check:type-ramp`).
+ * (`pnpm check:styles`).
  */
 export const ITEM_TITLE_CLASS = "text-lg font-semibold";
 

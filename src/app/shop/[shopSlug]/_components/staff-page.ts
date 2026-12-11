@@ -12,7 +12,7 @@
  * the header actions' right edge every time.
  * There is no third value and no per-page exception: a page that "needs"
  * `4xl` or `5xl` is `full`. A `max-w-*` inside a page bounds a paragraph's
- * measure, never the page; `scripts/check-staff-widths.mjs` (in
+ * measure, never the page; `scripts/check-loading-skeletons.mjs` (in
  * `pnpm check:repo`) refuses any other in a staff `page.tsx` or
  * `loading.tsx`, and a skeleton takes its page's width.
  *

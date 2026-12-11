@@ -184,7 +184,7 @@
     "docLines": {}
   },
   "domain-strings": {
-    "//": "English strings returned from src/lib or src/db, per file. Written by `node scripts/check-domain-strings.mjs --write`. This number may only go down — see scripts/check-domain-strings.mjs.",
+    "//": "English strings returned from src/lib or src/db, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs.",
     "//absorbed": [
       {
         "why": "the founder digest email moved out of email.ts into its own file, same strings",
@@ -652,7 +652,7 @@
     "src/lib/records/import/contacts.ts#prepareContactImport": 429
   },
   "logical-properties": {
-    "//": "Physical directional utilities still in components, per file. Written by `node scripts/check-logical-properties.mjs --write`. This number may only go down — see scripts/check-logical-properties.mjs. Use ms-/me-/ps-/pe-/start-/end-/text-start/text-end instead.",
+    "//": "Physical directional utilities still in components, per file. Written by `node scripts/check-styles.mjs --write`. This number may only go down — see scripts/check-styles.mjs. Use ms-/me-/ps-/pe-/start-/end-/text-start/text-end instead.",
     "//absorbed": [
       {
         "why": "splits of the switching guide, the course sections and RentalFitForm: the same classes and comments moved file by file",
@@ -717,7 +717,7 @@
     "src/app/shop/[shopSlug]/settings/team/page.tsx": 512
   },
   "surface-size": {
-    "//": "Non-test source lines under each diver surface. Written by `node scripts/check-surface-size.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-surface-size.mjs.",
+    "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
         "why": "the readiness link's doors (ready-doors.ts): one throttle-and-verify door every declared readiness action opens through",

@@ -11,7 +11,7 @@ import {
   PLAYWRIGHT_CACHE_ACTION,
   RUNNER_IMAGE,
   RUNNER_PICK,
-} from "./check-runner-image.mjs";
+} from "./check-action-pins.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 

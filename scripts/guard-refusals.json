@@ -54,7 +54,7 @@
     "copy": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-12",
-      "refusals": 5
+      "refusals": 6
     },
     "critical-journeys": {
       "firstSeen": "2026-10-15",
@@ -81,11 +81,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "domain-strings": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": "2026-11-05",
-      "refusals": 1
-    },
     "e2e-fixtures": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-11",
@@ -97,11 +92,6 @@
       "refusals": 13
     },
     "env": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "exit-curves": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,
       "refusals": 0
@@ -136,11 +126,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "instant": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "intl-providers": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-08",
@@ -155,11 +140,6 @@
       "firstSeen": "2026-10-15",
       "lastRefused": null,
       "refusals": 0
-    },
-    "logical-properties": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": "2026-12-04",
-      "refusals": 14
     },
     "migration-graph": {
       "firstSeen": "2026-10-15",
@@ -196,11 +176,6 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "runner-image": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "scroll-preservation": {
       "firstSeen": "2026-10-15",
       "lastRefused": null,
@@ -211,20 +186,15 @@
       "lastRefused": null,
       "refusals": 0
     },
-    "staff-widths": {
-      "firstSeen": "2026-10-25",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "stories": {
       "firstSeen": "2026-11-16",
       "lastRefused": null,
       "refusals": 0
     },
-    "surface-size": {
-      "firstSeen": "2026-12-06",
-      "lastRefused": null,
-      "refusals": 0
+    "styles": {
+      "firstSeen": "2026-10-15",
+      "lastRefused": "2026-12-04",
+      "refusals": 17
     },
     "tenant-gates": {
       "firstSeen": "2026-10-15",
@@ -240,21 +210,6 @@
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-03",
       "refusals": 7
-    },
-    "tinted-ink": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": null,
-      "refusals": 0
-    },
-    "tokens": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": "2026-10-31",
-      "refusals": 1
-    },
-    "type-ramp": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": "2026-10-29",
-      "refusals": 2
     },
     "uuid-segments": {
       "firstSeen": "2026-10-15",

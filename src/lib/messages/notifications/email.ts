@@ -12,7 +12,7 @@ import { deriveBrandTheme, deriveDarkBrandTheme } from "@/lib/shop-setup/brand";
  * The light-mode `--primary` token, duplicated intentionally: an email
  * document can't reference globals.css custom properties any more than a
  * satori `ImageResponse` can (see `src/features/public-site/og-rasterizer.ts` and
- * `scripts/check-tokens.mjs`'s exemption list).
+ * `scripts/check-styles.mjs`'s exemption list).
  */
 const BRAND_PRIMARY_COLOR = "#0b6e8a";
 const BRAND_PAGE_COLOR = "#f4f6f4";

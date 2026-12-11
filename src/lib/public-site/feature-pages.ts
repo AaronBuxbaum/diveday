@@ -14,7 +14,7 @@ import type { DemoRoleId } from "@/lib/demo/demo-roles";
  * in it, and the questions shops ask about it.
  *
  * Keys and codes only, never words (ADR 20260731-domain-layer-copy-leaks; this
- * file is in `scripts/check-domain-strings.mjs`'s `proseFreeFiles`). Every
+ * file is in `scripts/check-copy.mjs`'s `proseFreeFiles`). Every
  * page's copy lives in the diver bundle under `marketing.featurePages.<key>`,
  * the same fields for every page, so the one template renders every page and
  * a page cannot quietly grow a section the others lack.

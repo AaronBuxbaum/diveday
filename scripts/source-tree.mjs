@@ -46,6 +46,14 @@ export const isRouteGroup = (segment) => /^\(.+\)$/.test(segment);
 /** A private folder, `_components`: never a route, however many pages it holds. */
 export const isPrivateFolder = (segment) => segment.startsWith("_");
 
+export async function appFiles(root = process.cwd(), appRoot = "src/app") {
+  return (
+    await filesUnder(appRoot, (relative) =>
+      readdir(path.join(root, relative), { withFileTypes: true }),
+    )
+  ).sort();
+}
+
 /**
  * **Every route a `page.tsx` makes under `src/app`**, sorted by path, with the
  * rules written once: a page under a `_private` folder is not a route, and a
@@ -59,10 +67,14 @@ export const isPrivateFolder = (segment) => segment.startsWith("_");
  * - `has(name)`: whether a sibling file of that name exists.
  */
 export async function pageRoutes(root = process.cwd(), appRoot = "src/app") {
-  const files = await filesUnder(appRoot, (relative) =>
-    readdir(path.join(root, relative), { withFileTypes: true }),
-  );
+  const files = await appFiles(root, appRoot);
   const fileSet = new Set(files);
+  const hasAbove = (directory, name) => {
+    for (let at = directory; ; at = path.dirname(at)) {
+      if (fileSet.has(path.join(at, name))) return true;
+      if (at === appRoot || at === "." || at === path.dirname(at)) return false;
+    }
+  };
   return files
     .filter((file) => path.basename(file) === "page.tsx")
     .sort()
@@ -80,6 +92,7 @@ export async function pageRoutes(root = process.cwd(), appRoot = "src/app") {
           segments,
           url,
           has: (name) => fileSet.has(path.join(directory, name)),
+          hasAbove: (name) => hasAbove(directory, name),
         },
       ];
     });

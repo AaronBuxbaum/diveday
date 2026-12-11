@@ -1,6 +1,6 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { physicalUtilitiesInTree, staleBaselineEntries } from "./logical-properties-lib.mjs";
+import { physicalUtilitiesInTree, staleBaselineEntries } from "./check-styles.mjs";
 
 /**
  * The check's judgement, not its plumbing: which strings are a directional

@@ -265,7 +265,7 @@ reversible mutation in the app; the diver row leaving the roster, which is the o
 explanatory work; and the scaled-out overlay (issue #756). Nothing swept for them because nothing
 could tell an entrance keyframe from a departing one. So the convention carries weight now: a
 keyframe that animates something *away* carries `out` or `dismiss` as a hyphen-separated word, and
-`scripts/check-exit-curves.mjs` holds every utility that runs one to `--ease-in-soft`. It reads
+`scripts/check-styles.mjs` holds every utility that runs one to `--ease-in-soft`. It reads
 names, not travel — an exit called `fade-away` is invisible to it — which is the cost of a rule a
 grep can check at all.
 
@@ -518,7 +518,7 @@ to *look for* anything. Content leads; chrome defers. Concretely:
   from `lg`), the register pane and the trip layout's shell take theirs from the same module.
   Five widths across sibling pages moved the heading's left edge and the header actions' right
   edge on every tab change (visual review 2026-10-24, A04). A `max-w-*` inside a staff page bounds
-  a paragraph's measure, never the page: `pnpm check:staff-widths` (in `pnpm check:repo`) refuses
+  a paragraph's measure, never the page: `pnpm check:loading-skeletons` (in `pnpm check:repo`) refuses
   any other in a staff `page.tsx` or `loading.tsx`, and holds a skeleton to its page's declared
   width. Diver-facing and marketing pages keep their own measures; this system does not reach
   outside staff surfaces. And a route's `loading.tsx` wears the **exact same width** as its page,
@@ -526,10 +526,9 @@ to *look for* anything. Content leads; chrome defers. Concretely:
   navigation into the route. `pnpm check:loading-skeletons` (in `pnpm check:repo`) enforces that
   a page *has* a sibling skeleton, because a route with none silently paints its nearest
   ancestor's, a picture of a different page at a different width, and that only shows up on a
-  cold navigation over a slow link. It compares the two containers only where the page's own file
-  spells a `max-w-*`. A staff pair spells none — it declares `StaffPage`'s `width`, or its width
-  lives in the trip layout or `settingsPaneClass` — so that parity rests on
-  `check:staff-widths`, the one layout, or `settings-pane.test.ts`.
+  cold navigation over a slow link. It compares the container each file spells (`max-w-*`) and
+  the width each `StaffPage` declares; a pair whose width lives in the trip layout or
+  `settingsPaneClass` rests on that layout or `settings-pane.test.ts`.
 
 ## 11. Creative within the system
 
@@ -563,7 +562,7 @@ measurements as WCAG conformance, in docs, a page, or a PR description.
 
 **What CI checks.** `src/lib/platform/text-contrast.test.ts` checks the token/fill matrix and empty-field
 rules; `e2e/text-contrast.spec.ts` checks computed colors, alpha and ancestor opacity on named
-public/staff samples in both schemes. `pnpm check:tinted-ink` also guards opaque tinted fills.
+public/staff samples in both schemes. `pnpm check:styles` also guards opaque tinted fills.
 There is no broad automated accessibility scan; the axe scans were removed on 2026-10-24.
 
 **That mechanism, because it is the one to know:** a `bg-<hue>/10` fill is *translucent*, so text
@@ -613,8 +612,8 @@ DiveDay's layout is written to be **direction-agnostic**: logical properties (`m
 `start-`/`end-`, `text-start`/`text-end`, `border-s`/`border-e`) rather than their physical twins, so a
 margin that means "after the text" stays after the text whichever way the text runs. About 190 of them
 are already in `src/components` against a few dozen physical ones, and
-`pnpm check:logical-properties` is what keeps that ratio moving one way — ratcheted per file like
-`check:tokens`, with the existing ones grandfathered.
+`pnpm check:styles` is what keeps that ratio moving one way — ratcheted per file, with the
+existing ones grandfathered.
 
 `<html dir>` is derived from the negotiated locale (`localeDirection`, `src/i18n/lang-script.ts`),
 alongside `lang` and corrected by the same pre-hydration script. Both shipped locales resolve to
