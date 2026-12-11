@@ -202,6 +202,7 @@ export async function scrubBuddyTrail(
   const buddyNameMatch = buddyMemberNameMatch(ctx.fullName);
   if (buddyNameMatch) {
     const scrubbed = await tx
+      // biome-ignore lint/plugin/buddyTeamWrite: erasure redacts the erased person's name inside past team events and keeps every element, so the trail still counts the team
       .update(buddyTeamEvents)
       .set({
         memberNames: sql`(

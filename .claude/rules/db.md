@@ -27,7 +27,7 @@ barrels, bookings, seating, retention, integrations). What they do not say:
   exclusion constraint (catch 23P01), never a pre-check; service clocks inform, never gate,
   except a counter rental of life support (ADR 20260815-minimal-gear-register, amendment
   2026-10-08).
-- **Buddy teams**: every act appends to `buddy_team_events`; informs, never gates
+- **Buddy teams**: every act appends to `buddy_team_events` (Biome rule `buddyTeamWrite`); informs, never gates
   (ADR 20260804-buddy-teams).
 - **Templates are copied, then the shop's; the catalog is DiveDay's words**: a species without
   copy fails to compile (ADR 20260813-marine-life-is-diveday-copy).

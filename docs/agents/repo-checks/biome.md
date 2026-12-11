@@ -74,6 +74,10 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in a `scripts/**` overrid
 
 Refuses `.delete(peopleWithRemoved)` (or of `includingRemoved(peopleWithRemoved)`) anywhere under `src`, tests excluded. Retention prunes trails, never people, and erasure anonymizes the row in place (`src/features/records/anonymization.ts`), so every booking, waiver and roll-call mark that names a person still resolves. The one exemption carries a `biome-ignore` with its reason: `discardUnusedBuyer` in `src/db/money/orders/packages.ts` takes back the emailless buyer record a refused public order created a moment ago, before anything names it. Tests: `scripts/lint-rules/personDelete.test.mjs`.
 
+## buddyTeamWrite
+
+Refuses an `insert`, `update` or `delete` of `buddyTeamMembers` or `buddyTeamEvents` under `src` outside `src/db/boarding/buddy-teams.ts`, the seeds and tests. Every buddy-team act appends a `buddy_team_events` row (ADR 20260804-buddy-teams), and the store is the one file whose every member write records its event in the same transaction, so a team changed anywhere else leaves no trail of who paired whom. The one exemption carries a `biome-ignore` with its reason: erasure (`src/features/records/anonymize/activity.ts`) redacts an erased person's name inside past events, element for element. Retention prunes the events through its generic table list in `src/features/records/retention/store.ts`, which this rule does not read. Tests: `scripts/lint-rules/buddyTeamWrite.test.mjs`.
+
 ## openGraph
 
 Refuses an `openGraph: { … }` block under `src/app` that spreads neither `openGraphSite` (`src/lib/public-site/site-metadata.ts`) nor `sharedLinkCard` (`src/lib/public-site/marketing.ts`, which contains it plus the card image). Next merges `metadata` shallowly, so a page-level block *replaces* the root layout's and takes `og:site_name`/`og:type` with it; six pages were in that state before 2026-08-12. The failure only renders in someone else's chat window, and the e2e route lists that assert the tags are hand-maintained, so the rule is what covers a page added tomorrow. A route that must not name the site takes the `biome-ignore` hatch with its reason.

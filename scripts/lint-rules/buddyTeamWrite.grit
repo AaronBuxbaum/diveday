@@ -1,0 +1,10 @@
+language js
+
+`$_.$write($table)` where {
+  $write <: r"(?:insert|update|delete)",
+  $table <: or {
+    `buddyTeamMembers`,
+    `buddyTeamEvents`
+  },
+  register_diagnostic(span=$table, message="buddyTeamWrite: change a buddy team through @/db/boarding/buddy-teams, which appends the buddy_team_events row in the same transaction as the member write. A team changed anywhere else leaves no trail of who paired whom, and the trail is what a skipper reads after a separation.", severity="error")
+}
