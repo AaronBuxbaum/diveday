@@ -53,7 +53,7 @@ function systemText(request: ClaudeRequest): string {
 }
 
 /** The fixture answer for one request, shaped as the API answers. */
-export function fixtureMessage(request: ClaudeRequest): ClaudeMessage {
+function fixtureMessage(request: ClaudeRequest): ClaudeMessage {
   const answer = FIXTURES.get(systemText(request))?.(request) ?? {};
   const lookup =
     request.messages.length === 1 &&
@@ -102,7 +102,7 @@ function armedShops(): Set<string> {
 }
 
 /** True only inside the browser fleet's own server. */
-export function e2eFixturesAllowed(env: Environment = liveEnvironment()): boolean {
+function e2eFixturesAllowed(env: Environment = liveEnvironment()): boolean {
   return runtimeMode(env).e2eHarness;
 }
 

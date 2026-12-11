@@ -25,7 +25,7 @@ import { ALL_SWITCHES_ON, type ShopSwitchesOn } from "@/lib/shop-setup/shop-feat
  * destination is *absent* for anyone who fails the gate — never present and
  * disabled, never explained (ADR 20260724-role-gated-surfaces-hide-not-explain).
  */
-export type StaffDestinationGate =
+type StaffDestinationGate =
   | "waivers"
   | "reports"
   | "team"
@@ -42,9 +42,6 @@ export type StaffDestinationGates = Record<StaffDestinationGate, boolean>;
  * renders the nav — a badge here never runs its own query.
  */
 export type StaffDestinationBadge = "blockers";
-
-/** Counts for the badge sources above. */
-export type StaffDestinationCounts = Record<StaffDestinationBadge, number>;
 
 /**
  * What each badge's number *means*, in tone. Beside the badge sources rather
@@ -497,10 +494,7 @@ function passesGate(destination: StaffDestination, gates: StaffDestinationGates)
  * Whether the shop offers this destination at all: false only when it belongs
  * to a Features-page switch that is off (`feature-coverage.ts`).
  */
-export function staffDestinationOffered(
-  destination: StaffDestination,
-  switches: ShopSwitchesOn,
-): boolean {
+function staffDestinationOffered(destination: StaffDestination, switches: ShopSwitchesOn): boolean {
   const features = destinationSwitches(destination.id);
   return features === null || features.some((feature) => switches[feature]);
 }

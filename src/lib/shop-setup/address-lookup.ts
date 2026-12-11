@@ -315,7 +315,7 @@ export function classifyLookupError(
  * a good one is a real improvement: a shop searching for "Rainbow Reef" means
  * the one near its own boats, not the one in another hemisphere.
  */
-export type LookupBias = { longitude: number; latitude: number };
+type LookupBias = { longitude: number; latitude: number };
 
 /**
  * The anchor for a shop that has given us nothing to anchor on — a new shop

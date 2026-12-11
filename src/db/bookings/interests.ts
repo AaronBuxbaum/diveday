@@ -1220,5 +1220,3 @@ export async function unsubscribeAnytimeInterestByToken(
     );
   return context;
 }
-
-export type { Interest };

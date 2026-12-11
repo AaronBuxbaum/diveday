@@ -161,8 +161,6 @@ const operatorAlertSchema = z.discriminatedUnion("event", [
   founderDigestSchema,
 ]);
 
-export type OperatorAlertEvent = z.infer<typeof operatorAlertSchema>["event"];
-
 export const notificationSchema = z
   .discriminatedUnion("kind", [
     bookingConfirmationSchema,

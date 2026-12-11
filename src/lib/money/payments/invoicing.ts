@@ -16,7 +16,7 @@ import { logStripeRequestThrew } from "./stripe-request-log";
  * SDK's request path in ./stripe-client.ts (ADR 20261102-stripe-sdk-adapters).
  */
 
-export type InvoiceLineItem = {
+type InvoiceLineItem = {
   description: string;
   quantity: number;
   unitAmountCents: number;
@@ -86,7 +86,7 @@ export type CreateInvoiceRequest = {
   idempotencyKey: string;
 };
 
-export type CreatedInvoice = {
+type CreatedInvoice = {
   stripeCustomerId: string;
   stripeInvoiceId: string;
   /** Stripe's own invoice status right after finalize — usually "open", but "paid" for a zero-total invoice. */
@@ -104,7 +104,7 @@ export type CreateInvoiceResult =
   /** The invoice POST went out and no answer came back; it may exist. */
   | { status: "unanswered" };
 
-export type InvoiceSnapshot = {
+type InvoiceSnapshot = {
   status: string;
   hostedInvoiceUrl: string | null;
   invoicePdfUrl: string | null;
@@ -129,7 +129,7 @@ export type VoidInvoiceResult = { status: "voided" | "not_configured" | "failed"
  *   5xx or without Stripe's envelope. Stripe may have marked the invoice, so a
  *   caller must not act as though it refused.
  */
-export type MarkInvoicePaidResult = {
+type MarkInvoicePaidResult = {
   status: "paid" | "not_configured" | "refused" | "unknown";
 };
 

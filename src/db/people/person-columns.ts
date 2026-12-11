@@ -114,8 +114,8 @@
 
 import { CARD_ACTOR_COLUMNS } from "./person-columns-card-actors";
 
-export type PersonColumnKind = "subject" | "actor" | "crew" | "login";
-export type PersonColumnMerge = "move" | "refuse" | "leave" | "delete";
+type PersonColumnKind = "subject" | "actor" | "crew" | "login";
+type PersonColumnMerge = "move" | "refuse" | "leave" | "delete";
 export type PersonColumnErase = "delete" | "scrub" | "null" | "keep";
 export type PersonColumnExport = "own" | "withheld";
 

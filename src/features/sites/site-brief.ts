@@ -25,7 +25,7 @@ import type { StructuredCall } from "@/lib/ai/claude/structured";
  */
 
 export const SITE_BRIEF_FEATURE = "site_brief";
-export const SITE_BRIEF_LIMITS = { description: 1_200, marineLifeDescription: 1_200 } as const;
+const SITE_BRIEF_LIMITS = { description: 1_200, marineLifeDescription: 1_200 } as const;
 
 export const SITE_BRIEF_SYSTEM = [
   "You draft a dive site briefing for a dive shop: a short description of the dive, and a short paragraph about the marine life.",

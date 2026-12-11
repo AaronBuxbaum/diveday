@@ -128,7 +128,7 @@ export async function setCardProcessed(
 }
 
 /** A card waiting longer than this is called out on the list, never dropped from it. */
-export const CARD_TO_PROCESS_LATE_DAYS = 30;
+const CARD_TO_PROCESS_LATE_DAYS = 30;
 
 export type CardToProcess = IssuedCard & {
   what: CardWhat;

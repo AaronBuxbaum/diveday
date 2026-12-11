@@ -4,14 +4,14 @@ import { people, priorVisits } from "@/db/schema";
 import type { PreparedImport } from "@/lib/records/import";
 import { importIdentityConflicts } from "@/lib/records/import-identity";
 
-export type VisitImportOutcome = "add" | "existing" | "duplicate" | "skip";
+type VisitImportOutcome = "add" | "existing" | "duplicate" | "skip";
 export type ImportMatchRow = {
   rowNumber: number;
   outcome: ImportRowOutcome;
   visitOutcome?: VisitImportOutcome;
 };
 
-export type ImportRowOutcome = "create" | "update" | "merge" | "skip" | "conflict";
+type ImportRowOutcome = "create" | "update" | "merge" | "skip" | "conflict";
 
 /** An advisory snapshot. Commit re-reads and locks matching people in its own transaction. */
 export async function previewContactImportMatches(

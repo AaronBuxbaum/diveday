@@ -750,12 +750,12 @@ type Entry<K extends ExportTableKey> = (typeof EXPORT_TABLES)[K];
 export type ExportTableRows<K extends ExportTableKey> = Entry<K>["table"]["$inferSelect"][];
 
 /** Entries the per-diver bundle may read by the diver's own person id. */
-export type PersonScopedExportTable = {
+type PersonScopedExportTable = {
   [K in ExportTableKey]: Entry<K>["scope"] extends { personColumn: AnyPgColumn } ? K : never;
 }[ExportTableKey];
 
 /** Entries the per-diver bundle may read by the diver's own bookings. */
-export type BookingScopedExportTable = {
+type BookingScopedExportTable = {
   [K in ExportTableKey]: Entry<K>["scope"] extends { bookingColumn: AnyPgColumn } ? K : never;
 }[ExportTableKey];
 

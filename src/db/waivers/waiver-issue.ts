@@ -84,7 +84,7 @@ export type WaiverSendChannel = "email" | "sms" | "link";
  * `sent` means staff must hand over the fallback link themselves, so the UI
  * shows it rather than silently claiming an email is on its way.
  */
-export type WaiverDelivery =
+type WaiverDelivery =
   | "sent"
   | "no_email"
   /** Asked to text, but the record carries no internationally dialable number. */
@@ -266,7 +266,7 @@ function recordedDeliveryStatus(delivery: WaiverDelivery): "sent" | "failed" | "
 }
 
 /** A seat's counter queue: its shop, its departure and the seat its party is led from. */
-export type SeatCounter = { shopSlug: string; tripId: string; leadBookingId: string };
+type SeatCounter = { shopSlug: string; tripId: string; leadBookingId: string };
 
 export type IssueAndDeliverWaiverResult =
   | {
@@ -1297,7 +1297,7 @@ export async function emailFreshWaiverLink(
   return "failed";
 }
 
-export type WaiverBatchFallbackLink = {
+type WaiverBatchFallbackLink = {
   name: string;
   /** Null for a seat: nothing to hand over, only the reason (`deliverThreadLink`). */
   token: string | null;

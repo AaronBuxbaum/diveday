@@ -36,7 +36,7 @@ export type InterestReplyProviders = {
 };
 
 /** Why a reply did not go and nothing was sent. Each leaves the request as it was. */
-export type InterestReplyRefusal =
+type InterestReplyRefusal =
   | "empty"
   | "too_long"
   /** No open date request with this id at this shop: another shop's id reads the same. */

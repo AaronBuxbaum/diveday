@@ -91,7 +91,7 @@ export type CourseFormSignature = {
  * - a guardian's co-signature when the student was a minor on the day they
  *   signed (ADR 20260907-guardian-co-signature), measured in the shop's zone.
  */
-export function signatureSatisfies(
+function signatureSatisfies(
   signature: CourseFormSignature,
   form: RequiredCourseForm,
   enrollment: { shopId: string; bookingId: string; personId: string; signer: GuardianSigner },

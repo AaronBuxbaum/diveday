@@ -42,7 +42,7 @@ import { nowDate } from "@/lib/time/clock";
  *   (`user_accounts.seat_sold_email`); never answering means on.
  */
 const HOUR_MS = 60 * 60 * 1000;
-export const LOOK_BACK_MS = 3 * HOUR_MS;
+const LOOK_BACK_MS = 3 * HOUR_MS;
 const SHOWN_DEPARTURES = 40;
 
 const STAFF_SEATED_CODES = ["seat_added", "rider_added_at_dock", "seat_moved_here"] as const;
@@ -90,7 +90,7 @@ function seatSoldRecipient(roles: readonly string[]): boolean {
 }
 
 /** A recipient's answer: never answering means on. */
-export function seatSoldEmailWanted(choice: boolean | null): boolean {
+function seatSoldEmailWanted(choice: boolean | null): boolean {
   return choice ?? true;
 }
 

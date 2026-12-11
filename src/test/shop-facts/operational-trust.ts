@@ -24,14 +24,7 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { HOUR_MS } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 
-export const OPERATIONAL_STATES = [
-  "capacity",
-  "boat",
-  "historic",
-  "buddy",
-  "intro",
-  "ashore",
-] as const;
+const OPERATIONAL_STATES = ["capacity", "boat", "historic", "buddy", "intro", "ashore"] as const;
 export type OperationalState = (typeof OPERATIONAL_STATES)[number];
 
 /**

@@ -7,12 +7,9 @@
  * `pnpm check:architecture` enforces that. See ./README.md for the contract.
  */
 
-export { type FeedLabels, type FeedTrip, feedDocument } from "./feed-document";
+export { type FeedLabels, feedDocument } from "./feed-document";
 export {
-  type CalendarFeedContext,
-  type CalendarFeedSummary,
   type FeedScope,
-  type IssuedFeed,
   issueCalendarFeed,
   listCalendarFeeds,
   revokeCalendarFeeds,

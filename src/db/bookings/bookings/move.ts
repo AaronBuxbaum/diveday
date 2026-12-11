@@ -505,7 +505,7 @@ class PartyMoveRefused extends Error {
   }
 }
 
-export type MovedSeat = Extract<MoveBookingOutcome, { ok: true }> & { bookingId: string };
+type MovedSeat = Extract<MoveBookingOutcome, { ok: true }> & { bookingId: string };
 
 export type MovePartyOutcome =
   | { ok: true; moved: MovedSeat[] }

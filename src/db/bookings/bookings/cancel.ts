@@ -431,7 +431,7 @@ export async function previewPartyCancel(
  *
  * Ordered as the lead's party panel orders them (`issuePartySeatClaims`).
  */
-export async function cancelUnclaimedPartySeats(
+async function cancelUnclaimedPartySeats(
   tx: DbExecutor,
   input: { shopId: string; leadBookingId: string; tripId: string; now: Date },
 ): Promise<PartyCancelOutcome> {

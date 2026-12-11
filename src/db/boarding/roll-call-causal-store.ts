@@ -37,7 +37,7 @@ export type RollCallCausalSubject = {
 type CausalEvent = typeof rollCallEventsBothSubjects.$inferSelect;
 
 /** Recompute each subject/checkpoint/day once from its original statements. */
-export function projectCausalEvents(
+function projectCausalEvents(
   rows: readonly CausalEvent[],
   fallbackDayFor: (row: CausalEvent) => number,
   isEligible: (row: CausalEvent) => boolean,
@@ -97,7 +97,7 @@ export function projectCausalEvents(
 }
 
 /** Keep only eligible rows, replacing each day's latest row with the effective fold. */
-export function effectiveCausalRows<T extends { event: CausalEvent; day: number }>(
+function effectiveCausalRows<T extends { event: CausalEvent; day: number }>(
   rows: readonly T[],
   isEligible: (event: CausalEvent) => boolean,
 ): T[] {
@@ -133,7 +133,7 @@ export function recountKey(event: CausalEvent, day: number): string {
     day,
   );
 }
-export function recountScopeKey(
+function recountScopeKey(
   shopId: string,
   tripId: string,
   bookingId: string | null,
@@ -236,8 +236,8 @@ async function offlineSourcesForRows<T extends { event: CausalEvent; day: number
         inArray(rollCallEventsBothSubjects.shopId, shops),
         eq(rollCallEventsBothSubjects.source, "offline"),
         or(
-          seats.length ? inArray(rollCallEventsBothSubjects.bookingId, seats) : undefined,
-          crew.length ? inArray(rollCallEventsBothSubjects.crewPersonId, crew) : undefined,
+          inArray(rollCallEventsBothSubjects.bookingId, seats),
+          inArray(rollCallEventsBothSubjects.crewPersonId, crew),
         ),
       ),
     );
@@ -348,10 +348,8 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
               inArray(rollCallEventsBothSubjects.shopId, shopIds),
               eq(rollCallEventsBothSubjects.source, "live"),
               or(
-                seatIds.length ? inArray(rollCallEventsBothSubjects.bookingId, seatIds) : undefined,
-                crewIds.length
-                  ? inArray(rollCallEventsBothSubjects.crewPersonId, crewIds)
-                  : undefined,
+                inArray(rollCallEventsBothSubjects.bookingId, seatIds),
+                inArray(rollCallEventsBothSubjects.crewPersonId, crewIds),
               ),
             ),
           )

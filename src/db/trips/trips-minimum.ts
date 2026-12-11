@@ -36,7 +36,7 @@ import { firstYardDayOn, seatNotCancelled, tripSellableSeatsSql } from "./trips-
  * result rather than reporting a clean run (same rule as the series roll's
  * `deferred`).
  */
-export const MINIMUM_SEATS_SWEEP_LIMIT = 200;
+const MINIMUM_SEATS_SWEEP_LIMIT = 200;
 
 export type SweptDeparture = {
   tripId: string;

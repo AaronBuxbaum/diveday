@@ -95,7 +95,7 @@ import {
 } from "./tables";
 
 /** Whose bundle to load: one shop's whole, or one diver's own inside it. */
-export type ExportBundleScope =
+type ExportBundleScope =
   | { kind: "shop"; shopId: string }
   | { kind: "diver"; shopId: string; personId: string };
 

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { type AnyColumn, and, asc, desc, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { fareCheckouts } from "@/db/schema";
@@ -107,6 +107,10 @@ export async function processedVolumeCents(
   ).reduce((sum, lot) => sum + lot.amountCents, 0);
 }
 
+function stampedAfterFreeTime(column: AnyColumn, freeUntil: Date | null) {
+  return freeUntil ? gte(column, freeUntil) : isNotNull(column);
+}
+
 /** A visible hold, not a guessed zero-dollar receipt. */
 export async function hasIncompleteCollectionEvidence(
   db: DbExecutor,
@@ -124,9 +128,9 @@ export async function hasIncompleteCollectionEvidence(
         or(
           and(
             eq(fareCheckouts.status, "completed"),
-            gte(fareCheckouts.completedAt, freeUntil ?? new Date(0)),
+            stampedAfterFreeTime(fareCheckouts.completedAt, freeUntil),
           ),
-          gte(fareCheckouts.paidAfterCloseAt, freeUntil ?? new Date(0)),
+          stampedAfterFreeTime(fareCheckouts.paidAfterCloseAt, freeUntil),
         ),
         or(
           eq(fareCheckouts.collectionNeedsReview, true),
@@ -244,7 +248,7 @@ export async function pricingMonthsToClose(
 export function meterIdentifier(shopId: string, month: MonthRef, currency = "usd"): string {
   return `diveday-fee-${shopId}-${monthKey(month)}-${currency}`;
 }
-export function statementMonth(month: MonthRef): string {
+function statementMonth(month: MonthRef): string {
   return `${monthKey(month)}-01`;
 }
 
@@ -307,11 +311,11 @@ export async function closePricingMonth(
           or(
             and(
               eq(fareCheckouts.status, "completed"),
-              gte(fareCheckouts.completedAt, input.freeUntil ?? new Date(0)),
+              stampedAfterFreeTime(fareCheckouts.completedAt, input.freeUntil),
               lt(fareCheckouts.completedAt, window.to),
             ),
             and(
-              gte(fareCheckouts.paidAfterCloseAt, input.freeUntil ?? new Date(0)),
+              stampedAfterFreeTime(fareCheckouts.paidAfterCloseAt, input.freeUntil),
               lt(fareCheckouts.paidAfterCloseAt, window.to),
             ),
           ),
@@ -399,7 +403,7 @@ export async function closePricingMonth(
   });
 }
 
-export async function getPricingStatement(
+async function getPricingStatement(
   db: DbExecutor,
   shopId: string,
   month: string,

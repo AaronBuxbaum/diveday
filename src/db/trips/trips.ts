@@ -35,7 +35,7 @@
  * trip without the rows that make it readable as a safety document.
  */
 
-export { tripPrimarySiteId, tripVisitsSite } from "./trip-primary-site";
+export { tripPrimarySiteId } from "./trip-primary-site";
 export {
   type BoatClash,
   boatClashes,
@@ -48,18 +48,10 @@ export {
 export {
   createTrip,
   createTripOrRefusal,
-  type NewTrip,
-  type TripBoatOutOfService,
   type TripDiveDraft,
-  type TripScheduleDayInput,
 } from "./trips-create";
 export {
   type CrewClash,
-  type CrewClashOnLegs,
-  type CrewMoveConflicts,
-  type CrewMoveOutcome,
-  type CrewMoveRefusal,
-  type CrewMoveTarget,
   changeTripCrew,
   changeTripCrewOutcome,
   countCrewDeparturesNotHome,
@@ -74,8 +66,6 @@ export {
   type StaffPerson,
   setTripCrew,
   type TripCrewChange,
-  type TripCrewMemberInput,
-  type TripCrewOutcome,
   tripCrewByTrip,
 } from "./trips-crew";
 export { livePublicTripForShop, liveTrip, notRehearsal } from "./trips-live";
@@ -87,17 +77,11 @@ export {
 } from "./trips-manifest";
 export {
   cancelDeparturesBelowMinimum,
-  listDeparturesAwaitingMinimumDecision,
   listMinimumNotMetRecipients,
-  MINIMUM_SEATS_SWEEP_LIMIT,
-  type MinimumSeatsSweepResult,
-  type ReinstateTripOutcome,
   reinstateTrip,
-  type SweptDeparture,
 } from "./trips-minimum";
 export {
   bookedDiversCount,
-  type CourseSessionScope,
   countShopTrips,
   heldSeatCounts,
   listShopDayDepartures,
@@ -108,24 +92,18 @@ export {
   offsetUpcomingTripsWithCounts,
   pagedUpcomingTripsWithCounts,
   SCHEDULE_PAGE_SIZE,
-  type ShopDayDeparture,
   seatHeld,
   seatNotCancelled,
   sellableCapacity,
   shopDayTripsWithCounts,
-  type TripWithBookedCount,
   tripAssignedCrewCount,
   tripBoatCapacity,
   tripBoatCertifiedPassengers,
   tripDiveSiteSummaries,
-  tripScheduleDayCounts,
   tripSellableSeatsSql,
-  type UpcomingTripOffsetPage,
   upcomingScheduleRange,
   upcomingScheduleStats,
   upcomingSessionsByCourse,
-  type WeekBoardEntry,
-  type WeekBoardSpan,
   weekBoard,
 } from "./trips-queries";
 export {
@@ -142,10 +120,8 @@ export {
   listTripScheduleDays,
   offlineSyncTripsBelongToShop,
   type PublicCrewMember,
-  type SetParticipantTermsOutcome,
   setTripParticipantTerms,
   setTripStatus,
-  type TripConditionsPatch,
   type TripPatch,
   type TripSitePeek,
   tripCrewSpokenLanguages,
@@ -154,16 +130,13 @@ export {
   type UpdateTripOutcome,
 } from "./trips-record";
 export {
-  type CopyWeekOutcome,
   copyWeekFromYearBefore,
   countRollCallEvidence,
-  type DeleteTripOutcome,
   DUPLICATE_BOAT_OUT_OF_SERVICE,
   deleteTrip,
   departuresWeekBefore,
   duplicateTrip,
   duplicateTripOrRefusal,
-  type MoveTripOutcome,
   moveTrip,
 } from "./trips-schedule";
 export {
@@ -181,19 +154,9 @@ export {
   listOffCadenceSeriesTrips,
   listRunningPublicSeries,
   type NewTripSeries,
-  type OffCadenceSeriesTrip,
   type RunningPublicSeries,
   rollAllSeriesForward,
   rollSeriesForward,
-  type SeriesBoatOutOfService,
-  type SeriesCadencePatch,
-  type SeriesCadenceUpdate,
-  type SeriesCancelResult,
-  type SeriesCrewApplyResult,
-  type SeriesDetailApplyResult,
-  type SeriesRollResult,
-  type SeriesSweepResult,
-  type SeriesYardLine,
   setSeriesRepeat,
   setSeriesStandingCrew,
 } from "./trips-series";

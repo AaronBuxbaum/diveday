@@ -120,7 +120,7 @@ type Seeded<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>;
  * their own modules and still return nothing a later step reads: anything a
  * later step needs is made here, in the board, before the first of them runs.
  */
-export type SeedContext = {
+type SeedContext = {
   shopId: string;
   shape: SeedShape;
   initialStaffRota: boolean;

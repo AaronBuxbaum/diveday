@@ -287,7 +287,7 @@ export async function getShopReviewAggregate(
  * Not scoped by `since`: the moderation page's "this month" line is about
  * volume, and a shop's suppression share is a fact about its whole record.
  */
-export async function countSuppressedReviews(db: DbExecutor, shopId: string): Promise<number> {
+async function countSuppressedReviews(db: DbExecutor, shopId: string): Promise<number> {
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(tripReviews)
@@ -314,7 +314,7 @@ function liveReplyJoin() {
 }
 
 /** How many reviews the schedule shows at once — a curated 2x2 on wide screens. */
-export const PUBLIC_REVIEW_PAGE_SIZE = PAGE_SIZE.preview;
+const PUBLIC_REVIEW_PAGE_SIZE = PAGE_SIZE.preview;
 
 /** The full archive is still bounded, but useful enough to browse one page at a time. */
 export const PUBLIC_REVIEW_ARCHIVE_PAGE_SIZE = PAGE_SIZE.list;
@@ -443,7 +443,7 @@ export async function listPublishedShopReviews(
 }
 
 /** How many divers' words sit under a trip's plan. */
-export const SITE_REVIEW_LIMIT = 2;
+const SITE_REVIEW_LIMIT = 2;
 
 export type SiteReview = {
   id: string;
@@ -643,7 +643,7 @@ export type StaffReviewScope = "all" | "waiting" | "moderated";
  * groups and to their counts alike, so a header never counts rows the list
  * does not show.
  */
-export const STAFF_REVIEW_NARROWS = ["low", "comment"] as const;
+const STAFF_REVIEW_NARROWS = ["low", "comment"] as const;
 export type StaffReviewNarrow = (typeof STAFF_REVIEW_NARROWS)[number];
 
 /** A `?show=` value, narrowed; anything else is no narrowing. */

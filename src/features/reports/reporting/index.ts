@@ -1,19 +1,12 @@
 /** reporting public contract. Internals are imported only within this module. */
 
 export type {
-  ComparisonBaselineKind,
-  MetricComparison,
   MonthComparison,
   MonthlyReport,
-  MonthlyReportInput,
-  RatioComparison,
   ReportTrip,
 } from "./rules";
 export {
-  COUNT_SMALL_BASE,
-  compareMetric,
   compareMonthlyReports,
-  compareRatio,
   formatPercent,
   formatPercentChange,
   formatPointsChange,
@@ -23,7 +16,7 @@ export {
   summarizeMonth,
   tripFillRate,
 } from "./rules";
-export type { CertifiedHere, CrewYear, MonthlyReportTripPage, WeekdayLeadTime } from "./store";
+export type { CrewYear } from "./store";
 export {
   bookingLeadTimes,
   canPersonViewShopReports,
@@ -37,5 +30,4 @@ export {
   getYearMonthInputs,
   getYearToDate,
   pagedMonthlyReportTrips,
-  REPORT_TRIPS_PAGE_SIZE,
 } from "./store";

@@ -35,7 +35,7 @@ import { nowDate } from "@/lib/time/clock";
  * 20260731-domain-layer-copy-leaks).
  */
 
-export type WhatsAppKeyRefusal = "encryption_key_unset" | "encryption_key_invalid";
+type WhatsAppKeyRefusal = "encryption_key_unset" | "encryption_key_invalid";
 
 /**
  * Why a connection was not stored. The key refusals are about DiveDay's own

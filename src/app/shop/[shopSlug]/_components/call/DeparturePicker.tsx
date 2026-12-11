@@ -25,7 +25,7 @@ import type { CalendarDate } from "@/lib/time/calendar-date";
  */
 
 /** One departure a staffer can seat someone on. Already worded by the page. */
-export type DeparturePickerRow = {
+type DeparturePickerRow = {
   id: string;
   /** Step two, with the request carried along when there is one. */
   href: string;

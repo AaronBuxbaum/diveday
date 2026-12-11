@@ -38,14 +38,14 @@ import { rungOffsetMs } from "@/lib/trips/departure-clock";
  * A departure past the lookback is never sent: a late account of a day the
  * owner has moved on from is noise.
  */
-export const HOW_IT_WENT_LOOKBACK_MS = 48 * HOUR_MS;
+const HOW_IT_WENT_LOOKBACK_MS = 48 * HOUR_MS;
 
 /**
  * Whether this login wants the email: their own answer, else on. Only an owner
  * may open the page (`canPersonExportIncidentRecord`), so only an owner is
  * asked.
  */
-export function howItWentEmailWanted(choice: boolean | null): boolean {
+function howItWentEmailWanted(choice: boolean | null): boolean {
   return choice ?? true;
 }
 

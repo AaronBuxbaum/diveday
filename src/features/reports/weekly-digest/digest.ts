@@ -482,7 +482,7 @@ function linkedGrades(
 }
 
 /** Each section with the staff page it opens, as an absolute URL. */
-export function digestSectionsWithLinks(
+function digestSectionsWithLinks(
   sections: readonly WeeklyDigestSection[],
   origin: string,
   shopSlug: string,
@@ -507,7 +507,7 @@ export function digestSectionsWithLinks(
 }
 
 /** Where a staffer changes their own answer. */
-export function weeklyDigestSettingsPath(shopSlug: string): string {
+function weeklyDigestSettingsPath(shopSlug: string): string {
   return shopPath(shopSlug, "me", "email");
 }
 

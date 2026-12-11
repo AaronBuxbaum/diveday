@@ -2,14 +2,14 @@ import type { ComputerCsvMapping } from "./options";
 import type { ComputerImportOrigin } from "./providers";
 
 /** Parsed evidence only: no field is an operational safety input. */
-export type ComputerSourceFormat = "uddf" | "subsurface" | "csv" | "fit";
+type ComputerSourceFormat = "uddf" | "subsurface" | "csv" | "fit";
 export type ComputerSample = { seconds: number; depthMeters: number; temperatureC?: number };
 export type ComputerGas = {
   id: string;
   oxygenFraction: number | null;
   heliumFraction: number | null;
 };
-export type ComputerTank = {
+type ComputerTank = {
   gasId: string | null;
   volumeLiters: number | null;
   startPressureBar: number | null;

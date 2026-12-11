@@ -104,7 +104,7 @@ export function throttledLinkDoor(
 }
 
 /** What `run` is told besides the opened door: the bound value as parsed, and the form as posted. */
-export type TokenRequest<Bound extends z.ZodType> = {
+type TokenRequest<Bound extends z.ZodType> = {
   readonly bound: z.output<Bound>;
   readonly form: FormData;
 };

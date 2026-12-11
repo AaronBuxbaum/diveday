@@ -66,7 +66,7 @@ import { INVITE_SUGGESTIONS_SHOWN, inviteCooldownStart } from "./rules";
  * the least likely to want the course (review F2; the course ladder is that
  * list).
  */
-export type InviteSuggestion = { personId: string; fullName: string; lastDivedAt: Date };
+type InviteSuggestion = { personId: string; fullName: string; lastDivedAt: Date };
 
 export type InviteSuggestions = {
   siteName: string;
@@ -159,7 +159,7 @@ export async function invitedWithinCooldown(
  * people `exclude` names left out. The shared core of the departure's
  * suggestions and the quiet day's rows.
  */
-export async function pastDiversOfSite(
+async function pastDiversOfSite(
   db: DbExecutor,
   input: { shopId: string; diveSiteId: string; now: Date; exclude: Iterable<string> },
 ): Promise<InviteSuggestion[]> {

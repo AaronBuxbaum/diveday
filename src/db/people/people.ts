@@ -18,7 +18,7 @@ import { storedPhone } from "./person-phone";
 type PersonRoleName = typeof personRoles.$inferInsert.role;
 
 /** What a door may set at birth beyond the four things every person has. */
-export type NewPersonFields = Partial<
+type NewPersonFields = Partial<
   Omit<
     typeof peopleWithRemoved.$inferInsert,
     "id" | "shopId" | "fullName" | "email" | "phone" | "origin" | "createdAt" | "deletedAt"

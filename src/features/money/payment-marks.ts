@@ -187,7 +187,7 @@ export async function getTripRosterWithPaymentMarks(db: AppDb, shopId: string, t
   };
 }
 
-export type PartyShareLine = PartyShare & { personName: string };
+type PartyShareLine = PartyShare & { personName: string };
 
 export type PartySplitRead =
   | { kind: "split"; shares: PartyShareLine[]; unspentCents: number; owedCents: number }

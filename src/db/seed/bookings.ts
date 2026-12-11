@@ -53,14 +53,12 @@ const DEMO_GUARDIANS: Record<string, { name: string; relationship: "parent" | "l
  * sails it after the day boats), so she is never aboard a night boat.
  */
 export const DEMO_REEF_DIVER_INDEXES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-
 /**
  * A fixed booking id on the seeded reef trip, so a signed recap link can be
  * minted deterministically for the demo (visual tests, screenshots) without
  * querying a random-uuid booking out of the running server. Real bookings keep
  * their `defaultRandom` ids; only this one demo row is pinned.
  */
-export { DEMO_RECAP_BOOKING_ID } from "./identifiers";
 
 /**
  * The pinned recap diver's own dive computer, imported by staff the way the Computer dives page

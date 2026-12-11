@@ -20,7 +20,7 @@ import {
 
 export const RENTAL_NOTE_FEATURE = "gear_text";
 
-export const RENTAL_SIZE_FIELDS = [
+const RENTAL_SIZE_FIELDS = [
   "bcdSize",
   "wetsuitSize",
   "drysuitSize",

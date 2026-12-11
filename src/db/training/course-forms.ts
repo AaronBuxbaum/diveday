@@ -1091,7 +1091,7 @@ async function enrollmentFor(
  * placeholders filled, and what is missing — `guardian_missing` when the
  * student already signed and only a parent's signature is owed.
  */
-export type CourseFormToSign = RequiredCourseForm & { body: string; gap: CourseFormGap };
+type CourseFormToSign = RequiredCourseForm & { body: string; gap: CourseFormGap };
 
 export type CourseFormsForBooking = {
   enrollment: Enrollment;

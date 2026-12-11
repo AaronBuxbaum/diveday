@@ -394,7 +394,7 @@ export async function setShopFreeTerm(
 }
 
 /** The stored plan fields `effectivePricing` reads, off a row (or none). */
-export function storedPricing(row: ShopSubscriptionRow | null): StoredPricing | null {
+function storedPricing(row: ShopSubscriptionRow | null): StoredPricing | null {
   if (!row) return null;
   return {
     plan: row.pricingPlan,

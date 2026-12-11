@@ -39,7 +39,7 @@ import { hasSailed } from "@/lib/trips/trips";
  */
 
 /** Why a tap did not land. Each one is a fact about the request, never about the reef. */
-export type TripSightingRefusal =
+type TripSightingRefusal =
   | "unknown_trip"
   | "unknown_site"
   | "unknown_recorder"

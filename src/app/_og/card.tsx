@@ -143,7 +143,7 @@ export const OG_CACHE = {
 } as const;
 
 /** The promise DiveDay's *own* cards close on. Never a shop's. */
-export const OG_TAGLINE = "A calmer way to run a dive day";
+const OG_TAGLINE = "A calmer way to run a dive day";
 
 /** A card's bottom line: the tagline, or the one fact that earns the slot. */
 export function ogFooter(text: string = OG_TAGLINE) {

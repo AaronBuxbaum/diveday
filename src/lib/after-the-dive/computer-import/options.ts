@@ -1,7 +1,5 @@
 import { safeComputerCsvColumn as safeCsvColumn } from "@/lib/after-the-dive/computer-csv-columns";
 
-export { safeComputerCsvColumn as safeCsvColumn } from "@/lib/after-the-dive/computer-csv-columns";
-
 import { refuse } from "./types";
 
 /** Explicit staff choices for a generic CSV; this is not a vendor export mapping. */

@@ -28,7 +28,6 @@ export {
 } from "./settle";
 export {
   type CheckoutPromo,
-  type StartCheckoutInput,
   type StartCheckoutOutcome,
   startBookingCheckout,
 } from "./start";

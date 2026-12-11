@@ -64,7 +64,7 @@ export function statusRowText(t: StaffTranslator, row: DiverStatusRow): string {
  * JavaScript at all. `collect` is the exception: an order is a page of its own
  * and stays first-class on the Orders ledger.
  */
-export const STATUS_TARGET_ANCHORS: Record<
+const STATUS_TARGET_ANCHORS: Record<
   Exclude<DiverStatusTarget, "collect" | "open_booking" | "open_course_roster">,
   string
 > = {

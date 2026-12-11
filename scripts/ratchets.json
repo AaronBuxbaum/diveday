@@ -355,7 +355,6 @@
           "src/db/after-the-dive/executed-dives.test.ts": "1084 -> 1094",
           "src/db/boarding/participant-types.test.ts": "1191 -> 1196",
           "src/db/people/diver-merge.test.ts": "1154 -> 1158",
-          "src/db/platform/operations.ts": "1125 -> 1137",
           "src/db/safety/incident-reports.test.ts": "966 -> 972",
           "src/db/waivers/waivers-completion.ts": "1509 -> 1515",
           "src/features/boarding/check-in/store.test.ts": "1196 -> 1200",
@@ -378,18 +377,12 @@
         }
       },
       {
-        "why": "the meeting-day helpers take the marks they read; the extra argument re-wraps lines",
-        "files": {
-          "src/db/boarding/roll-call-causal-store.ts": "958 -> 961"
-        }
-      },
-      {
         "why": "the people table export became peopleWithRemoved (the live_people view took the old name); Biome re-wrapped lines around the longer name",
         "files": {
           "src/db/boarding/buddy-teams.test.ts": "968 -> 989",
           "src/db/boarding/buddy-teams.ts": "1281 -> 1283",
           "src/db/boarding/manifests.test.ts": "3590 -> 3595",
-          "src/db/boarding/roll-call-causal-store.ts": "961 -> 964",
+          "src/db/boarding/roll-call-causal-store.ts": "959 -> 962",
           "src/db/bookings/booking-capabilities.ts": "1453 -> 1459",
           "src/db/bookings/bookings.test.ts": "3513 -> 3575",
           "src/db/bookings/interest-offers.optout.test.ts": "0 -> 905",
@@ -402,7 +395,7 @@
           "src/db/money/orders.test.ts": "3175 -> 3180",
           "src/db/people/diver-merge.test.ts": "1158 -> 1209",
           "src/db/people/diver-merge.ts": "1324 -> 1333",
-          "src/db/platform/operations.ts": "1137 -> 1154",
+          "src/db/platform/operations.ts": "1126 -> 1143",
           "src/db/safety/fly-safe-correction.ts": "1151 -> 1154",
           "src/db/schema/bookings.ts": "956 -> 970",
           "src/db/schema/core.ts": "982 -> 993",
@@ -484,12 +477,12 @@
     "src/db/boarding/manifests.test.ts": 3595,
     "src/db/boarding/participant-types.test.ts": 1196,
     "src/db/boarding/readiness.test.ts": 1323,
-    "src/db/boarding/roll-call-causal-store.ts": 964,
+    "src/db/boarding/roll-call-causal-store.ts": 962,
     "src/db/bookings/booking-capabilities.ts": 1459,
     "src/db/bookings/bookings.test.ts": 3575,
     "src/db/bookings/interest-offers.optout.test.ts": 905,
     "src/db/bookings/interest-offers.ts": 1127,
-    "src/db/bookings/interests.ts": 1224,
+    "src/db/bookings/interests.ts": 1222,
     "src/db/certifications/self-declared-cards.test.ts": 1891,
     "src/db/export/index.test.ts": 944,
     "src/db/export/index.ts": 1659,
@@ -504,7 +497,7 @@
     "src/db/people/diver-merge.test.ts": 1209,
     "src/db/people/diver-merge.ts": 1333,
     "src/db/people/person-columns.ts": 1825,
-    "src/db/platform/operations.ts": 1154,
+    "src/db/platform/operations.ts": 1143,
     "src/db/safety/fly-safe-correction.ts": 1154,
     "src/db/safety/incident-reports.test.ts": 972,
     "src/db/safety/incident-reports.ts": 1618,
@@ -526,7 +519,7 @@
     "src/db/trips/trips-crew.test.ts": 1436,
     "src/db/trips/trips-crew.ts": 1525,
     "src/db/trips/trips-queries.test.ts": 1176,
-    "src/db/trips/trips-queries.ts": 1600,
+    "src/db/trips/trips-queries.ts": 1579,
     "src/db/trips/trips-record.ts": 1527,
     "src/db/trips/trips-series.test.ts": 1284,
     "src/db/trips/trips-series.ts": 1794,
@@ -571,7 +564,7 @@
     "src/i18n/label-maps.test.ts": 1217,
     "src/i18n/today-labels.ts": 1353,
     "src/lib/boarding/manifests.test.ts": 1013,
-    "src/lib/boarding/manifests.ts": 1241,
+    "src/lib/boarding/manifests.ts": 1217,
     "src/lib/boarding/offline-manifests.test.ts": 2045,
     "src/lib/boarding/offline-manifests.ts": 1832,
     "src/lib/boarding/readiness.test.ts": 1554,
@@ -693,7 +686,7 @@
       }
     ],
     "src/app/(token)": 22037,
-    "src/app/s": 21677
+    "src/app/s": 21659
   },
   "unknown-casts": {
     "//": "`as unknown as` casts left in production src, per file. Written by `node scripts/check-unknown-casts.mjs --write`. This number may only go down — see scripts/check-unknown-casts.mjs.",

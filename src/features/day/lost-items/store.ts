@@ -40,7 +40,7 @@ import { containsLink } from "@/lib/trips/departure-notes";
  */
 
 /** The longest description, matching the table's check. */
-export const LOST_ITEM_DESCRIPTION_MAX = 120;
+const LOST_ITEM_DESCRIPTION_MAX = 120;
 
 export type LostItemDescriptionProblem = "empty" | "too_long" | "link";
 
@@ -304,8 +304,6 @@ export async function listTripLostItems(db: DbExecutor, shopId: string, tripId: 
     .orderBy(desc(lostItems.createdAt));
 }
 
-export type TripLostItem = Awaited<ReturnType<typeof listTripLostItems>>[number];
-
 /** The shop's open items across every departure, newest first. */
 export async function listOpenLostItems(db: DbExecutor, shopId: string) {
   return db
@@ -317,8 +315,6 @@ export async function listOpenLostItems(db: DbExecutor, shopId: string) {
     .orderBy(desc(lostItems.createdAt))
     .limit(200);
 }
-
-export type OpenLostItem = Awaited<ReturnType<typeof listOpenLostItems>>[number];
 
 /**
  * **What is waiting for each of these people**: their
@@ -358,7 +354,7 @@ export async function openLostItemsByPerson(
 }
 
 /** How long an item nobody owns keeps a place in Today's count. */
-export const UNCLAIMED_LOST_ITEM_COUNTED_MS = 30 * DAY_MS;
+const UNCLAIMED_LOST_ITEM_COUNTED_MS = 30 * DAY_MS;
 
 /**
  * How many found items are still waiting to go home (Today's row): every

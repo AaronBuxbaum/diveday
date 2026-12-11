@@ -97,7 +97,7 @@ export const DIVER_MERGE_FIELDS = [
   "rentalFit",
 ] as const;
 export type DiverMergeField = (typeof DIVER_MERGE_FIELDS)[number];
-export type DiverMergeSideChoice = "survivor" | "source";
+type DiverMergeSideChoice = "survivor" | "source";
 export type DiverMergeChoices = Partial<Record<DiverMergeField, DiverMergeSideChoice>>;
 
 /**
@@ -388,7 +388,7 @@ function oldestDate(left: Date | null, right: Date | null): Date | null {
 type PersonRow = typeof peopleWithRemoved.$inferSelect;
 
 /** A departure both records hold a seat on, cancelled or not. */
-export type DiverMergeSharedDeparture = {
+type DiverMergeSharedDeparture = {
   tripId: string;
   title: string;
   startsAt: Date;
@@ -417,7 +417,7 @@ type MergeAssessment =
     };
 
 /** What a record's releases say about its medical answers, per side of the preview. */
-export type DiverMergeMedicalFlags = {
+type DiverMergeMedicalFlags = {
   /** A medical answer still waiting on a physician (`isUnresolvedMedicalHold`). */
   openMedicalHold: boolean;
   /** A physician declined to clear it, and nothing newer has (`isStandingRefusal`). */
@@ -659,7 +659,7 @@ async function assessMerge(
 }
 
 /** The sizes half of a rental fit profile: what the preview compares and shows. */
-export type DiverMergeRentalFit = {
+type DiverMergeRentalFit = {
   bcdSize: string | null;
   wetsuitSize: string | null;
   drysuitSize: string | null;

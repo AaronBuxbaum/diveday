@@ -577,7 +577,7 @@ export const DIVE_SITE_CREATURE_IMPORT_COLUMNS = [
 
 type CreatureColumn = (typeof DIVE_SITE_CREATURE_IMPORT_COLUMNS)[number];
 
-export type PreparedDiveSiteCreatureRow = {
+type PreparedDiveSiteCreatureRow = {
   /** 1-based, counting the header. */
   rowNumber: number;
   /** The bundle's site id: a key into the sites file, never a value written. */

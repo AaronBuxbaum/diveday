@@ -58,7 +58,7 @@ import {
 } from "@/lib/platform/attempts";
 import { nowDate } from "@/lib/time/clock";
 
-export type StuckPaymentOperation = {
+type StuckPaymentOperation = {
   intent: PaymentOperationIntent;
   tripId: string | null;
   tripTitle: string | null;

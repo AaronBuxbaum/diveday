@@ -30,19 +30,15 @@ import type { BuilderWeek, WeekDeparture } from "./WeekBoard";
 import { WeekBoard } from "./WeekBoard";
 
 export type {
-  BuilderBoatOption,
   BuilderCopy,
-  BuilderCourseOption,
   BuilderInitialCourse,
   BuilderInitialSite,
   BuilderMoreOptions,
-  BuilderOption,
   BuilderOptions,
   BuilderPattern,
   BuilderPriceInput,
   BuilderRequestPlan,
   BuilderTideWindowInput,
-  DiveMode,
 } from "./builder-types";
 
 /**
@@ -586,7 +582,13 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
     open: string | null;
     underOpenAdd: ScheduleBuilderContext["openAdd"];
   } | null>(null);
-  if (choice !== null && choice.underOpenAdd !== openAdd) setChoice(null);
+  if (choice !== null && choice.underOpenAdd !== openAdd) {
+    setChoice(
+      openAdd === "closed"
+        ? { open: choice.open === "add:top" ? null : choice.open, underOpenAdd: openAdd }
+        : null,
+    );
+  }
   const open = choice !== null && choice.underOpenAdd === openAdd ? choice.open : askedByUrl;
   const setOpen = useCallback(
     (next: string | null | ((current: string | null) => string | null)) =>

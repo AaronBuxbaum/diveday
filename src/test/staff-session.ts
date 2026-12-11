@@ -87,7 +87,7 @@ export function staffSession(input: {
 }
 
 /** The prefix the `next/navigation` mock in each authz test throws with. */
-export const REDIRECT_PREFIX = "REDIRECT:";
+const REDIRECT_PREFIX = "REDIRECT:";
 
 /**
  * Where the action sent staff. `redirect()` unwinds a server action by throwing,

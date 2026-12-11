@@ -52,7 +52,7 @@ export type DepartureShape = {
 
 /** The only default we assume about a departure: a common 12-seat starting point. */
 export const DEFAULT_DEPARTURE_CAPACITY = 12;
-export const MAX_DEPARTURE_CAPACITY = 60;
+const MAX_DEPARTURE_CAPACITY = 60;
 
 export type RequestAdvisor = (
   requests: readonly RequestAdvisorInput[],

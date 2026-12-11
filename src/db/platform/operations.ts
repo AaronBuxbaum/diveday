@@ -32,7 +32,7 @@ import { offsetPage, PAGE_SIZE } from "./paging";
  * handoff boundary rules out a durable per-person account of it. Desk-flagged *trail* codes (a
  * check-in, a seat added) are trail lines and stay.
  */
-export function onTheTrail() {
+function onTheTrail() {
   return notInArray(activityEventsAllAudiences.code, [...DESK_ONLY_CODES]);
 }
 
@@ -870,17 +870,6 @@ export async function pagedDiverActivity(
         : [],
   });
 }
-
-/**
- * A line on a departure's trail, and the names it needs **beyond the actor**.
- *
- * The actor is not in here because the caller does not know it: this function
- * looks the name up, in the same query that proves the trip is this shop's and
- * still live. Everything else the sentence needs comes from the call site,
- * typed per code so a sentence about a crew member cannot be filed with a
- * diver's name in it.
- */
-export type TripActivityEntry = RosterTripActivityEntry | OtherTripActivityEntry;
 
 /**
  * **A line that changes who is aboard** (`ROSTER_CHANGE_CODES`): the departure

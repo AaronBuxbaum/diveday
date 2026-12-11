@@ -190,5 +190,3 @@ export function rowHeader(seat: RowHeaderInput, { omitName = false }: { omitName
   ]);
   return { headerLeft, headerBadges };
 }
-
-export type RowHeader = ReturnType<typeof rowHeader>;

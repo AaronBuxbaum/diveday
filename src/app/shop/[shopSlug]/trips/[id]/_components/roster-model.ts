@@ -552,7 +552,7 @@ type WaiverControlKeys = {
   | { action: null }
 );
 
-export type WaiverControl = WaiverControlKeys & { label: string; hint?: string };
+type WaiverControl = WaiverControlKeys & { label: string; hint?: string };
 
 const WAIVER_CONTROL_KEYS: Record<WaiverStanding, WaiverControlKeys> = {
   none: {
@@ -862,5 +862,3 @@ export function groupRoster({
     sailedMeta: undefined as string | undefined,
   };
 }
-
-export type RosterGroups = ReturnType<typeof groupRoster>;
