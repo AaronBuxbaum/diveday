@@ -27,7 +27,7 @@ import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export
 import { DRILL_KINDS } from "@/lib/safety/safety-drills";
 import type { RecoveryOutcome } from "@/lib/trips/disruption-recovery";
 import { bookings } from "./bookings";
-import { appNowTimestamp } from "./columns";
+import { appNowTimestamp, checkpointKnown } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { boats, tripsWithDeleted } from "./trips";
 
@@ -206,6 +206,7 @@ export const rollCallEventsBothSubjects = pgTable(
     // every shop's rows; a (shop_id, …) composite cannot serve that probe.
     // `people-fk-indexes.test.ts` holds the list.
     index("roll_call_events_recorded_by_person_id_idx").on(table.recordedByPersonId),
+    checkpointKnown("roll_call_events_checkpoint_known", table.checkpoint),
     index("roll_call_events_crew_person_id_idx").on(table.crewPersonId),
     // The self-reference's probe: a demo shop's ledger delete checks it per row.
     index("roll_call_events_retracts_event_id_idx").on(table.retractsEventId),
@@ -356,8 +357,6 @@ export const preDepartureChecklistItems = pgTable(
     index("pre_departure_checklist_items_shop_order_idx")
       .on(table.shopId, table.sortOrder, table.createdAt)
       .where(sql`${table.deletedAt} is null`),
-    // A shop retyping the same line twice is a mistake, not a second item —
-    // mirrors gear_items_shop_label_unique.
     uniqueIndex("pre_departure_checklist_items_shop_label_unique")
       .on(table.shopId, table.label)
       .where(sql`${table.deletedAt} is null`),
@@ -464,6 +463,7 @@ export const rollCallDeckCounts = pgTable(
       table.seq,
     ),
     check("roll_call_deck_counts_counted_range", sql`${table.counted} between 0 and 999`),
+    checkpointKnown("roll_call_deck_counts_checkpoint_known", table.checkpoint),
   ],
 );
 
