@@ -135,6 +135,18 @@ describe("serverExport", () => {
     expect(refusals({ [file]: body }, "serverExport")).not.toEqual([]);
   });
 
+  it("refuses a name riding on a before-sign-in action's export", () => {
+    const file = "src/app/sign-in/actions.ts";
+    const body = `"use server";\n\nexport const authenticate = async () => true,\n  rider = async (fd) => fd;\n`;
+    expect(refusals({ [file]: body }, "serverExport")).toEqual([`${file}:3`]);
+  });
+
+  it("leaves a before-sign-in action written as a const alone", () => {
+    const file = "src/app/sign-in/actions.ts";
+    const body = `"use server";\n\nexport const authenticate = async () => {\n  const inner = 1;\n  return inner;\n};\n`;
+    expect(refusals({ [file]: body }, "serverExport")).toEqual([]);
+  });
+
   it("refuses a new hand-written action in a file that holds a before-sign-in one", () => {
     const file = "src/app/actions/passkeys.ts";
     const body = `"use server";\n\nexport async function beginPasskeySignInAction() {}\nexport async function wipeEverythingAction() {}\n`;

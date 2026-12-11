@@ -14,12 +14,28 @@ pattern written_before_sign_in() {
   r"(?s)export\s+(?:async\s+function|const)\s+(?:authenticate|confirmSignIn|cancelSignIn|requestMagicSignIn|redeemMagicSignIn|requestPasswordReset|submitSetupRequestAction|onboardAction|startGroupListAction|setLocaleAction|beginPasskeySignInAction|completePasskeySignInAction|enterDemoAction|enterPreviewAction)\b.*"
 }
 
+pattern declares_before_sign_in_name() {
+  r"(?s)(?:authenticate|confirmSignIn|cancelSignIn|requestMagicSignIn|redeemMagicSignIn|requestPasswordReset|submitSetupRequestAction|onboardAction|startGroupListAction|setLocaleAction|beginPasskeySignInAction|completePasskeySignInAction|enterDemoAction|enterPreviewAction)\b.*"
+}
+
 pattern use_server_file() { r"(?s)(?:\s|//[^\n]*\n|/\*.*?\*/)*[\"']use server[\"'].*" }
 
 or {
   JsExport() as $export where {
     $program <: use_server_file(),
-    not and { $filename <: before_sign_in(), $export <: written_before_sign_in() },
+    not and {
+      $filename <: before_sign_in(),
+      $export <: written_before_sign_in(),
+      not $export <: contains JsVariableDeclarator() as $rider where {
+        not $rider <: declares_before_sign_in_name(),
+        not $rider <: within or {
+          JsArrowFunctionExpression(),
+          JsFunctionExpression(),
+          JsMethodObjectMember(),
+          JsFunctionDeclaration()
+        }
+      }
+    },
     or {
       not $export <: r"(?s)export\s+(?:const\s+\w+\s*=\s*define(?:Token)?(?:Action|Answer)\(.*|type\s.*|interface\s.*)",
       $export <: contains JsVariableDeclarator() as $declared where {

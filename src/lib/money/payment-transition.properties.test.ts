@@ -27,7 +27,7 @@ const arbCurrent: fc.Arbitrary<CurrentPayment> = fc.record({
 });
 const arbMove: fc.Arbitrary<PaymentMove> = fc.record({
   status: arbStatus,
-  takesNewMoney: fc.boolean(),
+  takesNewMoney: fc.option(fc.boolean(), { nil: undefined }),
 });
 const isNewHandReceiptAfterRefund = (
   current: CurrentPayment,
@@ -36,7 +36,7 @@ const isNewHandReceiptAfterRefund = (
 ) =>
   by === "hand" &&
   current.status === "refunded" &&
-  next.takesNewMoney &&
+  next.takesNewMoney === true &&
   (next.status === "paid" || next.status === "deposit_paid");
 
 describe("paymentTransitionRefusal", () => {
@@ -66,7 +66,7 @@ describe("paymentTransitionRefusal", () => {
       fc.pre(!isFinalPaymentStatus(next.status));
       const allowed = paymentTransitionAllowed({ status: "refunded", provider }, next, "hand");
       expect(allowed).toBe(
-        next.takesNewMoney && (next.status === "paid" || next.status === "deposit_paid"),
+        next.takesNewMoney === true && (next.status === "paid" || next.status === "deposit_paid"),
       );
       expect(paymentTransitionAllowed({ status: "waived", provider }, next, "hand")).toBe(false);
       expect(paymentTransitionAllowed({ status: "refunded", provider }, next, "provider")).toBe(
