@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
 import {
   type IssuedCapability,
@@ -14,7 +14,6 @@ import {
   bookings,
   departureNotes,
   includingRemoved,
-  lostItems,
   notificationSendQueue,
   people,
   peopleWithRemoved,
@@ -387,17 +386,4 @@ export async function listDepartureNotes(db: DbExecutor, shopId: string, tripId:
     )
     .where(and(eq(departureNotes.shopId, shopId), eq(departureNotes.tripId, tripId)))
     .orderBy(asc(departureNotes.sentAt));
-}
-
-/**
- * Clear a demo shop's held sends and the desk records a departure leaves
- * (notes sent, items found), for the seeds' resets. The held sends lead,
- * since a held departure note is the one way a note row is written.
- */
-export async function deleteHeldSendsAndDeskRows(db: DbExecutor, shopId: string): Promise<void> {
-  await db
-    .delete(notificationSendQueue)
-    .where(and(eq(notificationSendQueue.shopId, shopId), isNotNull(notificationSendQueue.intent)));
-  await db.delete(lostItems).where(eq(lostItems.shopId, shopId));
-  await db.delete(departureNotes).where(eq(departureNotes.shopId, shopId));
 }

@@ -1,5 +1,6 @@
 import { hash } from "bcryptjs";
-import { and, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
+import { and, eq, inArray, notInArray, or, type SQL } from "drizzle-orm";
+import { getTableConfig } from "drizzle-orm/pg-core";
 import { demoIllustration } from "@/content/demo-illustrations";
 import type { DbExecutor } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
@@ -8,132 +9,18 @@ import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { clearCompletedDemoPhotoObligations } from "@/db/demo/private-photo-demo-guard";
 import { syncDemoStripeAccount } from "@/db/money/stripe-accounts";
 import { isTransactionExecutor, isUniqueConstraintViolation } from "@/db/platform/query-helpers";
-import { deleteDemoSafetyTrail } from "@/db/safety/incident-reports";
 import {
-  accountSecurity,
-  accountSessions,
-  accountStepUps,
-  activityEventsAllAudiences,
-  authProviderAccounts,
   authVerifications,
-  boatSnags,
   boats,
-  bookingArrivalEvents,
-  bookingCapabilities,
-  bookingReferrals,
-  bookings,
-  buddyTeamEvents,
-  buddyTeamMembers,
   capabilities,
-  cards,
-  checkoutBookingsOfEitherPurpose,
-  checkoutsOfEitherPurpose,
-  collectionEntries,
-  computerDiveProfiles,
-  computerDives,
-  computerImportBatches,
-  courseElearningCodes,
-  courseFormRecords,
-  courseFormRequirements,
-  courseForms,
-  courseFormVersions,
-  courseSessionProgress,
-  courses,
-  crewAssignmentRequests,
-  crewAvailabilityBlocks,
-  customerGearItems,
-  deals,
-  departureBoatSafetySnapshots,
-  diveNotMadeEvents,
-  divePackageEntitlements,
-  diveParticipationNotes,
-  diveSiteCreatures,
-  diveSites,
-  executedDives,
-  formDrafts,
-  gearItems,
-  gearReservations,
-  gearServiceEvents,
-  importedPaymentHistory,
-  inboundMessages,
-  includingDeleted,
   includingRemoved,
-  integrationDeliveries,
-  integrationEvents,
-  integrationOauthStates,
-  interests,
-  internalNotes,
-  marineLifeRequests,
-  mediaDeletionAttempts,
-  notificationDeliveries,
-  notificationSendQueue,
-  orderLineItems,
-  orders,
-  packageGifts,
-  paymentDisputes,
-  paymentOperationIntents,
   peopleWithRemoved,
   personRoles,
-  platformBackupProgress,
-  preDepartureCheckEvents,
-  priorGearAssignments,
-  priorVisits,
-  processorErasureObligations,
-  recapPhotos,
-  recapPulses,
-  recoveryActivities,
-  recoveryActivityEvents,
-  recoveryActivityOffers,
-  recoveryActivityParticipants,
-  rentalFitProfiles,
-  reviewModerationEvents,
-  reviewReplies,
-  rollCallDeckCounts,
-  safetyDrillParticipants,
-  safetyDrills,
-  shopBackupDeliveryClaims,
-  shopStripeAccounts,
   shops,
-  shopTextTranslations,
-  staffCredentials,
-  staffReplies,
   staffShifts,
-  stripePayouts,
-  stripeRefundFailures,
-  todayReadMarks,
-  tripAssignments,
-  tripBlowoutDivers,
-  tripBlowouts,
-  tripChangeEvents,
-  tripConservation,
-  tripCreditEntries,
-  tripDives,
-  tripHelpRequests,
-  tripRecapPhotos,
-  tripRequirements,
-  tripReviews,
-  tripSeries,
-  tripSeriesCrew,
-  tripSeriesSkips,
-  tripSightings,
-  tripStageEvents,
-  tripsWithDeleted,
   userAccounts,
-  waiverDeliveries,
-  waiverDrafts,
-  waiverMaterialityDecisions,
-  waiverRecords,
-  waiverSealAcknowledgements,
   waiverTemplates,
-  walletPasses,
-  walletPassRegistrations,
-  workOrderCare,
-  workOrderEvents,
-  workOrderItems,
-  workOrderLines,
-  workOrders,
 } from "@/db/schema";
-import { deleteHeldSendsAndDeskRows } from "@/db/trips/departure-notes";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { reusablePurposes } from "@/lib/accounts/capabilities";
 import { crewPublicNameToStore } from "@/lib/crew-and-boats/crew-public-name";
@@ -152,8 +39,10 @@ import { seedListedShops } from "./listed-shops";
 import { seedPackages } from "./packages";
 import { seedPreDepartureChecklist } from "./pre-departure-checklist";
 import { dressPreviewShop, undressPreviewBoats } from "./preview-day";
+import { RESET_KEEPS, RESET_PERSON_SCOPED } from "./reset-keeps";
 import { type SeedShape, seedDemoSchedule, shapeHas } from "./schedule";
 import { DEMO_SHOP_BRAND, DEMO_SHOP_DESK, demoShopSwitches } from "./shop-brand";
+import { deleteShopRows, shopTable } from "./shop-rows";
 import { seedStaffPortraits } from "./staff-portraits";
 import { seedStaffProfiles } from "./staff-profiles";
 
@@ -873,19 +762,6 @@ export async function createDemoShop(
 }
 
 /**
- * A card dispute (ADR 20261009-stripe-reversals-reach-diveday) and a failed
- * refund each name the order or checkout they are about, and a
- * failed refund its seat, so both go before those.
- */
-async function deleteStripeReversals(db: DbExecutor, shopId: string): Promise<void> {
-  await db.delete(paymentDisputes).where(eq(paymentDisputes.shopId, shopId));
-  await db.delete(stripeRefundFailures).where(eq(stripeRefundFailures.shopId, shopId));
-  // A payout names no order or seat (ADR 20261012-payouts-reach-diveday); it
-  // goes with the money it reported.
-  await db.delete(stripePayouts).where(eq(stripePayouts.shopId, shopId));
-}
-
-/**
  * Restore the demo playground to its seeded state. Wipes everything a visitor
  * can touch — trips and their sessions, bookings and everything hanging off
  * them (waivers, roll call), the course catalog, cards, rental fit,
@@ -894,8 +770,8 @@ async function deleteStripeReversals(db: DbExecutor, shopId: string): Promise<vo
  * template, staff, and their logins are deliberately left in place so the demo
  * session stays valid (docs ADR 20260718-demo-mode).
  *
- * Deletes run children-first so foreign keys never block a reset, however far
- * a visitor drove the tool (signed a waiver, saved a fit, ran roll call).
+ * Deletes run in the foreign-key order `deleteShopRows` derives from the
+ * schema; what a reset keeps is `RESET_KEEPS` and `RESET_PERSON_SCOPED`.
  *
  * Two halves: {@link clearDemoSchedule} takes the shop down to what a reset
  * keeps, and {@link reseedClearedDemoSchedule} writes the seeded schedule back.
@@ -943,108 +819,38 @@ export async function clearDemoSchedule(
     return db.transaction((tx) => clearDemoSchedule(tx, shopId));
   }
   await clearCompletedDemoPhotoObligations(db, shopId);
-  // The demo shop is excluded from platform backup, but clear its scheduler
-  // checkpoint with the rest of its resettable state if a local run wrote one.
-  await db.delete(platformBackupProgress).where(eq(platformBackupProgress.shopId, shopId));
-  await db.delete(collectionEntries).where(eq(collectionEntries.shopId, shopId));
-  await db.delete(shopBackupDeliveryClaims).where(eq(shopBackupDeliveryClaims.shopId, shopId));
-  const shopTrips = await db
-    .select({ id: tripsWithDeleted.id })
-    .from(includingDeleted(tripsWithDeleted))
-    .where(eq(tripsWithDeleted.shopId, shopId));
-  const tripIds = shopTrips.map((t) => t.id);
-
-  // Booking- and trip-dependent operational history first. Delete order is a
-  // topological sort of the foreign-key graph: every table that references
-  // bookings, trips, or people must be cleared before those parents. A missing
-  // child here surfaces as an FK-violation mid-run — e.g. a waitlist entry or
-  // order left behind blocks the trips/bookings delete and dirties the next
-  // test's fixture (regression tests live in index.test.ts).
-  // The counter's own trail, beside roll call's and for the same reason: it is
-  // per-departure operational history keyed on bookings that are about to go,
-  // and a spec that checked somebody in would otherwise leave that arrival
-  // standing for the next one (ADR 20260907-the-counter-survives-offline).
-  // Today read marks are schedule history, not stable staff configuration. Their
-  // acknowledgement links cascade before the departures they reference go away.
-  await db.delete(todayReadMarks).where(eq(todayReadMarks.shopId, shopId));
-  await db.delete(bookingArrivalEvents).where(eq(bookingArrivalEvents.shopId, shopId));
   await refuseEncounteredDockSightings(db, shopId);
-  await deleteDemoSafetyTrail(db, shopId);
-  await db.delete(executedDives).where(eq(executedDives.shopId, shopId));
-  // The crew's own tally of what the day saw, beside the dive log it sits under
-  // on the manifest — per-departure history keyed on trips that are about to
-  // go, so a spec that tapped a chip does not leave it standing for the next.
-  await db.delete(tripConservation).where(eq(tripConservation.shopId, shopId));
-  await db.delete(tripSightings).where(eq(tripSightings.shopId, shopId));
-  // These records can contain order/customer payloads and point at schedule
-  // data that is about to be replaced, so they must not survive a demo reset.
-  // Keep the provider connections themselves: they are shop settings, not
-  // part of the seeded schedule.
-  await db.delete(integrationDeliveries).where(eq(integrationDeliveries.shopId, shopId));
-  await db.delete(integrationEvents).where(eq(integrationEvents.shopId, shopId));
-  await db.delete(integrationOauthStates).where(eq(integrationOauthStates.shopId, shopId));
-  // The shop's own checklist *items* are settings, not schedule — kept, like
-  // boats and dive_packages below (RESET_KEEPS). Only the per-departure taps
-  // against them are schedule-scoped operational history.
-  // Snags name the departures they were written and answered on.
-  await db.delete(boatSnags).where(eq(boatSnags.shopId, shopId));
-  await db.delete(preDepartureCheckEvents).where(eq(preDepartureCheckEvents.shopId, shopId));
-  await db.delete(rollCallDeckCounts).where(eq(rollCallDeckCounts.shopId, shopId));
-  await db.delete(diveParticipationNotes).where(eq(diveParticipationNotes.shopId, shopId));
+  const [existingWaiver] = await db
+    .select({ title: waiverTemplates.title })
+    .from(waiverTemplates)
+    .where(eq(waiverTemplates.shopId, shopId))
+    .limit(1);
+  await restoreMissingStableStaff(db, shopId);
+  const purge = await demoPurge(db, shopId);
   await db
-    .delete(departureBoatSafetySnapshots)
-    .where(eq(departureBoatSafetySnapshots.shopId, shopId));
-  await db.delete(tripStageEvents).where(eq(tripStageEvents.shopId, shopId));
-  await db.delete(diveNotMadeEvents).where(eq(diveNotMadeEvents.shopId, shopId));
-  await db.delete(safetyDrillParticipants).where(eq(safetyDrillParticipants.shopId, shopId));
-  await db.delete(safetyDrills).where(eq(safetyDrills.shopId, shopId));
-  await deleteHeldSendsAndDeskRows(db, shopId);
-  await db.delete(formDrafts).where(eq(formDrafts.shopId, shopId));
-  // Neither of these is seeded — both are written only by what a visitor does
-  // (a staff note on a diver, the activity trail `seat-diver.ts` appends), and
-  // both reference `people` without cascade. So a demo where anyone used the
-  // Guests tab or left a note handed the people purge below a 23503 to trip
-  // over. Shop-wide, because there is no seeded row here to preserve.
-  await db.delete(internalNotes).where(eq(internalNotes.shopId, shopId));
-  await db.delete(activityEventsAllAudiences).where(eq(activityEventsAllAudiences.shopId, shopId));
-  // The staffing week's two crew-authored tables, both keyed on people and on
-  // trips that are about to go. Reset-owned rather than settings: a blackout is
-  // a fact about one week, and both are surfaces a spec writes to — leaving
-  // either standing would leak one worker's "away" or one worker's ask into the
-  // next test's board (`seedCrewAway` re-seeds the demo's own blackout).
-  await db.delete(crewAssignmentRequests).where(eq(crewAssignmentRequests.shopId, shopId));
-  await db.delete(crewAvailabilityBlocks).where(eq(crewAvailabilityBlocks.shopId, shopId));
-  await db.delete(rentalFitProfiles).where(eq(rentalFitProfiles.shopId, shopId));
-  // The bench, children first: lines, pieces, the Work done record and the
-  // status trail reference the ticket, and a ticket references a customer, a
-  // fleet unit, and the technician working it — so all of it clears before
-  // gear_items, bookings and the people purge (ADR 20261008-gear-work-orders).
-  await db.delete(workOrderLines).where(eq(workOrderLines.shopId, shopId));
-  await db.delete(workOrderCare).where(eq(workOrderCare.shopId, shopId));
-  await db.delete(workOrderItems).where(eq(workOrderItems.shopId, shopId));
-  await db.delete(workOrderEvents).where(eq(workOrderEvents.shopId, shopId));
-  await db.delete(workOrders).where(eq(workOrders.shopId, shopId));
-  await db.delete(customerGearItems).where(eq(customerGearItems.shopId, shopId));
-  // The gear register, children first: reservations reference gear_items and
-  // bookings, service events reference gear_items and people (their recording
-  // staffer) — so all three clear before bookings and the people purge below.
-  // The whole fleet is reset-owned and re-seeded (gear.ts), so a spec may
-  // add, retire, or reserve units freely and the next test starts clean.
-  await db.delete(gearReservations).where(eq(gearReservations.shopId, shopId));
-  await db.delete(gearServiceEvents).where(eq(gearServiceEvents.shopId, shopId));
-  await db.delete(priorGearAssignments).where(eq(priorGearAssignments.shopId, shopId));
-  await db.delete(gearItems).where(eq(gearItems.shopId, shopId));
-  // A trouble-state capture can lower a boat's raw capacity as well as change
-  // its papers. Restore the seeded hull limits so one capture's over-capacity
-  // example cannot close the next test's boat.
+    .delete(authVerifications)
+    .where(inArray(authVerifications.identifier, purge.verificationIdentifiers));
+  await deleteShopRows(db, shopId, (name, rows) => {
+    if (name in RESET_KEEPS) return null;
+    if (name === "capabilities") {
+      return or(
+        and(
+          eq(capabilities.shopId, shopId),
+          notInArray(capabilities.purpose, keptCapabilityPurposes()),
+        ),
+        inArray(capabilities.personId, purge.personIds),
+        inArray(capabilities.userAccountId, purge.accountIds),
+      ) as SQL;
+    }
+    if (name in RESET_PERSON_SCOPED) return purgedRows(name, purge);
+    return rows;
+  });
   for (const [name, capacity] of Object.entries(DEMO_BOAT_CAPACITIES)) {
     await db
       .update(boats)
       .set({ capacity })
       .where(and(eq(boats.shopId, shopId), eq(boats.name, name)));
   }
-  // The demo seeds no certificate or paper dates. Reset them too, so one
-  // capture's lapse cannot stand on the next test's manifest.
   await db
     .update(boats)
     .set({
@@ -1056,314 +862,6 @@ export async function clearDemoSchedule(
       insuranceExpiresOn: null,
     })
     .where(eq(boats.shopId, shopId));
-  // References people, so it clears before them like any other people-scoped row.
-  await db.delete(computerDiveProfiles).where(eq(computerDiveProfiles.shopId, shopId));
-  await db.delete(computerDives).where(eq(computerDives.shopId, shopId));
-  await db.delete(computerImportBatches).where(eq(computerImportBatches.shopId, shopId));
-  await db.delete(priorVisits).where(eq(priorVisits.shopId, shopId));
-  await db.delete(importedPaymentHistory).where(eq(importedPaymentHistory.shopId, shopId));
-  // Course forms (ADR 20261008-course-forms), children first: a signed record
-  // references the booking, the person and the version; a requirement the
-  // course and the form; a version the form and its author. The demo seeds
-  // none, so a form a spec or a visitor wrote must not outlive the reset.
-  await db.delete(courseFormRecords).where(eq(courseFormRecords.shopId, shopId));
-  await db.delete(courseElearningCodes).where(eq(courseElearningCodes.shopId, shopId));
-  await db.delete(courseSessionProgress).where(eq(courseSessionProgress.shopId, shopId));
-  await db.delete(courseFormRequirements).where(eq(courseFormRequirements.shopId, shopId));
-  await db.delete(courseFormVersions).where(eq(courseFormVersions.shopId, shopId));
-  await db.delete(courseForms).where(eq(courseForms.shopId, shopId));
-  // Per-channel delivery state hangs off the waiver record, so it goes first.
-  await db.delete(waiverDeliveries).where(eq(waiverDeliveries.shopId, shopId));
-  // So does an acknowledgement of a broken seal.
-  await db.delete(waiverSealAcknowledgements).where(eq(waiverSealAcknowledgements.shopId, shopId));
-  await db.delete(waiverDrafts).where(eq(waiverDrafts.shopId, shopId));
-  await db.delete(waiverRecords).where(eq(waiverRecords.shopId, shopId));
-  // Readiness/confirm capabilities reference bookings, so they must go before them.
-  await db.delete(bookingCapabilities).where(eq(bookingCapabilities.shopId, shopId));
-  // The buddy referral references bookings (ADR 20260908-one-hand, decision 6,
-  // lever W) — two of them, and neither is deleted first — so it goes before them.
-  await db.delete(bookingReferrals).where(eq(bookingReferrals.shopId, shopId));
-  await db.delete(notificationSendQueue).where(eq(notificationSendQueue.shopId, shopId));
-  await db.delete(notificationDeliveries).where(eq(notificationDeliveries.shopId, shopId));
-  // Recap photos reference bookings and trips, so they must go before both.
-  await db.delete(recapPhotos).where(eq(recapPhotos.shopId, shopId));
-  // The shared close-out photo album also references its trip and uploader.
-  await db.delete(tripRecapPhotos).where(eq(tripRecapPhotos.shopId, shopId));
-  // Both name their review, so go first (ADR 20260813-review-moderation-has-a-floor).
-  await db.delete(reviewReplies).where(eq(reviewReplies.shopId, shopId));
-  await db.delete(reviewModerationEvents).where(eq(reviewModerationEvents.shopId, shopId));
-  // Reviews reference bookings, trips, and people — all three parents below.
-  await db.delete(tripReviews).where(eq(tripReviews.shopId, shopId));
-  // The pulse is the review's private sibling and hangs off the same three
-  // parents, plus the staffer who addressed it (ADR
-  // 20260904-reef-all-the-way-down, D40) — so it clears here for the same
-  // reason and at the same point.
-  await db.delete(recapPulses).where(eq(recapPulses.shopId, shopId));
-  // The inbox (ADR 20260907-two-way-inbox): a reply names the message it
-  // answers and the staffer who wrote it, a message names a diver and, when a
-  // header said so, a notification delivery — so replies go first, messages
-  // second, and both before the people and delivery rows they point at.
-  await db.delete(staffReplies).where(eq(staffReplies.shopId, shopId));
-  await db.delete(inboundMessages).where(eq(inboundMessages.shopId, shopId));
-  // Stripe checkout/refund state references bookings, trips, and orders, so it
-  // must be cleared before those parents or the deletes below FK-violate and
-  // abort the whole reset mid-run — leaving a prior payment test's trips and
-  // bookings to leak into the next test's fixture (this is what made trips.spec
-  // flake under the full suite). booking_checkout_bookings references both
-  // booking_checkouts and bookings; payment_operation_intents references trips,
-  // bookings, orders, and booking_checkouts — so both go before booking_checkouts.
-  await db
-    .delete(checkoutBookingsOfEitherPurpose)
-    .where(eq(checkoutBookingsOfEitherPurpose.shopId, shopId));
-  await db.delete(paymentOperationIntents).where(eq(paymentOperationIntents.shopId, shopId));
-  await deleteStripeReversals(db, shopId);
-  // The codes themselves are shop config and survive a schedule reset.
-  // An entitlement points at the booking that consumed it and the order it was
-  // bought on, so it goes before both. The package *definitions* are the shop's
-  // price list and survive a schedule reset, exactly like the promo codes above
-  // (ADR 20260822-a-package-is-entitlements-not-money).
-  // **A stuck media deletion is not schedule data, and it still has to go.**
-  // The seed creates none, so clearing them restores exactly the seeded state —
-  // and leaving them made the reset non-restoring in the one direction that
-  // shows: the media-deletion read (`src/db/platform/unfinished.ts`) feeds Today an `urgency: "now"` row, so
-  // a test that seeded a stale attempt (a fact through `/api/test/shop`) left a
-  // "Recap photo" cleanup card on Today for whichever spec Playwright's
-  // sharding ran next in that worker. That surfaced as three visual captures —
-  // `close-out`, `nav-more-menu`, `nav-more-sheet` — reporting as changed on a
-  // pull request that had touched none of them, with the leaked row visible in
-  // the diff.
-  await db.delete(mediaDeletionAttempts).where(eq(mediaDeletionAttempts.shopId, shopId));
-  await db.delete(divePackageEntitlements).where(eq(divePackageEntitlements.shopId, shopId));
-  await db.delete(packageGifts).where(eq(packageGifts.shopId, shopId));
-  await db.delete(checkoutsOfEitherPurpose).where(eq(checkoutsOfEitherPurpose.shopId, shopId));
-  // Orders (and their line items) reference bookings and people; the waitlist
-  // references trips and people. Both must go before the parents below.
-  await db.delete(orderLineItems).where(eq(orderLineItems.shopId, shopId));
-  await db.delete(orders).where(eq(orders.shopId, shopId));
-  // The capabilities (unsubscribe and stop links) name an interest or a person
-  // by foreign key, so they go before the interests and the people. Added with Leo's self-serve unsubscribe (docs ADR
-  // 20260731-self-serve-unsubscribe) but not to this ordering once, which made
-  // every `/api/test/reset` throw 23503 mid-run and leave the demo shop
-  // half-reset — the e2e fleet then failed in whichever spec happened to read
-  // the wreckage next, which is why the flake moved around between runs.
-  // A stable staffer's calendar feed (a reusable capability) survives the
-  // reset; a purged person's goes with them below.
-  await db
-    .delete(capabilities)
-    .where(
-      and(eq(capabilities.shopId, shopId), notInArray(capabilities.purpose, reusablePurposes())),
-    );
-  await db.delete(interests).where(eq(interests.shopId, shopId));
-  // References trips (last-minute-deal blasts) and the interests that carry a deal's
-  // `promo_id`, so it goes after them and before the trips/people deletes below
-  // or this FK-violates and aborts the whole reset mid-run (docs ADR
-  // 20260727-last-minute-fill-promos).
-  await db.delete(deals).where(and(eq(deals.shopId, shopId), isNotNull(deals.tripId)));
-  // The blow-out cascade's two tables, innermost first: the per-diver rows
-  // reference both `bookings` and `trip_blowouts`, and the cascade row
-  // references `trips`. Missing from this ordering when the cascade shipped,
-  // which made `/api/test/reset` throw 23503 on
-  // `trip_blowouts_trip_id_trips_id_fkey` for every run that had called a
-  // blow-out — the reset then aborted half-done and the e2e fleet failed in
-  // whichever spec next read the wreckage, exactly as the last-minute-list
-  // comment above describes (ADR 20260804-blowout-cascade).
-  await db.delete(tripCreditEntries).where(eq(tripCreditEntries.shopId, shopId));
-  // Dependent classroom evidence is demo-only lifecycle data here, deleted innermost first.
-  await db.delete(recoveryActivityEvents).where(eq(recoveryActivityEvents.shopId, shopId));
-  await db.delete(recoveryActivityOffers).where(eq(recoveryActivityOffers.shopId, shopId));
-  await db
-    .delete(recoveryActivityParticipants)
-    .where(eq(recoveryActivityParticipants.shopId, shopId));
-  await db.delete(recoveryActivities).where(eq(recoveryActivities.shopId, shopId));
-  await db.delete(tripBlowoutDivers).where(eq(tripBlowoutDivers.shopId, shopId));
-  await db.delete(tripBlowouts).where(eq(tripBlowouts.shopId, shopId));
-  await db.delete(tripHelpRequests).where(eq(tripHelpRequests.shopId, shopId));
-  // The buddy-team trail references trips and people and outlives the
-  // membership rows by design (ADR 20260804-buddy-teams), so it clears before
-  // both parents — same ordering rule the cascade comments above walk.
-  await db.delete(buddyTeamEvents).where(eq(buddyTeamEvents.shopId, shopId));
-  // Buddy pairs reference bookings, so they go first or the bookings delete
-  // below FK-violates and aborts the whole reset mid-run — the same class of
-  // bug the token comments above already walk (ADR 20260804-buddy-teams).
-  await db.delete(buddyTeamMembers).where(eq(buddyTeamMembers.shopId, shopId));
-  await db.delete(walletPassRegistrations).where(eq(walletPassRegistrations.shopId, shopId));
-  await db.delete(walletPasses).where(eq(walletPasses.shopId, shopId));
-  await db.delete(bookings).where(eq(bookings.shopId, shopId));
-  await db.delete(tripRequirements).where(eq(tripRequirements.shopId, shopId));
-  await db.delete(tripChangeEvents).where(eq(tripChangeEvents.shopId, shopId));
-  if (tripIds.length > 0) {
-    await db.delete(tripAssignments).where(inArray(tripAssignments.tripId, tripIds));
-    await db.delete(tripDives).where(inArray(tripDives.tripId, tripIds));
-  }
-  // The shop's Spanish for the trips, sites and courses about to go: a
-  // translation has no foreign key to its subject, so it goes with them.
-  await db.delete(shopTextTranslations).where(eq(shopTextTranslations.shopId, shopId));
-  await db.delete(tripsWithDeleted).where(eq(tripsWithDeleted.shopId, shopId));
-  // After the trips that point at them. The seed writes one run (the weekly
-  // Saturday boat) and specs create more on the schedule board, so a reset
-  // that left the series behind while its trips went opened the next spec's
-  // board on a stale recurrence nothing had booked.
-  // Not an FK violation, which is exactly why it survived: this reset's other
-  // omissions announced themselves with a 23503, and a silent leak does not.
-  // Found by the shop-scoped sweep in `delete-path-coverage.test.ts`, which the
-  // cascade's own ordering had already got right.
-  // Before the series they point at, after the trips: skips, and a run's crew.
-  await db.delete(tripSeriesSkips).where(eq(tripSeriesSkips.shopId, shopId));
-  await db.delete(tripSeriesCrew).where(eq(tripSeriesCrew.shopId, shopId));
-  await db.delete(tripSeries).where(eq(tripSeries.shopId, shopId));
-  await db.delete(diveSiteCreatures).where(eq(diveSiteCreatures.shopId, shopId));
-  // A species request points at the site the staffer was writing when they hit
-  // the wall, so it goes before the sites — the FK is `ON DELETE SET NULL`, but
-  // the row's own `shop_id` is not, and leaving it would block the shop delete
-  // outright. Cleared on a schedule reset too: nothing seeds it, so an empty
-  // table is the demo shop's correct state, and the e2e suite writes one every
-  // time it exercises the picker's refusal.
-  await db.delete(marineLifeRequests).where(eq(marineLifeRequests.shopId, shopId));
-  await db.delete(diveSites).where(eq(diveSites.shopId, shopId));
-  await db.delete(courses).where(eq(courses.shopId, shopId));
-  // Every kind of card at once: the reset clears the shop's whole ledger.
-  await db.delete(cards).where(eq(cards.shopId, shopId));
-  await db.delete(staffCredentials).where(eq(staffCredentials.shopId, shopId));
-
-  // Everyone except the staff seeded once at shop creation (`staffDefs`, by
-  // full name since canonical and minted shops give them different emails) —
-  // seeded customers, booking-flow walk-ups, and any staff invited or promoted
-  // mid-test. Checking `STAFF_ROLES` alone isn't enough: e2e/staff-invite.spec.ts
-  // invites and accepts a new instructor, which makes them a real staff-role
-  // person indistinguishable from the seeded cast by role — so without the name
-  // check, that invited person became permanently "stable" and leaked into every
-  // later spec sharing this worker (a "Priya Nair" row on the settings/team
-  // screenshot whose invite email embeds the wall-clock millisecond it was
-  // created, never matching twice — this was the flakiest screenshot in the
-  // visual suite, stability 0.07).
-  //
-  // Read off `staffDefs` rather than re-typed here. This list was a second
-  // hand-maintained copy of the cast, and it did exactly what a second copy
-  // does: adding the shop's relief instructor (DOM-M7) left her outside the
-  // set, so the first reset purged her and the very next `seedDemoSchedule`
-  // threw looking her back up.
-  // Before the purge reads the roster, not after: the purge keeps a person by
-  // finding them holding a staff **role**, so a cast member who has lost one
-  // would be swept out here and re-inserted below under a new id — churning the
-  // very rows this is meant to hold steady.
-  await restoreMissingStableStaff(db, shopId);
-
-  const STABLE_STAFF_NAMES = new Set<string>(staffDefs.map((s) => s.fullName));
-  const staffRows = await db
-    .select({ personId: personRoles.personId, fullName: peopleWithRemoved.fullName })
-    .from(personRoles)
-    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, personRoles.personId))
-    .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
-  const stableStaffIds = new Set(
-    staffRows.filter((r) => STABLE_STAFF_NAMES.has(r.fullName)).map((r) => r.personId),
-  );
-
-  const shopPeople = await db
-    .select({ id: peopleWithRemoved.id })
-    .from(includingRemoved(peopleWithRemoved))
-    .where(eq(peopleWithRemoved.shopId, shopId));
-  const purgeIds = shopPeople.map((p) => p.id).filter((id) => !stableStaffIds.has(id));
-  if (purgeIds.length > 0) {
-    await db.delete(personRoles).where(inArray(personRoles.personId, purgeIds));
-    // Scoped to the purged people, not shop-wide: the stable half seeds shifts
-    // for the four permanent staff and never re-seeds them, so clearing the
-    // table outright would empty the rostering surface for good after one
-    // reset. Only a person who is going needs their rows to go — the same
-    // shape as the erasure-obligation delete below. This matters because the
-    // purge does take staff: e2e/staff-invite.spec.ts invites and accepts a
-    // new instructor, who is not one of the stable four.
-    await db.delete(staffShifts).where(inArray(staffShifts.personId, purgeIds));
-    await db.delete(capabilities).where(inArray(capabilities.personId, purgeIds));
-    // Login rows reference people (user_accounts.person_id), so they must go
-    // before the people they belong to or the delete below FK-violates (23503),
-    // aborts the whole reset mid-run, and leaks the churned schedule into the
-    // next spec's fixture. A purged person carries a login whenever a flow
-    // minted one for them — contact import (src/features/records/import/store.ts), diver signup,
-    // and staff invite/accept all do — so this is not hypothetical; it is what
-    // made trips.spec flake under the full suite. deleteDemoShopCascade already
-    // clears these; the per-reset path must too. Account tokens (email verify /
-    // password reset) reference the login row itself, one layer further down
-    // the same chain — a forgot-password request against a purged person's
-    // account leaves one behind, so it must go before user_accounts for the
-    // identical reason (security review finding on 20260725-account-lifecycle-emails).
-    const purgeAccounts = await db
-      .select({ id: userAccounts.id, email: userAccounts.email })
-      .from(userAccounts)
-      .where(inArray(userAccounts.personId, purgeIds));
-    const purgeAccountIds = purgeAccounts.map((row) => row.id);
-    if (purgeAccountIds.length > 0) {
-      await db.delete(capabilities).where(inArray(capabilities.userAccountId, purgeAccountIds));
-      // A provider login references the account row and carries no cascade, so
-      // it must go before user_accounts for the same reason the tokens above
-      // do. Nothing writes this table yet — no OAuth provider is configured —
-      // so today this deletes nothing and costs one statement; the day a
-      // provider is enabled it is the difference between this path working and
-      // FK-violating mid-run.
-      await db
-        .delete(authProviderAccounts)
-        .where(inArray(authProviderAccounts.userAccountId, purgeAccountIds));
-      // better-auth's verification rows reach nothing by foreign key — they
-      // name a person as text in `identifier` — so they are cleared by the
-      // handles better-auth writes them under rather than by a join. They
-      // would not FK-violate; they would simply outlive the person, holding
-      // their address and a live token.
-      await db
-        .delete(authVerifications)
-        .where(
-          inArray(authVerifications.identifier, [
-            ...new Set(purgeAccounts.flatMap((row) => [row.id, row.email])),
-          ]),
-        );
-      await db.delete(accountStepUps).where(inArray(accountStepUps.userAccountId, purgeAccountIds));
-      await db
-        .delete(accountSecurity)
-        .where(inArray(accountSecurity.userAccountId, purgeAccountIds));
-      // Better Auth sessions reference the login row, so they must be cleared
-      // before user_accounts for the same purged people. Stable staff sessions
-      // stay intact because purgeAccountIds contains only non-staff people.
-      await db
-        .delete(accountSessions)
-        .where(inArray(accountSessions.userAccountId, purgeAccountIds));
-    }
-    await db.delete(userAccounts).where(inArray(userAccounts.personId, purgeIds));
-    // A processor-erasure obligation names the erased person and the staff
-    // member who discharged it (ADR 20260803-processor-erasure-obligations), so
-    // an erasure run against the demo shop leaves a row pointing at a person
-    // this purge is about to delete — the same FK chain the login rows above
-    // walk, with the same consequence if it is missed.
-    await db
-      .delete(processorErasureObligations)
-      .where(
-        or(
-          inArray(processorErasureObligations.personId, purgeIds),
-          inArray(processorErasureObligations.dischargedByPersonId, purgeIds),
-        ),
-      );
-    await db.delete(peopleWithRemoved).where(inArray(peopleWithRemoved.id, purgeIds));
-  }
-
-  // Shop-level fixtures a test can mutate directly (not just schedule data)
-  // (Codex finding): `shops.review_url` (Settings → Review link) and a
-  // connected `shop_stripe_accounts` row (the `stripeAccount` fact)
-  // both persist across resets otherwise, since neither is schedule/booking
-  // data — leaking into whichever spec runs next in the same worker and
-  // making its assertions order-dependent (e2e/recap.spec.ts's own "review
-  // link starts absent" check, for one). The canonical seed never sets
-  // either, so restoring to that state is just deleting/nulling them.
-  // `shops.depth_unit` is the same class of leak: it's the only
-  // shop-settings column e2e/depth-and-age-surfaces.spec.ts's "read back in
-  // the shop's own unit" test mutates (feet → metres, mid-test), and nothing
-  // ever flips it back — a second run against the same server (e.g. a local
-  // `pnpm exec playwright test` rerun without restarting `next start`)
-  // starts already on metres and the test's own `/Maximum depth \(feet\)/`
-  // locator then never matches, hanging for the full test timeout rather
-  // than failing fast.
-  // `shops.temperature_unit` rides along for the same reason: it is the second
-  // half of the same settings pair and leaks exactly the same way once a spec
-  // flips it.
-  // The shore contact's alert address (H-20261014-stale-roll-call-recipients) is the same class of leak: a
-  // spec that saves one would leave the next spec's emergency reference
-  // holding it. A demo shop never sends to it, and its links go with it.
   await db
     .update(shops)
     .set({
@@ -1375,51 +873,6 @@ export async function clearDemoSchedule(
       shoreAlertConfirmedAt: null,
     })
     .where(eq(shops.id, shopId));
-  // The shore contact's links go with the address.
-  await db
-    .delete(capabilities)
-    .where(
-      and(
-        eq(capabilities.shopId, shopId),
-        inArray(capabilities.purpose, ["shore_alert_confirm", "shore_alert_stop"]),
-      ),
-    );
-  // Anything a spec connected goes here; the re-seed half puts back the one
-  // connection the canonical demo is configured with.
-  await db.delete(shopStripeAccounts).where(eq(shopStripeAccounts.shopId, shopId));
-
-  // The waiver is the same class of fixture. Editing the release text saves a
-  // *new version* rather than mutating the signed one, so a spec that edits it
-  // leaves the shop on version 2 — and the next spec asserting "Version 1" or
-  // reading the default body sees the previous test's edit instead. The signed
-  // records referencing these rows were cleared at the top of this reset, so
-  // the templates can be replaced outright. The title is immutable in the UI,
-  // so the existing one is the shop's own (the canonical demo and a minted one
-  // seed different titles) and is what gets restored.
-  const [existingWaiver] = await db
-    .select({ title: waiverTemplates.title })
-    .from(waiverTemplates)
-    .where(eq(waiverTemplates.shopId, shopId))
-    .limit(1);
-  await db.delete(waiverMaterialityDecisions).where(eq(waiverMaterialityDecisions.shopId, shopId));
-  await db.delete(waiverTemplates).where(eq(waiverTemplates.shopId, shopId));
-
-  // Shop-wide discount codes, for the same reason and by the same means.
-  //
-  // These were deliberately left in place for a long time on the grounds that a
-  // code is shop config rather than schedule data — but "config" is exactly what
-  // makes a mutation leak. `setShopPromoEnabled` flips the seeded REEF10 between
-  // `active` and `disabled` from the staff page, so a spec that switches it off
-  // (or on) hands the next spec in the same worker a shop whose promo box
-  // behaves differently, and the diver-facing "code accepted" assertions become
-  // order-dependent. The redemptions and the checkouts that spent
-  // them were cleared at the top of this reset, and `booking_checkouts` — the
-  // only other table with an FK to a code — went with them, so the codes can be
-  // replaced outright the way the waiver templates just were. `seedDemoSchedule`
-  // re-inserts REEF10 and OPENWATER25 in their seeded state below; a code some
-  // test minted is not seeded state and correctly does not come back.
-  await db.delete(deals).where(and(eq(deals.shopId, shopId), isNull(deals.tripId)));
-
   return { waiverTitle: existingWaiver?.title ?? DEFAULT_WAIVER_TITLE };
 }
 
@@ -1494,6 +947,53 @@ async function reseedClearedDemoSchedule(
  * demo personas to log in as, and someone who is crew on the boat rather than a
  * persona has never had one.
  */
+const SHORE_ALERT_PURPOSES: readonly string[] = ["shore_alert_confirm", "shore_alert_stop"];
+
+function keptCapabilityPurposes() {
+  return reusablePurposes().filter((purpose) => !SHORE_ALERT_PURPOSES.includes(purpose));
+}
+
+type DemoPurge = { personIds: string[]; accountIds: string[]; verificationIdentifiers: string[] };
+
+async function demoPurge(db: DbExecutor, shopId: string): Promise<DemoPurge> {
+  const stableStaffNames = new Set<string>(staffDefs.map((s) => s.fullName));
+  const staffRows = await db
+    .select({ personId: personRoles.personId, fullName: peopleWithRemoved.fullName })
+    .from(personRoles)
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, personRoles.personId))
+    .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
+  const stableStaffIds = new Set(
+    staffRows.filter((r) => stableStaffNames.has(r.fullName)).map((r) => r.personId),
+  );
+  const shopPeople = await db
+    .select({ id: peopleWithRemoved.id })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(eq(peopleWithRemoved.shopId, shopId));
+  const personIds = shopPeople.map((p) => p.id).filter((id) => !stableStaffIds.has(id));
+  const accounts = await db
+    .select({ id: userAccounts.id, email: userAccounts.email })
+    .from(userAccounts)
+    .where(inArray(userAccounts.personId, personIds));
+  return {
+    personIds,
+    accountIds: accounts.map((row) => row.id),
+    verificationIdentifiers: [...new Set(accounts.flatMap((row) => [row.id, row.email]))],
+  };
+}
+
+function purgedRows(name: string, purge: DemoPurge): SQL {
+  const columns = getTableConfig(shopTable(name).table).columns;
+  const ids = { person: purge.personIds, account: purge.accountIds };
+  const purgedBy = Object.entries(RESET_PERSON_SCOPED[name]?.purgedBy ?? {});
+  return or(
+    ...purgedBy.map(([columnName, kind]) => {
+      const column = columns.find((candidate) => candidate.name === columnName);
+      if (!column) throw new Error(`reset: ${name} has no ${columnName}`);
+      return inArray(column, ids[kind]);
+    }),
+  ) as SQL;
+}
+
 async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promise<void> {
   const castLocals = new Set<string>(staffDefs.map((s) => s.local));
   const localPartOf = (email: string | null) => (email ?? "").split("@")[0];

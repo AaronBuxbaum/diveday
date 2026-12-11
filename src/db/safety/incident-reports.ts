@@ -41,7 +41,6 @@ import {
   people,
   peopleWithRemoved,
   personRoles,
-  rollCallEventsBothSubjects,
   tripAssignments,
   trips,
   tripsWithDeleted,
@@ -1557,21 +1556,6 @@ async function listIncidentCrewChoices(
     )
     .where(and(eq(tripAssignments.tripId, tripId), eq(peopleWithRemoved.shopId, shopId)))
     .orderBy(asc(peopleWithRemoved.fullName), asc(peopleWithRemoved.id));
-}
-
-/**
- * **Clear a shop's departure safety trail**: its incident reports (addenda and
- * people first) and both roll-call trails. Only the demo reset calls this
- * (`resetDemoSchedule`), which wipes the schedule they hang off; nothing a
- * live shop reaches deletes an incident report, which outlives its departure
- * for the retention window (seven years, H-20261013-incident-report-retention) instead.
- */
-export async function deleteDemoSafetyTrail(db: DbExecutor, shopId: string): Promise<void> {
-  await db.delete(incidentReportAddenda).where(eq(incidentReportAddenda.shopId, shopId));
-  // Each report takes its people rows with it (cascade): a raised report
-  // points at its subject's row, so that row cannot go first.
-  await db.delete(incidentReports).where(eq(incidentReports.shopId, shopId));
-  await db.delete(rollCallEventsBothSubjects).where(eq(rollCallEventsBothSubjects.shopId, shopId));
 }
 
 /**
