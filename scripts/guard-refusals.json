@@ -54,7 +54,7 @@
     "copy": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-12",
-      "refusals": 5
+      "refusals": 6
     },
     "critical-journeys": {
       "firstSeen": "2026-10-15",
@@ -80,11 +80,6 @@
       "firstSeen": "2026-10-15",
       "lastRefused": null,
       "refusals": 0
-    },
-    "domain-strings": {
-      "firstSeen": "2026-10-15",
-      "lastRefused": "2026-11-05",
-      "refusals": 1
     },
     "e2e-fixtures": {
       "firstSeen": "2026-10-15",

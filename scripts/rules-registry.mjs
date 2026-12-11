@@ -55,7 +55,6 @@ export const GUARDS = [
   ["copy", "check-copy.mjs"],
   ["words", "check-words.mjs"],
   ["bundle-reach", "check-bundle-reach.mjs"],
-  ["domain-strings", "check-domain-strings.mjs"],
   ["migrations", "check-migrations.mjs"],
   ["migration-graph", "check-migration-graph.mjs"],
   ["mockup-mirrors", "check-mockup-mirrors.mjs"],

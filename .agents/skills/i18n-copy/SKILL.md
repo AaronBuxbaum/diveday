@@ -16,10 +16,10 @@ Decisions: [20260729-diver-copy-localization](../../../docs/architecture/decisio
 [20260730-staff-copy-localization](../../../docs/architecture/decisions/20260730-staff-copy-localization.md),
 [20260803-error-boundary-copy-bridge](../../../docs/architecture/decisions/20260803-error-boundary-copy-bridge.md).
 
-`pnpm check:copy` enforces this for `src/app`/`src/components` (`.tsx` and colocated `.ts`).
-`pnpm check:domain-strings` enforces the same rule for `src/lib`/`src/db` — see
-[Copy that is not in a component](beyond-components.md#copy-that-is-not-in-a-component). `check:copy` is a plain refusal;
-`check:domain-strings` is a ratchet (its `scripts/ratchets.json` section sits at zero). Both extractions are done — ADRs
+`pnpm check:copy` enforces this for `src/app`/`src/components` (`.tsx` and colocated `.ts`),
+and the same rule for `src/lib`/`src/db`/`src/features` — see
+[Copy that is not in a component](beyond-components.md#copy-that-is-not-in-a-component). The component half is a plain refusal;
+the domain half is a ratchet (its `scripts/ratchets.json` section sits at zero). Both extractions are done — ADRs
 [20260730-frontend-strings-i18n-extraction](../../../docs/architecture/decisions/20260730-frontend-strings-i18n-extraction.md)
 and
 [20260731-domain-layer-copy-leaks](../../../docs/architecture/decisions/20260731-domain-layer-copy-leaks.md),
@@ -44,10 +44,10 @@ which does not survive translation.
 - [new-surface.md](new-surface.md) — a new page or component: write English and Spanish together, and the pattern for each component kind.
 - [beyond-components.md](beyond-components.md) — copy from the domain layer (codes, not sentences), non-component copy, and what is genuinely exempt.
 
-## When `pnpm check:copy` or `pnpm check:domain-strings` fails
+## When `pnpm check:copy` fails
 
-`check:copy` is a plain refusal: it lists each hard-coded string; extract it. `check:domain-strings`
-(for `src/lib`/`src/db` work) still has a baseline section, and the rows below are its messages.
+Its component half is a plain refusal: it lists each hard-coded string; extract it. Its domain half
+(`src/lib`/`src/db` work) still has a baseline section, and the rows below are its messages.
 
 | Message | What to do |
 | --- | --- |
@@ -63,7 +63,7 @@ edited a file that is still in the baseline. `--write` refuses that growth (it
 cannot tell whose copy it is), so use:
 
 ```bash
-node scripts/check-domain-strings.mjs --absorb
+node scripts/check-copy.mjs --absorb
 ```
 
 It writes the baseline and **prints every increase it accepted**, so the growth

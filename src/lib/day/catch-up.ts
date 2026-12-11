@@ -10,7 +10,7 @@
  * Framework-free, and **codes and names only — not one sentence**. The words
  * live in `src/i18n/activity-labels.ts` (`catchUpSentences`), which is what
  * lets a crew read the strip in their own language and what keeps
- * `pnpm check:domain-strings` from having anything to find here.
+ * `pnpm check:copy` from having anything to find here.
  */
 
 /**

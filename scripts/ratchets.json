@@ -184,7 +184,7 @@
     "docLines": {}
   },
   "domain-strings": {
-    "//": "English strings returned from src/lib or src/db, per file. Written by `node scripts/check-domain-strings.mjs --write`. This number may only go down — see scripts/check-domain-strings.mjs.",
+    "//": "English strings returned from src/lib or src/db, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs.",
     "//absorbed": [
       {
         "why": "the founder digest email moved out of email.ts into its own file, same strings",

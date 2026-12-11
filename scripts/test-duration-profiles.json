@@ -81,7 +81,6 @@
         "scripts/check-db-concurrency.test.mjs": 123,
         "scripts/check-design-canvases.test.mjs": 405,
         "scripts/check-doc-links.test.mjs": 522,
-        "scripts/check-domain-strings.test.mjs": 81,
         "scripts/check-e2e-build.test.mjs": 118,
         "scripts/check-e2e-fixtures.test.mjs": 64,
         "scripts/check-e2e-hygiene.test.mjs": 93,

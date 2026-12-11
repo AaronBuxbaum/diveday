@@ -2,62 +2,35 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { filesUnder } from "./files-under.mjs";
-import { prepareLinePreservingSource } from "./line-preserving-source.mjs";
+import { blankComments, prepareLinePreservingSource } from "./line-preserving-source.mjs";
+import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
 /**
- * No new hard-coded user-facing copy (docs ADR 20260730-staff-copy-localization).
+ * No new hard-coded user-facing copy (docs ADR 20260730-staff-copy-localization), and no English
+ * sentence returned from `src/lib`, `src/db` or `src/features` (ADR
+ * 20260731-domain-layer-copy-leaks).
  *
- * `pnpm check:locale` already guarantees that whatever *has* been extracted
- * into a message bundle is translated into every locale. It cannot see the much
- * larger problem: copy that never made it into a bundle at all.
+ * `pnpm check:locale` guarantees that whatever *has* been extracted into a message bundle is
+ * translated into every locale. This finds copy that never made it into a bundle. It is a
+ * heuristic over source text, not a TypeScript parse, tuned to under-report rather than
+ * over-report. One walk per row of `SCANS`:
  *
- * Any hard-coded user-facing copy under the guarded roots fails the check; there is no baseline.
+ * - **copy**, `src/app` and `src/components`, a full gate: a JSX text node, a string in an
+ *   attribute a person or screen reader reads (`placeholder`, `aria-label`, `alt`, `title`, …),
+ *   a capitalised string behind `||`, `??` or a ternary (the English fallback for copy a prop did
+ *   not carry), and in `.ts` too, an object-literal property whose *name* marks it as prose
+ *   (`message`, `label`, `text`, `reason`, `summary`). `className`, `href`, ids, test ids and
+ *   static `metadata.title` exports are not copy.
+ * - **domain-strings**, `src/lib`, `src/db` and `src/features` (`.ts`), a ratchet whose
+ *   `scripts/ratchets.json` section sits empty: the same property-name scan, since a sentence
+ *   *returned* from the domain reaches the screen through `{blocker.message}`, a variable the JSX
+ *   scan never sees. The domain returns codes; `src/app` and `src/components` choose words. The
+ *   key-registry modules in `proseFreeFiles` hold bundle keys and structure only, so any
+ *   prose-shaped literal there fails.
  *
- * What counts as user-facing copy:
- *   - a JSX text node (`<p>Book now</p>`)
- *   - a string literal in an attribute whose whole purpose is to be read by a
- *     human or a screen reader (`placeholder`, `aria-label`, `alt`, `title`, …)
- *   - a capitalised string literal behind `||`, `??` or a ternary, the English
- *     fallback for copy a prop did not carry (`fallbackStringPatterns`)
- *
- * What does not, and why:
- *   - `className`, `href`, `id`, test ids, enum-ish values — string literals,
- *     but not prose.
- *   - Anything marked `{/* i18n-exempt: why *\/}` on the line or the line
- *     above, or a whole file marked `// i18n-exempt-file: why`. Both require a
- *     reason, so an exemption is reviewable rather than invisible.
- *   - Static `metadata.title` exports, which Next resolves before locale
- *     negotiation can run (the same carve-out ADR 20260729 documents).
- *
- * This is a heuristic over source text, not a TypeScript parse. It is tuned to
- * under-report rather than over-report: a false positive blocks unrelated work.
- *
- * ## Two remaining blind spots, and how each is closed
- *
- * **`.ts` files under the two UI roots.** JSX text nodes and copy attributes
- * only exist in `.tsx`, so a `.ts` file sitting right next to its component
- * (a `shared.ts` of label maps, a `types.ts` of error messages) was invisible
- * even though it is squarely inside `src/app`/`src/components`. Fixed by
- * `findLabelMapCopy` below: it walks `.ts` files too, but with a narrower
- * pattern than the JSX one — only object-literal properties whose *name*
- * (`message`, `label`, `text`, …) marks them as prose, the same discipline
- * `copyAttributes` already applies to JSX attributes. This caught
- * `divers/[personId]/_components/shared.ts`'s `PAYMENT_STATUS_LABELS` et al.
- * and `trips/[id]/_components/types.ts`'s `ERROR_MESSAGES`
- * (docs ADR 20260731-domain-layer-copy-leaks).
- *
- * **`src/lib`, `src/db`, and `src/features`.** A sentence *returned* from domain, data, or
- * feature-module code is invisible to a scanner rooted at `src/app`/`src/components` — a sibling
- * script, `scripts/check-domain-strings.mjs`, covers this instead of widening this one. See that
- * file for why a separate, narrower tool was the right shape rather than extending this scan's
- * root list: this file stays about JSX-adjacent copy, and it stays sound.
- *
- * The remaining rule is architectural, and it is stronger than either scan:
- * **`src/lib` and `src/db` return codes, `src/app` and `src/components` choose
- * words.** A union of string-literal codes is a compile-time contract, so a
- * page that forgets to translate one is a type error at the lookup map rather
- * than English on screen. That part is a review expectation; see the
- * `i18n-copy` skill.
+ * A line marked `i18n-exempt: why` (on it or the line above) and a file marked
+ * `i18n-exempt-file: why` are skipped; both need a reason, so an exemption is reviewable.
+ * `--report [prefix]` prints what the scans see.
  */
 
 const ROOT = process.cwd();
@@ -252,18 +225,6 @@ export function looksLikeCopy(raw) {
   return true;
 }
 
-async function walk(relativeDirectory) {
-  return filesUnder(
-    relativeDirectory,
-    (directory) => readdir(path.join(ROOT, directory), { withFileTypes: true }),
-    (_relativePath, entry) =>
-      (entry.name.endsWith(".tsx") || entry.name.endsWith(".ts")) &&
-      !entry.name.endsWith(".test.ts") &&
-      !entry.name.endsWith(".test.tsx") &&
-      !entry.name.endsWith(".d.ts"),
-  );
-}
-
 /** Every hard-coded user-facing string in one file, as `{ line, text }`. */
 export function findCopy(source, { isTsx }) {
   const { text: stripped, lineAt } = prepareLinePreservingSource(source);
@@ -305,37 +266,203 @@ export function findCopy(source, { isTsx }) {
   return found;
 }
 
+export const DOMAIN_ROOTS = ["src/lib", "src/db", "src/features"];
+
+export const proseFreeFiles = [
+  "src/lib/public-site/marketing.ts",
+  "src/lib/public-site/migration-guides.ts",
+  "src/lib/demo/demo-roles.ts",
+  "src/lib/public-site/feature-pages.ts",
+];
+
+const proseLiteralPattern =
+  /"([^"\n]*[A-Za-z]{2}[^"\n]*\s[^"\n]*[A-Za-z]{2}[^"\n]*)"|'([^'\n]*[A-Za-z]{2}[^'\n]*\s[^'\n]*[A-Za-z]{2}[^'\n]*)'|`([^`\n]*[A-Za-z]{2}[^`\n]*\s[^`\n]*[A-Za-z]{2}[^`\n]*)`/g;
+
+const DOMAIN_EXEMPT_LINE = /\/\/[^\n]*\bi18n-exempt:\s*[A-Za-z]/;
+export const DOMAIN_EXEMPT_FILE = /\/\/[^\n]*\bi18n-exempt-file:\s*[A-Za-z]/;
+
 /**
- * Everything below is the runner. It is guarded rather than at module scope so
- * `looksLikeCopy` and `findCopy` can be imported and tested without walking the
- * tree or calling `process.exit` — the same shape
- * `scripts/check-e2e-hygiene.mjs` uses. That matters more here than it looks:
- * This check is a full gate over `src/app` and `src/components`, and an exclusion one character too broad
- * stops the repository's main defence against untranslated copy with a green
- * run and nothing to notice.
+ * Prose in the domain, as opposed to an identifier, a slug, a code or an all-caps abbreviation
+ * (agency and certifying-body codes).
  */
-async function main() {
-  const counts = new Map();
-  const details = new Map();
-  for (const root of guardedRoots) {
-    for (const file of await walk(root)) {
-      const source = await readFile(path.join(ROOT, file), "utf8");
-      if (EXEMPT_FILE.test(source)) continue;
-      const found = findCopy(source, { isTsx: file.endsWith(".tsx") });
-      if (found.length > 0) {
-        counts.set(file, found.length);
-        details.set(file, found);
-      }
+export function domainLooksLikeCopy(raw) {
+  const value = raw.trim();
+  if (value.length < 2) return false;
+  if (!/[A-Za-z]{2}/.test(value)) return false;
+  if (/(&&|\|\||=>|===|!==|\?\.|\$\{)/.test(value)) return false;
+  if (value.includes(";")) return false;
+  if (/[a-z]\.[A-Za-z_$][\w$]*/.test(value) && !/[.!?]\s/.test(value)) return false;
+  if (/\w\(\s*\)/.test(value)) return false;
+  if (/^[a-z0-9_-]+$/i.test(value) && !/\s/.test(value)) return false;
+  if (/^[A-Z0-9_-]+$/.test(value)) return false;
+  if (/^[./#@]/.test(value)) return false;
+  return true;
+}
+
+/**
+ * A template with its placeholders taken out when two runs of letters stand outside them: that
+ * is a sentence with names dropped in (`${actor} added a note`), where one run is a figure and
+ * its unit (`${count} divers`) or a path.
+ */
+function readableHalfOf(value) {
+  if (!value.includes("${")) return value;
+  const withoutPlaceholders = value.replace(/\$\{[^}]*\}/g, " ");
+  const words = withoutPlaceholders.match(/[A-Za-z]{2,}/g) ?? [];
+  return words.length >= 2 ? withoutPlaceholders : value;
+}
+
+const domainExemptAt = (rawLines, line) =>
+  DOMAIN_EXEMPT_LINE.test(rawLines[line] ?? "") ||
+  DOMAIN_EXEMPT_LINE.test(rawLines[line - 1] ?? "");
+
+/** Every hard-coded returned string in one domain file, as `{ line, text }`. */
+export function findDomainStrings(source) {
+  const { text: stripped, lineAt } = prepareLinePreservingSource(source);
+  const rawLines = source.split("\n");
+  const found = [];
+  for (const match of stripped.matchAll(labelMapPropertyPattern)) {
+    const value = match[2] ?? match[3] ?? match[4] ?? "";
+    if (!domainLooksLikeCopy(readableHalfOf(value))) continue;
+    const line = lineAt(match.index);
+    if (domainExemptAt(rawLines, line)) continue;
+    found.push({ line: line + 1, text: `${match[1]}: "${value.trim().slice(0, 60)}"` });
+  }
+  return found;
+}
+
+/** The prose-free rule for key-registry modules — see `proseFreeFiles`. */
+export function findProseLiterals(source) {
+  const rawLines = source.split("\n");
+  const found = [];
+  for (const [index, line] of blankComments(source).split("\n").entries()) {
+    for (const match of line.matchAll(proseLiteralPattern)) {
+      const value = (match[1] ?? match[2] ?? match[3] ?? "").trim();
+      if (!domainLooksLikeCopy(value)) continue;
+      if (domainExemptAt(rawLines, index)) continue;
+      found.push({ line: index + 1, text: `"${value.slice(0, 60)}"` });
     }
   }
+  return found;
+}
 
-  // `--report [pathPrefix]` lists what the scanner sees, which is how you work
-  // through a file when extracting its copy.
+const notTest = (name) =>
+  !name.endsWith(".test.ts") && !name.endsWith(".test.tsx") && !name.endsWith(".d.ts");
+
+export const SCANS = [
+  {
+    id: "copy",
+    roots: guardedRoots,
+    include: (name) => (name.endsWith(".tsx") || name.endsWith(".ts")) && notTest(name),
+    exemptFile: EXEMPT_FILE,
+    find: (source, file) => findCopy(source, { isTsx: file.endsWith(".tsx") }),
+  },
+  {
+    id: "domain-strings",
+    roots: DOMAIN_ROOTS,
+    include: (name) => name.endsWith(".ts") && notTest(name),
+    exemptFile: DOMAIN_EXEMPT_FILE,
+    find: (source) => findDomainStrings(source),
+  },
+];
+
+async function scan({ roots, include, exemptFile, find }) {
+  const details = new Map();
+  for (const root of roots) {
+    const files = await filesUnder(
+      root,
+      (directory) => readdir(path.join(ROOT, directory), { withFileTypes: true }),
+      (_relativePath, entry) => include(entry.name),
+    );
+    for (const file of files) {
+      const source = await readFile(path.join(ROOT, file), "utf8");
+      if (exemptFile.test(source)) continue;
+      const found = find(source, file);
+      if (found.length > 0) details.set(file, found);
+    }
+  }
+  return details;
+}
+
+async function proseFreeProblems() {
+  const problems = [];
+  for (const file of proseFreeFiles) {
+    let source;
+    try {
+      source = await readFile(path.join(ROOT, file), "utf8");
+    } catch (error) {
+      if (error?.code === "ENOENT") continue;
+      throw error;
+    }
+    for (const hit of findProseLiterals(source)) {
+      problems.push(
+        `${file}:${hit.line}: prose literal ${hit.text} in a key-registry module. These files hold message-bundle keys and structure only — move the words into src/i18n/locales/<locale>/diver.json, or content/<section>.json for the marketing and switching pages (every locale), or mark a genuine non-language literal with \`// i18n-exempt: reason\`.`,
+      );
+    }
+  }
+  return problems;
+}
+
+const sampled = (file, hits) =>
+  hits
+    .slice(0, 5)
+    .map((hit) => `\n    ${file}:${hit.line}  ${hit.text}`)
+    .join("");
+
+async function domainProblems(details) {
+  const counts = new Map([...details].map(([file, hits]) => [file, hits.length]));
+  const { counts: baseline, exists } = await readCounts(ROOT, "domain-strings");
+  const { write, absorb } = ratchetFlags();
+  if (write || absorb !== null) {
+    process.exit(
+      await bankCounts({
+        root: ROOT,
+        guard: "domain-strings",
+        counts,
+        allowed: baseline,
+        exists,
+        note: "English strings returned from src/lib or src/db, per file. Written by `node scripts/check-copy.mjs --write`. This number may only go down — see scripts/check-copy.mjs.",
+        refusal: "The ratchet only turns one way — extract the strings instead",
+        absorb,
+        summary: (files, total) => `${files} files, ${total} strings still to extract`,
+      }),
+    );
+  }
+  const problems = await proseFreeProblems();
+  for (const [file, count] of counts) {
+    const allowed = baseline[file];
+    if (allowed === undefined) {
+      problems.push(
+        `${file}: ${count} returned string${count === 1 ? "" : "s"} in a file with no baseline entry.${sampled(file, details.get(file))}`,
+      );
+    } else if (count > allowed) {
+      problems.push(
+        `${file}: ${count} returned strings, baseline allows ${allowed}. Return a code instead of raising the number.`,
+      );
+    } else if (count < allowed) {
+      problems.push(
+        `${file}: down to ${count} from ${allowed} — lower the baseline in this change (\`node scripts/check-copy.mjs --write\`).`,
+      );
+    }
+  }
+  for (const file of Object.keys(baseline)) {
+    if (!counts.has(file)) {
+      problems.push(
+        `${file}: fully extracted or gone — remove its baseline entry (\`node scripts/check-copy.mjs --write\`).`,
+      );
+    }
+  }
+  return problems;
+}
+
+async function main() {
+  const [copy, domain] = await Promise.all(SCANS.map(scan));
+
   const reportIndex = process.argv.indexOf("--report");
   if (reportIndex !== -1) {
     const prefix = process.argv[reportIndex + 1] ?? "";
     let shown = 0;
-    for (const [file, hits] of [...details.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    const all = [...copy, ...domain].sort(([a], [b]) => a.localeCompare(b));
+    for (const [file, hits] of all) {
       if (!file.startsWith(prefix)) continue;
       console.log(`\n${file} (${hits.length})`);
       for (const hit of hits) console.log(`  ${hit.line}\t${hit.text}`);
@@ -345,27 +472,31 @@ async function main() {
     process.exit(0);
   }
 
-  const violations = [];
-  for (const [file, count] of counts) {
-    const sample = details
-      .get(file)
-      .slice(0, 5)
-      .map((hit) => `\n    ${file}:${hit.line}  ${hit.text}`)
-      .join("");
-    violations.push(
-      `${file}: ${count} hard-coded user-facing string${count === 1 ? "" : "s"}.${sample}`,
+  const failures = [];
+  if (copy.size > 0) {
+    const violations = [...copy].map(
+      ([file, hits]) =>
+        `${file}: ${hits.length} hard-coded user-facing string${hits.length === 1 ? "" : "s"}.${sampled(file, hits)}`,
+    );
+    failures.push(
+      `Hard-coded copy violations:\n${violations.map((v) => `- ${v}`).join("\n")}\nUser-facing copy comes from a message bundle: src/i18n/locales/<locale>/diver.json for divers, content/<section>.json for DiveDay's marketing and switching pages, staff/<namespace>.json for staff. See the i18n-copy skill.`,
     );
   }
-
-  if (violations.length > 0) {
-    console.error(`Hard-coded copy violations:\n${violations.map((v) => `- ${v}`).join("\n")}`);
-    console.error(
-      "User-facing copy comes from a message bundle: src/i18n/locales/<locale>/diver.json for divers, content/<section>.json for DiveDay's marketing and switching pages, staff/<namespace>.json for staff. See the i18n-copy skill.",
+  const domainViolations = await domainProblems(domain);
+  if (domainViolations.length > 0) {
+    failures.push(
+      `Domain-layer copy violations:\n${domainViolations.map((v) => `- ${v}`).join("\n")}\nsrc/lib and src/db return codes, not sentences — the caller in src/app/src/components resolves the code into a message-bundle key. See ADR 20260731-domain-layer-copy-leaks and the i18n-copy skill.`,
     );
+  }
+  if (failures.length > 0) {
+    console.error(failures.join("\n\n"));
     process.exit(1);
   }
 
-  console.log("copy: no hard-coded user-facing copy");
+  const remaining = [...domain.values()].reduce((sum, hits) => sum + hits.length, 0);
+  console.log(
+    `copy: no hard-coded user-facing copy; ${remaining} domain string${remaining === 1 ? "" : "s"} across ${domain.size} files still to extract`,
+  );
 }
 
 if (import.meta.main) await main();
