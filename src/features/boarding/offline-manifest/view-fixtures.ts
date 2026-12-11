@@ -108,7 +108,7 @@ export function envelope(
   };
 }
 
-export type DiverFixture = OfflineManifestPayload["manifests"][number]["divers"][number];
+type DiverFixture = OfflineManifestPayload["manifests"][number]["divers"][number];
 
 /**
  * A payload with a real roster (unlike `payload()` above, whose `divers: []`

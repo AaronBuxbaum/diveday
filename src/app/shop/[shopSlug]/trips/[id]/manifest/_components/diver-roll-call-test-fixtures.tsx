@@ -99,7 +99,7 @@ export function renderList({
 }
 
 /** Every element the screen paints in the app's danger hue at rest. */
-export function hiddenAtRest(element: HTMLElement): boolean {
+function hiddenAtRest(element: HTMLElement): boolean {
   for (let node: HTMLElement | null = element; node; node = node.parentElement) {
     if (node.classList.contains("hidden")) return true;
   }

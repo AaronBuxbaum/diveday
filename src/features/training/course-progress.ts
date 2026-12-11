@@ -106,7 +106,7 @@ export async function recordCourseStepDone(
 }
 
 /** The titles of a course's outline days, in order: the steps a student can be ticked through. */
-export async function courseOutlineTitles(db: AppDb, shopId: string, courseId: string) {
+async function courseOutlineTitles(db: AppDb, shopId: string, courseId: string) {
   const [course] = await db
     .select({ days: courses.scheduleDays })
     .from(courses)

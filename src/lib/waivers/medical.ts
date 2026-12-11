@@ -2,7 +2,7 @@
 // the published UHMS/DMSC form and stays English pending H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit sign-off.
 import type { MedicalAnswers, MedicalJurisdiction } from "@/db/schema";
 
-export type MedicalQuestionSection =
+type MedicalQuestionSection =
   | "primary"
   | "box_a"
   | "box_b"

@@ -29,7 +29,7 @@ export type BoatWorkCounts = {
  * fact that stands on its own line in warning ink, matching Today's chip for it.
  * Neither holds the boat up: that is a hazard, and hazards are not boat work.
  */
-export type BoatWorkTone = "work" | "warning";
+type BoatWorkTone = "work" | "warning";
 
 /**
  * One job and how many divers it names. The sizes job carries its two halves:

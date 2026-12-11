@@ -340,7 +340,7 @@ export async function reverseSpecialtyReview(
  * today; the discriminated result stays because a refusal must never be
  * mistaken for a miss.
  */
-export type ReviewRefusal = "not_found";
+type ReviewRefusal = "not_found";
 
 /**
  * A level card's review can refuse for two more reasons than a specialty's:

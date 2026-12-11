@@ -67,7 +67,7 @@ export type AvailabilityTripInput = {
   requirement: CertRequirementSource | null;
 };
 
-export type AvailabilityDeparture = {
+type AvailabilityDeparture = {
   id: string;
   title: string;
   /** Shop wall clock with its offset, e.g. `2026-07-25T07:30:00-04:00`. */

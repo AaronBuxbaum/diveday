@@ -38,7 +38,7 @@ import { seatsOnSale, spotsRemaining } from "@/lib/trips/trips";
  */
 
 /** How many waiting messages one page view may sort, so a backlog costs a few calls a view, not a hundred. */
-export const TRIAGE_PER_VIEW = 5;
+const TRIAGE_PER_VIEW = 5;
 
 /** The bounded public departure window and maximum number a desk would read out. */
 const FACT_DEPARTURES = 40;

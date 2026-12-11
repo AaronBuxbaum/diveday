@@ -1,16 +1,10 @@
 /** divers public contract. Internals are imported only within this module. */
 export type {
-  BookableDiver,
   DiverFilter,
   DiverSort,
-  NewDiver,
-  SimilarDiver,
-  UpdateDiverResult,
 } from "./store";
 export {
   createDiver,
-  DIVER_FILTERS,
-  DIVER_PAGE_SIZE,
   deleteDiver,
   editDiver,
   findLiveDiverIdByEmail,
@@ -24,7 +18,5 @@ export {
   lastDiveDaysHere,
   listBookableDivers,
   listDiverSummaries,
-  NOT_BACK_MONTHS,
-  notBackCutoff,
   restoreDiver,
 } from "./store";

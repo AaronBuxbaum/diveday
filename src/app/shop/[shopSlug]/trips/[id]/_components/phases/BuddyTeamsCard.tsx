@@ -15,7 +15,7 @@ import type { BuddySurface } from "../../manifest/buddy-landing";
 import { CARD_HEADING, CARD_INSET } from "../trip-ink";
 
 /** The id the Gear to pack card's "Buddy teams" link scrolls to. */
-export const BUDDY_TEAMS_ID = "buddy-teams";
+const BUDDY_TEAMS_ID = "buddy-teams";
 
 /**
  * **Buddy teams** (ADR 20261117-trip-page-clock: Getting ready, then Roll

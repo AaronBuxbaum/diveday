@@ -219,7 +219,7 @@ export async function getRedeemableShopPromo(
   return isPromoRedeemable(promo, input.kind, input.now ?? nowDate()) ? promo : null;
 }
 
-export type ShopPromoWithUsage = Deal & { timesRedeemed: number };
+type ShopPromoWithUsage = Deal & { timesRedeemed: number };
 
 /** How many codes the Promos page's "Your codes" list shows per page. */
 const SHOP_PROMO_PAGE_SIZE = PAGE_SIZE.list;

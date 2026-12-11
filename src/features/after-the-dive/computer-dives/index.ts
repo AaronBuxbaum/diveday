@@ -1,12 +1,3 @@
-export type {
-  CommitComputerInput,
-  ComputerFile,
-  ComputerImportOptions,
-  ComputerScope,
-  PreviewDive,
-  RecapComputerDive,
-  RecapComputerDives,
-} from "./store";
 export {
   annotateComputerDive,
   commitComputerFiles,

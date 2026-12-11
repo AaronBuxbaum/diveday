@@ -19,7 +19,7 @@ import {
  * one door that may share a photo with the boat: it verifies this page's own
  * readiness token (security review r5-4, F3).
  */
-export function afterStateActions(token: string, recapToken: string): AfterStateProps["actions"] {
+function afterStateActions(token: string, recapToken: string): AfterStateProps["actions"] {
   return {
     submitReview: submitReviewAction.bind(null, recapToken),
     uploadPhoto: uploadRecapPhotoFromReadyAction.bind(null, token),

@@ -30,19 +30,15 @@ import type { BuilderWeek, WeekDeparture } from "./WeekBoard";
 import { WeekBoard } from "./WeekBoard";
 
 export type {
-  BuilderBoatOption,
   BuilderCopy,
-  BuilderCourseOption,
   BuilderInitialCourse,
   BuilderInitialSite,
   BuilderMoreOptions,
-  BuilderOption,
   BuilderOptions,
   BuilderPattern,
   BuilderPriceInput,
   BuilderRequestPlan,
   BuilderTideWindowInput,
-  DiveMode,
 } from "./builder-types";
 
 /**

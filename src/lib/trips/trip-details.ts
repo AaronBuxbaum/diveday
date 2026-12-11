@@ -31,7 +31,7 @@ import { type MeetingDayHours, meetingDaysFor, wallWindowEnd } from "./trip-days
  */
 
 /** A meeting day as it is stored: which day of the run, and its UTC instants. */
-export type TripScheduleDay = { dayNumber: number; startsAt: Date; endsAt: Date };
+type TripScheduleDay = { dayNumber: number; startsAt: Date; endsAt: Date };
 
 export type TripDiveMode = "boat" | "shore" | "pool";
 
@@ -106,19 +106,6 @@ export type TripDetailsShop = {
   hasShoreDiving: boolean;
   hasPoolDiving: boolean;
 };
-
-/**
- * Why a submission was refused. `end_before_start` is separate because both
- * callers say something specific about it — the board also counts it as an
- * analytics outcome — while everything else lands as one "that didn't parse".
- */
-export type TripDetailsRefusal =
-  | "invalid"
-  | "end_before_start"
-  | "days_out_of_order"
-  | "capacity_above_boat"
-  | "capacity_above_certificate"
-  | "price_required_by_gate";
 
 export type TripDetailsPatch = {
   startsAt: Date;

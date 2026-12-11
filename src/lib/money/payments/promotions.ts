@@ -14,7 +14,7 @@ import { logStripeRequestThrew } from "./stripe-request-log";
  * discount percent and cap stand on their own in the shop's Stripe dashboard.
  */
 
-export type CreateTripPromotionRequest = {
+type CreateTripPromotionRequest = {
   stripeAccountId: string;
   /** The exact code text the diver will type, e.g. "SAVE50-A1B2C3". */
   code: string;
@@ -40,7 +40,7 @@ export type CreateTripPromotionRequest = {
  * has no departure to expire at and no seat count to cap against, so Stripe is
  * told to leave those unset rather than being handed an invented value.
  */
-export type CreateShopPromotionRequest = {
+type CreateShopPromotionRequest = {
   stripeAccountId: string;
   code: string;
   discount: PromoDiscount;
@@ -68,7 +68,7 @@ export type CreateShopPromotionRequest = {
  * caller works out what the percent is worth against the discountable lines
  * only, and hands Stripe that number.
  */
-export type CreateSessionDiscountRequest = {
+type CreateSessionDiscountRequest = {
   stripeAccountId: string;
   /** Minor units, already computed against the discountable lines only. */
   amountOffCents: number;

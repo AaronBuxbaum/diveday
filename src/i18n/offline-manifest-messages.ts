@@ -70,7 +70,7 @@ const OFFLINE_MANIFEST_MESSAGES = {
   "es-ES": { manifest: esManifest, shared: esShared, words: esWords },
 } as const satisfies Record<DiverLocale, unknown>;
 
-export type OfflineManifestMessages = (typeof OFFLINE_MANIFEST_MESSAGES)["en-US"];
+type OfflineManifestMessages = (typeof OFFLINE_MANIFEST_MESSAGES)["en-US"];
 
 /**
  * A translator over those two namespaces and nothing else.

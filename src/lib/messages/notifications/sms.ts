@@ -63,7 +63,7 @@ type SnsConfig = {
  * The exact slice of `SNSClient` this adapter calls, so a test can fake it
  * with a plain object instead of standing up (or mocking) the real SDK client.
  */
-export interface SnsPublishClient {
+interface SnsPublishClient {
   send(
     command: PublishCommand,
     options?: { abortSignal?: AbortSignal },

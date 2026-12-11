@@ -46,7 +46,7 @@ export type WaterCount = {
   completeness: { complete: boolean };
 };
 
-export type WaterPersonStatus = "missingAlert" | "notBack" | "conflict" | "unrecorded";
+type WaterPersonStatus = "missingAlert" | "notBack" | "conflict" | "unrecorded";
 
 /** One person the latest count has not recorded back aboard. */
 export type WaterPerson = {
@@ -63,7 +63,7 @@ export type WaterPerson = {
 };
 
 /** A count's result: who it recorded aboard of who was expected, and its last entry. */
-export type CountResult = {
+type CountResult = {
   dive: number;
   complete: boolean;
   aboard: number;
@@ -101,7 +101,7 @@ export type LoggedDive = {
   maxDepthMeters: number | null;
 };
 
-export type BoatChecks = { checked: number; total: number };
+type BoatChecks = { checked: number; total: number };
 
 /** Who recorded a planned dive as not made, and when (`dive_not_made_events`). */
 export type DiveNotMade = { by: string; at: Date };

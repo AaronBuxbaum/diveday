@@ -21,7 +21,7 @@ export type DayCollision =
   | { kind: "crew"; personId: string; tripIds: readonly [string, string] }
   | { kind: "boat"; boatId: string; tripIds: readonly [string, string] };
 
-export function departuresOverlap(
+function departuresOverlap(
   a: Pick<DayDeparture, "startsAt" | "endsAt">,
   b: Pick<DayDeparture, "startsAt" | "endsAt">,
 ): boolean {

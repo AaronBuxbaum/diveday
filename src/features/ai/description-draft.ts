@@ -24,11 +24,11 @@ import type { StructuredCall } from "@/lib/ai/claude/structured";
 
 export const DESCRIPTION_DRAFT_FEATURE = "copywriter";
 
-export const DESCRIPTION_KINDS = ["trip", "course"] as const;
-export type DescriptionKind = (typeof DESCRIPTION_KINDS)[number];
+const DESCRIPTION_KINDS = ["trip", "course"] as const;
+type DescriptionKind = (typeof DESCRIPTION_KINDS)[number];
 
 /** Each kind's box, so a draft fits where it lands. */
-export const DESCRIPTION_LIMITS: Record<DescriptionKind, number> = {
+const DESCRIPTION_LIMITS: Record<DescriptionKind, number> = {
   trip: 500,
   course: 200,
 };

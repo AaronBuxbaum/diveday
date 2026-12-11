@@ -78,7 +78,7 @@ export type DateRequestEntry<T> = {
   homeDate: CalendarDate;
 };
 
-export type DateRequestGroup<T> = {
+type DateRequestGroup<T> = {
   date: CalendarDate;
   entries: DateRequestEntry<T>[];
   /** Groups represented in this date group — `entries.length`, named for what it means. */

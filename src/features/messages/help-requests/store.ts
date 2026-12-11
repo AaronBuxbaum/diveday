@@ -19,7 +19,7 @@ import { isStaff, STAFF_ROLES } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 
 export type HelpRequestKind = (typeof tripHelpRequests.kind.enumValues)[number];
-export type HelpRequestStatus = (typeof tripHelpRequests.status.enumValues)[number];
+type HelpRequestStatus = (typeof tripHelpRequests.status.enumValues)[number];
 const activeStatuses = ["requested", "acknowledged"] as const;
 const helperPerson = alias(people, "help_request_helper");
 
