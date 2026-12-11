@@ -102,6 +102,10 @@ Refuses, in a `"use server"` file anywhere under `src` (tests excluded), any exp
 
 `scripts/lint-rules/fakeLink.grit` refuses `href="#"` and `href="javascript:…"` on any JSX element, `Link` included: a link that goes nowhere scrolls the page to the top. Something that acts is a button. Tests: `fakeLink.test.mjs`.
 
+## formEncType
+
+`scripts/lint-rules/formEncType.grit` refuses an `encType` or `formEncType` JSX attribute in any `.tsx` under `src`, tests excluded. Every form here posts through a function action, which sends multipart itself, and React warns when a form or a button names an encoding beside one. This replaced `form-enctype.test.ts`, a regex over `<form` tags whose `[^>]*` stopped at the first `>`, so an `encType` after an arrow-function action passed it. Tests: `formEncType.test.mjs`.
+
 ## actionInTry
 
 Refuses, in a `"use client"` file under `src/app` or `src/components` (tests excluded), an `await` of a server action imported from an `actions` module (`./actions`, `../card-actions`, `@/app/actions/…`) inside a `try` whose `catch` does not call `unstable_rethrow` (issue #5222). An action that finds the session expired calls `redirect()` to sign-in, Next rejects the client's promise with that sentinel, and a bare `catch` painted "couldn't reach" or an empty answer instead of letting it through. Call the action through `callAction` (`src/components/call-action.ts`), which answers `{ ok: true, value }` or `{ ok: false }` and rethrows Next's sentinels; a `try` that also wraps browser calls (the passkey ceremony) calls `unstable_rethrow(error)` first in its `catch`. An action passed in as a prop is invisible to the rule (it reads one file), so the assist buttons, the agency check host and `FormDraft` use `callAction` by convention, and a catch around `localStorage` or the clipboard is left alone.

@@ -1,0 +1,6 @@
+language js
+
+JsxAttribute() as $attr where {
+  $attr <: r"(?is)(?:form)?encType(?:\s*=.*)?",
+  register_diagnostic(span=$attr, message="formEncType: every form here posts through a function action, which sends multipart itself, and React warns when a form or button names an encType beside one. Leave encType out.", severity="error")
+}

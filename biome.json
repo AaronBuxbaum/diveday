@@ -227,6 +227,10 @@
       "plugins": ["./scripts/lint-rules/fakeLink.grit"]
     },
     {
+      "includes": ["src/**/*.tsx", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/formEncType.grit"]
+    },
+    {
       "includes": [
         "src/app/**/*.ts",
         "src/app/**/*.tsx",
