@@ -403,7 +403,8 @@ export async function eraseWaiverRecord(
       medicalClearanceDocumentUrl: null,
       diverMedicalFormUrl: null,
       startedAt: null,
-      supersededAt: record.supersededAt ?? (record.status === "pending" ? input.now : null),
+      supersededAt:
+        record.status === "pending" && !record.supersededAt ? input.now : record.supersededAt,
       anonymizedAt: input.now,
       anonymizedByPersonId: input.actorPersonId,
     })
