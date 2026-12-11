@@ -250,7 +250,7 @@ export async function deliverSeatOffer(
 }
 
 /** What the deal a held offer carried did: sent under a code, or why nothing went. */
-export type SeatOfferDealOutcome =
+type SeatOfferDealOutcome =
   | { ok: true; promoId: string; code: string; recipientCount: number }
   | {
       ok: false;

@@ -364,7 +364,7 @@ export const GEAR_SERVICE_DUE_SOON_DIVES = 10;
  * 100 dives" is a different conversation from "due last Tuesday", and a crew
  * that gets told the wrong one goes looking for the wrong paperwork.
  */
-export type GearServiceDives = { since: number; due: number };
+type GearServiceDives = { since: number; due: number };
 
 export type GearServiceState =
   | { state: "no_clock" }

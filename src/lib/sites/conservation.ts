@@ -22,7 +22,7 @@ export const conservationFactSchema = z
       path: ["quantity"],
     },
   );
-export type ConservationFactInput = z.infer<typeof conservationFactSchema>;
+type ConservationFactInput = z.infer<typeof conservationFactSchema>;
 
 /** Only the recorded facts cross to a diver, with no staff ids or private fields. */
 export type ConservationFact = ConservationFactInput & { id: string };

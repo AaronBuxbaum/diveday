@@ -21,7 +21,7 @@ import { parseSync } from "oxc-parser";
  */
 
 /** One value a function takes: a positional parameter or a field of an object parameter. */
-export type Slot = { name: string; optional: boolean };
+type Slot = { name: string; optional: boolean };
 
 /**
  * A parameter: a plain value, an object whose fields were read, or (`each`) a
@@ -32,7 +32,7 @@ export type Param = Slot & { fields?: Slot[]; each?: true };
 export type DbFunction = { file: string; name: string; params: Param[] };
 
 /** The names a database handle goes by as a first parameter. */
-export const DB_PARAMETER_NAMES = new Set(["db", "tx"]);
+const DB_PARAMETER_NAMES = new Set(["db", "tx"]);
 
 /** The names that say "this is the shop the caller acts for". */
 export const SHOP_SLOT_NAMES = new Set(["shopId", "expectedShopId"]);

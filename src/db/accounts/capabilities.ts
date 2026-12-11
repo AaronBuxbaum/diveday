@@ -47,7 +47,7 @@ import { nowDate } from "@/lib/time/clock";
  * `platform` one (ADR 20261105-capabilities-shop-id-nullable). The table's
  * `capabilities_scope_by_purpose` check holds every row to it.
  */
-export type CapabilityShop<P extends CapabilityPurpose> = P extends CapabilityPurpose
+type CapabilityShop<P extends CapabilityPurpose> = P extends CapabilityPurpose
   ? (typeof CAPABILITY_POLICY)[P]["scope"] extends "platform"
     ? null
     : string

@@ -21,7 +21,7 @@ const ZAPIER_HOOK_HOST = "hooks.zapier.com";
  */
 const DELIVERY_TIMEOUT_MS = 15_000;
 
-export type ZapierCredentials = { webhookUrl: string };
+type ZapierCredentials = { webhookUrl: string };
 
 export function normalizeZapierWebhookUrl(value: string): string | null {
   try {

@@ -13,7 +13,7 @@ import type {
   CourseRatioKind,
 } from "@/lib/training/course-ratios";
 import type { MinimumSeatsState } from "@/lib/trips/minimum-seats";
-import type { ReadinessBlocker, ReadinessBlockerCode, ReadinessStatus } from "./readiness";
+import type { ReadinessBlockerCode, ReadinessStatus } from "./readiness";
 
 /**
  * **One vocabulary for everything DiveDay says about a seat or a departure.**
@@ -80,7 +80,7 @@ export type AdvisoryCode = (typeof ADVISORY_CODES)[number];
 
 export type FindingCode = ReadinessBlockerCode | AdvisoryCode;
 
-export type FindingStrictness = "blocks" | "informs";
+type FindingStrictness = "blocks" | "informs";
 
 /**
  * Compile-time proof that no code is both a blocker and an advisory. If one
@@ -166,7 +166,7 @@ export type DepthAdvisory =
       params: { verificationReasons: JuniorVerificationReason[] };
     };
 
-export type RecencyAdvisory = { code: "recency_notable"; params: { band: DiveRecencyBand } };
+type RecencyAdvisory = { code: "recency_notable"; params: { band: DiveRecencyBand } };
 
 /** Advisories about one seat: these ride beside a booking's readiness. */
 export type BookingAdvisory = DepthAdvisory | RecencyAdvisory;
@@ -199,15 +199,13 @@ export type PreDepartureAdvisory = {
 };
 
 /** Advisories about the whole departure: these render on the trip's own row. */
-export type DepartureAdvisory =
+type DepartureAdvisory =
   | CourseCrewAdvisory
   | DivemasterAdvisory
   | MinimumSeatsAdvisory
   | PreDepartureAdvisory;
 
 export type Advisory = BookingAdvisory | DepartureAdvisory;
-
-export type Finding = ReadinessBlocker | Advisory;
 
 /**
  * Status from findings, by the table. **Fails closed**: a code missing from

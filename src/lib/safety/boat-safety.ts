@@ -195,7 +195,7 @@ export function boatRadioRecorded(radio: BoatRadioRecord | null | undefined): bo
 }
 
 /** The six certificate and paper fields a boat save can change, in the fleet row's order. */
-export const BOAT_PAPER_FIELDS = [
+const BOAT_PAPER_FIELDS = [
   "certifiedPassengers",
   "certifiedTotalPersons",
   "coiExpiresOn",

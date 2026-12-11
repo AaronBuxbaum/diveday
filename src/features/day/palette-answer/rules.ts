@@ -1,6 +1,6 @@
 import type { PaletteAct, PaletteAnswerView } from "@/lib/platform/search-results";
 
-export type { PaletteAct, PaletteAnswerView } from "@/lib/platform/search-results";
+export type { PaletteAnswerView } from "@/lib/platform/search-results";
 
 import {
   pointingLabelCopy,

@@ -28,10 +28,10 @@ export const REDACTED_REPLY = "[redacted]";
 export const MIN_NAME_MATCH_CHARS = 3;
 
 /** Letters, digits and `_` — what Postgres's `\y` treats as inside a word. */
-export const WORD_CHAR = /[\p{L}\p{N}_]/u;
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
 
 /** POSIX ARE metacharacters, escaped so a name can never act as a pattern. */
-export const REGEX_METACHARACTERS = /[\\^$.|?*+()[\]{}]/g;
+const REGEX_METACHARACTERS = /[\\^$.|?*+()[\]{}]/g;
 
 /**
  * A **word-boundary**, case-insensitive match of the stored name against the

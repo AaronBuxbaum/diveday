@@ -70,7 +70,7 @@ export async function diversTabState(
  * back aboard" tap can never land between them and file a missing diver under
  * Sailed.
  */
-export async function departureRollCall(
+async function departureRollCall(
   db: AppDb,
   shopId: string,
   tripId: string,

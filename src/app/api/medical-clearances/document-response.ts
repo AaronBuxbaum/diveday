@@ -6,7 +6,7 @@
  * One copy, so the two cannot drift on a header that matters.
  */
 
-export const NO_STORE = { "Cache-Control": "private, no-store" } as const;
+const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
 /** The one prefix `storeMedicalClearanceDocument` writes under, and the only one these read. */
 export const MEDICAL_CLEARANCE_PREFIX = "medical-clearances";

@@ -21,7 +21,7 @@ import type { DiveIntent } from "@/lib/trips/dive-intent";
  * nothing to dedup against without one, so a later booking with the same name
  * and still no email creates its own row rather than guessing an identity.
  */
-export type BookingPerson =
+type BookingPerson =
   | {
       personId: string;
       /**
@@ -93,7 +93,7 @@ export type FreshPersonDetails = {
  * out of a seat a staffer could have cleared them for — the rule
  * `self-declared-cards.test.ts` has pinned since this answer existed.
  */
-export type BookingDeclaration = SelfDeclaration & { noCertification?: boolean };
+type BookingDeclaration = SelfDeclaration & { noCertification?: boolean };
 
 export type BookingRequest = {
   shopId: string;
@@ -283,7 +283,7 @@ export function advisable(req: BookingRequest, refusal: TripAdmissionRefusal): b
   );
 }
 
-export type BookingSuccess = {
+type BookingSuccess = {
   ok: true;
   bookingId: string;
   personId: string;

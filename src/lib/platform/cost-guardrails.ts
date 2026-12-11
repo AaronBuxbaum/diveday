@@ -29,7 +29,7 @@ import { nowDate } from "@/lib/time/clock";
 
 /** Every vendor with a ceiling in this registry. */
 export const COST_PROVIDERS = ["vercel", "neon", "sentry", "meta_whatsapp", "anthropic"] as const;
-export type CostProvider = (typeof COST_PROVIDERS)[number];
+type CostProvider = (typeof COST_PROVIDERS)[number];
 
 /**
  * The window a ceiling is measured over.
@@ -47,7 +47,7 @@ export type CeilingPeriod = (typeof CEILING_PERIODS)[number];
 
 /** The unit a ceiling and its samples are both stated in. */
 export const CEILING_UNITS = ["usd", "compute_unit_hour", "gib", "gib_month", "event"] as const;
-export type CeilingUnit = (typeof CEILING_UNITS)[number];
+type CeilingUnit = (typeof CEILING_UNITS)[number];
 
 /**
  * Whether anything in DiveDay can actually see this number.
@@ -62,7 +62,7 @@ export type CeilingUnit = (typeof CEILING_UNITS)[number];
  * clear this whole change exists to avoid. These entries never evaluate to
  * `ok`; they evaluate to `unobservable`.
  */
-export type CeilingObservability = "polled" | "console_only";
+type CeilingObservability = "polled" | "console_only";
 
 /**
  * What the provider actually does at the ceiling — the question that decides
@@ -79,7 +79,7 @@ export type CeilingObservability = "polled" | "console_only";
  * the friendlier plan is a guardrail that is wrong exactly when it matters.
  * Confirm against the current plan when reviewing the registry.
  */
-export type CeilingOverflow = "bills_overage" | "suspends" | "drops";
+type CeilingOverflow = "bills_overage" | "suspends" | "drops";
 
 export type CostCeiling = {
   /** Stable machine key. Appears in the alert key and the log line; do not rename casually. */

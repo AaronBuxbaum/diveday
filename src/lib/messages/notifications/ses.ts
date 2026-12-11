@@ -48,7 +48,7 @@ export type SesConfig = {
  * The exact slice of `SESv2Client` this adapter calls, so a test can fake it
  * with a plain object instead of standing up (or mocking) the real SDK client.
  */
-export interface SesEmailClient {
+interface SesEmailClient {
   send(
     command: SendEmailCommand,
     options?: { abortSignal?: AbortSignal },

@@ -348,7 +348,7 @@ export async function clearTrainingDive(
 }
 
 /** A course seat a staffer may mark a dive as training for. */
-export type TrainingEnrollmentOption = {
+type TrainingEnrollmentOption = {
   enrollmentBookingId: string;
   courseTitle: string;
   sessionStartsAt: Date;

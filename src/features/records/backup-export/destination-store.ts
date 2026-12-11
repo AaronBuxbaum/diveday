@@ -26,7 +26,7 @@ import type { S3Credentials } from "./s3-client";
  * 20260731-domain-layer-copy-leaks).
  */
 
-export type BackupKeyRefusal = "encryption_key_unset" | "encryption_key_invalid";
+type BackupKeyRefusal = "encryption_key_unset" | "encryption_key_invalid";
 
 export type BackupEndpointRefusal =
   | "endpoint_invalid"

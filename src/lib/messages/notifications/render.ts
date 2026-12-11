@@ -147,7 +147,7 @@ function withPostalFooter(
  * signed by its chrome. The address is the confirmed one only, the same rule
  * `Reply-To` keeps (`deliverableShopContactEmail`).
  */
-export function withShopSignOff(
+function withShopSignOff(
   message: NotificationEmail,
   notification: Notification,
 ): NotificationEmail {

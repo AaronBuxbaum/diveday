@@ -11,7 +11,7 @@ import { cachedCollator, cachedDisplayNames } from "@/lib/time/intl-cache";
  * The same reasoning `src/i18n/rental-labels.ts` applies to domain codes —
  * resolve labels in `src/i18n/`, never in `src/lib`/`src/db`.
  */
-export function currencyLabel(currency: string, locale = "en-US"): string {
+function currencyLabel(currency: string, locale = "en-US"): string {
   const code = currency.toUpperCase();
   const name = cachedDisplayNames(locale, { type: "currency" }).of(code);
   // `of()` returns the code back when the runtime has no name for it; showing

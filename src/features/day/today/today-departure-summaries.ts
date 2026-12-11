@@ -290,7 +290,7 @@ export async function standingCrewClashes(
  * Today row can offer in one tap and fall back to the composer exactly like the
  * trip page's panel (`OfferSeat`).
  */
-export type SeatWantedInterest = {
+type SeatWantedInterest = {
   interestId: string;
   personName: string;
   personEmail: string | null;

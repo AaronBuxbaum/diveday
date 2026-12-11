@@ -225,7 +225,7 @@ export type TripForStructuredData = {
  * an unpriced charter genuinely has no offer to make, and inventing `0` would
  * publish "free" to every consumer that reads it.
  */
-export function tripJsonLd(
+function tripJsonLd(
   shop: ShopForStructuredData,
   trip: TripForStructuredData,
   origin: string | null,

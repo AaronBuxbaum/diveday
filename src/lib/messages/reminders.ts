@@ -63,7 +63,7 @@ export type DueReminderInput = {
  * hour ago, and a second email saying the same thing is noise. The night-
  * before brief always goes.
  */
-export const WEEK_OUT_AFTER_BOOKING_MS = 48 * HOUR_MS;
+const WEEK_OUT_AFTER_BOOKING_MS = 48 * HOUR_MS;
 
 /**
  * The single reminder due for a booking right now, or null. The cadences'

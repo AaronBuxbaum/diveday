@@ -11,7 +11,7 @@ import type { CourseContent } from "./courses";
  * the public slug are deliberately absent: those belong to the shop and a
  * template update must not quietly replace them.
  */
-export const COURSE_TEMPLATE_SYNC_FIELDS = [
+const COURSE_TEMPLATE_SYNC_FIELDS = [
   "title",
   "agency",
   "description",
