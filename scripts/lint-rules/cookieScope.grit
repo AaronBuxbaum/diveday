@@ -1,0 +1,20 @@
+language js
+
+or {
+  JsPropertyObjectMember(name=$key) as $hit where {
+    $key <: r"(?i)[\"']?domain[\"']?",
+    $hit <: within `$jar.set($...)` as $set where { $jar <: r"(?is).*(?:cookie|jar).*" }
+  },
+  JsShorthandPropertyObjectMember() as $hit where {
+    $hit <: r"(?i)domain",
+    $hit <: within `$jar.set($...)` as $set where { $jar <: r"(?is).*(?:cookie|jar).*" }
+  },
+  JsPropertyObjectMember(name=$key) as $hit where {
+    $key <: r"[\"']?(?:crossSubDomainCookies|cookieDomain|defaultCookieAttributes)[\"']?"
+  },
+  JsShorthandPropertyObjectMember() as $hit where {
+    $hit <: r"(?:crossSubDomainCookies|cookieDomain|defaultCookieAttributes)"
+  }
+} where {
+  register_diagnostic(span=$hit, message="cookieScope: a cookie this app sets is host-only, so it never names a Domain. media.dive.day shares the app's registrable domain, so a Domain-scoped cookie (or better-auth's crossSubDomainCookies, cookieDomain or defaultCookieAttributes) rides on every image request to a CloudFront edge we do not control. Only a __Host- prefix forbids a Domain, and the session cookie is __Secure-. Leave the attribute out.", severity="error")
+}

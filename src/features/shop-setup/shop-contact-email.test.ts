@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { shopContactEmailConfirmationTokens, shops } from "@/db/schema/index";
+import { shops } from "@/db/schema/index";
 import { setShopContact } from "@/db/shop-setup/shops";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
@@ -88,7 +88,7 @@ describe("confirming a shop's contact email", () => {
     expect((await confirmedAt(db, shop.id))?.at).toBeNull();
   });
 
-  it("expires, and a fresh mint supersedes the outstanding link", async () => {
+  it("expires, and a resend leaves the link already out working", async () => {
     const { db, shop } = await shopWithAddress();
     const first = await issueShopContactEmailConfirmation(db, {
       shopId: shop.id,
@@ -105,20 +105,17 @@ describe("confirming a shop's contact email", () => {
       email: "desk@bluemantis.dive",
       now: at,
     });
-    expect(await checkShopContactEmailConfirmation(db, { token: first.token, now: at })).toBeNull();
     expect(
       await checkShopContactEmailConfirmation(db, { token: second.token, now: at }),
     ).not.toBeNull();
-    const rows = await db
-      .select({ superseded: shopContactEmailConfirmationTokens.supersededAt })
-      .from(shopContactEmailConfirmationTokens)
-      .where(eq(shopContactEmailConfirmationTokens.shopId, shop.id));
-    expect(rows.filter((row) => row.superseded !== null)).toHaveLength(1);
+    expect(
+      await consumeShopContactEmailConfirmation(db, { token: first.token, now: at }),
+    ).not.toBeNull();
+    expect((await confirmedAt(db, shop.id))?.at).not.toBeNull();
   });
 
   // The shop stamped is the token's own, never a caller's: a link minted for
-  // one shop cannot touch another's row, and each shop's mint supersedes only
-  // its own outstanding link.
+  // one shop cannot touch another's row.
   it("confirms the shop it was minted for and no other", async () => {
     const { db, shop } = await shopWithAddress("desk@bluemantis.dive");
     const [other] = await db

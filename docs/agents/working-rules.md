@@ -48,8 +48,8 @@ AGENTS.md leaves out are in [route-map.md](route-map.md).
 - Before non-trivial work, read the open PRs **and** `pnpm gates`' "Claimed — in flight". Overlap
   → pick another slice or coordinate in that thread. A **stale** claim is a dead session: take
   the work and clear the claim.
-- **Create a worktree from the shell** (`git worktree add -B <branch> <path> <base>`), never with
-  the `EnterWorktree` tool: its permission prompt parks the thread until a human answers.
+- **Create a worktree from the shell** (`git worktree add -B <branch> <path> <base>`).
+  `.claude/settings.json` denies `EnterWorktree`, whose permission prompt parked the thread.
 - **Retire the checkouts you make.** When your work is merged or handed over, `git worktree
   remove` yours; `pnpm agent:gc --apply` removes every idle, pushed, clean checkout.
 - **Never switch a live thread's model** (it drops the prompt cache); start a fresh thread with a

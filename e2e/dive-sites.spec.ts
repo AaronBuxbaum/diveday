@@ -1150,7 +1150,7 @@ test("staff read a dive_sites.csv back into the library", async ({ page, private
   ).toBeDisabled();
   await expect(page.getByText(copy("gear.import.existing.mappingRequired"))).toBeVisible();
   await page.goto(`/shop/${privateShop.slug}/dive-sites`);
-  await expect(page.getByText("Lantern Wall")).toBeVisible();
+  await expect(page.getByText("Lantern Wall", { exact: true })).toBeVisible();
   await expect(page.getByText("Somewhere Else")).toHaveCount(0);
 });
 

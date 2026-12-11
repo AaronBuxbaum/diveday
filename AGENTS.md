@@ -68,8 +68,7 @@ Other sessions share this checkout ([rules](docs/agents/working-rules.md#paralle
 - **Claim the issue before you start**, clear it when you stop
   ([issue-tracker.md](docs/agents/issue-tracker.md)); read open PRs and `pnpm gates` first; a
   **stale** claim is a dead session: take it.
-- Worktree from the shell, never `EnterWorktree`; no bare `git stash`; never switch a live
-  thread's model.
+- Worktree from the shell; no bare `git stash`; never switch a live thread's model.
 - Unique branch slug; early draft PR naming owned paths, schema changes and ADR ids; trial-merge
   the target before calling work done.
 - **A thread builds one layer itself**; independent parallel layers go to fresh workers with a

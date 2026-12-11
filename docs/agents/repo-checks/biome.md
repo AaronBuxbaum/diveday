@@ -74,6 +74,10 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in a `scripts/**` overrid
 
 Refuses `.delete(peopleWithRemoved)` (or of `includingRemoved(peopleWithRemoved)`) anywhere under `src`, tests excluded. Retention prunes trails, never people, and erasure anonymizes the row in place (`src/features/records/anonymization.ts`), so every booking, waiver and roll-call mark that names a person still resolves. The one exemption carries a `biome-ignore` with its reason: `discardUnusedBuyer` in `src/db/money/orders/packages.ts` takes back the emailless buyer record a refused public order created a moment ago, before anything names it. Tests: `scripts/lint-rules/personDelete.test.mjs`.
 
+## cookieScope
+
+Refuses, anywhere under `src` outside tests, a `domain` property (any case, quoted or shorthand) in the arguments of a cookie `.set(…)` (a receiver whose text names a cookie or a jar: `res.cookies`, `cookieStore`, `(await cookies())`, `jar`), and better-auth's `crossSubDomainCookies`, `cookieDomain` or `defaultCookieAttributes` as an object key. A cookie without `Domain` is host-only; `media.dive.day` shares the app's registrable domain (`infra/lib/infra-stack.ts`), so a Domain-scoped session cookie would ride on every image request to a CloudFront edge we do not control, and only a `__Host-` prefix forbids a `Domain` (the session cookie is `__Secure-`). A Domain passed through a helper's returned attributes is not seen; none does. This replaced `cookie-scope.test.ts`, a text scan of `cookies.set(` arguments plus a substring check of `src/db/accounts/auth.ts`; the rule also reads `cookieStore.set`, `jar.set` and an awaited `cookies()`, which the scan's `cookies.set(` pattern missed, and the knobs in every file. Tests: `scripts/lint-rules/cookieScope.test.mjs`.
+
 ## buddyTeamWrite
 
 Refuses an `insert`, `update` or `delete` of `buddyTeamMembers` or `buddyTeamEvents` under `src` outside `src/db/boarding/buddy-teams.ts`, the seeds and tests. Every buddy-team act appends a `buddy_team_events` row (ADR 20260804-buddy-teams), and the store is the one file whose every member write records its event in the same transaction, so a team changed anywhere else leaves no trail of who paired whom. The one exemption carries a `biome-ignore` with its reason: erasure (`src/features/records/anonymize/activity.ts`) redacts an erased person's name inside past events, element for element. Retention prunes the events through its generic table list in `src/features/records/retention/store.ts`, which this rule does not read. Tests: `scripts/lint-rules/buddyTeamWrite.test.mjs`.
@@ -97,6 +101,10 @@ Refuses, in a `"use server"` file anywhere under `src` (tests excluded), any exp
 ## fakeLink
 
 `scripts/lint-rules/fakeLink.grit` refuses `href="#"` and `href="javascript:…"` on any JSX element, `Link` included: a link that goes nowhere scrolls the page to the top. Something that acts is a button. Tests: `fakeLink.test.mjs`.
+
+## formEncType
+
+`scripts/lint-rules/formEncType.grit` refuses an `encType` or `formEncType` JSX attribute in any `.tsx` under `src`, tests excluded. Every form here posts through a function action, which sends multipart itself, and React warns when a form or a button names an encoding beside one. This replaced `form-enctype.test.ts`, a regex over `<form` tags whose `[^>]*` stopped at the first `>`, so an `encType` after an arrow-function action passed it. Tests: `formEncType.test.mjs`.
 
 ## actionInTry
 

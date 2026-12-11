@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c208b378-dab9-4858-aa71-4891c8b20a6d",
+  "prevIds": [
+    "91f6750c-635f-44e0-9bab-fa6c23a3c2ff"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "shop_contact_email_confirmation_tokens",
+        "superseded_at"
+      ],
+      "writes": [
+        "s|col|public.shop_contact_email_confirmation_tokens.superseded_at",
+        "n|col|public.shop_contact_email_confirmation_tokens.superseded_at",
+        "e|col|public.shop_contact_email_confirmation_tokens.superseded_at"
+      ],
+      "reads": [
+        "n|tbl|public.shop_contact_email_confirmation_tokens",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"shop_contact_email_confirmation_tokens\",\"superseded_at\"]"
+    }
+  ]
+}

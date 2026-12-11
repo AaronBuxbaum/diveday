@@ -143,18 +143,35 @@ boarded, the desk never releases someone the rail has on the water, nobody board
 and the after-dive checkpoint reads complete exactly when nobody is still out.
 
 The seat doors the first model lacks each have a small world named after the file they protect.
-`src/features/boarding/no-show.model.test.ts`: a two-place boat ten minutes past its start, three
-divers, and the desk's three moves (book a walk-up, mark a no-show, undo it): all 26 reachable
-states, 78 steps, 6 refused; an undo takes the seat back exactly when the boat has room.
+`src/db/bookings/seat-capacity.dock.model.test.ts`: a two-place boat ten minutes past its start,
+three divers, and the dock's doors (book a walk-up, cancel, restore, mark a no-show, They're here,
+Try again): 192 states, 1,014 steps, 30 refused. Each seat's open sighting is part of the state:
+They're here takes the seat when the boat has room and otherwise waits, holding the next place
+against a sale; no state seats past the boat or has two sightings waiting. A one-place boat with
+two divers walks the turn-away instead (72 states, 255 steps, 24 refused): after the start the
+diver stays ashore whatever the desk taps. The walk found a release that left an old sighting
+open, so the next settle put a no-show back on the boat; a release now spends the seat's open
+sightings (`spendSightingsOfReleasedSeat`).
 `src/db/trips/trips-queries.model.test.ts`: a hull for three people with a two-passenger
 certificate, three divers and two crew who can be rostered on and off: 104 states, 520 steps, 48
 refused; a seat is granted exactly when one more passenger fits the certificate and, with the crew
 aboard, the hull. Rostering crew is never refused, so states over the hull are reached and no seat
 is granted from them.
+`src/db/bookings/seat-capacity.boat.model.test.ts`: a Discover Scuba session on a hull for six with
+a four-passenger certificate, three students and a snorkeler, two instructors and a captain who can
+be rostered on and off: 96 states, 672 steps, 92 refused. Every passenger and crew member counts
+against the hull; only students count against the two-per-instructor ratio. A seat is granted
+exactly when both have room; a crew change is refused only when it would leave no instructor, so
+states over the places and over the ratio are reached and no seat is granted from them.
 `src/db/bookings/bookings/create.model.test.ts`: a three-place boat with two divers' places,
 two parties (two divers; a diver and a snorkeler) and two lone guests booked and cancelled: 9
-states, 36 steps, 12 refused; a party lands whole or not at all. Group-hold expiry is not walked
-yet.
+states, 36 steps, 12 refused; a party lands whole or not at all.
+`src/db/bookings/seat-capacity.hold.model.test.ts`: a three-place boat, a two-seat public party
+under a group hold and two walk-ins: the hold runs out, a seat is paid (before or after the
+deadline), the hourly sweep runs, walk-ins book and cancel: 37 states, 120 steps, 9 refused. The
+party lands whole or leaves no seat; a paid seat keeps its place; a seat whose hold ran out still
+counts until the next sale on the boat or the sweep cancels it, and that sale then measures the boat
+without it.
 
 Add a move to the model when a new door can take or free a seat. Write a second model only for a
 rule with few moving parts and a high cost of being wrong; the world must stay small enough to
