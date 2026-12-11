@@ -6,7 +6,8 @@ import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { courses, tripRequirements } from "@/db/schema/index";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
-import { nowMs } from "@/lib/time/clock";
+import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/time/clock";
+import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getCourseBySlug, pullCourseTemplateUpdates } from "./store";
 
@@ -61,7 +62,7 @@ async function openCourseAwaitingAnOpenWaterTemplate() {
   return { db, shopId: shop.id, courseId: course.id, session };
 }
 
-describe("a course session's level follows its course until it sails", () => {
+describe("a course session's level follows its course until it starts", () => {
   it("raises an open session's level with its course, so the sale and the dock agree", async () => {
     const { db, shopId, courseId, session } = await openCourseAwaitingAnOpenWaterTemplate();
     const open = await session(OPEN_SESSION_OFFSET_MS);
@@ -104,4 +105,29 @@ describe("a course session's level follows its course until it sails", () => {
 
     expect(await sessionLevel(db, shopId, sailed)).toBeNull();
   });
+
+  it("still changes a session a minute before it starts", async () => {
+    const { db, shopId, courseId, session } = await openCourseAwaitingAnOpenWaterTemplate();
+    const soon = await session(2 * HOUR_MS);
+    advanceClock(2 * HOUR_MS - MINUTE_MS);
+
+    await pullCourseTemplateUpdates(db, shopId, courseId, "preserve-shop-edits");
+
+    expect(await sessionLevel(db, shopId, soon)).toBe("open_water");
+  });
+
+  for (const [moment, sinceStartMs] of [
+    ["at its start", 0],
+    ["half an hour into boarding", 30 * MINUTE_MS],
+  ] as const) {
+    it(`leaves a session ${moment} with the level it opened under`, async () => {
+      const { db, shopId, courseId, session } = await openCourseAwaitingAnOpenWaterTemplate();
+      const started = await session(2 * HOUR_MS);
+      advanceClock(2 * HOUR_MS + sinceStartMs);
+
+      await pullCourseTemplateUpdates(db, shopId, courseId, "preserve-shop-edits");
+
+      expect(await sessionLevel(db, shopId, started)).toBeNull();
+    });
+  }
 });

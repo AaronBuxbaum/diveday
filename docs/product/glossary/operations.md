@@ -799,8 +799,9 @@
   course and environment. A course session can plan up to five dives; an ordinary departure
   can plan up to four. The count is a plan, not a record of underwater groups or completed dives.
   Its minimum certification level is its course's: a template update that changes the course's
-  level changes every session that has not sailed, in the same write; a sailed session keeps the
-  level it sailed under (`pullCourseTemplateUpdates`).
+  level changes every session that has not started, in the same write; a session at or past its
+  start keeps the level it opened under, so a boarded student never turns not ready
+  (`pullCourseTemplateUpdates`).
 - **Course progress** — which outline sessions of a course the instructor has ticked for a student (a note, not an agency skill sign-off), one tick per student and outline day, stamped with the staffer and the time (`course_session_progress`, [ADR 20261120-course-session-progress](../../architecture/decisions/20261120-course-session-progress.md)). It belongs to the student's course, not one departure, so a pool-night tick shows on the open-water weekend. It is the shop's word, never agency evidence, and never gates admission, readiness, the manifest or Certify. `src/features/training/course-progress.ts`.
 - **eLearning code** — one of the codes a shop bought from its agency for a course's eLearning, kept as a stock per course and handed to one student each (`course_elearning_codes`, [ADR 20261120-course-elearning-codes](../../architecture/decisions/20261120-course-elearning-codes.md)). Staff paste codes into the course editor; a code goes to a student from the roster, or automatically with the confirmation of a course that sells eLearning, and shows on the student's confirmation and prep page. The shop's own ledger: no agency issues codes through DiveDay, and a handed-out code is never evidence the theory is done (that is the materials tick). A secret of the shop: never on a public page or in a log.
 - **Meeting day** — one dated window of a departure that meets on more than one day (a course on

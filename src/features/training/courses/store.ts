@@ -45,7 +45,6 @@ import {
 } from "@/lib/training/course-template-sync";
 import { type CourseContent, canonicalAgency } from "@/lib/training/courses";
 import { REFRESHER_TEMPLATE_SLUGS } from "@/lib/training/re-entry";
-import { rungOffsetMs } from "@/lib/trips/departure-clock";
 
 export type NewCourse = {
   shopId: string;
@@ -589,7 +588,7 @@ function courseTemplateUpdateFromCourse(course: Course): CourseTemplateUpdate | 
   };
 }
 
-async function sessionsNotSailedFollowCourseLevel(
+async function sessionsNotStartedFollowCourseLevel(
   tx: DbExecutor,
   shopId: string,
   courseId: string,
@@ -597,7 +596,6 @@ async function sessionsNotSailedFollowCourseLevel(
   to: CertificationLevel | null,
 ) {
   if (from === to) return;
-  const sailedBefore = new Date(nowDate().getTime() - rungOffsetMs("sailing_grace_over"));
   const sessions = await tx
     .select({ tripId: tripRequirements.tripId, level: tripRequirements.minimumCertificationLevel })
     .from(tripRequirements)
@@ -606,7 +604,7 @@ async function sessionsNotSailedFollowCourseLevel(
       and(
         eq(tripRequirements.shopId, shopId),
         eq(trips.courseId, courseId),
-        gt(trips.startsAt, sailedBefore),
+        gt(trips.startsAt, nowDate()),
       ),
     );
   for (const session of sessions) {
@@ -684,7 +682,7 @@ export async function pullCourseTemplateUpdates(
       .where(and(eq(courses.id, courseId), eq(courses.shopId, shopId)))
       .returning();
     if (!course) return { status: "unavailable" as const };
-    await sessionsNotSailedFollowCourseLevel(
+    await sessionsNotStartedFollowCourseLevel(
       tx,
       shopId,
       course.id,
