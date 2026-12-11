@@ -633,7 +633,7 @@ async function saveWaiverDraftLocked(
   // at the write even though its row stayed locked throughout.
   if ((await getWaiverForToken(db, token, input.now ?? nowDate())).state !== "available")
     return false;
-  const saved = await markWaiverStarted(db, state.record.id, state.record.startedAt ?? now);
+  const saved = await markWaiverStarted(db, state.record.id, now);
   // Each door keeps its own draft: a link gets back only what
   // was saved through it, and a save
   // here never touches what another door typed.

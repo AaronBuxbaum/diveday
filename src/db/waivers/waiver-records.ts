@@ -47,10 +47,10 @@ export async function recordSignedWaiver(
   return record;
 }
 
-export async function markWaiverStarted(db: DbExecutor, recordId: string, startedAt: Date) {
+export async function markWaiverStarted(db: DbExecutor, recordId: string, now: Date) {
   const [saved] = await db
     .update(waiverRecords)
-    .set({ startedAt })
+    .set({ startedAt: sql`coalesce(${waiverRecords.startedAt}, ${now})` })
     .where(and(eq(waiverRecords.id, recordId), eq(waiverRecords.status, "pending")))
     .returning({ id: waiverRecords.id });
   return saved;
@@ -116,7 +116,7 @@ export async function recordWaiverSealVerdict(
 
 export type WaiverSupersedeScope =
   | { shopId: string; bookingIds: readonly string[]; exceptPersonId?: string }
-  | { shopId: string; personId: string; unattached: true }
+  | { shopId: string; unattachedOf: string }
   | { shopId: string; personId: string; recordIds: readonly string[] };
 
 function liveRecordsIn(scope: WaiverSupersedeScope): SQL | undefined {
@@ -128,10 +128,10 @@ function liveRecordsIn(scope: WaiverSupersedeScope): SQL | undefined {
       isNull(waiverRecords.supersededAt),
     );
   }
-  if ("unattached" in scope) {
+  if ("unattachedOf" in scope) {
     return and(
       eq(waiverRecords.shopId, scope.shopId),
-      eq(waiverRecords.personId, scope.personId),
+      eq(waiverRecords.personId, scope.unattachedOf),
       isNull(waiverRecords.bookingId),
       isNull(waiverRecords.supersededAt),
     );
@@ -358,14 +358,15 @@ export async function refileWaiverRecord(
   db: DbExecutor,
   input: {
     shopId: string;
-    recordId: string;
+    record: Pick<WaiverRecordRow, "id" | "status" | "bookingId" | "supersededAt">;
     moved: Sealed &
       Pick<WaiverRecordRow, "personId" | "movedFromPersonId" | "movedAt" | "movedByPersonId">;
-    supersededAt: Date | null;
     now: Date;
   },
 ) {
-  const { moved } = input;
+  const { moved, record } = input;
+  const unsignedLinkOfNoSeat =
+    record.status === "pending" && record.bookingId === null && !record.supersededAt;
   await db
     .update(waiverRecords)
     .set({
@@ -373,12 +374,12 @@ export async function refileWaiverRecord(
       movedFromPersonId: moved.movedFromPersonId,
       movedAt: moved.movedAt,
       movedByPersonId: moved.movedByPersonId,
-      ...(input.supersededAt ? { supersededAt: input.supersededAt } : {}),
+      ...(unsignedLinkOfNoSeat ? { supersededAt: input.now } : {}),
       integrityHash: moved.integrityHash,
       integrityVersion: moved.integrityVersion,
       ...waiverIntegrityVerdict(moved, input.now),
     })
-    .where(and(eq(waiverRecords.id, input.recordId), eq(waiverRecords.shopId, input.shopId)));
+    .where(and(eq(waiverRecords.id, record.id), eq(waiverRecords.shopId, input.shopId)));
 }
 
 export async function eraseWaiverRecord(

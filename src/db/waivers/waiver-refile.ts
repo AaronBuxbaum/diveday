@@ -93,12 +93,8 @@ export async function refileWaiverRecords(
       : moved;
     await refileWaiverRecord(tx, {
       shopId: input.shopId,
-      recordId: record.id,
+      record,
       moved: written,
-      supersededAt:
-        record.status === "pending" && record.bookingId === null && !record.supersededAt
-          ? now
-          : null,
       now,
     });
   }

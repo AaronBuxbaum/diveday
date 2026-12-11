@@ -413,7 +413,7 @@ async function openRelease(
         tx,
         booking
           ? { shopId: input.shopId, bookingIds: [booking.id] }
-          : { shopId: input.shopId, personId, unattached: true },
+          : { shopId: input.shopId, unattachedOf: personId },
         now,
       );
     }
