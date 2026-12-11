@@ -455,7 +455,7 @@
     "src/db/schema/dive-day.ts": 1006,
     "src/db/schema/payments.ts": 1634,
     "src/db/schema/trips.ts": 1019,
-    "src/db/seed/booth.ts": 1025,
+    "src/db/seed/booth.ts": 1021,
     "src/db/seed/history.ts": 1239,
     "src/db/seed/index.ts": 1596,
     "src/db/seed/more-trips.ts": 1029,
