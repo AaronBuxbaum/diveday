@@ -14,7 +14,8 @@ red run. Each rule names what enforces it; the reasoning and the incidents are i
 - **Focused runs only, locally**: `pnpm e2e <spec> --reporter=line`, or `pnpm e2e:run <spec>` after
   `pnpm e2e:build`; `scripts/guard-bash.mjs` refuses the bare form.
 - **A test that writes shop-wide settings takes `privateShop`** (`e2e/fixtures.ts`), never a
-  `finally` that puts the setting back; `/api/test/reset` restores the schedule, not the
+  `finally` that puts the setting back; a fact that writes a table the reset keeps is `privateOnly`, and
+  `/api/test/shop` refuses it on the shared shop (`src/test/shop-facts/index.shared-shop.test.ts`); `/api/test/reset` restores the schedule, not the
   configuration (`RESET_KEEPS` in `src/db/people/delete-path-coverage.test.ts`; ADR
   20260815-per-test-private-shops).
 - **No timing guesses**: `waitForTimeout`, `networkidle`, spec-level `retries:` and retry loops fail

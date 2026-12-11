@@ -276,7 +276,7 @@ const FACTS = {
     ({ db, shop, now }, args) => putABoatOnTheWater(db, shop, args, now),
     { privateOnly: true },
   ),
-  fiveDivePrint: ({ db, shop, now }) => logFiveDivesForPrint(db, shop, now),
+  fiveDivePrint: privateOnly(({ db, shop, now }) => logFiveDivesForPrint(db, shop, now)),
   flySafeFollowUp: ({ db, shop, now }) => failTheFlySafeCorrections(db, shop, now),
   publicStaffProfile: privateOnly(introduceAssignedInstructor),
   futureCrew: privateOnly(({ db, shop, now }) => crewARatingThatStartsTomorrow(db, shop, now)),
@@ -288,7 +288,7 @@ const FACTS = {
   mixedDepth: ({ db, shop, now }) => markTwoDepthsOnOneCharter(db, shop, now),
   mixedTraining: ({ db, shop, now }) => bookOneInstructorTwice(db, shop, now),
   boatPhoto: privateOnly(({ db, shop }) => giveTheFirstBoatAPhoto(db, shop)),
-  backupFailed: ({ db, shop, now }) => failTheLatestBackup(db, shop, now),
+  backupFailed: privateOnly(({ db, shop, now }) => failTheLatestBackup(db, shop, now)),
   staffSessionsSeenNow: privateOnly(({ db, shop, now }) => pinStaffSessionsSeenNow(db, shop, now)),
   disconnectedSquareReceipt: privateOnly(seedDisconnectedSquareReceipt),
   cashReceipt: privateOnly(({ db, shop, actorId, now }) => seedCashReceipt(db, shop, actorId, now)),
@@ -348,7 +348,9 @@ const FACTS = {
     handADiverTheNextDeparture(db, shop, args, now),
   ),
   accountToken: withArgs(accountTokenArgs, ({ db }, args) => mintAnAccountToken(db, args)),
-  contactEmailConfirmation: ({ db, shop }) => mintAContactEmailConfirmation(db, shop.id),
+  contactEmailConfirmation: privateOnly(({ db, shop }) =>
+    mintAContactEmailConfirmation(db, shop.id),
+  ),
   demoPreview: withArgs(demoPreviewArgs, ({ db, now }, args) => buildADemoPreview(db, args, now)),
   diverSignIn: withArgs(emailArgs, ({ db, shop }, args) => mintADiverSignIn(db, shop.id, args)),
   courtesyEmailUnsubscribe: withArgs(emailArgs, ({ db, shop }, args) =>
