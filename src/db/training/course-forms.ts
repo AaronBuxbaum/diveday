@@ -1476,8 +1476,7 @@ export async function lockCourseFormSeatRows(
           eq(tripsWithDeleted.shopId, shopId),
           isNull(tripsWithDeleted.deletedAt),
         ),
-      )
-      .limit(1),
+      ),
     { of: bookings },
   );
   if (
@@ -1493,8 +1492,7 @@ export async function lockCourseFormSeatRows(
       tx
         .select({ tripId: bookings.tripId, personId: bookings.personId })
         .from(bookings)
-        .where(and(eq(bookings.id, seat.enrollmentId), eq(bookings.shopId, shopId)))
-        .limit(1),
+        .where(and(eq(bookings.id, seat.enrollmentId), eq(bookings.shopId, shopId))),
     );
     if (
       !enrollment ||

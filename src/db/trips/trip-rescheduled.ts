@@ -839,8 +839,7 @@ export async function sendMissedRescheduleNotice(
             isNotNull(bookings.rescheduleMissedFrom),
             isNull(bookings.identityUnconfirmedAt),
           ),
-        )
-        .limit(1),
+        ),
     );
     if (!row?.from) return null;
     await tx

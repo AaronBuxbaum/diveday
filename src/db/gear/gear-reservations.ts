@@ -155,8 +155,7 @@ export async function reserveGearUnit(
               seatNotCancelled,
               input.tripId ? eq(bookings.tripId, input.tripId) : undefined,
             ),
-          )
-          .limit(1),
+          ),
       );
       if (!booking) return { ok: false, reason: "booking_not_found" } as const;
       if (booking.identityUnconfirmedAt) return { ok: false, reason: "identity_held" } as const;

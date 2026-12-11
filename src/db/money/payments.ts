@@ -189,7 +189,8 @@ export async function setBookingPayment(
   input: SetPaymentInput,
 ): Promise<BookingPayment | null> {
   return withBookingPaymentLock(db, input.shopId, input.bookingId, async (tx, booking) => {
-    const byHand = (input.operation ?? "manual_mark") === "manual_mark";
+    const { operation = "manual_mark" } = input;
+    const byHand = operation === "manual_mark";
     if (byHand && handMarkRefusedOnCancelledSeat(booking.status, input.status)) return null;
     const now = nowDate();
     const refundedInFull = input.status === "refunded";
@@ -261,7 +262,7 @@ export async function setBookingPayment(
       .values({
         ...next,
         previousStatus: previous?.status ?? null,
-        operation: input.operation ?? "manual_mark",
+        operation,
         occurredAt: now,
       })
       .returning({

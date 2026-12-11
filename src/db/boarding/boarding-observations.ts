@@ -328,8 +328,7 @@ async function settleOne(
       })
       .from(bookings)
       .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-      .where(and(eq(bookings.id, observation.bookingId), eq(bookings.shopId, observation.shopId)))
-      .limit(1),
+      .where(and(eq(bookings.id, observation.bookingId), eq(bookings.shopId, observation.shopId))),
     { of: [bookings, peopleWithRemoved] },
   );
   const precheck = observationPrecheck({

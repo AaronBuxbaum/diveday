@@ -711,8 +711,7 @@ export async function associateDateRequestOfferBooking(
             eq(bookings.tripId, input.tripId),
             seatHeld,
           ),
-        )
-        .limit(1),
+        ),
     );
     if (!booking) return false;
     return recordDateRequestOfferBooking(tx, {

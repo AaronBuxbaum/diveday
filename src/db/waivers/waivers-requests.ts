@@ -256,7 +256,7 @@ async function openRelease(
             ),
           ),
         { of: bookings },
-      ).limit(1);
+      );
       if (
         !lockedBooking ||
         lockedBooking.personId !== candidate.personId ||

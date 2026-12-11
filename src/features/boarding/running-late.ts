@@ -66,8 +66,7 @@ async function stamp(
             eq(bookings.id, bookingId),
             isNull(tripsWithDeleted.deletedAt),
           ),
-        )
-        .limit(1),
+        ),
       { of: bookings },
     );
     if (!row) return { status: "closed" };

@@ -133,8 +133,7 @@ export async function issueBookingCapability(
         })
         .from(bookings)
         .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
-        .limit(1),
+        .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
     );
     if (
       !booking ||
@@ -438,8 +437,7 @@ export async function issueReturningDiverReceipt(
             eq(bookings.personId, input.expectedPersonId),
             eq(bookings.tripId, input.expectedTripId),
           ),
-        )
-        .limit(1),
+        ),
       { of: bookings },
     );
     if (
@@ -597,8 +595,7 @@ export async function readReturningDiverReceipt(
         })
         .from(bookings)
         .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-        .where(and(eq(bookings.id, row.bookingId), eq(bookings.shopId, row.shopId)))
-        .limit(1),
+        .where(and(eq(bookings.id, row.bookingId), eq(bookings.shopId, row.shopId))),
       { of: bookings },
     );
     if (

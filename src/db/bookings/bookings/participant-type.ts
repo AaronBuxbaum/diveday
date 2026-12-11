@@ -231,8 +231,7 @@ async function changeParticipantType(
         .from(bookings)
         .where(
           and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), eq(bookings.tripId, tripId)),
-        )
-        .limit(1),
+        ),
     );
     if (!booking || booking.status === "cancelled") return { ok: false, reason: "not_found" };
     if (trip?.status !== "scheduled") return { ok: false, reason: "trip_unavailable" };

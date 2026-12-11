@@ -1030,7 +1030,7 @@ async function lockWaiverForWriting(
         })
         .from(bookings)
         .where(and(eq(bookings.id, initial.bookingId), eq(bookings.shopId, initial.shopId))),
-    ).limit(1);
+    );
     if (!seat || seat.personId !== initial.personId) return "unavailable";
     if (seat.identityUnconfirmedAt) return "identity_unconfirmed";
   }

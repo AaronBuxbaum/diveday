@@ -324,8 +324,7 @@ async function claimSeatRecord(tx: DbExecutor, input: ClaimSeatInput): Promise<C
     tx
       .select()
       .from(bookings)
-      .where(and(eq(bookings.id, capability.bookingId), eq(bookings.shopId, capability.shopId)))
-      .limit(1),
+      .where(and(eq(bookings.id, capability.bookingId), eq(bookings.shopId, capability.shopId))),
   );
   if (!booking) return { ok: false, reason: "invalid" };
   const [trip] = await tx

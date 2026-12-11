@@ -182,8 +182,7 @@ export async function setTrainingPlanAssignment(
               isNull(peopleWithRemoved.deletedAt),
               isNull(peopleWithRemoved.anonymizedAt),
             ),
-          )
-          .limit(1),
+          ),
         { of: bookings },
       );
       if (!seat || seat.status === "cancelled" || seat.identityUnconfirmedAt || !seat.enrollmentId)

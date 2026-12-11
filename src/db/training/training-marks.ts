@@ -93,8 +93,7 @@ async function lockSeat(tx: DbExecutor, shopId: string, bookingId: string) {
           eq(peopleWithRemoved.shopId, shopId),
           isNull(tripsWithDeleted.deletedAt),
         ),
-      )
-      .limit(1),
+      ),
     { of: bookings },
   );
   return seat ?? null;

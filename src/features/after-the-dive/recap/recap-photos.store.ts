@@ -249,8 +249,7 @@ export async function addRecapPhoto(
       tx
         .select({ shopId: bookings.shopId, tripId: bookings.tripId, status: bookings.status })
         .from(bookings)
-        .where(eq(bookings.id, input.bookingId))
-        .limit(1),
+        .where(eq(bookings.id, input.bookingId)),
     );
     if (!booking) return { ok: false, reason: "not_found" };
     if (!(await diverPhotosOn(tx, booking.shopId))) return { ok: false, reason: "not_found" };
