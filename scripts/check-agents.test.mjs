@@ -8,6 +8,7 @@ import {
   linkedSkillProblems,
   missingDocPaths,
   missingModulePaths,
+  restatedAgentPins,
   vendoredSkillProblems,
 } from "./agent-layer.mjs";
 import { findLaunchProblems, packageManagerIn } from "./mcp-launch-guard.mjs";
@@ -265,5 +266,33 @@ describe("canonical provider skills", () => {
   });
   it("accepts resolved canonical mirrors", () => {
     expect(providerSkillProblems(["verify"], { verify: true })).toEqual([]);
+  });
+});
+
+describe("a reviewer's model and effort live only in its frontmatter", () => {
+  it("refuses a document that names a model, an effort or the strongest model", () => {
+    expect(restatedAgentPins("README.md", "the reviewers run on `model: sonnet`")).toHaveLength(1);
+    expect(restatedAgentPins("README.md", "a scout at effort: low")).toHaveLength(1);
+    expect(
+      restatedAgentPins(
+        "README.md",
+        "line one\nthe two required reviewers name the strongest model",
+      ),
+    ).toEqual([expect.stringContaining("README.md:2:")]);
+  });
+
+  it("leaves a pointer at the frontmatter and an unrelated model alone", () => {
+    expect(
+      restatedAgentPins("README.md", "Each agent's frontmatter pins its model and effort."),
+    ).toEqual([]);
+    expect(restatedAgentPins("README.md", "the seat model walks the dock")).toEqual([]);
+  });
+
+  it("finds no restated pin in the repository's agent documents", () => {
+    const files = [".claude/skills/README.md", "AGENTS.md", "AGENTS.subagent.md"];
+    const problems = files.flatMap((file) =>
+      restatedAgentPins(file, readFileSync(path.join(ROOT, file), "utf8")),
+    );
+    expect(problems).toEqual([]);
   });
 });

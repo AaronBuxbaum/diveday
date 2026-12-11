@@ -12,6 +12,7 @@ import {
   missingDocPaths,
   missingModulePaths,
   providerSkillProblems,
+  restatedAgentPins,
   vendoredSkillProblems,
 } from "./agent-layer.mjs";
 import { listDirs } from "./check-context-budget.mjs";
@@ -119,6 +120,18 @@ for (const file of agentFiles) {
     );
   if (!skillIndex.includes(agentName))
     problems.push(`.claude/skills/README.md: reviewer agent "${agentName}" is not mentioned`);
+}
+const agentPinReaders = [
+  ".claude/skills/README.md",
+  "AGENTS.md",
+  "AGENTS.subagent.md",
+  ...(await readdir(path.join(ROOT, "docs/agents")))
+    .filter((file) => file.endsWith(".md"))
+    .map((file) => `docs/agents/${file}`),
+];
+for (const file of agentPinReaders) {
+  const contents = await readFile(path.join(ROOT, file), "utf8").catch(() => "");
+  problems.push(...restatedAgentPins(file, contents));
 }
 
 // 5. AGENTS.md's route map is the primary navigation surface every session reads first — a

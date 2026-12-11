@@ -229,3 +229,18 @@ export function providerSkillProblems(canonical, mirrors) {
     .filter((name) => mirrors[name] !== true)
     .map((name) => `.claude/skills/${name}: must resolve to .agents/skills/${name}`);
 }
+
+const RESTATED_AGENT_PIN =
+  /\b(?:model|effort):\s*`?(?:sonnet|opus|haiku|low|medium|high|xhigh|max)\b|\bstrongest model\b/i;
+
+export function restatedAgentPins(file, contents) {
+  return contents
+    .split("\n")
+    .flatMap((line, index) =>
+      RESTATED_AGENT_PIN.test(line)
+        ? [
+            `${file}:${index + 1}: names a reviewer's model or effort, which only the agent's frontmatter in .claude/agents/ pins; say "its frontmatter pins its model" instead`,
+          ]
+        : [],
+    );
+}

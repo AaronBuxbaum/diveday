@@ -101,8 +101,8 @@ The rule is `.claude/rules/comments.md` (`pnpm check:comments`).
 
 ## Hard rules
 
-- **A background job you start is yours to end, and `TaskList` is not how you check**: `node
-  scripts/stray-processes.mjs --list` reads the process table. When you kill a producer, stop its
+- **A background job you start is yours to end**: `node scripts/stray-processes.mjs --list` reads
+  the process table, which Claude Code's task tools do not. When you kill a producer, stop its
   watcher too.
 - **Verify before commit; CI runs anything whole.** The checklist is the **verify** skill; the
   split is [verifying.md](verifying.md). Nothing gates a push: CI is the gate, and a red run is
