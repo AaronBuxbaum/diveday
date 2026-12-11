@@ -66,7 +66,6 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [vocabulary](repo-checks/vocabulary.md)
 - [locale-coverage, and the count that is now zero on purpose](repo-checks/locale.md)
 - [words](repo-checks/words.md)
-- [numbered-lists](repo-checks/numbered-lists.md)
 - [tinted-ink](repo-checks/tinted-ink.md)
 - [page-length](repo-checks/page-length.md)
 - [comments](repo-checks/comments.md)

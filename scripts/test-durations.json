@@ -77,7 +77,6 @@
   "scripts/check-mockup-mirrors.test.mjs": 58,
   "scripts/check-node-version.test.mjs": 334,
   "scripts/check-notice-codes.test.mjs": 92,
-  "scripts/check-numbered-lists.test.mjs": 51,
   "scripts/check-page-length.test.mjs": 85,
   "scripts/check-pr-body.test.mjs": 158,
   "scripts/check-referee-edits.test.mjs": 190,

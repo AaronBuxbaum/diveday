@@ -504,6 +504,14 @@
       "plugins": ["./scripts/lint-rules/errorToast.grit"]
     },
     {
+      "includes": ["src/app/**/*.tsx", "src/components/**/*.tsx", "!**/*.test.tsx"],
+      "plugins": ["./scripts/lint-rules/numberedList.grit"]
+    },
+    {
+      "includes": ["src/app/**/*.css", "src/components/**/*.css"],
+      "plugins": ["./scripts/lint-rules/numberedListCss.grit"]
+    },
+    {
       "includes": ["e2e/**/*.spec.ts"],
       "linter": {
         "rules": {

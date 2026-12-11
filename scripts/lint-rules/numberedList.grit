@@ -1,0 +1,17 @@
+language js
+
+or {
+  or {
+    JsStringLiteralExpression(),
+    JsxString(),
+    JsTemplateChunkElement()
+  } as $numbered where {
+    $numbered <: r"(?s).*(?:\blist-(?:decimal|\[decimal\])|list-style(?:-type)?:\s*decimal).*"
+  },
+  JsPropertyObjectMember(name=$property, value=$style) as $numbered where {
+    $property <: r"[\"']?listStyle(?:Type)?[\"']?",
+    $style <: r"(?s).*decimal.*"
+  }
+} where {
+  register_diagnostic(span=$numbered, message="numberedList: a column of browser numerals looks clickable and is rarely truly ordered. Draw bullets, plain sentences or a heading per item; a semantic <ol> that draws no numerals is fine, and a numeral that is the item's own data (a printed form's question number) is written in the markup.", severity="error")
+}
