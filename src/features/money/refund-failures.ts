@@ -341,7 +341,6 @@ async function reverseOnCheckout(
     );
   const coveredIds = covered.map((row) => row.bookingId);
   return db.transaction(async (tx): Promise<RefundFailureOutcome> => {
-    // Seats, then the checkout: the one order for this pair.
     await lockSeatsInOrder(tx, coveredIds);
     const [current] = await tx
       .select()
