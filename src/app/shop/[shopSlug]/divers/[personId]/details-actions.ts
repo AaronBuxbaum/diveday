@@ -6,6 +6,7 @@ import { recordDraftUse } from "@/features/ai/draft-use";
 import { editDiver, isDiverRemoved } from "@/features/people/divers";
 import { text } from "@/features/platform/form-parse";
 import { defineAction, land } from "@/features/platform/server-action";
+import { emergencyContactNameSchema, emergencyContactPhoneSchema } from "@/lib/messages/contact";
 import { WHATSAPP_REOPEN_MESSAGES } from "@/lib/messages/inbox";
 import { isPlausibleDateOfBirth } from "@/lib/people/age";
 import {
@@ -25,12 +26,8 @@ const personSchema = z.object({
   email: blankableDiverEmailSchema,
   phone: diverPhoneSchema,
   diveInsurance: z.string().trim().max(120),
-  // Same bounds as `emergencyContactSchema` (src/lib/messages/contact.ts), the shared
-  // shape the diver-facing /ready and /waivers capture already validates
-  // against — kept in sync by hand since this form also allows clearing a
-  // wrong entry to "", which that schema's `.optional()` fields don't need to.
-  emergencyContactName: z.string().trim().max(120),
-  emergencyContactPhone: z.string().trim().max(40),
+  emergencyContactName: emergencyContactNameSchema,
+  emergencyContactPhone: emergencyContactPhoneSchema,
   // Optional on the form and blank-able: H-20260724-certification-levels-agency-rules's minimum-age gate fails open, so
   // a shop that never fills this in keeps booking exactly as it does today. The
   // plausibility bound is the one place it fails *closed*: a future or

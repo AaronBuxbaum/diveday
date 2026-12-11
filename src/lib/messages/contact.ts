@@ -7,9 +7,12 @@ import { z } from "zod";
  * `text` column and a caller that could write an arbitrarily long name/phone.
  * A single shared schema means the two flows can no longer drift apart.
  */
+export const emergencyContactNameSchema = z.string().trim().max(120);
+export const emergencyContactPhoneSchema = z.string().trim().max(40);
+
 export const emergencyContactSchema = z.object({
-  emergencyContactName: z.string().trim().max(120).optional(),
-  emergencyContactPhone: z.string().trim().max(40).optional(),
+  emergencyContactName: emergencyContactNameSchema.optional(),
+  emergencyContactPhone: emergencyContactPhoneSchema.optional(),
 });
 
 /**
