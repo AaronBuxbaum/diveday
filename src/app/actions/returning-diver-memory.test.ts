@@ -149,4 +149,15 @@ describe("returning-diver memory server actions", () => {
       },
     );
   });
+
+  it("answers false, revoking nothing, for a slot the browser could not have written", async () => {
+    mocks.revoke.mockClear();
+    await expect(
+      revokeClearedReturningDiverReceipt("Not A Slug", DEVICE_TOKEN, null, GENERATION),
+    ).resolves.toBe(false);
+    await expect(
+      revokeClearedReturningDiverReceipt("blue-mantis", "not-a-slot", null, GENERATION),
+    ).resolves.toBe(false);
+    expect(mocks.revoke).not.toHaveBeenCalled();
+  });
 });

@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import {
   acknowledgeReturningDiverReceipt,
   readReturningDiverReceipt,
@@ -8,6 +9,7 @@ import {
 } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
 import { shopIdBySlug } from "@/db/shop-setup/shops";
+import { defineTokenAnswer, go, publicDoor } from "@/features/platform/token-action";
 import { looksLikeBookingLinkToken } from "@/lib/bookings/booking-link-shape";
 import { RETURNING_DIVER_DEVICE_TOKEN_PATTERN } from "@/lib/bookings/returning-diver";
 import { isUuid } from "@/lib/platform/uuid";
@@ -20,6 +22,8 @@ export type ReturningDiverMemoryScope =
   | { kind: "readiness"; readinessToken: string };
 
 const validReceiptId = isUuid;
+const SHOP_SLUG_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const deviceGeneration = z.string().refine(isUuid);
 
 function validGeneration(value: string | null): boolean {
   return value === null || (typeof value === "string" && isUuid(value));
@@ -30,8 +34,7 @@ async function resolveScopeShopId(
   scope: ReturningDiverMemoryScope,
 ): Promise<string | null> {
   if (scope?.kind === "shop") {
-    if (typeof scope.shopSlug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(scope.shopSlug))
-      return null;
+    if (typeof scope.shopSlug !== "string" || !SHOP_SLUG_SHAPE.test(scope.shopSlug)) return null;
     return shopIdBySlug(db, scope.shopSlug);
   }
   if (scope?.kind === "readiness" && looksLikeBookingLinkToken(scope.readinessToken)) {
@@ -134,32 +137,32 @@ export async function acknowledgeReturningDiverMemory(
 }
 
 /** A receipt row supplies the shop binding; callers cannot select a shop. */
-export async function revokeClearedReturningDiverReceipt(
-  shopSlug: string,
-  deviceToken: string,
-  previousDeviceGeneration: string | null,
-  nextDeviceGeneration: string,
-): Promise<boolean> {
-  if (
-    typeof shopSlug !== "string" ||
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(shopSlug) ||
-    typeof deviceToken !== "string" ||
-    !RETURNING_DIVER_DEVICE_TOKEN_PATTERN.test(deviceToken) ||
-    !validGeneration(previousDeviceGeneration) ||
-    !validGeneration(nextDeviceGeneration)
-  )
-    return false;
-  try {
-    const db = await getDb();
-    const expectedShopId = await shopIdBySlug(db, shopSlug);
-    if (!expectedShopId) return false;
-    return await revokeReturningDiverReceipt(db, {
-      deviceToken,
-      expectedShopId,
-      previousDeviceGeneration,
-      nextDeviceGeneration,
-    });
-  } catch {
-    return false;
-  }
-}
+export const revokeClearedReturningDiverReceipt = defineTokenAnswer({
+  door: {
+    ...publicDoor(
+      z.tuple([
+        z.string().regex(SHOP_SLUG_SHAPE),
+        z.string().regex(RETURNING_DIVER_DEVICE_TOKEN_PATTERN),
+        deviceGeneration.nullable(),
+        deviceGeneration,
+      ]),
+    ),
+    unnamed: () => go("/"),
+  },
+  closed: () => false,
+  run: async ([shopSlug, deviceToken, previousDeviceGeneration, nextDeviceGeneration]) => {
+    try {
+      const db = await getDb();
+      const expectedShopId = await shopIdBySlug(db, shopSlug);
+      if (!expectedShopId) return false;
+      return await revokeReturningDiverReceipt(db, {
+        deviceToken,
+        expectedShopId,
+        previousDeviceGeneration,
+        nextDeviceGeneration,
+      });
+    } catch {
+      return false;
+    }
+  },
+});

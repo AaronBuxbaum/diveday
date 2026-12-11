@@ -7,6 +7,7 @@ import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { blankAsAbsent, formValue, parseForm } from "@/features/platform/form-parse";
+import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
 import { getCourseBySlug } from "@/features/training/courses";
 import { publicRecoveryActivity } from "@/features/trips/recovery-activities";
 import { diverTranslator } from "@/i18n/messages";
@@ -66,10 +67,15 @@ export type { InquiryFormState };
  * params, never taken from the submitted form — the same discipline
  * `askAnytimeAction` uses for `shopSlug`.
  */
-export async function submitInquiryAction(
+export const submitInquiryAction = defineTokenAnswer({
+  door: publicDoor(z.tuple([z.string(), z.string().nullable()])),
+  takes: "state",
+  run: ([shopSlug, courseSlug], _input, { form }) => submitInquiry(shopSlug, courseSlug, form),
+});
+
+async function submitInquiry(
   shopSlug: string,
   courseSlug: string | null,
-  _prev: InquiryFormState,
   formData: FormData,
 ): Promise<InquiryFormState> {
   // Resolved here, not passed back as a code: this state reaches
