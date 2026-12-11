@@ -220,7 +220,7 @@
     },
     {
       "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
-      "plugins": ["./scripts/lint-rules/slugAction.grit"]
+      "plugins": ["./scripts/lint-rules/serverExport.grit"]
     },
     {
       "includes": ["src/**/*.tsx", "!**/*.test.tsx"],

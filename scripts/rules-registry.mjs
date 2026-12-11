@@ -26,7 +26,6 @@ export const GUARDS = [
   ["numbered-lists", "check-numbered-lists.mjs"],
   ["type-ramp", "check-type-ramp.mjs"],
   ["unknown-casts", "check-unknown-casts.mjs"],
-  ["declared-actions", "check-declared-actions.mjs"],
   ["page-length", "check-page-length.mjs"],
   ["comments", "check-comments.mjs"],
   ["effects", "check-effects.mjs"],

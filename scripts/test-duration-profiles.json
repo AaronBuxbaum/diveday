@@ -81,7 +81,6 @@
         "scripts/check-critical-journeys.test.mjs": 136,
         "scripts/check-critical-text.test.mjs": 287,
         "scripts/check-db-concurrency.test.mjs": 123,
-        "scripts/check-declared-actions.test.mjs": 56,
         "scripts/check-departure-buffer.test.mjs": 55,
         "scripts/check-design-canvases.test.mjs": 405,
         "scripts/check-doc-links.test.mjs": 522,
