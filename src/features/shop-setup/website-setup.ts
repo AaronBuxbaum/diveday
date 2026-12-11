@@ -12,7 +12,7 @@ import {
 import { setShopDeskHours } from "@/features/messages/desk-pings";
 import { recordFormDraft } from "@/features/platform/form-drafts";
 import { listActiveCourses } from "@/features/training/courses";
-import { minorToMajor } from "@/lib/money/money";
+import { minorToMajorText } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -202,7 +202,7 @@ async function writeLine(
           .from(shops)
           .where(eq(shops.id, input.shopId));
         if (!shop) return "gone";
-        fields.push(["priceDollars", String(minorToMajor(line.priceCents, shop.currency))]);
+        fields.push(["priceDollars", minorToMajorText(line.priceCents, shop.currency)]);
       }
       await recordFormDraft(db, {
         shopId: input.shopId,
