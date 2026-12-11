@@ -36,22 +36,12 @@ import { pageRoutes } from "./source-tree.mjs";
  * requires a `uuidParam(<name>)` call somewhere in the file. It does not verify
  * the guard sits *above* the first query -- that is a review reading. It does
  * catch the failure that actually happened twelve times over, which is nobody
- * thinking about the segment at all.
- *
- * A segment that genuinely is not a uuid -- a slug, an opaque token -- is named
- * in `NON_UUID_SEGMENTS` below with its reason, not exempted by a comment, so
- * the list of "ids that are not ids" stays readable in one place.
+ * thinking about the segment at all. A segment that is not a uuid takes a name
+ * the id pattern does not match (`[slug]`, `[token]`).
  */
 
 const ROOT = process.cwd();
 const APP_ROOT = "src/app";
-
-/**
- * Segments whose value is not a uuid. Each needs a reason a reader can check.
- * A bearer token is deliberately absent from this list because no `[token]`
- * segment matches the id pattern in the first place.
- */
-const NON_UUID_SEGMENTS = new Map();
 
 /** `[id]`, `[tripId]`, `[personId]` -- but not `[slug]`, `[token]`, `[shopSlug]`. */
 const ID_SEGMENT = /^\[(id|[a-z][a-zA-Z]*Id)\]$/;
@@ -86,7 +76,6 @@ for (const { page: file, segments: routeSegments } of await pageRoutes(ROOT, APP
   const contents = await readFile(path.join(ROOT, file), "utf8");
   for (const segment of segments) {
     const param = segment.slice(1, -1);
-    if (NON_UUID_SEGMENTS.has(`${file}:${param}`)) continue;
     const locals = [...localNamesFor(contents, param)];
     const guarded = locals.some((local) =>
       new RegExp(`uuidParam\\(\\s*${local}\\s*\\)`).test(contents),
@@ -108,7 +97,7 @@ if (violations.length > 0) {
     "A `generateMetadata` in the same file runs its own read and needs its own guard -- it cannot call notFound(), so it returns the fallback metadata instead.",
   );
   console.error(
-    "If the segment genuinely is not a uuid, add it to `NON_UUID_SEGMENTS` in this script with the reason.",
+    "If the segment genuinely is not a uuid, name it for what it is (`[slug]`, `[token]`), which the id pattern does not match.",
   );
   process.exit(1);
 }
