@@ -22,7 +22,6 @@ import {
   coursesAwaitingFormText,
   getCourseBySlug,
   pagedCourses,
-  pullCourseTemplateUpdates,
 } from "@/features/training/courses/store";
 import {
   calendarDateInTimezone,
@@ -31,6 +30,7 @@ import {
 } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { verifyCourseFormIntegrity } from "@/lib/training/course-form-integrity";
+import { pullAsOwner } from "@/test/course-template-pull";
 import { fileScopedShopContext } from "@/test/db";
 import {
   attachStandardCourseForms,
@@ -302,12 +302,7 @@ describe("course forms — the agency's standard forms (in-memory PGlite)", () =
       formIds: [],
     });
 
-    const pulled = await pullCourseTemplateUpdates(
-      db,
-      shop.id,
-      openWater.id,
-      "preserve-shop-edits",
-    );
+    const pulled = await pullAsOwner(db, shop.id, openWater.id, "preserve-shop-edits");
 
     expect(pulled.status).toBe("updated");
     expect(await listCourseFormRequirements(db, shop.id, openWater.id)).toEqual([]);
@@ -332,7 +327,7 @@ describe("course forms — the agency's standard forms (in-memory PGlite)", () =
       formIds: before.filter((id) => id !== secondId),
     });
 
-    await pullCourseTemplateUpdates(db, shop.id, openWater.id, "preserve-shop-edits");
+    await pullAsOwner(db, shop.id, openWater.id, "preserve-shop-edits");
 
     // New in this version, but taken off by the shop: its soft-deleted row is the shop's no.
     expect(await listCourseFormRequirements(db, shop.id, openWater.id)).toEqual(
@@ -354,7 +349,7 @@ describe("course forms — the agency's standard forms (in-memory PGlite)", () =
     if (!secondId) throw new Error("seeded second form missing");
     await db.delete(courseFormRequirements).where(eq(courseFormRequirements.formId, secondId));
 
-    await pullCourseTemplateUpdates(db, shop.id, openWater.id, "preserve-shop-edits");
+    await pullAsOwner(db, shop.id, openWater.id, "preserve-shop-edits");
 
     const required = await listCourseFormRequirements(db, shop.id, openWater.id);
     expect(required).toHaveLength(titles.length);

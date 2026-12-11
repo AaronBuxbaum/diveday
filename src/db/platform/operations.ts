@@ -919,7 +919,6 @@ type OtherTripActivityEntry =
       certCheck: "none" | "cleared" | "overridden";
       /** The certification blocker codes the seat stopped facing, comma-joined; empty for none. */
       cleared: string;
-      /** Whether the change was made after the time on the board. */
       atSea: "yes" | "no";
     }
   | {
@@ -941,7 +940,8 @@ type OtherTripActivityEntry =
         | "missing_diver_found"
         | "departure_note_sent";
     }
-  | { code: "dive_not_made" | "dive_not_made_undone"; dive: string };
+  | { code: "dive_not_made" | "dive_not_made_undone"; dive: string }
+  | { code: "session_level_followed_course"; from: string; to: string };
 
 type TripActivityInput = {
   shopId: string;

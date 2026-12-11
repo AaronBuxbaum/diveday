@@ -8,9 +8,10 @@ import { createTrip } from "@/db/trips/trips";
 import type { CertificationLevel } from "@/lib/certifications/certification-levels";
 import { nowMs } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
+import { pullAsOwner } from "@/test/course-template-pull";
 import { fileScopedShopContext } from "@/test/db";
 import { walkEveryState } from "@/test/model-walk";
-import { getCourseBySlug, pullCourseTemplateUpdates } from "./store";
+import { getCourseBySlug } from "./store";
 
 const ctx = fileScopedShopContext();
 
@@ -104,7 +105,7 @@ async function walkCourse(start: { courseLevel: Level; baselineLevel: Level }) {
             ? { ...state, open: state.open + 1 }
             : { ...state, sailedUnder: [...state.sailedUnder, state.courseLevel].sort() };
       } else {
-        const result = await pullCourseTemplateUpdates(
+        const result = await pullAsOwner(
           inside,
           shop.id,
           course.id,

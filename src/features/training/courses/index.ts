@@ -1,6 +1,7 @@
 /** courses public contract. Internals are imported only within this module. */
 
 export { courseDoors } from "./doors";
+export { type StudentBelowLevel, studentsBelowSessionLevel } from "./level-follow";
 export type {
   CourseListView,
   CourseTemplateUpdate,

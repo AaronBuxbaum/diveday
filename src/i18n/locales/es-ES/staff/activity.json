@@ -91,6 +91,7 @@
     "series_added": "{actor} puso una salida recurrente en el calendario",
     "departure_moved": "{actor} movió la salida",
     "departure_boat_changed": "{actor} cambió la embarcación de la salida de {hasFromBoat, select, yes {{fromBoat}} other {ninguna embarcación}} a {hasToBoat, select, yes {{toBoat}} other {ninguna embarcación}}.{snapshot, select, refreshed { Registro guardado de la embarcación actualizado.} kept { Registro guardado de la embarcación sin cambios.} other {}}",
+    "session_level_followed_course": "{actor} aplicó una actualización del curso que cambió el nivel mínimo de esta sesión de {from, select, open_water {Open Water} advanced_open_water {Advanced Open Water} rescue {Buceador de Rescate} divemaster {Divemaster} instructor {Instructor} other {abierto a buceadores sin certificar}} a {to, select, open_water {Open Water} advanced_open_water {Advanced Open Water} rescue {Buceador de Rescate} divemaster {Divemaster} instructor {Instructor} other {abierto a buceadores sin certificar}}.",
     "departure_copied": "{actor} copió una salida en esta",
     "departure_deleted": "{actor} eliminó la salida",
     "departure_retitled_by_erasure": "{actor} cambió el nombre de la salida al borrar los datos de un buceador",

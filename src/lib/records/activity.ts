@@ -469,6 +469,7 @@ type ActivityParamShapes = {
   };
   departure_copied: { actor: string };
   departure_deleted: { actor: string };
+  session_level_followed_course: { actor: string; from: string; to: string };
   /**
    * An erasure renamed a departure that carried the erased diver's name.
    * No longer written; kept so past lines
@@ -688,6 +689,7 @@ export const ACTIVITY_CODES = [
   "series_added",
   "departure_moved",
   "departure_boat_changed",
+  "session_level_followed_course",
   "departure_copied",
   "departure_deleted",
   "departure_retitled_by_erasure",

@@ -12,13 +12,10 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
-import {
-  getCourseBySlug,
-  getCourseTemplateUpdate,
-  pullCourseTemplateUpdates,
-} from "@/features/training/courses/store";
+import { getCourseBySlug, getCourseTemplateUpdate } from "@/features/training/courses/store";
 import { calendarDateInTimezone, shiftCalendarDateMonths } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { pullAsOwner } from "@/test/course-template-pull";
 import { fileScopedShopContext } from "@/test/db";
 import {
   createCourseForm,
@@ -333,7 +330,7 @@ describe("course forms — Open Water version 3 brings the youth acknowledgment"
     await db.delete(courseFormRequirements).where(eq(courseFormRequirements.formId, youth.id));
 
     expect(await getCourseTemplateUpdate(db, shop.id, openWater.id)).not.toBeNull();
-    await pullCourseTemplateUpdates(db, shop.id, openWater.id, "preserve-shop-edits");
+    await pullAsOwner(db, shop.id, openWater.id, "preserve-shop-edits");
 
     expect(await listCourseFormRequirements(db, shop.id, openWater.id)).toContain(youth.id);
     expect((await listCourseFormAgeBounds(db, shop.id, openWater.id)).get(youth.id)).toBe(11);
@@ -346,7 +343,7 @@ describe("course forms — Open Water version 3 brings the youth acknowledgment"
       .set({ maxAgeYears: null })
       .where(eq(courseFormRequirements.formId, youth.id));
 
-    await pullCourseTemplateUpdates(db, shop.id, openWater.id, "preserve-shop-edits");
+    await pullAsOwner(db, shop.id, openWater.id, "preserve-shop-edits");
 
     expect((await listCourseFormAgeBounds(db, shop.id, openWater.id)).get(youth.id)).toBe(11);
   });
@@ -358,7 +355,7 @@ describe("course forms — Open Water version 3 brings the youth acknowledgment"
       .set({ maxAgeYears: 13 })
       .where(eq(courseFormRequirements.formId, youth.id));
 
-    await pullCourseTemplateUpdates(db, shop.id, openWater.id, "preserve-shop-edits");
+    await pullAsOwner(db, shop.id, openWater.id, "preserve-shop-edits");
 
     expect((await listCourseFormAgeBounds(db, shop.id, openWater.id)).get(youth.id)).toBe(13);
   });
