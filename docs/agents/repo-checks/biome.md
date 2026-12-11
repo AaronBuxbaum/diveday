@@ -142,3 +142,7 @@ Not a plugin: Biome's own `style/noRestrictedImports`, in a `src/app/(token)/**`
 ## noticeParam
 
 `scripts/lint-rules/noticeParam.grit` refuses `$x.set("notice", …)` in `src` (tests excluded). Build the URL with `noticeUrl(path, code)` (`src/lib/platform/staff-notices.ts`): it encodes the value, and its `NoticeArg` parameter makes tsc refuse a literal code that is not lower-case kebab, which a hand-set param escapes. Tests: `scripts/lint-rules/noticeParam.test.mjs`.
+
+## tokenNotFound
+
+Refuses `<anything>.notFound()` under `src/app/(token)` (tests excluded), which is the namespace-import way around the `noRestrictedImports` entry that refuses the named `notFound` import there. A capability page renders its own expired-link card.

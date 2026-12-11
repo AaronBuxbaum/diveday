@@ -684,6 +684,14 @@
     {
       "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
       "plugins": ["./scripts/lint-rules/noticeParam.grit"]
+    },
+    {
+      "includes": [
+        "src/app/(token)/**",
+        "!src/app/(token)/**/*.test.ts",
+        "!src/app/(token)/**/*.test.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/tokenNotFound.grit"]
     }
   ],
   "css": {

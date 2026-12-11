@@ -12,10 +12,11 @@ const ago = (ms: number) => new Date(now.getTime() - ms);
 
 type Shape = Partial<typeof waiverRecords.$inferInsert>;
 
-const SHAPES: ReadonlyArray<[string, (generation: number) => Shape]> = [
-  ["a clean signature", () => ({ status: "completed", signedAt: ago(10 * DAY_MS) })],
+const SHAPES: ReadonlyArray<[string, boolean, (generation: number) => Shape]> = [
+  ["a clean signature", true, () => ({ status: "completed", signedAt: ago(10 * DAY_MS) })],
   [
     "a signature on older terms",
+    false,
     (generation) => ({
       status: "completed",
       signedAt: ago(10 * DAY_MS),
@@ -24,6 +25,7 @@ const SHAPES: ReadonlyArray<[string, (generation: number) => Shape]> = [
   ],
   [
     "an import on older terms",
+    false,
     (generation) => ({
       status: "completed",
       signatureMethod: "imported",
@@ -31,13 +33,15 @@ const SHAPES: ReadonlyArray<[string, (generation: number) => Shape]> = [
       templateGeneration: generation - 1,
     }),
   ],
-  ["an aged-out signature", () => ({ status: "completed", signedAt: ago(400 * DAY_MS) })],
+  ["an aged-out signature", false, () => ({ status: "completed", signedAt: ago(400 * DAY_MS) })],
   [
     "a superseded signature",
+    false,
     () => ({ status: "completed", signedAt: ago(10 * DAY_MS), supersededAt: ago(DAY_MS) }),
   ],
   [
     "a cleared referral",
+    true,
     () => ({
       status: "medical_review",
       signedAt: ago(10 * DAY_MS),
@@ -51,10 +55,12 @@ const SHAPES: ReadonlyArray<[string, (generation: number) => Shape]> = [
   ],
   [
     "a referral still parked",
+    false,
     () => ({ status: "medical_review", signedAt: ago(10 * DAY_MS), medicalReviewRequired: true }),
   ],
   [
     "a referral cleared on an old evaluation",
+    false,
     () => ({
       status: "completed",
       signedAt: ago(10 * DAY_MS),
@@ -66,20 +72,26 @@ const SHAPES: ReadonlyArray<[string, (generation: number) => Shape]> = [
         .slice(0, 10),
     }),
   ],
-  ["a signature dated ahead of the clock", () => ({ status: "completed", signedAt: ago(-DAY_MS) })],
+  [
+    "a signature dated ahead of the clock",
+    false,
+    () => ({ status: "completed", signedAt: ago(-DAY_MS) }),
+  ],
   [
     "a signature dated after it reached the shop",
+    false,
     () => ({ status: "completed", signedAt: ago(DAY_MS), completedAt: ago(3 * DAY_MS) }),
   ],
   [
     "a completion with no signing date",
+    true,
     () => ({ status: "completed", signedAt: null, completedAt: ago(2 * HOUR_MS) }),
   ],
-  ["a pending request", () => ({ status: "pending", signedAt: null, completedAt: null })],
+  ["a pending request", false, () => ({ status: "pending", signedAt: null, completedAt: null })],
 ];
 
 describe("standingWaiverExposure counts what isCompletedWaiverCurrent calls standing", () => {
-  it.each(SHAPES)("%s", async (_name, shape) => {
+  it.each(SHAPES)("%s", async (_name, counted, shape) => {
     const { db, shop } = ctx;
     const template = await getCurrentWaiverTemplate(db, shop.id);
     if (!template) throw new Error("demo waiver template missing");
@@ -111,10 +123,9 @@ describe("standingWaiverExposure counts what isCompletedWaiverCurrent calls stan
     if (!inserted) throw new Error("waiver insert failed");
     const [record] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, inserted.id));
     if (!record) throw new Error("waiver read failed");
-    const standing =
-      isCompletedWaiverCurrent(record, template.materialGeneration, now) &&
-      record.signatureMethod !== "imported";
+    if (record.signatureMethod !== "imported")
+      expect(isCompletedWaiverCurrent(record, template.materialGeneration, now)).toBe(counted);
     const after = (await standingWaiverExposure(db, shop.id, now)).divers;
-    expect(after - before).toBe(standing ? 1 : 0);
+    expect(after - before).toBe(counted ? 1 : 0);
   });
 });
