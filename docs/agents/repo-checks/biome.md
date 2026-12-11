@@ -125,3 +125,7 @@ Refuses `x / 100`, `x * 100` and `100 * x` under `src` (tests and seeds excluded
 ## integrationDrain
 
 Refuses an import, a re-export or a member read of `dispatchDueIntegrationDeliveries`, `deliverZapierEvent` or `deliverQuickBooksEvent` under `src` outside `src/features/shop-setup/integrations/` and the hourly `/api/cron/integrations` route (tests excluded). An integration delivery crosses the open internet to a third party, so a write that enqueues one calls `dispatchIntegrationsAfterResponse()` (`dispatch-on-write.ts`), which drains in Next's `after()` once the response has gone; awaited inline it would put a staffer's button behind Zapier's response time (ADR 20260919-integration-delivery-is-write-driven). Mail a person waits on (a sign-in link, a password reset) is not an integration and is not read here. Tests: `scripts/lint-rules/integrationDrain.test.mjs`.
+
+## eventScope and the mark door
+
+`eventScope` also reads the two mark tables `markWithNewer` (`src/db/boarding/roll-call-order.ts`) hands back. The pair stays under one name ending in `Marks` (`const dockMarks = markWithNewer(seatMarks, "dock")`), and each query reads `dockMarks.mark` or `dockMarks.newer`, so a read of either names the shop like any other event-table read; a destructured pair, another name, a copy of one half, or `.mark` read straight off the call is refused. Tests: `scripts/lint-rules/eventScope.mark-door.test.mjs`.

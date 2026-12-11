@@ -45,11 +45,7 @@ function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
   const referrerPerson = alias(people, "buddy_credit_referrer_person");
   const prior = alias(tripCreditEntries, "buddy_credit_prior");
   const priorSeat = alias(bookings, "buddy_credit_prior_seat");
-  const {
-    mark: dock,
-    newer: newerDock,
-    newerIsLater: dockIsLater,
-  } = markWithNewer(seatMarks, "buddy_credit_dock");
+  const dockMarks = markWithNewer(seatMarks, "buddy_credit_dock");
   const backBefore = new Date(now.getTime() - rungOffsetMs("back_grace_over"));
 
   const alreadyCredited = db
@@ -69,25 +65,25 @@ function eligibleReferrals(db: DbExecutor, now: Date, buddyBookingId?: string) {
     );
   const dockSupersedes = db
     .select({ one: sql`1` })
-    .from(newerDock)
+    .from(dockMarks.newer)
     .where(
       and(
-        eq(newerDock.shopId, dock.shopId),
-        eq(newerDock.bookingId, dock.bookingId),
-        eq(newerDock.checkpoint, dock.checkpoint),
-        sql`coalesce(${newerDock.meetingDay}, 0) = coalesce(${dock.meetingDay}, 0)`,
-        dockIsLater,
+        eq(dockMarks.newer.shopId, dockMarks.mark.shopId),
+        eq(dockMarks.newer.bookingId, dockMarks.mark.bookingId),
+        eq(dockMarks.newer.checkpoint, dockMarks.mark.checkpoint),
+        sql`coalesce(${dockMarks.newer.meetingDay}, 0) = coalesce(${dockMarks.mark.meetingDay}, 0)`,
+        dockMarks.newerIsLater,
       ),
     );
   const stayedAshore = db
     .select({ one: sql`1` })
-    .from(dock)
+    .from(dockMarks.mark)
     .where(
       and(
-        eq(dock.shopId, bookings.shopId),
-        eq(dock.bookingId, bookings.id),
-        eq(dock.checkpoint, "departure"),
-        eq(dock.status, "not_boarded"),
+        eq(dockMarks.mark.shopId, bookings.shopId),
+        eq(dockMarks.mark.bookingId, bookings.id),
+        eq(dockMarks.mark.checkpoint, "departure"),
+        eq(dockMarks.mark.status, "not_boarded"),
         notExists(dockSupersedes),
       ),
     );

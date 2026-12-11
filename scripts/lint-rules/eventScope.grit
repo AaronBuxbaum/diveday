@@ -1,7 +1,7 @@
 language js
 
 pattern event_table() {
-  and { r"(?:\w+Events\w*|executedDives|recapPhotos|tripRecapPhotos|seatMarks|crewMarks)",
+  and { r"(?s)(?:\w+Events\w*|executedDives|recapPhotos|tripRecapPhotos|\w*Marks|\w+Marks\.(?:mark|newer)|markWithNewer\(.*\)\.(?:mark|newer))",
   not r"stripeWebhookEvents" }
 }
 
@@ -62,5 +62,10 @@ or {
   } where {
     $copy <: event_table(),
     register_diagnostic(span=$copy, message="eventScope: name an event table at the read itself, under its own name. A copy in a variable or a renamed import hides the read from this rule.", severity="error")
+  },
+  JsVariableDeclarator(id=$door, initializer=JsInitializerClause(expression=$call)) where {
+    $call <: `markWithNewer($_, $_)`,
+    not $door <: r"\w+Marks",
+    register_diagnostic(span=$door, message="eventScope: keep markWithNewer's pair under one name ending in Marks (const dockMarks = markWithNewer(seatMarks, \"dock\")) and read dockMarks.mark and dockMarks.newer at each query. A destructured or other name hides both tables from this rule.", severity="error")
   }
 }
