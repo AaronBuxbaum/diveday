@@ -90,7 +90,7 @@ export const createDiverFormAction = defineAction({
         party.first.match !== undefined ||
         party.invalid)
     ) {
-      return seatPartyAction(staff.user.shopSlug, formData);
+      return seatPartyAction(formData);
     }
 
     if (!force) {
@@ -115,7 +115,7 @@ export const createDiverFormAction = defineAction({
       return addToWaitlistAction(activeTripId, formData);
     }
     if (activeSurface === "departure" && activeTripId) {
-      return seatNewDiverAction(activeSurface, staff.user.shopSlug, formData);
+      return seatNewDiverAction(activeSurface, formData);
     }
     const diver = await createDiver(activeDb, {
       shopId: staff.user.shopId,

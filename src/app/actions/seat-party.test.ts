@@ -17,12 +17,12 @@ vi.mock("@/features/platform/navigation", () => ({
     throw new Error(`REDIRECT:${to}`);
   }),
 }));
-vi.mock("@/features/accounts/session", () => ({ requireShopSurface: vi.fn() }));
+vi.mock("@/features/accounts/session", () => ({ requireStaffSession: vi.fn() }));
 
 const { findSimilarDivers } = await import("@/features/people/divers/store");
 const { seatParty } = await import("@/features/bookings/seat-diver");
 const { discardFormDraft } = await import("@/features/platform/form-drafts");
-const { requireShopSurface } = await import("@/features/accounts/session");
+const { requireStaffSession } = await import("@/features/accounts/session");
 const { seatPartyAction } = await import("./seat-diver");
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
@@ -45,7 +45,7 @@ function form(extra: [string, string][] = []): FormData {
 
 async function landing(data: FormData): Promise<string> {
   try {
-    await seatPartyAction("blue-mantis", data);
+    await seatPartyAction(data);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (message.startsWith("REDIRECT:")) return message.slice("REDIRECT:".length);
@@ -55,8 +55,8 @@ async function landing(data: FormData): Promise<string> {
 }
 
 beforeEach(() => {
-  vi.mocked(requireShopSurface).mockResolvedValue({
-    session: { user: { shopId: SHOP_ID, personId: "staff" } },
+  vi.mocked(requireStaffSession).mockResolvedValue({
+    user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId: "staff" },
   } as never);
   vi.mocked(seatParty).mockResolvedValue({
     ok: true,
