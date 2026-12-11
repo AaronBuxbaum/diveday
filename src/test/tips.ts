@@ -6,6 +6,7 @@ import {
   checkoutsOfEitherPurpose,
   tipCheckouts,
 } from "@/db/schema";
+import { nowDate } from "@/lib/time/clock";
 
 /**
  * A test's tip, written as what a tip
@@ -54,7 +55,7 @@ export async function insertTip(db: DbExecutor, tip: TipFixture) {
       totalCents: tip.amountCents,
       settledTotalCents: status === "completed" ? tip.amountCents : null,
       expiresAt: tip.expiresAt ?? new Date("2099-01-01T00:00:00Z"),
-      completedAt: tip.completedAt ?? null,
+      completedAt: status === "completed" ? (tip.completedAt ?? nowDate()) : null,
       ...(tip.createdAt ? { createdAt: tip.createdAt } : {}),
     })
     .returning();

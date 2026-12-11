@@ -19,6 +19,7 @@ import {
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   consumeEntitlementForBooking,
@@ -73,6 +74,7 @@ async function packageContext() {
       description: "Ten-dive package",
       // Paid: an entitlement is only spendable while its order still backs it.
       status: "paid",
+      paidAt: nowDate(),
       totalCents: 90_000,
       amountPaidCents: 90_000,
       currency: "usd",
@@ -412,6 +414,7 @@ describe("booking a departure with a package", () => {
         createdByPersonId: personId,
         description: "Ten-dive package",
         status: "paid",
+        paidAt: nowDate(),
         totalCents: 90_000,
         amountPaidCents: 90_000,
         currency: "usd",
@@ -569,6 +572,7 @@ describe("a booking made under an unconfirmed identity", () => {
         createdByPersonId: staffPerson.person.id,
         description: "Ten-dive package",
         status: "paid",
+        paidAt: nowDate(),
         totalCents: 90_000,
         amountPaidCents: 90_000,
         currency: "usd",
@@ -672,6 +676,7 @@ describe("confirming a name-match seat's identity", () => {
         createdByPersonId: staffPerson.person.id,
         description: "Ten-dive package",
         status: "paid",
+        paidAt: nowDate(),
         totalCents: 90_000,
         amountPaidCents: 90_000,
         currency: "usd",
@@ -826,7 +831,10 @@ describe("confirming a name-match seat's identity", () => {
 
   it("says nothing of a package whose order was refunded", async () => {
     const { db, shop, personId, seat } = await regularSeatedFromThePrompt();
-    await db.update(orders).set({ status: "refunded" }).where(eq(orders.personId, personId));
+    await db
+      .update(orders)
+      .set({ status: "refunded", amountPaidCents: 0, refundedAt: nowDate() })
+      .where(eq(orders.personId, personId));
     const [held] = await db
       .select({ courseId: tripsTable.courseId })
       .from(bookings)

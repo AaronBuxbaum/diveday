@@ -1334,6 +1334,7 @@ describe("diver erasure", () => {
       personId: diver.id,
       createdByPersonId: ownerId,
       status: "paid",
+      paidAt: nowDate(),
       totalCents: 13000,
       stripeAccountId: "acct_test",
       stripeCustomerId: "cus_elena",
@@ -1658,13 +1659,6 @@ describe("diver erasure", () => {
     }
     expect(deliveries.map((delivery) => delivery.sendErrorCode)).toContain("bounced");
 
-    // The un-normalized PII blob, matched four ways: by the recipient address,
-    // by the booking it names, and by the address *or*
-    // the number of the person it is about, for a kind addressed to somebody
-    // else. Both address matches are case-insensitive, which is why the
-    // fixtures above are cased differently; the number is matched exactly, the
-    // same way the date-interest sweep matches it. The one row naming none
-    // of her handles stays.
     const queued = await db
       .select({ idempotencyKey: notificationSendQueue.idempotencyKey })
       .from(notificationSendQueue)
@@ -2452,6 +2446,7 @@ describe("diver erasure", () => {
           personId: diver.id,
           createdByPersonId: ownerId,
           status: "paid",
+          paidAt: nowDate(),
           totalCents: 1000,
           stripeAccountId: "acct_test",
           stripeCustomerId: "cus_elena",
@@ -2463,6 +2458,7 @@ describe("diver erasure", () => {
           personId: diver.id,
           createdByPersonId: ownerId,
           status: "paid",
+          paidAt: nowDate(),
           totalCents: 2000,
           stripeAccountId: "acct_test",
           stripeCustomerId: "cus_elena_legacy",
@@ -2554,6 +2550,7 @@ describe("diver erasure", () => {
         personId: bystander.id,
         createdByPersonId: ownerId,
         status: "paid",
+        paidAt: nowDate(),
         totalCents: 9000,
         stripeAccountId: "acct_test",
         stripeCustomerId: "cus_bea",

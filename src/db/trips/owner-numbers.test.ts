@@ -29,6 +29,7 @@ import {
 } from "@/features/reports/reporting/store";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
+import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
 import { weatherCallsInWindow } from "./blowouts";
@@ -126,6 +127,7 @@ describe("each departure's net (item 26)", () => {
         shopId,
         tripId: reef,
         status: "completed",
+        completedAt: nowDate(),
         stripeAccountId: "acct_net",
         stripeSessionId: "cs_net",
         currency: "usd",

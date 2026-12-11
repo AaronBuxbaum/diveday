@@ -20,6 +20,7 @@ import {
 import { deleteTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/trips";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import type { Role } from "@/lib/accounts/authz";
+import { nowDate } from "@/lib/time/clock";
 import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/lib/time/zoned";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
@@ -165,6 +166,7 @@ async function makeDepositCheckout(
       currency: "usd",
       tripId,
       status: "completed",
+      completedAt: nowDate(),
       isDeposit: true,
       stripeAccountId: "acct_test",
       stripeSessionId: `cs_${seq}`,
@@ -253,6 +255,7 @@ describe("getMonthlyReport", () => {
         shopId: shop.id,
         tripId: trip,
         status: "completed",
+        completedAt: nowDate(),
         stripeAccountId: "acct_test",
         stripeSessionId: "cs_taxed",
         currency: "usd",
@@ -312,13 +315,6 @@ describe("getMonthlyReport", () => {
     );
     const d0 = await makeBooking(db, shop.id, d, divers[4]);
 
-    // Money. a0: paid 18000. a1: a deposit checkout — 6000 deposit + 1000 of
-    // rental gear asked, 6300 actually collected by Stripe (a 10% code) —
-    // later topped up by a 12000 balance, so the current row reads paid/12000
-    // and the *settled* deposit must be recovered → 6300, not the 6000 list
-    // deposit and not a gear-less figure (PAY-H1/H2). a2: a staff manual mark
-    // of 5000 (no order/checkout). B's seat: paid 20000. C (May) and D
-    // (cancelled) each carry a payment that must be excluded.
     await pay(db, shop.id, a0, "paid", 18_000);
     await makeDepositCheckout(db, shop.id, a, a1, 6_000, {
       gearCents: 1_000,
@@ -553,6 +549,7 @@ describe("getMonthlyReport", () => {
       totalCents: 4_500,
       amountPaidCents,
       paidAt,
+      voidedAt: status === "void" ? paidAt : null,
       finalizedAt: paidAt,
     });
     await db

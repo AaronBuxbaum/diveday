@@ -168,12 +168,6 @@ function invoiceIdOf(order: { stripeInvoiceId: string | null }): string {
 
 describe("orders", () => {
   it("refuses a captain outright — billing a diver is owner/manager work", async () => {
-    // The second line of defense under `createOrderAction`'s gate (H-20260724-staff-role-reach, ADR
-    // 20260724-role-authorization): a caller that never checked still cannot
-    // put an invoice in front of a customer. Asserted on a shop that *can*
-    // take money and with a working invoicing fake, so the refusal is the role
-    // and nothing else — and checked before the roster row, so nothing was
-    // written and Stripe was never asked.
     const { db, shop, entry } = await orderContext();
     await connectedShop(db, shop.id);
     const captain = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
@@ -216,12 +210,6 @@ describe("orders", () => {
     const { db, shop, entry, staff } = await orderContext();
     await connectedShop(db, shop.id);
     await setShopTaxEnabled(db, shop.id, true);
-    // **A real shop.** The fixture is the canonical demo, and a demo with tax
-    // on and no address supplied bills itself rather than refusing
-    // (`demoShopBillingAddress`) — which is a deliberate affordance for the one
-    // shop nobody can be asked, and the opposite of the rule this test is
-    // about. Clearing the flag puts the real-shop rule back under the
-    // assertion; the demo's own path is the test below.
     await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
     const seen: CreateInvoiceRequest[] = [];
     const invoicing = fakeInvoicing({
@@ -269,11 +257,6 @@ describe("orders", () => {
   });
 
   it("bills a demo shop to its own address when tax is on and none was given", async () => {
-    // The affordance the test above clears `is_demo` to get out of the way of.
-    // The canonical demo ships with Stripe Tax on so its report has something
-    // to report (src/db/seed/index.ts), and there is no diver to ask for a billing
-    // address on a counter sale — so it uses the shop's own, which for a sale
-    // made at the shop is also the honest answer.
     const { db, shop, entry, staff } = await orderContext();
     await connectedShop(db, shop.id);
     await setShopTaxEnabled(db, shop.id, true);
@@ -1262,7 +1245,10 @@ describe("orders", () => {
 
     // A prior run got as far as flipping the order to "paid" but crashed
     // before the booking-payment write landed.
-    await db.update(orders).set({ status: "paid" }).where(eq(orders.id, result.order.id));
+    await db
+      .update(orders)
+      .set({ status: "paid", paidAt: nowDate() })
+      .where(eq(orders.id, result.order.id));
     expect(await getBookingPayment(db, shop.id, entry.booking.id)).toBeNull();
 
     const replayed = await markOrderPaidByInvoiceId(db, "in_partial", 22_000);
@@ -1847,7 +1833,12 @@ describe("orders — a partial refund", () => {
       async refundInvoice(_account, _invoice, _key, amountCents): Promise<RefundInvoiceResult> {
         await db
           .update(orders)
-          .set({ status: "partly_refunded", amountPaidCents: 15_000, refundedCents: 7_000 })
+          .set({
+            status: "partly_refunded",
+            refundedAt: nowDate(),
+            amountPaidCents: 15_000,
+            refundedCents: 7_000,
+          })
           .where(eq(orders.id, order.id));
         return { status: "refunded", refundId: "re_racing", amountCents };
       },
@@ -2137,15 +2128,21 @@ describe("pagedOrdersByDay", () => {
       currency?: string;
     }) {
       counter += 1;
+      const status = patch.status ?? "paid";
+      const totalCents = patch.totalCents ?? 10_000;
+      const refundedCents = patch.refundedCents ?? 0;
       await db.insert(orders).values({
         shopId: shop.id,
         personId: diver.id,
         createdByPersonId: staff,
-        status: patch.status ?? "paid",
+        status,
         currency: patch.currency ?? "usd",
-        totalCents: patch.totalCents ?? 10_000,
-        amountPaidCents: 0,
-        refundedCents: patch.refundedCents ?? 0,
+        totalCents,
+        amountPaidCents: status === "partly_refunded" ? totalCents - refundedCents : 0,
+        refundedCents,
+        paidAt: status === "open" || status === "void" ? null : patch.createdAt,
+        voidedAt: status === "void" ? patch.createdAt : null,
+        refundedAt: status === "partly_refunded" ? patch.createdAt : null,
         stripeAccountId: "acct_ledger",
         stripeCustomerId: "cus_ledger",
         stripeInvoiceId: `in_ledger_${counter}`,

@@ -294,8 +294,7 @@
           "src/features/after-the-dive/recap/store.test.ts": "2135 -> 2136",
           "src/features/bookings/seat-claims/store.test.ts": "1528 -> 1529",
           "src/features/money/checkout-recovery/store.test.ts": "915 -> 916",
-          "src/features/people/divers/store.test.ts": "2760 -> 2761",
-          "src/features/reports/reporting/store.test.ts": "1378 -> 1379"
+          "src/features/people/divers/store.test.ts": "2760 -> 2761"
         }
       },
       {
@@ -363,7 +362,6 @@
           "src/features/messages/reminders.ts": "984 -> 991",
           "src/features/money/checkout-recovery/store.test.ts": "916 -> 925",
           "src/features/people/divers/store.ts": "1304 -> 1308",
-          "src/features/records/anonymize.test.ts": "1547 -> 1560",
           "src/features/records/import/store.test.ts": "1083 -> 1089",
           "src/features/records/import/store.ts": "1057 -> 1059",
           "src/features/sites/dive-sites/dive-site-import.store.test.ts": "0 -> 902"
@@ -423,8 +421,7 @@
           "src/db/bookings/bookings.test.ts": "3569 -> 3584",
           "src/db/trips/trips-record.test.ts": "0 -> 902",
           "src/features/boarding/check-in/store.test.ts": "1199 -> 1209",
-          "src/features/messages/reminders.test.ts": "907 -> 915",
-          "src/features/people/divers/store.test.ts": "2784 -> 2814"
+          "src/features/messages/reminders.test.ts": "907 -> 915"
         }
       },
       {
@@ -503,7 +500,7 @@
     "src/app/api/webhooks/stripe/route.test.ts": 1697,
     "src/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm.test.tsx": 923,
     "src/app/shop/[shopSlug]/_components/today/DaySpine.tsx": 1024,
-    "src/app/shop/[shopSlug]/orders/page.test.tsx": 925,
+    "src/app/shop/[shopSlug]/orders/page.test.tsx": 921,
     "src/app/shop/[shopSlug]/schedule/board/_components/WeekBoard.tsx": 984,
     "src/app/shop/[shopSlug]/trips/[id]/actions.authz.test.ts": 1130,
     "src/components/search/CommandPalette.tsx": 909,
@@ -532,7 +529,7 @@
     "src/db/gear/rental-fit.test.ts": 1252,
     "src/db/messages/notifications.test.ts": 1867,
     "src/db/money/checkouts.test.ts": 2897,
-    "src/db/money/orders.test.ts": 3179,
+    "src/db/money/orders.test.ts": 3176,
     "src/db/money/refunds.test.ts": 1111,
     "src/db/people/diver-merge.test.ts": 1217,
     "src/db/people/diver-merge.ts": 1346,
@@ -593,13 +590,13 @@
     "src/features/messages/reminders.test.ts": 915,
     "src/features/messages/reminders.ts": 996,
     "src/features/money/checkout-recovery/store.test.ts": 928,
-    "src/features/people/divers/store.test.ts": 2814,
+    "src/features/people/divers/store.test.ts": 2811,
     "src/features/people/divers/store.ts": 1317,
-    "src/features/records/anonymize.test.ts": 1560,
+    "src/features/records/anonymize.test.ts": 1556,
     "src/features/records/import/store.test.ts": 1091,
     "src/features/records/import/store.ts": 1060,
     "src/features/records/retention/store.test.ts": 1020,
-    "src/features/reports/reporting/store.test.ts": 1379,
+    "src/features/reports/reporting/store.test.ts": 1376,
     "src/features/reports/reporting/store.ts": 1545,
     "src/features/sites/dive-sites/dive-site-import.store.test.ts": 902,
     "src/features/training/courses/store.test.ts": 1675,

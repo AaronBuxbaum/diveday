@@ -11,6 +11,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { paymentEntries } from "./payments";
 
@@ -107,6 +108,7 @@ describe("each departure's net", () => {
         shopId: shop.id,
         tripId: reef,
         status: "completed",
+        completedAt: nowDate(),
         stripeAccountId: "acct_test",
         stripeSessionId: "cs_ledger_party",
         currency: "usd",
@@ -141,6 +143,7 @@ describe("each departure's net", () => {
         shopId: shop.id,
         tripId: reef,
         status: "completed",
+        completedAt: nowDate(),
         isDeposit: true,
         stripeAccountId: "acct_test",
         stripeSessionId: "cs_ledger_deposit",

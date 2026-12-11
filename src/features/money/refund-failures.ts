@@ -16,6 +16,7 @@ import {
   paymentOperationIntents,
   stripeRefundFailures,
 } from "@/db/schema/index";
+import { orderTransitionAllowed } from "@/lib/money/order-transition";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { log } from "@/lib/platform/log";
@@ -162,11 +163,10 @@ async function reverseOnOrder(
     const [current] = await tx.select().from(orders).where(eq(orders.id, order.id)).for("update");
     if (!current) return { status: "not_found" };
     if (await alreadyRecorded(tx, input.refund.id)) return { status: "already_recorded" };
-    const reversed =
-      current.status === "refunded" || current.status === "partly_refunded"
-        ? Math.min(input.refund.amountCents, current.refundedCents)
-        : 0;
-    if (reversed <= 0) {
+    const reversed = Math.min(input.refund.amountCents, current.refundedCents);
+    const refundedCents = current.refundedCents - reversed;
+    const status = refundedCents > 0 ? "partly_refunded" : "paid";
+    if (reversed <= 0 || !orderTransitionAllowed(current.status, status, "refund_failed")) {
       await recordFailureBeforeItsRefund(tx, input, {
         shopId: current.shopId,
         orderId: current.id,
@@ -176,9 +176,7 @@ async function reverseOnOrder(
       return { status: "not_recorded" };
     }
 
-    const refundedCents = current.refundedCents - reversed;
     const amountPaidCents = current.amountPaidCents + reversed;
-    const status = refundedCents > 0 ? "partly_refunded" : "paid";
     // A refund prorated tax and the pass-through fee down with the money; the
     // money coming back brings them back in the same proportion. An order
     // refunded to zero kept neither figure, so there is nothing to scale from.

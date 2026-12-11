@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { orders, peopleWithRemoved, shops } from "@/db/schema";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { createDivePackage, grantPackageEntitlements, listPackagesOnSale } from "./dive-packages";
 import { upsertShopStripeAccount } from "./stripe-accounts";
@@ -33,6 +34,7 @@ async function soldInCozumel(validUntil: string) {
       personId: person.id,
       createdByPersonId: person.id,
       status: "paid",
+      paidAt: nowDate(),
       totalCents: 20_000,
       amountPaidCents: 20_000,
       currency: "usd",
