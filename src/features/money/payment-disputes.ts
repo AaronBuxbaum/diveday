@@ -182,7 +182,7 @@ export async function recordStripeDispute(
       .where(and(eq(source.shopId, shopId), eq(source.id, sourceId)))
       .for("update");
     const saved = await write(tx);
-    if (saved) await recordCollection(tx, shopId, sourceId);
+    await recordCollection(tx, shopId, sourceId);
     return saved;
   });
   return written ? { status: "recorded", dispute: written } : { status: "stale" };
