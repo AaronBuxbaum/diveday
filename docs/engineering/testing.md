@@ -157,6 +157,12 @@ certificate, three divers and two crew who can be rostered on and off: 104 state
 refused; a seat is granted exactly when one more passenger fits the certificate and, with the crew
 aboard, the hull. Rostering crew is never refused, so states over the hull are reached and no seat
 is granted from them.
+`src/db/bookings/seat-capacity.boat.model.test.ts`: a Discover Scuba session on a hull for six with
+a four-passenger certificate, three students and a snorkeler, two instructors and a captain who can
+be rostered on and off: 96 states, 672 steps, 92 refused. Every passenger and crew member counts
+against the hull; only students count against the two-per-instructor ratio. A seat is granted
+exactly when both have room; a crew change is refused only when it would leave no instructor, so
+states over the places and over the ratio are reached and no seat is granted from them.
 `src/db/bookings/bookings/create.model.test.ts`: a three-place boat with two divers' places,
 two parties (two divers; a diver and a snorkeler) and two lone guests booked and cancelled: 9
 states, 36 steps, 12 refused; a party lands whole or not at all. Group-hold expiry is not walked
