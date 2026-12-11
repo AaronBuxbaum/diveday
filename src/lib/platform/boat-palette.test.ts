@@ -111,7 +111,7 @@ describe.each([
   });
 
   it("keeps a status readable on a 15% fill of itself, the roll-call rows' tint", () => {
-    // `check-tinted-ink` exempts the roll-call files on this promise.
+    // `check-styles` exempts the roll-call files on this promise.
     for (const signal of ["success", "warning", "danger"]) {
       const fill = over(token(signal), token("surface-sunken"), 0.15);
       expect(contrastRatio(token(signal), fill), `--${signal} on its 15% fill`).toBeGreaterThan(

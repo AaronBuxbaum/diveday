@@ -265,7 +265,7 @@ reversible mutation in the app; the diver row leaving the roster, which is the o
 explanatory work; and the scaled-out overlay (issue #756). Nothing swept for them because nothing
 could tell an entrance keyframe from a departing one. So the convention carries weight now: a
 keyframe that animates something *away* carries `out` or `dismiss` as a hyphen-separated word, and
-`scripts/check-exit-curves.mjs` holds every utility that runs one to `--ease-in-soft`. It reads
+`scripts/check-styles.mjs` holds every utility that runs one to `--ease-in-soft`. It reads
 names, not travel — an exit called `fade-away` is invisible to it — which is the cost of a rule a
 grep can check at all.
 
@@ -562,7 +562,7 @@ measurements as WCAG conformance, in docs, a page, or a PR description.
 
 **What CI checks.** `src/lib/platform/text-contrast.test.ts` checks the token/fill matrix and empty-field
 rules; `e2e/text-contrast.spec.ts` checks computed colors, alpha and ancestor opacity on named
-public/staff samples in both schemes. `pnpm check:tinted-ink` also guards opaque tinted fills.
+public/staff samples in both schemes. `pnpm check:styles` also guards opaque tinted fills.
 There is no broad automated accessibility scan; the axe scans were removed on 2026-10-24.
 
 **That mechanism, because it is the one to know:** a `bg-<hue>/10` fill is *translucent*, so text
@@ -612,8 +612,8 @@ DiveDay's layout is written to be **direction-agnostic**: logical properties (`m
 `start-`/`end-`, `text-start`/`text-end`, `border-s`/`border-e`) rather than their physical twins, so a
 margin that means "after the text" stays after the text whichever way the text runs. About 190 of them
 are already in `src/components` against a few dozen physical ones, and
-`pnpm check:logical-properties` is what keeps that ratio moving one way — ratcheted per file like
-`check:tokens`, with the existing ones grandfathered.
+`pnpm check:styles` is what keeps that ratio moving one way — ratcheted per file, with the
+existing ones grandfathered.
 
 `<html dir>` is derived from the negotiated locale (`localeDirection`, `src/i18n/lang-script.ts`),
 alongside `lang` and corrected by the same pre-hydration script. Both shipped locales resolve to

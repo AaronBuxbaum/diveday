@@ -20,7 +20,7 @@ import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
  *
  * ### Why a ratchet rather than a flat gate
  *
- * The same shape as `scripts/check-copy.mjs` and `check-type-ramp.mjs`: the per-file line count
+ * The same shape as `scripts/check-copy.mjs` and `check-styles.mjs`: the per-file line count
  * of every page already over the limit sits in `scripts/ratchets.json` (its `page-length` section,
  * read and written through `scripts/ratchet.mjs` like every other ratchet) and may only fall. A page over the limit that is not in the baseline fails; a page in it that grew fails;
  * a page in it that shrank fails until the baseline is lowered in the same change

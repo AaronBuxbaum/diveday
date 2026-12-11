@@ -35,7 +35,7 @@ import type { ReactNode } from "react";
  *   printed.
  * - **The resting thumb is placed logically** (`after:start-1`), which is what
  *   the two hand-rolled copies were grandfathered out of. The *travel* is a
- *   physical `translate-x-5`, deliberately: `check:logical-properties` covers
+ *   physical `translate-x-5`, deliberately: `check:styles` covers
  *   inset and spacing utilities, not transforms, and this repo ships no
  *   right-to-left locale to write the second half against. A locale that
  *   arrives will want this line, and it is one line.

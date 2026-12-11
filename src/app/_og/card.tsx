@@ -20,7 +20,7 @@ import { LOGO_MARK_CIRCLES, LOGO_MARK_VIEWBOX } from "@/components/Logo";
  * Hex literals rather than semantic tokens, deliberately: satori rasterizes to
  * a bitmap with no stylesheet, so CSS custom properties cannot reach here. It
  * is the same exemption Next's metadata filenames carry — this path is named
- * explicitly in `scripts/check-tokens.mjs` for exactly that reason. The values
+ * explicitly in `scripts/check-styles.mjs` for exactly that reason. The values
  * restate the Logbook dark palette from `globals.css` (ADR 20261001-logbook);
  * dark works on every
  * chat client's light and dark chrome, which is why the card commits to it.

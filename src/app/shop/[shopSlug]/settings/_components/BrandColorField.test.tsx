@@ -28,7 +28,7 @@ const saved = (typed: string) => parseBrandColor(typed).value;
  * normalizes both to `#rrggbb`; a preview that only knew the `#` spelling
  * fell back to DiveDay's color for a value that would save as the shop's own.
  * The colors are spelled without the `#` because a raw hex literal under
- * `src/app` is refused by `check:tokens`.
+ * `src/app` is refused by `check:styles`.
  */
 describe("BrandColorField", () => {
   it("names the hex field, the one the form submits, by more than its placeholder", () => {

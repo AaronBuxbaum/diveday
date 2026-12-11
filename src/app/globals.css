@@ -619,7 +619,7 @@ html[data-device-text-size] legend {
    * keyframe from a departing one (issue #756). So the convention is now load
    * bearing: a keyframe that animates something *away* carries `out` or
    * `dismiss` as a hyphen-separated word in its name, and
-   * `scripts/check-exit-curves.mjs` holds every such utility to this curve. A
+   * `scripts/check-styles.mjs` holds every such utility to this curve. A
    * keyframe that names itself an exit and genuinely is not one says
    * `diveday:allow-exit-curve: <why>`.
    */
@@ -1860,14 +1860,14 @@ select:not([multiple]):not([size]):dir(rtl) {
  * it. That is a rule about what may
  * be added, not a census of this file: the other keyframes here predate the
  * program and are untouched by it.
- * Nothing enforces the rule mechanically — `check-exit-curves.mjs` checks exit
+ * Nothing enforces the rule mechanically — `check-styles.mjs` checks exit
  * *curves*, never a count — so it lives in review, not in a script.
  *
  * The spring overshoots by design: the mark is a thing coming to rest, not a
  * thing appearing. It fires only on a client-side false -> true transition
  * (the component's first-render ref guard), never on the initial paint, and
  * the reduced-motion kill-switch below zeroes it so the mark simply swaps.
- * The name carries no `out`/`dismiss` word, so `check-exit-curves.mjs`
+ * The name carries no `out`/`dismiss` word, so `check-styles.mjs`
  * correctly reads it as an entrance and leaves it on the arrival spring.
  */
 @keyframes settle-in {

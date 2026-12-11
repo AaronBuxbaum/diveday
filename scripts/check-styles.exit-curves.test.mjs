@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findExitAnimations, findExitCurveViolations, isExitName } from "./check-exit-curves.mjs";
+import { findExitAnimations, findExitCurveViolations, isExitName } from "./check-styles.mjs";
 
 /**
  * The check's judgement, not its plumbing. It exists because a rule written
