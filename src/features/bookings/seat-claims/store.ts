@@ -33,6 +33,8 @@ import {
   bookings,
   cards,
   courses,
+  includingDeleted,
+  includingRemoved,
   lostItems,
   people,
   peopleWithRemoved,
@@ -123,9 +125,9 @@ export async function getClaimPageData(
   const [row] = await db
     .select({ booking: bookings, trip: tripsWithDeleted, shop: shops, person: peopleWithRemoved })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.id, capability.bookingId), eq(bookings.shopId, capability.shopId)))
     .limit(1);
   if (!row) return null;
@@ -758,8 +760,8 @@ export async function issuePartySeatClaims(
       paymentStatus: bookingPayments.status,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .leftJoin(
       bookingPayments,
@@ -1176,7 +1178,7 @@ export async function partySeatsKeptAfterLeadCancel(
       identityBookedAs: bookings.identityBookedAs,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, input.shopId),

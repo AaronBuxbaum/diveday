@@ -2,7 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookings, people, peopleWithRemoved } from "@/db/schema";
+import { bookings, includingRemoved, people, peopleWithRemoved } from "@/db/schema";
 import { seatNotCancelled } from "./trips-queries";
 
 /**
@@ -117,7 +117,7 @@ export async function getTripRoster(db: DbExecutor, shopId: string, tripId: stri
   return db
     .select({ booking: bookings, person: peopleWithRemoved, checkedIn: seatCheckedIn })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(tripRosterWhere(shopId, tripId))
     .orderBy(...tripRosterOrder);
 }

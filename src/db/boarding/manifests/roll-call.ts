@@ -26,7 +26,13 @@ import { markKindIs, markSubjectId } from "@/db/boarding/roll-call-subject";
 import { lockSeatDeparture } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
-import { bookings, rollCallEventsBothSubjects, trips, tripsWithDeleted } from "@/db/schema";
+import {
+  bookings,
+  includingDeleted,
+  rollCallEventsBothSubjects,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { heldSeatCounts, seatNotCancelled, sellableCapacity } from "@/db/trips/trips-queries";
 import {
   isRollCallCheckpoint,
@@ -412,7 +418,7 @@ async function writeRollCall(
       offlineAssignmentGeneration: bookings.offlineAssignmentGeneration,
     })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.id, input.bookingId),

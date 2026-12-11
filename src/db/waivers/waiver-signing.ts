@@ -1,7 +1,14 @@
 import { and, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { enrollmentMinorDeclaredSeats, peopleMinorDeclared } from "@/db/bookings/minor-declared";
 import type { DbExecutor } from "@/db/client";
-import { bookings, peopleWithRemoved, trips, tripsWithDeleted } from "@/db/schema";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  peopleWithRemoved,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 
@@ -42,7 +49,7 @@ export async function seatMinorDeclared(
         tripStartsAt: tripsWithDeleted.startsAt,
       })
       .from(bookings)
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
       .where(and(eq(bookings.id, record.bookingId), eq(bookings.shopId, record.shopId)))
       .limit(1);
     if (!row) return false;
@@ -123,7 +130,7 @@ export async function getWaiverSignerOnFile(
 ): Promise<{ fullName: string; dateOfBirth: string | null; minorDeclared: boolean } | undefined> {
   const [row] = await db
     .select({ fullName: peopleWithRemoved.fullName, dateOfBirth: peopleWithRemoved.dateOfBirth })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.id, record.personId), eq(peopleWithRemoved.shopId, record.shopId)),
     )

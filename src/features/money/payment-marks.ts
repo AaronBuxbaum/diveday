@@ -15,6 +15,8 @@ import {
   bookingPayments,
   bookings,
   courses,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   shops,
   tripsWithDeleted,
@@ -49,7 +51,7 @@ export type PaymentMarkFacts = {
 };
 
 /** The staffer who recorded a hand mark: `people` again, beside the seat's own person. */
-const markRecorder = alias(peopleWithRemoved, "payment_mark_recorder");
+const markRecorder = alias(includingRemoved(peopleWithRemoved), "payment_mark_recorder");
 
 /** The columns a seat's Paid mark is worked out from, shop-scoped on every table. */
 const markColumns = {
@@ -136,7 +138,7 @@ export async function paymentMarkFactsForTrip(
     .select({ bookingId: bookings.id, ...markColumns })
     .from(bookings)
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
@@ -168,9 +170,9 @@ export async function getTripRosterWithPaymentMarks(db: AppDb, shopId: string, t
       ...markColumns,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
@@ -224,7 +226,7 @@ async function readPartySplit(
     .select({ id: bookings.id, personName: peopleWithRemoved.fullName })
     .from(bookings)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, input.shopId)),
     )
     .where(

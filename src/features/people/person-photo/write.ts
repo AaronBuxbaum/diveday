@@ -9,6 +9,8 @@ import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import {
   bookingCapabilities,
   bookings,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   privatePersonPhotoUploads,
   tripsWithDeleted,
@@ -47,7 +49,7 @@ async function lockedSubject(tx: DbExecutor, actor: Actor, subject: Subject): Pr
       return false;
     const [trip] = await tx
       .select({ status: tripsWithDeleted.status, deleted: tripsWithDeleted.deletedAt })
-      .from(tripsWithDeleted)
+      .from(includingDeleted(tripsWithDeleted))
       .where(
         and(eq(tripsWithDeleted.id, subject.tripId), eq(tripsWithDeleted.shopId, subject.shopId)),
       );
@@ -193,7 +195,7 @@ async function changePhoto(
     }
     const [person] = await tx
       .select({ privatePath: peopleWithRemoved.diverPhotoPath })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(
         and(
           eq(peopleWithRemoved.shopId, subject.shopId),

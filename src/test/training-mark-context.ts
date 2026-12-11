@@ -3,6 +3,8 @@ import { getBookingReadiness } from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   personRoles,
   tripAssignments,
@@ -44,8 +46,8 @@ export async function charterContext(fileCtx: { db: AppDb; shop: { id: string } 
       endsAt: tripsWithDeleted.endsAt,
     })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shop.id),
@@ -121,7 +123,7 @@ export async function charterContext(fileCtx: { db: AppDb; shop: { id: string } 
     .where(notInArray(personRoles.role, ["instructor", "diver", "crew", "captain"]));
   const [instructor] = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .innerJoin(userAccounts, eq(userAccounts.personId, peopleWithRemoved.id))
     .where(

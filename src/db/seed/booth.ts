@@ -27,6 +27,8 @@ import {
   divePackages,
   diveSites,
   executedDives,
+  includingDeleted,
+  includingRemoved,
   interests,
   lostItems,
   orderLineItems,
@@ -115,7 +117,7 @@ async function castIds(
 ): Promise<{ owner: string; captain: string; instructor: string } | null> {
   const rows = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(
         eq(peopleWithRemoved.shopId, shopId),
@@ -259,7 +261,7 @@ async function seedDiveCard(
   const sailed = await db
     .select({ personId: bookings.personId })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shopId),
@@ -681,7 +683,6 @@ async function seedShopCertified(
     const span = { startsAt: at(-candidate, 8, 0), endsAt: at(-candidate + 1, 16, 0) };
     const overlapping = and(
       eq(tripsWithDeleted.shopId, shopId),
-      isNull(tripsWithDeleted.deletedAt),
       lt(tripsWithDeleted.startsAt, span.endsAt),
       gt(tripsWithDeleted.endsAt, span.startsAt),
     );
@@ -689,12 +690,20 @@ async function seedShopCertified(
       .select({ id: tripsWithDeleted.id })
       .from(tripAssignments)
       .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
-      .where(and(eq(tripAssignments.personId, ctx.instructorId), overlapping))
+      .where(
+        and(
+          eq(tripAssignments.personId, ctx.instructorId),
+          overlapping,
+          isNull(tripsWithDeleted.deletedAt),
+        ),
+      )
       .limit(1);
     const [hullOut] = await db
       .select({ id: tripsWithDeleted.id })
       .from(tripsWithDeleted)
-      .where(and(eq(tripsWithDeleted.boatId, hull.id), overlapping))
+      .where(
+        and(eq(tripsWithDeleted.boatId, hull.id), overlapping, isNull(tripsWithDeleted.deletedAt)),
+      )
       .limit(1);
     if (!clash && !hullOut) {
       back = candidate;
@@ -941,8 +950,11 @@ export async function fillWeeklyRun(db: DbExecutor, shopId: string): Promise<voi
     })
     .from(tripBlowoutDivers)
     .innerJoin(tripBlowouts, eq(tripBlowouts.id, tripBlowoutDivers.blowoutId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripBlowouts.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripBlowoutDivers.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripBlowouts.tripId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripBlowoutDivers.personId),
+    )
     .where(and(eq(tripBlowouts.shopId, shopId), eq(tripsWithDeleted.title, WEATHER_CALLED_TITLE)))
     .orderBy(asc(peopleWithRemoved.fullName), asc(tripBlowoutDivers.id));
   if (moved.length > 0) {

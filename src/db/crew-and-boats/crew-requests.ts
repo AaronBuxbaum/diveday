@@ -7,6 +7,7 @@ import {
   courses,
   crewAssignmentRequests,
   crewAvailabilityBlocks,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -237,7 +238,10 @@ export async function listPendingTimeOff(
       note: crewAvailabilityBlocks.note,
     })
     .from(crewAvailabilityBlocks)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, crewAvailabilityBlocks.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, crewAvailabilityBlocks.personId),
+    )
     .where(
       and(
         eq(crewAvailabilityBlocks.shopId, shopId),
@@ -341,7 +345,10 @@ export async function listCrewAssignmentRequests(
   const rows = await db
     .select({ request: crewAssignmentRequests, person: peopleWithRemoved })
     .from(crewAssignmentRequests)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, crewAssignmentRequests.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, crewAssignmentRequests.personId),
+    )
     .where(and(eq(crewAssignmentRequests.shopId, shopId), isNull(crewAssignmentRequests.deletedAt)))
     .orderBy(asc(crewAssignmentRequests.requestedAt));
   const wanted = new Set(tripIds);

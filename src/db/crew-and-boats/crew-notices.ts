@@ -4,6 +4,7 @@ import { sendNotification } from "@/db/messages/notifications";
 import {
   type CrewNoticeOutcomeValue,
   crewNotices,
+  includingDeleted,
   people,
   personRoles,
   shops,
@@ -68,7 +69,7 @@ export async function recordCrewNotices(
   // its news is never written down to be told later.
   const rehearsals = await tx
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     // diveday:allow-rehearsal: the same question.
     .where(
       and(
@@ -401,7 +402,7 @@ export async function flushUrgentCrewNotices(
       .from(crewNotices)
       // diveday:allow-rehearsal: `recordCrewNotices` never writes a rehearsal's
       // notice, and the tell above reads the trip again with the filter.
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, crewNotices.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, crewNotices.tripId))
       .where(
         and(
           eq(crewNotices.shopId, input.shopId),

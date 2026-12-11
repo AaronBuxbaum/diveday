@@ -1,6 +1,11 @@
 import { inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { activityEventsAllAudiences, type bookings, peopleWithRemoved } from "@/db/schema";
+import {
+  activityEventsAllAudiences,
+  type bookings,
+  includingRemoved,
+  peopleWithRemoved,
+} from "@/db/schema";
 import type { ActivityCode } from "@/lib/records/activity";
 import { at } from "./clock";
 
@@ -97,7 +102,7 @@ export async function seedDiverTrail(
   if (actorIds.length === 0) return;
   const actors = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(inArray(peopleWithRemoved.id, actorIds));
   // Back into the caller's order: `inArray` answers in whatever order the plan
   // returns, and the trail should rotate through the crew the same way on every

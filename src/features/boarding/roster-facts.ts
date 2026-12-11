@@ -1,6 +1,13 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, orders, peopleWithRemoved, priorVisits, trips } from "@/db/schema/index";
+import {
+  bookings,
+  includingRemoved,
+  orders,
+  peopleWithRemoved,
+  priorVisits,
+  trips,
+} from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import { sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { type AboardBlockerKind, aboardBlockerKind } from "@/lib/boarding/readiness";
@@ -124,7 +131,7 @@ export async function rosterFacts(
         origin: peopleWithRemoved.origin,
         createdAt: peopleWithRemoved.createdAt,
       })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, ids))),
   ]);
 

@@ -1,6 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, courses, peopleWithRemoved, trips } from "@/db/schema";
+import { bookings, courses, includingRemoved, peopleWithRemoved, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CourseLearningMaterial } from "@/lib/training/courses";
 import { at } from "./clock";
@@ -65,7 +65,7 @@ export async function seedCourseMaterials(
     .select({ id: bookings.id })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shopId),

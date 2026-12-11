@@ -10,6 +10,7 @@ import {
   type DiveSpecialty,
   deals,
   executedDives,
+  includingRemoved,
   interests,
   notificationDeliveries,
   peopleWithRemoved,
@@ -603,7 +604,7 @@ export async function seedMoreTrips(
   // every boat read "Under target".
   const [assistant] = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "assistant_instructor")))
     .limit(1);

@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   crewAvailabilityBlocks,
+  includingDeleted,
   people,
   personRoles,
   staffShifts,
@@ -47,7 +48,7 @@ export async function seedStaffRoster(db: DbExecutor, shopId: string): Promise<v
       endsAt: tripsWithDeleted.endsAt,
     })
     .from(tripAssignments)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripAssignments.tripId))
     .where(eq(tripsWithDeleted.shopId, shopId));
   const meetings = await db
     .select({
@@ -56,7 +57,7 @@ export async function seedStaffRoster(db: DbExecutor, shopId: string): Promise<v
       endsAt: tripScheduleDays.endsAt,
     })
     .from(tripScheduleDays)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripScheduleDays.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripScheduleDays.tripId))
     .where(eq(tripsWithDeleted.shopId, shopId));
   for (const [index, person] of staff.entries()) {
     const windows = assignments

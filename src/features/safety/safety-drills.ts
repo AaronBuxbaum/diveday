@@ -1,6 +1,12 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, max } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { peopleWithRemoved, safetyDrillParticipants, safetyDrills, shops } from "@/db/schema/index";
+import {
+  includingRemoved,
+  peopleWithRemoved,
+  safetyDrillParticipants,
+  safetyDrills,
+  shops,
+} from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
 import { canPersonViewShopReports } from "@/features/reports/reporting";
 import {
@@ -137,7 +143,10 @@ export async function listSafetyDrills(
       recordedAt: safetyDrills.recordedAt,
     })
     .from(safetyDrills)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, safetyDrills.recordedByPersonId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, safetyDrills.recordedByPersonId),
+    )
     .where(
       and(
         eq(safetyDrills.shopId, shopId),
@@ -151,7 +160,10 @@ export async function listSafetyDrills(
   const names = await db
     .select({ drillId: safetyDrillParticipants.drillId, fullName: peopleWithRemoved.fullName })
     .from(safetyDrillParticipants)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, safetyDrillParticipants.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, safetyDrillParticipants.personId),
+    )
     .where(
       and(
         eq(safetyDrillParticipants.shopId, shopId),

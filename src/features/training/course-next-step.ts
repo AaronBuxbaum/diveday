@@ -1,6 +1,6 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
+import { bookings, includingRemoved, peopleWithRemoved, trips } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 
 /** The longest a next step may be — one thing to do, not a lesson plan. */
@@ -118,7 +118,7 @@ export async function courseNextStepForBooking(
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, bookings.courseNextStepByPersonId),
         eq(peopleWithRemoved.shopId, shopId),

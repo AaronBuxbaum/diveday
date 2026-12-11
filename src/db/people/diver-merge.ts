@@ -22,6 +22,8 @@ import {
   bookingCapabilities,
   bookings,
   cards,
+  includingDeleted,
+  includingRemoved,
   notificationSendQueue,
   peopleWithRemoved,
   personRoles,
@@ -574,7 +576,7 @@ async function assessMerge(
         title: tripsWithDeleted.title,
         startsAt: tripsWithDeleted.startsAt,
       })
-      .from(tripsWithDeleted)
+      .from(includingDeleted(tripsWithDeleted))
       .where(
         and(
           eq(tripsWithDeleted.shopId, shopId),
@@ -892,7 +894,7 @@ export async function getDiverMergePreview(
   if (personId === survivorId) return null;
   const rows = await db
     .select()
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(
         eq(peopleWithRemoved.shopId, shopId),
@@ -973,7 +975,7 @@ export async function mergeDiverRecords(input: {
       const lockedIds = [input.personId, input.survivorId].sort();
       const locked = await tx
         .select()
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         // diveday:allow-update-lock: the merge soft-deletes the source and repoints every key at the survivor; nothing may hold either row meanwhile.
         .where(
           and(eq(peopleWithRemoved.shopId, input.shopId), inArray(peopleWithRemoved.id, lockedIds)),
@@ -1284,7 +1286,7 @@ export async function mergeDiverRecords(input: {
 
       const [actor] = await tx
         .select({ name: peopleWithRemoved.fullName })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .where(
           and(
             eq(peopleWithRemoved.id, input.actorPersonId),

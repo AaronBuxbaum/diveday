@@ -1,6 +1,6 @@
 import { and, asc, count, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { tripLenses, tripsWithDeleted } from "@/db/schema/index";
+import { includingDeleted, tripLenses, tripsWithDeleted } from "@/db/schema/index";
 import { tripHasStandingSailedRollCall } from "@/features/boarding/standing-sailed-roll-call";
 import { nowDate } from "@/lib/time/clock";
 import { lensSlugFrom } from "@/lib/trips/trip-lenses";
@@ -56,7 +56,7 @@ export async function countDeparturesByTripLens(
   // absent, and reads as 0.
   const rows = await db
     .select({ lensId: tripsWithDeleted.lensId, departures: count(tripsWithDeleted.id) })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
         eq(tripsWithDeleted.shopId, shopId),

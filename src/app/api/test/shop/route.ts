@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
-import { peopleWithRemoved } from "@/db/schema";
+import { includingRemoved, peopleWithRemoved } from "@/db/schema";
 import { createDemoShop, deleteDemoShopCascade } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { armClaudeFixtures, claudeFixturesArmed } from "@/features/ai/assists/e2e-fixtures";
@@ -157,7 +157,7 @@ export async function POST(request: Request) {
     // does not matter to any fact; that it belongs to this shop does.
     const [actor] = await db
       .select({ id: peopleWithRemoved.id })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(eq(peopleWithRemoved.shopId, shop.id))
       .orderBy(peopleWithRemoved.createdAt)
       .limit(1);

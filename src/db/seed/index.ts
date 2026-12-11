@@ -56,6 +56,8 @@ import {
   gearServiceEvents,
   importedPaymentHistory,
   inboundMessages,
+  includingDeleted,
+  includingRemoved,
   integrationDeliveries,
   integrationEvents,
   integrationOauthStates,
@@ -948,7 +950,7 @@ export async function clearDemoSchedule(
   await db.delete(shopBackupDeliveryClaims).where(eq(shopBackupDeliveryClaims.shopId, shopId));
   const shopTrips = await db
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(eq(tripsWithDeleted.shopId, shopId));
   const tripIds = shopTrips.map((t) => t.id);
 
@@ -1250,7 +1252,7 @@ export async function clearDemoSchedule(
   const staffRows = await db
     .select({ personId: personRoles.personId, fullName: peopleWithRemoved.fullName })
     .from(personRoles)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, personRoles.personId))
     .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
   const stableStaffIds = new Set(
     staffRows.filter((r) => STABLE_STAFF_NAMES.has(r.fullName)).map((r) => r.personId),
@@ -1258,7 +1260,7 @@ export async function clearDemoSchedule(
 
   const shopPeople = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(eq(peopleWithRemoved.shopId, shopId));
   const purgeIds = shopPeople.map((p) => p.id).filter((id) => !stableStaffIds.has(id));
   if (purgeIds.length > 0) {
@@ -1502,7 +1504,7 @@ async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promis
   // matching local part, is not enough on its own.
   const onStaff = await db
     .select({ email: peopleWithRemoved.email })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
   const domain = onStaff
@@ -1517,7 +1519,7 @@ async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promis
     (
       await db
         .select({ id: peopleWithRemoved.id, email: peopleWithRemoved.email })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .where(eq(peopleWithRemoved.shopId, shopId))
     )
       .filter((person) => person.email)

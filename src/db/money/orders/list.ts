@@ -3,7 +3,15 @@ import type { DbExecutor } from "@/db/client";
 import { personNameMatch } from "@/db/people/person-search";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import type { OrderStatus } from "@/db/schema";
-import { bookings, orderLineItems, orders, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  orderLineItems,
+  orders,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { containsPattern } from "@/lib/platform/like-pattern";
 
@@ -129,12 +137,12 @@ export async function listShopOrders(
         // computed without that join would promise pages that render nothing.
         // `orders.booking_id` is a foreign key, so the left join can only ever
         // add one row per order — it never inflates the count.
-        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
+        .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
         .leftJoin(bookings, eq(bookings.id, orders.bookingId))
         // And the departure, because `?q=` matches its title: a join the row
         // query makes and the count does not is precisely the pager promising
         // pages that render nothing.
-        .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+        .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
         .where(where);
       return counted?.total ?? 0;
     },
@@ -142,9 +150,9 @@ export async function listShopOrders(
       db
         .select({ order: orders, person: peopleWithRemoved, trip: tripsWithDeleted })
         .from(orders)
-        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
+        .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
         .leftJoin(bookings, eq(bookings.id, orders.bookingId))
-        .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+        .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
         .where(where)
         // The diver's name, then `orders.id`, break ties on the non-unique
         // timestamp: the id so a row can never land on two pages (or on none)
@@ -229,7 +237,7 @@ export async function countOpenOrdersBySeat(
   const rows = await db
     .select({ tripId: bookings.tripId, total: count() })
     .from(orders)
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
     .innerJoin(bookings, eq(bookings.id, orders.bookingId))
     .where(
       and(shopOrderWhere(shopId, { status: "open" }), inArray(orders.bookingId, [...bookingIds])),
@@ -256,7 +264,7 @@ export async function countTripOrders(
   const [counted] = await db
     .select({ total: count() })
     .from(orders)
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
     .leftJoin(bookings, eq(bookings.id, orders.bookingId))
     .where(shopOrderWhere(shopId, { status, tripId, seats }));
   return counted?.total ?? 0;
@@ -276,9 +284,9 @@ export async function countShopOrders(
   const [counted] = await db
     .select({ total: count() })
     .from(orders)
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
     .leftJoin(bookings, eq(bookings.id, orders.bookingId))
-    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(shopOrderWhere(shopId, filter));
   return counted?.total ?? 0;
 }
@@ -301,7 +309,7 @@ export async function listOrdersForPerson(db: DbExecutor, shopId: string, person
     .select({ order: orders, trip: tripsWithDeleted })
     .from(orders)
     .leftJoin(bookings, eq(bookings.id, orders.bookingId))
-    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(orders.shopId, shopId), eq(orders.personId, personId)))
     .orderBy(desc(orders.createdAt));
 }
@@ -323,7 +331,7 @@ export async function getOrder(db: DbExecutor, shopId: string, orderId: string) 
       // booking left join went with it — it existed only to carry that column.
     })
     .from(orders)
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
     .where(and(eq(orders.id, orderId), eq(orders.shopId, shopId)))
     .limit(1);
   if (!row) return null;
@@ -338,7 +346,7 @@ export async function getOrder(db: DbExecutor, shopId: string, orderId: string) 
   // not a claim, but this query is never the place to widen a tenant boundary.
   const [createdBy] = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(
         eq(peopleWithRemoved.id, row.order.createdByPersonId),

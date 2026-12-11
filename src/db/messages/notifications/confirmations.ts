@@ -8,6 +8,8 @@ import {
   bookingPayments,
   bookings,
   courses,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   shops,
   tripsWithDeleted,
@@ -139,14 +141,14 @@ async function sendStoredBookingConfirmation(
       })
       .from(bookings)
       .innerJoin(
-        peopleWithRemoved,
+        includingRemoved(peopleWithRemoved),
         and(
           eq(peopleWithRemoved.id, bookings.personId),
           eq(peopleWithRemoved.shopId, bookings.shopId),
         ),
       )
       .innerJoin(
-        tripsWithDeleted,
+        includingDeleted(tripsWithDeleted),
         and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
       )
       .innerJoin(shops, eq(shops.id, bookings.shopId))

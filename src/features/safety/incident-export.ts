@@ -23,6 +23,7 @@ import { crewMarks, seatMarks } from "@/db/schema";
 import {
   activityEventsAllAudiences,
   bookings,
+  includingRemoved,
   peopleWithRemoved,
   type rollCallEventsBothSubjects,
 } from "@/db/schema/index";
@@ -112,12 +113,12 @@ async function assembleIncidentExport(
   const departure = manifests?.[0];
   if (!manifests || !departure) return null;
 
-  const recorders = alias(peopleWithRemoved, "recorders");
+  const recorders = alias(includingRemoved(peopleWithRemoved), "recorders");
   const [shop, generator, diverEventReads, crewEventReads, executedDiveRows] = await Promise.all([
     getShopById(db, shopId),
     db
       .select({ fullName: peopleWithRemoved.fullName })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(
         and(eq(peopleWithRemoved.id, generatedByPersonId), eq(peopleWithRemoved.shopId, shopId)),
       )
@@ -134,7 +135,7 @@ async function assembleIncidentExport(
       })
       .from(seatMarks)
       .innerJoin(bookings, eq(bookings.id, seatMarks.bookingId))
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .innerJoin(recorders, eq(recorders.id, seatMarks.recordedByPersonId))
       .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, tripId)))
       // `seq` last, for a reason sharper here than anywhere else: this
@@ -149,7 +150,10 @@ async function assembleIncidentExport(
         recorder: recorders,
       })
       .from(crewMarks)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, crewMarks.crewPersonId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, crewMarks.crewPersonId),
+      )
       .innerJoin(recorders, eq(recorders.id, crewMarks.recordedByPersonId))
       .where(and(eq(crewMarks.shopId, shopId), eq(crewMarks.tripId, tripId)))
       .orderBy(...auditMarkFirst(crewMarks)),
@@ -217,7 +221,7 @@ async function assembleIncidentExport(
       ? []
       : await db
           .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-          .from(peopleWithRemoved)
+          .from(includingRemoved(peopleWithRemoved))
           .where(
             and(
               eq(peopleWithRemoved.shopId, shopId),

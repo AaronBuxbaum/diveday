@@ -1,6 +1,12 @@
 import { and, eq, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, trips, tripsWithDeleted } from "@/db/schema/index";
+import {
+  bookings,
+  includingRemoved,
+  peopleWithRemoved,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { heldSeatCounts, seatNotCancelled, setTripParticipantTerms } from "@/db/trips/trips";
 import { seatDiver } from "@/features/bookings/seat-diver";
 import { REEF_TRIP_TITLE } from "./reef-trip-title";
@@ -50,7 +56,7 @@ export async function carrySomebodyWhoIsNotDiving(
   const aboard = await db
     .select({ fullName: peopleWithRemoved.fullName, participantType: bookings.participantType })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, reef.id), seatNotCancelled));
   const named = (type: "snorkeler" | "rider") =>
     aboard.find((row) => row.participantType === type)?.fullName;

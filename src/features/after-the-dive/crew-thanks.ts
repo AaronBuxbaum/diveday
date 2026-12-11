@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, isNotNull, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { peopleWithRemoved, tripReviews, trips } from "@/db/schema/index";
+import { includingRemoved, peopleWithRemoved, tripReviews, trips } from "@/db/schema/index";
 import type { CrewThanksRuling } from "@/lib/after-the-dive/reviews";
 
 /**
@@ -37,7 +37,7 @@ export async function readCrewThanks(
     .select({ text: tripReviews.crewThanks, tripTitle: trips.title, startsAt: trips.startsAt })
     .from(tripReviews)
     .innerJoin(trips, eq(trips.id, tripReviews.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, tripReviews.personId))
     .where(
       and(
         eq(tripReviews.shopId, shopId),

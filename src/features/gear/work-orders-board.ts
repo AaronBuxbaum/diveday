@@ -4,6 +4,7 @@ import type { AppDb } from "@/db/client";
 import { type OffsetPage, offsetPage } from "@/db/platform/paging";
 import {
   gearItems,
+  includingRemoved,
   peopleWithRemoved,
   workOrderItems,
   workOrderLines,
@@ -122,7 +123,7 @@ async function countCollected(db: AppDb, shopId: string): Promise<number> {
 
 /** A board row's own columns, for one shop's live tickets narrowed by `where`. */
 function boardRows(db: AppDb, shopId: string, where: SQL) {
-  const technician = alias(peopleWithRemoved, "work_order_technician");
+  const technician = alias(includingRemoved(peopleWithRemoved), "work_order_technician");
   return (
     db
       .select({
@@ -143,7 +144,7 @@ function boardRows(db: AppDb, shopId: string, where: SQL) {
       // Every join is within the ticket's own shop, so a foreign id that ever
       // reached a column renders as nobody rather than as somebody else's name.
       .leftJoin(
-        peopleWithRemoved,
+        includingRemoved(peopleWithRemoved),
         and(
           eq(peopleWithRemoved.id, workOrders.personId),
           eq(peopleWithRemoved.shopId, workOrders.shopId),
@@ -225,7 +226,7 @@ export async function listDeletedWorkOrders(
     })
     .from(workOrders)
     .leftJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, workOrders.personId),
         eq(peopleWithRemoved.shopId, workOrders.shopId),

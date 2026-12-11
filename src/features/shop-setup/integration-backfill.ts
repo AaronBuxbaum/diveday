@@ -2,6 +2,7 @@ import { and, eq, gte, inArray, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   checkoutsOfEitherPurpose,
+  includingDeleted,
   integrationDeliveries,
   integrationEvents,
   type ShopIntegration,
@@ -114,7 +115,7 @@ async function candidatesSince(
     .from(checkoutsOfEitherPurpose)
     // diveday:allow-rehearsal: filtered by `notRehearsal()` below; a rehearsal's checkout never reaches an integration.
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(
         eq(tripsWithDeleted.id, checkoutsOfEitherPurpose.tripId),
         eq(tripsWithDeleted.shopId, shopId),

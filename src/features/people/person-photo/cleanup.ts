@@ -1,6 +1,6 @@
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, privatePersonPhotoUploads } from "@/db/schema";
+import { includingRemoved, peopleWithRemoved, privatePersonPhotoUploads } from "@/db/schema";
 import { purgeStoredImageTracked } from "@/lib/platform/storage";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 
@@ -48,7 +48,7 @@ export async function cleanupPrivatePersonPhotos(db: AppDb, limit = 5) {
       if (!row || row.state === "active") return;
       const [held] = await tx
         .select({ id: peopleWithRemoved.id })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .where(
           and(
             eq(peopleWithRemoved.shopId, row.shopId),

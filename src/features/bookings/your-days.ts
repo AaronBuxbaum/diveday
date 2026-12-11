@@ -5,7 +5,15 @@ import { bookingAddress } from "@/db/bookings/booking-address";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
-import { bookings, people, peopleWithRemoved, priorVisits, shops, trips } from "@/db/schema/index";
+import {
+  bookings,
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+  priorVisits,
+  shops,
+  trips,
+} from "@/db/schema/index";
 import { diveDay, numberedDiveDay } from "@/db/trips/dive-days";
 import { seatNotCancelled } from "@/db/trips/trips";
 
@@ -223,7 +231,7 @@ async function planForDay(
       timezone: shops.timezone,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(and(eq(bookings.id, day.bookingId), eq(bookings.shopId, shopId)))
     .limit(1);

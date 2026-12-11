@@ -5,6 +5,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import {
   courses,
   divePackages,
+  includingRemoved,
   orders,
   peopleWithRemoved,
   shops,
@@ -379,7 +380,7 @@ export async function shoreAlertConsentRecorderName(
   if (!shop.shoreAlertConsentByPersonId) return null;
   const [row] = await db
     .select({ name: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(
         eq(peopleWithRemoved.id, shop.shoreAlertConsentByPersonId),

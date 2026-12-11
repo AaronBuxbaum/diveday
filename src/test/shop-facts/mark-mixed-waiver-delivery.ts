@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, waiverRecords } from "@/db/schema/index";
+import { includingRemoved, peopleWithRemoved, waiverRecords } from "@/db/schema/index";
 import { issueWaiverRequest, recordWaiverDelivery } from "@/db/waivers/waivers";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 
@@ -14,7 +14,7 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 export async function markMixedWaiverDelivery(db: AppDb, shopId: string): Promise<void> {
   const [priya] = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Priya Sharma")),
     )

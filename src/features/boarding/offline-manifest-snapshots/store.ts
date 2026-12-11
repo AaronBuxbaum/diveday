@@ -6,6 +6,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
+  includingDeleted,
   offlineManifestSnapshotRevisions,
   tripAssignments,
   tripScheduleDays,
@@ -77,7 +78,7 @@ export async function nextOfflineManifestSnapshotWithWindows(
     })
     .returning({
       revision: revisions.revision,
-      meetingGeneration: sql<number>`(select ${tripsWithDeleted.offlineMeetingGeneration} from ${tripsWithDeleted} where ${tripsWithDeleted.id} = ${tripId})`,
+      meetingGeneration: sql<number>`(select ${tripsWithDeleted.offlineMeetingGeneration} from ${includingDeleted(tripsWithDeleted)} where ${tripsWithDeleted.id} = ${tripId})`,
       meetingWindows: sql<{ startsAt: string; endsAt: string }[]>`coalesce((
         select json_agg(json_build_object('startsAt', d.starts_at, 'endsAt', d.ends_at) order by d.starts_at)
         from ${tripScheduleDays} d where d.trip_id = ${tripId}

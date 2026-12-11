@@ -14,6 +14,8 @@ import {
 } from "@/db/crew-and-boats/crew-shift-scheduling";
 import {
   crewMarks,
+  includingDeleted,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -263,7 +265,7 @@ export async function crewClashesByTrip(
   const byTrip = new Map<string, CrewClashOnLegs[]>();
   if (tripIds.length === 0) return byTrip;
 
-  const subject = alias(tripsWithDeleted, "subject_trip");
+  const subject = alias(trips, "subject_trip");
   const subjectCrew = alias(tripAssignments, "subject_crew");
   const subjectDay = alias(tripScheduleDays, "subject_day");
   const rows = await db
@@ -297,7 +299,6 @@ export async function crewClashesByTrip(
         eq(subject.shopId, shopId),
         // A called-off departure holds nobody's day, on either side.
         eq(subject.status, "scheduled"),
-        isNull(subject.deletedAt),
         isNull(tripsWithDeleted.deletedAt),
         eq(tripsWithDeleted.shopId, shopId),
         eq(tripsWithDeleted.status, "scheduled"),
@@ -443,7 +444,7 @@ export async function crewMoveConflicts(
       ? []
       : await db
           .select({ personId: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-          .from(peopleWithRemoved)
+          .from(includingRemoved(peopleWithRemoved))
           .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, awayIds)))
           .orderBy(asc(peopleWithRemoved.fullName));
 
@@ -489,7 +490,10 @@ export async function getTripCrewAssignmentsByTrip(
     })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     .where(and(inArray(tripAssignments.tripId, tripIds), eq(trips.shopId, shopId)))
     // A bare join has no order, and the Trip page names the crew in this order,
     // so a run of captures swapped the names. The job on the boat first (captain
@@ -1066,7 +1070,7 @@ export async function changeTripCrewOutcome(
       .select({ personId: peopleWithRemoved.id })
       .from(peopleWithRemoved)
       .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripId))
       .where(
         and(
           eq(tripsWithDeleted.shopId, shopId),
@@ -1494,7 +1498,10 @@ export async function tripCrewByTrip(
     })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     .where(and(eq(trips.shopId, shopId), inArray(tripAssignments.tripId, tripIds)))
     .orderBy(asc(peopleWithRemoved.fullName));
   const byTrip = new Map<string, Array<{ id: string; name: string }>>();

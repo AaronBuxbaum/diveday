@@ -34,6 +34,7 @@ import {
   courses,
   diveSites,
   importedPaymentHistory,
+  includingDeleted,
   orders,
   shops,
   tripAssignments,
@@ -253,7 +254,7 @@ async function monthTipTotals(db: DbExecutor, shopId: string, inWindow: SQL | un
   const [row] = await db
     .select({ total: sum(tipNetCents), tipCount: count(tipCheckouts.id) })
     .from(tipCheckouts)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tipCheckouts.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tipCheckouts.tripId))
     .where(
       and(
         inWindow,
@@ -316,7 +317,7 @@ async function monthlyBaseRevenue(db: DbExecutor, shopId: string, inWindow: SQL 
       bookings,
       and(eq(bookings.id, bookingPayments.bookingId), eq(bookings.shopId, shopId)),
     )
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         inWindow,
@@ -491,7 +492,7 @@ export async function getMonthlyReport(
           eq(bookings.shopId, shopId),
         ),
       )
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
       .innerJoin(
         bookingPayments,
         and(
@@ -528,7 +529,7 @@ export async function getMonthlyReport(
           eq(bookings.shopId, shopId),
         ),
       )
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
       .innerJoin(
         bookingPayments,
         and(
@@ -554,7 +555,7 @@ export async function getMonthlyReport(
       })
       .from(orders)
       .innerJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           inWindow,
@@ -597,7 +598,7 @@ export async function getMonthlyReport(
       })
       .from(orders)
       .innerJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
       .innerJoin(
         bookingPayments,
         and(
@@ -860,7 +861,7 @@ function readRecoveredDeposits(db: DbExecutor, shopId: string, inWindow: SQL | u
       bookings,
       and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
     )
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(
       bookingPayments,
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, shopId)),
@@ -1089,7 +1090,7 @@ export async function crewCountsByTrip(
     .select({ tripId: tripAssignments.tripId, crewCount: countDistinct(tripAssignments.personId) })
     .from(tripAssignments)
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, tripAssignments.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     // diveday:allow-rehearsal: `tripIds` is the caller's, already the board's.

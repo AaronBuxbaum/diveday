@@ -10,6 +10,7 @@ import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
 import {
   activityEventsAllAudiences,
   bookings,
+  includingRemoved,
   peopleWithRemoved,
   tripsWithDeleted,
 } from "@/db/schema/index";
@@ -103,7 +104,7 @@ export async function turnBookingAway(
         tripsWithDeleted,
         and(eq(tripsWithDeleted.id, bookings.tripId), isNull(tripsWithDeleted.deletedAt)),
       )
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),

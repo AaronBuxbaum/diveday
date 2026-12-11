@@ -28,6 +28,7 @@ import {
   capabilities,
   crewAvailabilityBlocks,
   emailBounces,
+  includingRemoved,
   interests,
   notificationSendQueue,
   peopleWithRemoved,
@@ -124,7 +125,7 @@ export async function mergedIntoChain(
   while (frontier.length > 0) {
     const rows = await tx
       .select({ id: peopleWithRemoved.id })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(
         and(
           eq(peopleWithRemoved.shopId, shopId),
@@ -156,7 +157,7 @@ export async function scrubPersonRecord(
       photoPath: peopleWithRemoved.staffPhotoPath,
       diverPhotoPath: peopleWithRemoved.diverPhotoPath,
     })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, profileOwners)));
   for (const row of profileRows) {
     for (const url of row.profile?.photoUrls ?? []) await ctx.retire("staff_profile", url);

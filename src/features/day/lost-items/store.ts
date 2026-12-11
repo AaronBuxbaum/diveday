@@ -15,15 +15,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
-import {
-  bookings,
-  type LostItem,
-  lostItems,
-  people,
-  peopleWithRemoved,
-  shops,
-  trips,
-} from "@/db/schema/index";
+import { bookings, type LostItem, lostItems, people, shops, trips } from "@/db/schema/index";
 import { notRehearsal } from "@/db/trips/trips";
 import {
   type CourtesyProvider,
@@ -286,7 +278,7 @@ export async function tellLostItemOwner(
   return { ok: true, channel };
 }
 
-const owner = alias(peopleWithRemoved, "lost_item_owner");
+const owner = alias(people, "lost_item_owner");
 
 const itemColumns = {
   id: lostItems.id,
@@ -305,7 +297,7 @@ export async function listTripLostItems(db: DbExecutor, shopId: string, tripId: 
   return db
     .select(itemColumns)
     .from(lostItems)
-    .leftJoin(owner, and(eq(owner.id, lostItems.personId), isNull(owner.deletedAt)))
+    .leftJoin(owner, eq(owner.id, lostItems.personId))
     .where(and(eq(lostItems.shopId, shopId), eq(lostItems.tripId, tripId)))
     .orderBy(desc(lostItems.createdAt));
 }
@@ -316,7 +308,7 @@ export async function listOpenLostItems(db: DbExecutor, shopId: string) {
     .select({ ...itemColumns, tripTitle: trips.title, tripStartsAt: trips.startsAt })
     .from(lostItems)
     .innerJoin(trips, eq(trips.id, lostItems.tripId))
-    .leftJoin(owner, and(eq(owner.id, lostItems.personId), isNull(owner.deletedAt)))
+    .leftJoin(owner, eq(owner.id, lostItems.personId))
     .where(and(eq(lostItems.shopId, shopId), eq(lostItems.status, "open")))
     .orderBy(desc(lostItems.createdAt))
     .limit(200);

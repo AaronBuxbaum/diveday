@@ -45,6 +45,7 @@ import {
   courses,
   diveSites,
   executedDives,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -268,7 +269,7 @@ export async function bookedDiverLanguages(
   const rows = await db
     .selectDistinct({ name: peopleWithRemoved.fullName, locale: peopleWithRemoved.locale })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.tripId, tripId),

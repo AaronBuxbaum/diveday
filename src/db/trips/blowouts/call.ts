@@ -16,6 +16,7 @@ import { queryAll } from "@/db/platform/query-helpers";
 import type { BlowoutCause, BlowoutMessageStatus } from "@/db/schema";
 import {
   bookings,
+  includingRemoved,
   peopleWithRemoved,
   shops,
   tripBlowoutDivers,
@@ -483,7 +484,10 @@ async function sendPendingBlowoutMessages(
       booking: bookings,
     })
     .from(tripBlowoutDivers)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripBlowoutDivers.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripBlowoutDivers.personId),
+    )
     .innerJoin(bookings, eq(bookings.id, tripBlowoutDivers.bookingId))
     .where(
       and(

@@ -1,7 +1,14 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
 import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, personRoles, shops, tripAssignments, trips } from "@/db/schema";
+import {
+  includingRemoved,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  tripAssignments,
+  trips,
+} from "@/db/schema";
 import {
   countBothClaims,
   groupCrewAssignments,
@@ -62,7 +69,10 @@ export async function courseCrewCountsByTrip(
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
     // The zone the departure's day is read in.
     .innerJoin(shops, eq(shops.id, trips.shopId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     // A `left join`, and no role filter: the per-trip role lives on the
     // assignment row, so a rostered captain has to reach the rule that decides
     // they count for nothing rather than being filtered out of the query.

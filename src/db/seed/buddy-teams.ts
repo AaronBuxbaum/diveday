@@ -5,6 +5,8 @@ import {
   bookings,
   buddyTeamEvents,
   buddyTeamMembers,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   seatMarks,
   tripsWithDeleted,
@@ -61,7 +63,7 @@ export async function seedBuddyPairs(
   // caller carry a field only this scenario uses.
   const [recorder] = await db
     .select({ fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(eq(peopleWithRemoved.id, ctx.pairedByPersonId))
     .limit(1);
   if (!recorder) throw new Error("seed: buddy teams need a recorder");
@@ -152,7 +154,7 @@ export async function seedDawnBuddyTeams(
 ): Promise<void> {
   const [dawn] = await db
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
         eq(tripsWithDeleted.shopId, shopId),
@@ -170,7 +172,7 @@ export async function seedDawnBuddyTeams(
     })
     .from(seatMarks)
     .innerJoin(bookings, eq(bookings.id, seatMarks.bookingId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(seatMarks.tripId, dawn.id), eq(seatMarks.checkpoint, "departure")))
     .orderBy(...oldestMarkFirst(seatMarks));
   // The newest word per booking stands; a `cleared` undo leaves none.

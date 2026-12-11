@@ -7,6 +7,7 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
+  includingRemoved,
   paymentOperationIntents,
   peopleWithRemoved,
   shops,
@@ -151,7 +152,7 @@ export async function startTipCheckout(
       tipsEnabled: shops.tipsEnabled,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(eq(bookings.id, input.bookingId))
     .limit(1);

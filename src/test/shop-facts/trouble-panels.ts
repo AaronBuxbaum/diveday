@@ -7,6 +7,8 @@ import {
   gearItems,
   gearReservations,
   gearServiceEvents,
+  includingDeleted,
+  includingRemoved,
   mediaDeletionAttempts,
   paymentOperationIntents,
   peopleWithRemoved,
@@ -44,7 +46,7 @@ import { HOUR_MS } from "@/lib/time/clock";
 export async function declareNoCard(db: AppDb, shopId: string, now: Date): Promise<void> {
   const [nadia] = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, "Nadia Petrov")),
     )
@@ -75,7 +77,7 @@ export async function declareNoCard(db: AppDb, shopId: string, now: Date): Promi
 export async function leavePaymentUnconfirmed(db: AppDb, shopId: string, now: Date): Promise<void> {
   const [firstTrip] = await db
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(eq(tripsWithDeleted.shopId, shopId))
     .orderBy(tripsWithDeleted.startsAt)
     .limit(1);

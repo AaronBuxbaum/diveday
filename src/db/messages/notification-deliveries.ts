@@ -16,6 +16,8 @@ import { alias } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
+  includingDeleted,
+  includingRemoved,
   notificationDeliveries,
   peopleWithRemoved,
   tripsWithDeleted,
@@ -237,8 +239,8 @@ export async function listNotificationDeliveryIssues(
     })
     .from(notificationDeliveries)
     .innerJoin(bookings, eq(bookings.id, notificationDeliveries.bookingId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(notificationDeliveries.shopId, shopId),

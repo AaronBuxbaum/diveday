@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import {
   courses,
   diveSites,
+  includingRemoved,
   peopleWithRemoved,
   tripAssignments,
   tripScheduleDays,
@@ -85,7 +86,10 @@ export async function listFeedTrips(
     // is simply missing — the exact failure this feature exists to prevent.
     .leftJoin(tripScheduleDays, eq(tripScheduleDays.tripId, tripsWithDeleted.id))
     .leftJoin(tripAssignments, eq(tripAssignments.tripId, tripsWithDeleted.id))
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .leftJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     .where(and(...conditions, isNull(tripsWithDeleted.deletedAt), notRehearsal(tripsWithDeleted)))
     .orderBy(
       asc(tripsWithDeleted.startsAt),

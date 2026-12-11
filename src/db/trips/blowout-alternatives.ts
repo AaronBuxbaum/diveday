@@ -14,7 +14,7 @@ import { departureMayBeAtSea } from "@/db/boarding/aboard-at-sea";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, trips, tripsWithDeleted } from "@/db/schema";
+import { bookings, includingDeleted, trips, tripsWithDeleted } from "@/db/schema";
 import {
   BLOWOUT_MAX_OFFERS,
   BLOWOUT_OFFER_HORIZON_DAYS,
@@ -81,7 +81,7 @@ export async function scopedNonBoatPreferenceIds(
       courseId: tripsWithDeleted.courseId,
       deletedAt: tripsWithDeleted.deletedAt,
     })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.id, unique)));
   if (rows.length !== unique.length) return null;
   const valid = new Set(

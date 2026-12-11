@@ -3,7 +3,13 @@ import { alias } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import { findCourtesyEmailRecipientByAddress } from "@/db/messages/courtesy-email";
 import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-correction";
-import { fareCheckouts, interests, notificationSendQueue, peopleWithRemoved } from "@/db/schema";
+import {
+  fareCheckouts,
+  includingRemoved,
+  interests,
+  notificationSendQueue,
+  peopleWithRemoved,
+} from "@/db/schema";
 import { shopHasFeatureOn } from "@/db/shop-setup/shops";
 import { type Notification, notificationSchema, reviveDates } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
@@ -110,7 +116,10 @@ export async function courtesyRecipientOptedOut(
           listLeftAt: offerListInterest.closedAt,
         })
         .from(interests)
-        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, interests.personId))
+        .innerJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, interests.personId),
+        )
         .leftJoin(
           offerListInterest,
           and(

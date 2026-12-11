@@ -2,6 +2,7 @@ import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -65,7 +66,7 @@ export async function seedMedicalAlert(db: DbExecutor, shopId: string): Promise<
     })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shopId),

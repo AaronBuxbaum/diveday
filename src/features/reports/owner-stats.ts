@@ -58,7 +58,6 @@ export async function readOwnerStats(
   const { since, until: now, timeZone } = input;
   const inWindow = and(
     eq(tripsWithDeleted.shopId, shopId),
-    isNull(tripsWithDeleted.deletedAt),
     notRehearsal(tripsWithDeleted),
     eq(tripsWithDeleted.status, "scheduled"),
     gte(tripsWithDeleted.startsAt, since),
@@ -88,7 +87,14 @@ async function readRepeat(db: DbExecutor, shopId: string, inWindow: ReturnType<t
     .select({ departures: countDistinct(bookings.tripId).as("departures") })
     .from(bookings)
     .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-    .where(and(inWindow, eq(bookings.shopId, shopId), inArray(bookings.status, [...ACTIVE])))
+    .where(
+      and(
+        inWindow,
+        isNull(tripsWithDeleted.deletedAt),
+        eq(bookings.shopId, shopId),
+        inArray(bookings.status, [...ACTIVE]),
+      ),
+    )
     .groupBy(bookings.personId)
     .as("per_diver");
   const [row] = await db
@@ -135,6 +141,7 @@ async function readCourseFunnel(
         .where(
           and(
             inWindow,
+            isNull(tripsWithDeleted.deletedAt),
             isNotNull(tripsWithDeleted.courseId),
             eq(bookings.shopId, shopId),
             inArray(bookings.status, [...ACTIVE]),
@@ -149,6 +156,7 @@ async function readCourseFunnel(
         .where(
           and(
             inWindow,
+            isNull(tripsWithDeleted.deletedAt),
             isNotNull(tripsWithDeleted.courseId),
             eq(cards.shopId, shopId),
             isNull(cards.deletedAt),
@@ -262,7 +270,14 @@ async function readSeatWaivers(
     })
     .from(bookings)
     .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-    .where(and(inWindow, eq(bookings.shopId, shopId), inArray(bookings.status, [...ACTIVE])))
+    .where(
+      and(
+        inWindow,
+        isNull(tripsWithDeleted.deletedAt),
+        eq(bookings.shopId, shopId),
+        inArray(bookings.status, [...ACTIVE]),
+      ),
+    )
     .as("per_seat");
   const [seats] = await db
     .select({

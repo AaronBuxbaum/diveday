@@ -6,6 +6,8 @@ import {
   activityEventsAllAudiences,
   bookingArrivalEvents,
   bookings as bookingsTable,
+  includingDeleted,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -160,7 +162,7 @@ export async function seedDeskHandoff(
     // A seat taken is the line seating writes (`seatDiver`), which the strip reads.
     const names = await db
       .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(
         and(
           eq(peopleWithRemoved.shopId, shopId),
@@ -205,7 +207,10 @@ export async function seedDeskHandoff(
       await db
         .selectDistinct({ personId: bookingsTable.personId })
         .from(bookingsTable)
-        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookingsTable.tripId))
+        .innerJoin(
+          includingDeleted(tripsWithDeleted),
+          eq(tripsWithDeleted.id, bookingsTable.tripId),
+        )
         .where(
           and(
             eq(bookingsTable.shopId, shopId),
@@ -252,7 +257,7 @@ async function checkIn(
   if (readiness?.status !== "ready") return;
   const [diver] = await db
     .select({ fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(eq(peopleWithRemoved.id, booking.personId))
     .limit(1);
   if (!diver) return;

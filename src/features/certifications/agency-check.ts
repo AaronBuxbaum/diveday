@@ -10,6 +10,7 @@ import {
   type Card,
   type Certification,
   cards,
+  includingRemoved,
   people,
   peopleWithRemoved,
   shops,
@@ -191,7 +192,6 @@ export async function listedCardForAgencyCheck(
   };
   const live = and(
     eq(peopleWithRemoved.shopId, input.shopId),
-    isNull(peopleWithRemoved.deletedAt),
     isNull(peopleWithRemoved.anonymizedAt),
   );
   let row: (ListedCardRow & { kind: AgencyListedKind }) | undefined;
@@ -219,6 +219,7 @@ export async function listedCardForAgencyCheck(
             eq(cards.kind, "nitrox"),
             eq(cards.personId, input.personId),
             isNull(cards.deletedAt),
+            isNull(peopleWithRemoved.deletedAt),
             live,
           ),
         )
@@ -249,6 +250,7 @@ export async function listedCardForAgencyCheck(
             eq(cards.kind, "specialty"),
             eq(cards.personId, input.personId),
             isNull(cards.deletedAt),
+            isNull(peopleWithRemoved.deletedAt),
             live,
           ),
         )
@@ -303,7 +305,7 @@ export async function recordAgencyCheckVerdict(
 }
 
 /** The staffer who ran a card's last check, read beside the card. */
-const checker = alias(peopleWithRemoved, "agency_checker");
+const checker = alias(includingRemoved(peopleWithRemoved), "agency_checker");
 
 /** The columns {@link agencyCheckLast} reads, for a select joined to {@link checker}. */
 const lastCheckColumns = {

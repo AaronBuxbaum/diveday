@@ -36,6 +36,8 @@ import {
   incidentReportAddenda,
   incidentReportPeople,
   incidentReports,
+  includingDeleted,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -91,7 +93,7 @@ import { nowDate } from "@/lib/time/clock";
 const liveReport = isNull(incidentReports.deletedAt);
 
 /** Who started a report, read by name beside it. */
-const creators = alias(peopleWithRemoved, "incident_creators");
+const creators = alias(includingRemoved(peopleWithRemoved), "incident_creators");
 
 /** The live roles and crew flag the rules in `src/lib/safety/incident-reports.ts` read. */
 async function loadIncidentViewer(
@@ -337,7 +339,7 @@ async function openMissingReport(
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtext('incident_report_missing'), hashtext(${`${input.tripId}:${subjectId}`}))`,
   );
-  const filers = alias(peopleWithRemoved, "incident_missing_filers");
+  const filers = alias(includingRemoved(peopleWithRemoved), "incident_missing_filers");
   const [open] = await tx
     .select({
       id: incidentReports.id,
@@ -1128,8 +1130,8 @@ export async function getIncidentReport(
   reportId: string,
   viewerPersonId: string,
 ): Promise<IncidentReportView | null> {
-  const filers = alias(peopleWithRemoved, "incident_filers");
-  const finders = alias(peopleWithRemoved, "incident_finders");
+  const filers = alias(includingRemoved(peopleWithRemoved), "incident_filers");
+  const finders = alias(includingRemoved(peopleWithRemoved), "incident_finders");
   const [row] = await db
     .select({
       report: incidentReports,
@@ -1142,7 +1144,7 @@ export async function getIncidentReport(
     })
     .from(incidentReports)
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, incidentReports.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .innerJoin(creators, eq(creators.id, incidentReports.createdByPersonId))
@@ -1155,8 +1157,8 @@ export async function getIncidentReport(
   const viewer = await loadIncidentViewer(db, shopId, row.report.tripId, viewerPersonId);
   if (!mayReadIncidentReport(viewer, row.report)) return null;
 
-  const seatPeople = alias(peopleWithRemoved, "incident_seat_people");
-  const authors = alias(peopleWithRemoved, "incident_addendum_authors");
+  const seatPeople = alias(includingRemoved(peopleWithRemoved), "incident_seat_people");
+  const authors = alias(includingRemoved(peopleWithRemoved), "incident_addendum_authors");
   const [personRows, addendumRows] = await queryAll(db, [
     () =>
       db
@@ -1174,7 +1176,10 @@ export async function getIncidentReport(
         .from(incidentReportPeople)
         .leftJoin(bookings, eq(bookings.id, incidentReportPeople.bookingId))
         .leftJoin(seatPeople, eq(seatPeople.id, bookings.personId))
-        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, incidentReportPeople.personId))
+        .leftJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, incidentReportPeople.personId),
+        )
         .where(
           and(eq(incidentReportPeople.reportId, reportId), eq(incidentReportPeople.shopId, shopId)),
         )
@@ -1396,7 +1401,7 @@ export async function listUnfiledIncidentDrafts(
     .from(incidentReports)
     .innerJoin(creators, eq(creators.id, incidentReports.createdByPersonId))
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, incidentReports.tripId), notRehearsal(tripsWithDeleted)),
     )
     .where(
@@ -1410,9 +1415,9 @@ export async function listUnfiledIncidentDrafts(
 }
 
 /** Who filed a report, read by name beside it on the departure log. */
-const filers = alias(peopleWithRemoved, "incident_filers");
+const filers = alias(includingRemoved(peopleWithRemoved), "incident_filers");
 /** Who deleted an unfiled draft, read by name on the departure log. */
-const deleters = alias(peopleWithRemoved, "incident_deleters");
+const deleters = alias(includingRemoved(peopleWithRemoved), "incident_deleters");
 
 /** One report as the departure log lists it: where it stands, never what it says. */
 export type DepartureLogIncidentReport = {
@@ -1507,7 +1512,7 @@ export async function listShopIncidentReports(
   const rows = await db
     .select(LINE_FIELDS)
     .from(incidentReports)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, incidentReports.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, incidentReports.tripId))
     .innerJoin(creators, eq(creators.id, incidentReports.createdByPersonId))
     .where(and(eq(incidentReports.shopId, shopId), liveReport, gte(at, from), lt(at, to)))
     .orderBy(desc(at), desc(incidentReports.id));
@@ -1532,7 +1537,7 @@ export async function listIncidentSeatChoices(
   return db
     .select({ bookingId: bookings.id, name })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatNotCancelled))
     .orderBy(asc(name), asc(bookings.id));
 }
@@ -1546,7 +1551,10 @@ async function listIncidentCrewChoices(
   return db
     .select({ personId: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
     .from(tripAssignments)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     .where(and(eq(tripAssignments.tripId, tripId), eq(peopleWithRemoved.shopId, shopId)))
     .orderBy(asc(peopleWithRemoved.fullName), asc(peopleWithRemoved.id));
 }

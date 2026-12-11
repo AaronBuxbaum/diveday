@@ -9,6 +9,7 @@ import { sendAndRecordNotification } from "@/db/messages/notifications";
 import { recordTripActivity } from "@/db/platform/operations";
 import {
   bookings,
+  includingDeleted,
   notificationDeliveries,
   people,
   shops,
@@ -90,7 +91,7 @@ export async function sendFindMyBookingLinks(
     })
     .from(bookings)
     .innerJoin(people, eq(people.id, bookings.personId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, input.shopId),

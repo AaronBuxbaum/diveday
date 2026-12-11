@@ -9,7 +9,7 @@ import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { personNameMatch } from "@/db/people/person-search";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
-import { importedPaymentHistory, peopleWithRemoved } from "@/db/schema/index";
+import { importedPaymentHistory, includingRemoved, peopleWithRemoved } from "@/db/schema/index";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 
 /** A second bounded list inside Orders; source history can span decades. */
@@ -59,7 +59,10 @@ export async function listImportedPaymentHistory(
       const [row] = await db
         .select({ total: count() })
         .from(importedPaymentHistory)
-        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, importedPaymentHistory.personId))
+        .innerJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, importedPaymentHistory.personId),
+        )
         .where(where);
       return row?.total ?? 0;
     },
@@ -67,7 +70,10 @@ export async function listImportedPaymentHistory(
       db
         .select({ history: importedPaymentHistory, person: peopleWithRemoved })
         .from(importedPaymentHistory)
-        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, importedPaymentHistory.personId))
+        .innerJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, importedPaymentHistory.personId),
+        )
         .where(where)
         // Calendar dates are not unique (a sales export has a whole day's
         // receipts), so importedAt/id make a page boundary stable.

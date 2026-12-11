@@ -5,6 +5,7 @@ import { queryAll } from "@/db/platform/query-helpers";
 import {
   diveSites,
   executedDives,
+  includingRemoved,
   peopleWithRemoved,
   tripDives,
   tripsWithDeleted,
@@ -52,7 +53,10 @@ export async function lastAtSites(
         .from(executedDives)
         .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, executedDives.tripId))
         .innerJoin(actualSite, eq(actualSite.id, executedDives.actualSiteId))
-        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, executedDives.recordedByPersonId))
+        .leftJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, executedDives.recordedByPersonId),
+        )
         .where(
           and(
             eq(executedDives.shopId, input.shopId),
@@ -84,7 +88,10 @@ export async function lastAtSites(
           ),
         )
         .innerJoin(actualSite, eq(actualSite.id, executedDives.actualSiteId))
-        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, executedDives.recordedByPersonId))
+        .leftJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, executedDives.recordedByPersonId),
+        )
         .where(
           and(
             inArray(tripDives.diveSiteId, siteIds),

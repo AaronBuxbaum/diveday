@@ -6,6 +6,7 @@ import {
   gearItems,
   gearReservations,
   gearServiceEvents,
+  includingRemoved,
   peopleWithRemoved,
   trips,
 } from "@/db/schema/index";
@@ -58,7 +59,7 @@ export async function flagFourUnitsOnTheReefBoat(
   const seats = await db
     .select({ id: bookings.id })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     // Seats still to come at the desk, as before arrival left the seat word.
     .where(and(eq(bookings.tripId, reef.id), eq(bookings.status, "booked"), not(seatCheckedIn)))
     .orderBy(peopleWithRemoved.fullName)

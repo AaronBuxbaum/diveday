@@ -3,6 +3,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import {
   accountSessions,
   accountSignInChallenges,
+  includingRemoved,
   peopleWithRemoved,
   shops,
   userAccounts,
@@ -47,7 +48,7 @@ export async function getAccountContact(
   const [row] = await db
     .select(contactColumns)
     .from(userAccounts)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, userAccounts.personId))
     .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
     .where(eq(userAccounts.id, userAccountId))
     .limit(1);
@@ -68,7 +69,7 @@ export async function findActiveAccountByEmail(
   const [row] = await db
     .select(contactColumns)
     .from(userAccounts)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, userAccounts.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, userAccounts.personId))
     .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
     .where(and(eq(userAccounts.email, email.toLowerCase()), eq(userAccounts.status, "active")))
     .limit(1);

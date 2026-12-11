@@ -8,7 +8,14 @@ import {
 } from "@/db/money/seat-payments";
 import { type OffsetPage, offsetPage } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, orders, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import {
+  bookings,
+  includingDeleted,
+  includingRemoved,
+  orders,
+  peopleWithRemoved,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -90,9 +97,9 @@ function ledgerEntries(db: DbExecutor, shopId: string, filter: ShopOrderFilter) 
         ),
     })
     .from(orders)
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
+    .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
     .leftJoin(bookings, eq(bookings.id, orders.bookingId))
-    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(shopOrderWhere(shopId, filter));
   return unionAll(orderEntries, seatLedgerEntries(db, shopId, filter)).as("ledger_entries");
 }
@@ -280,9 +287,9 @@ async function ledgerRowsFor(
       db
         .select({ order: orders, person: peopleWithRemoved, trip: tripsWithDeleted })
         .from(orders)
-        .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, orders.personId))
+        .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
         .leftJoin(bookings, eq(bookings.id, orders.bookingId))
-        .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+        .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
         .where(and(eq(orders.shopId, shopId), inArray(orders.id, orderIds))),
     () => seatPaymentsByIds(db, shopId, seatIds),
   ]);

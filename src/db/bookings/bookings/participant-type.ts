@@ -14,6 +14,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   gearItemKind,
+  includingRemoved,
   peopleWithRemoved,
   seatMarks,
   tripsWithDeleted,
@@ -388,7 +389,7 @@ async function changeParticipantType(
       );
     const [subject] = await tx
       .select({ fullName: peopleWithRemoved.fullName })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(and(eq(peopleWithRemoved.id, booking.personId), eq(peopleWithRemoved.shopId, shopId)))
       .limit(1);
     // One line, read twice: the trail's sentence, and the crew's

@@ -20,6 +20,7 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   bookings,
+  includingRemoved,
   people,
   peopleWithRemoved,
   shops,
@@ -367,7 +368,7 @@ export async function standingWaiverExposure(
     //. A shop merging a duplicate diver
     // mid-season is the ordinary way that happens.
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, waiverRecords.personId), isNull(peopleWithRemoved.anonymizedAt)),
     )
     .leftJoin(bookings, and(eq(bookings.personId, waiverRecords.personId), seatNotCancelled))

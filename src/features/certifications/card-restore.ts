@@ -2,7 +2,13 @@ import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import type { AppDb } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
-import { activityEventsAllAudiences, cards, people, peopleWithRemoved } from "@/db/schema/index";
+import {
+  activityEventsAllAudiences,
+  cards,
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+} from "@/db/schema/index";
 import {
   type CardUndoRefusal,
   cardUndoCutoff,
@@ -67,7 +73,7 @@ export async function restoreCard(
     const outcome = await db.transaction(async (tx): Promise<CardRestoreOutcome> => {
       const [diver] = await tx
         .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .where(
           and(
             eq(peopleWithRemoved.id, archived.personId),

@@ -3,6 +3,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { writeTargetPersonId } from "@/db/people/people";
 import {
   bookings,
+  includingRemoved,
   people,
   peopleWithRemoved,
   type rentalFitItem,
@@ -355,7 +356,7 @@ export async function confirmRentalFitSize(
   // fit into another shop's record.
   const [person] = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
     )
@@ -456,7 +457,10 @@ export async function fitConfirmationForDiver(
       staffFullName: peopleWithRemoved.fullName,
     })
     .from(rentalFitProfiles)
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, rentalFitProfiles.fitConfirmedBy))
+    .leftJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, rentalFitProfiles.fitConfirmedBy),
+    )
     .where(and(eq(rentalFitProfiles.shopId, shopId), eq(rentalFitProfiles.personId, personId)))
     .limit(1);
   if (!row?.confirmedAt || !row.item || !row.staffFullName) return null;
@@ -581,7 +585,7 @@ export async function listTripPrepDivers(
       fit: rentalFitProfiles,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .leftJoin(
       rentalFitProfiles,
       and(

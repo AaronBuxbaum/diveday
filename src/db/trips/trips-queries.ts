@@ -28,6 +28,7 @@ import {
   bookings,
   courses,
   diveSites,
+  includingRemoved,
   peopleWithRemoved,
   personRoles,
   type TripRows,
@@ -1584,7 +1585,10 @@ export async function weekBoard(
         role: personRoles.role,
       })
       .from(tripAssignments)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, tripAssignments.personId),
+      )
       .leftJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
       .where(
         inArray(

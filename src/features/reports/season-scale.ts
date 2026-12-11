@@ -1,7 +1,13 @@
 import { and, asc, countDistinct, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, peopleWithRemoved, trips, tripsWithDeleted } from "@/db/schema/index";
+import {
+  bookings,
+  includingRemoved,
+  peopleWithRemoved,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import { notRehearsal, seatHeld } from "@/db/trips/trips";
 
 import { shopDayBounds } from "@/lib/time/zoned";
@@ -53,13 +59,7 @@ export async function seasonScale(
   now: Date,
 ): Promise<SeasonScale> {
   const { from, to } = shopDayBounds(now, timeZone);
-  // A departure the shop deleted takes its seats out of the count with it.
-  const seatIsLive = and(
-    eq(bookings.shopId, shopId),
-    seatHeld,
-    isNull(tripsWithDeleted.deletedAt),
-    notRehearsal(tripsWithDeleted),
-  );
+  const seatIsLive = and(eq(bookings.shopId, shopId), seatHeld, notRehearsal(tripsWithDeleted));
 
   const [before, today, earliest] = await queryAll(db, [
     () =>
@@ -71,6 +71,7 @@ export async function seasonScale(
         .where(
           and(
             seatIsLive,
+            isNull(tripsWithDeleted.deletedAt),
             gte(tripsWithDeleted.startsAt, seasonStart),
             lt(tripsWithDeleted.startsAt, from),
           ),
@@ -99,9 +100,14 @@ export async function seasonScale(
         .from(bookings)
         // diveday:allow-rehearsal: `seatIsLive` carries the filter.
         .innerJoin(tripsWithDeleted, eq(bookings.tripId, tripsWithDeleted.id))
-        .innerJoin(peopleWithRemoved, eq(bookings.personId, peopleWithRemoved.id))
+        .innerJoin(includingRemoved(peopleWithRemoved), eq(bookings.personId, peopleWithRemoved.id))
         .where(
-          and(seatIsLive, gte(tripsWithDeleted.startsAt, from), lt(tripsWithDeleted.startsAt, to)),
+          and(
+            seatIsLive,
+            isNull(tripsWithDeleted.deletedAt),
+            gte(tripsWithDeleted.startsAt, from),
+            lt(tripsWithDeleted.startsAt, to),
+          ),
         )
         // **Total, and predictable — not merely total.** This order picks the
         // person the home *names*: `factOfScaleFor` walks these seats in

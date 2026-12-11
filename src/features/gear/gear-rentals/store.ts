@@ -7,6 +7,7 @@ import {
   bookings,
   gearItems,
   gearReservations,
+  includingRemoved,
   type OrderStatus,
   orders,
   type PaymentStatus,
@@ -146,7 +147,7 @@ export async function countGearRentalHolders(db: AppDb, shopId: string): Promise
     // No `deleted_at` filter on people, on purpose: a deleted person still holds
     // the gear until it comes back, and the list must keep naming them.
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, sql`coalesce(${gearReservations.personId}, ${bookings.personId})`),
         eq(peopleWithRemoved.shopId, shopId),
@@ -201,7 +202,7 @@ async function listOpenRentalUnits(db: AppDb, shopId: string): Promise<GearRenta
     // No `deleted_at` filter on people, on purpose: a deleted person still holds
     // the gear until it comes back, and the list must keep naming them.
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, sql`coalesce(${gearReservations.personId}, ${bookings.personId})`),
         eq(peopleWithRemoved.shopId, shopId),

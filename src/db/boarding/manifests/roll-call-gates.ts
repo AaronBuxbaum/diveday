@@ -8,6 +8,7 @@ import {
   activityEventsAllAudiences,
   bookings,
   crewMarks,
+  includingRemoved,
   peopleWithRemoved,
   rollCallEventsBothSubjects,
   seatMarks,
@@ -150,12 +151,15 @@ async function offlineNoteSubjectErased(
       ? await tx
           .select({ anonymizedAt: peopleWithRemoved.anonymizedAt })
           .from(bookings)
-          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            eq(peopleWithRemoved.id, bookings.personId),
+          )
           .where(and(eq(bookings.id, subject.bookingId), eq(bookings.shopId, shopId)))
           .limit(1)
       : await tx
           .select({ anonymizedAt: peopleWithRemoved.anonymizedAt })
-          .from(peopleWithRemoved)
+          .from(includingRemoved(peopleWithRemoved))
           .where(
             and(eq(peopleWithRemoved.id, subject.personId), eq(peopleWithRemoved.shopId, shopId)),
           )
@@ -339,7 +343,7 @@ export async function reclaimReleasedSeat(
   // not pay for the trail of the case it almost never hits.
   const named = await tx
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(
         eq(peopleWithRemoved.shopId, input.shopId),

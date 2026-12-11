@@ -6,7 +6,7 @@ import type { DbExecutor } from "@/db/client";
 import { recordNotificationDelivery } from "@/db/messages/notifications";
 import { stopListedSmsProvider } from "@/db/messages/sms-opt-outs";
 import { whatsAppProvidersForShops } from "@/db/messages/whatsapp-accounts";
-import { bookings, peopleWithRemoved, shops, trips } from "@/db/schema";
+import { bookings, includingRemoved, peopleWithRemoved, shops, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips";
 import { readinessLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
 import {
@@ -80,7 +80,7 @@ export async function textStaffSeatingConfirmation(
       })
       .from(bookings)
       .innerJoin(
-        peopleWithRemoved,
+        includingRemoved(peopleWithRemoved),
         and(
           eq(peopleWithRemoved.id, bookings.personId),
           eq(peopleWithRemoved.shopId, bookings.shopId),

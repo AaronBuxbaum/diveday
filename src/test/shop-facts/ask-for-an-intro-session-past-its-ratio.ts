@@ -4,6 +4,8 @@ import { requestCrewAssignment } from "@/db/crew-and-boats/crew-requests";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import {
   bookings,
+  includingDeleted,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -67,7 +69,7 @@ export async function askForAnIntroSessionPastItsRatio(
     .orderBy(people.fullName);
   const [asker] = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(
         eq(peopleWithRemoved.shopId, shopId),
@@ -114,7 +116,7 @@ export async function askForAnIntroSessionPastItsRatio(
   const overlapping = await db
     .select({ tripId: tripAssignments.tripId })
     .from(tripAssignments)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripAssignments.tripId))
     .where(
       and(
         eq(tripAssignments.personId, asker.id),

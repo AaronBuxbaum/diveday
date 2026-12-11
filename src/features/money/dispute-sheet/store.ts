@@ -8,6 +8,8 @@ import {
   activityEventsAllAudiences,
   bookingArrivalEvents,
   bookings,
+  includingDeleted,
+  includingRemoved,
   orderLineItems,
   orders,
   peopleWithRemoved,
@@ -83,18 +85,18 @@ export async function getDisputeSheet(
     })
     .from(bookings)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!seat) return null;
 
-  const recorders = alias(peopleWithRemoved, "recorders");
+  const recorders = alias(includingRemoved(peopleWithRemoved), "recorders");
   const identityHeld = seat.heldAt !== null;
 
   const [lines, waivers, arrivals, rollCalls, activity] = await queryAll(db, [

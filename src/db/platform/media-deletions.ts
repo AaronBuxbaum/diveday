@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
+  includingRemoved,
   type MediaDeletionAttempt,
   type MediaDeletionKind,
   mediaDeletionAttempts,
@@ -69,7 +70,7 @@ export async function queueMediaDeletion(
             anonymizedAt: peopleWithRemoved.anonymizedAt,
             mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
           })
-          .from(peopleWithRemoved)
+          .from(includingRemoved(peopleWithRemoved))
           .where(
             and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, input.shopId)),
           )

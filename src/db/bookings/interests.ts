@@ -13,6 +13,7 @@ import {
   cards,
   type DiveSpecialty,
   type Interest,
+  includingRemoved,
   interests,
   type Person,
   people,
@@ -385,7 +386,7 @@ export async function listDepartureInterests(db: AppDb, shopId: string, tripId: 
     .select({ interest: interests, person: interestPerson })
     .from(interests)
     .leftJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, interests.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .where(
@@ -414,7 +415,7 @@ export async function getDepartureInterestForTrip(
     .select({ interest: interests, person: peopleWithRemoved })
     .from(interests)
     .leftJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, interests.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .where(
@@ -940,7 +941,7 @@ export async function listOpenAnytimeInterests(
     .select({ interest: interests, person: peopleWithRemoved })
     .from(interests)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, interests.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .innerJoin(shops, eq(shops.id, interests.shopId))

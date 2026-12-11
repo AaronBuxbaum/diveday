@@ -4,6 +4,8 @@ import { recordSeedTips, type SeedTip } from "@/db/money/tips";
 import {
   bookings,
   checkoutBookingsOfEitherPurpose,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   shops,
   tipCheckouts,
@@ -111,12 +113,12 @@ export async function seedRecentRecaps(
       personId: bookings.personId,
       startsAt: tripsWithDeleted.startsAt,
     })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .innerJoin(
       bookings,
       and(eq(bookings.tripId, tripsWithDeleted.id), eq(bookings.shopId, shopId), seatHeld),
     )
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(tripsWithDeleted.shopId, shopId),

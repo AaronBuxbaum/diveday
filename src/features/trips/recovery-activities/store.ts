@@ -6,6 +6,7 @@ import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookings,
+  includingRemoved,
   peopleWithRemoved,
   recoveryActivities,
   recoveryActivityEvents,
@@ -282,7 +283,7 @@ export async function transitionRecoveryActivity(
             ? (
                 await tx
                   .select({ id: peopleWithRemoved.id })
-                  .from(peopleWithRemoved)
+                  .from(includingRemoved(peopleWithRemoved))
                   .where(
                     and(
                       eq(peopleWithRemoved.shopId, input.shopId),

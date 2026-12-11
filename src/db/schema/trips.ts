@@ -760,6 +760,8 @@ export const trips = pgView("live_trips").as((qb) =>
 
 export type TripRows = typeof trips | typeof tripsWithDeleted;
 
+export const includingDeleted = (table: typeof tripsWithDeleted) => table;
+
 /** One real meeting window for a course or other multi-day session. */
 export const tripScheduleDays = pgTable(
   "trip_schedule_days",

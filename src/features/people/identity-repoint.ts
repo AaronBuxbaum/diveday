@@ -9,6 +9,8 @@ import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
   gearReservations,
+  includingDeleted,
+  includingRemoved,
   lostItems,
   notificationSendQueue,
   people,
@@ -229,7 +231,7 @@ async function repointInTransaction(
     })
     .from(bookings)
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
     )
     .where(
@@ -289,7 +291,7 @@ async function repointInTransaction(
       anonymizedAt: peopleWithRemoved.anonymizedAt,
       mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
     })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(
         eq(peopleWithRemoved.shopId, input.shopId),

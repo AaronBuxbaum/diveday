@@ -6,6 +6,8 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   recapPulseCategory,
   recapPulses,
@@ -225,11 +227,11 @@ export async function listOpenRecapPulses(
     // this is unreachable today, but the invariant lives in `bookings.ts` and
     // the join is what a reader looks at.
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, recapPulses.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, recapPulses.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .where(

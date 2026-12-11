@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { peopleWithRemoved } from "@/db/schema";
+import { includingRemoved, peopleWithRemoved } from "@/db/schema";
 
 /** How long after a diver signs the counter finishes the record. */
 const COUNTER_LAG_MS = 3 * 60_000;
@@ -32,7 +32,7 @@ export async function signingNames(
 ): Promise<(id: string) => string> {
   const rows = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(eq(peopleWithRemoved.shopId, shopId));
   const names = new Map(rows.map((row) => [row.id, row.fullName]));
   return (id) => {

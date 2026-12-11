@@ -1,7 +1,14 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
 import type { DbExecutor } from "@/db/client";
-import { people, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema/index";
+import {
+  includingRemoved,
+  people,
+  peopleWithRemoved,
+  personRoles,
+  shops,
+  userAccounts,
+} from "@/db/schema/index";
 import { isStaff, type Role } from "@/lib/accounts/authz";
 import { weeklyDigestWanted } from "@/lib/reports/weekly-digest";
 
@@ -115,7 +122,7 @@ export async function setWeeklyDigestChoice(
     .where(
       and(
         eq(userAccounts.personId, input.personId),
-        sql`exists (select 1 from ${peopleWithRemoved} where ${peopleWithRemoved.id} = ${userAccounts.personId} and ${peopleWithRemoved.shopId} = ${input.shopId})`,
+        sql`exists (select 1 from ${includingRemoved(peopleWithRemoved)} where ${peopleWithRemoved.id} = ${userAccounts.personId} and ${peopleWithRemoved.shopId} = ${input.shopId})`,
       ),
     )
     .returning({ id: userAccounts.id });

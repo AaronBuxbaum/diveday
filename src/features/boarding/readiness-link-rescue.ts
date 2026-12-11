@@ -9,6 +9,8 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import {
   bookings,
+  includingDeleted,
+  includingRemoved,
   notificationDeliveries,
   peopleWithRemoved,
   shops,
@@ -171,8 +173,8 @@ export async function planReadinessLinkRescue(
       courseId: tripsWithDeleted.courseId,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(
       and(

@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { bookingPayments, bookings, tripsWithDeleted } from "@/db/schema/index";
+import { bookingPayments, bookings, includingDeleted, tripsWithDeleted } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 
@@ -24,7 +24,7 @@ export async function cancelADepartureSomebodyPaidFor(db: AppDb, shopId: string)
     .from(bookingPayments)
     .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .where(

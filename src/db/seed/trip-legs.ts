@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { tripDives, tripsWithDeleted } from "@/db/schema";
+import { includingDeleted, tripDives, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -93,7 +93,7 @@ export async function seedTripLegs(db: DbExecutor, shopId: string, now = nowDate
   // that ever gained a dive plan would have started rewriting history.
   const departures = await db
     .select({ id: tripsWithDeleted.id, title: tripsWithDeleted.title })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
         eq(tripsWithDeleted.shopId, shopId),

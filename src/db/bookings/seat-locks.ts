@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
-import { bookings, tripsWithDeleted } from "@/db/schema";
+import { bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 
 /**
  * **Lock a seat's departure before the seat** — the one order every seat
@@ -32,7 +32,7 @@ export async function lockSeatDeparture(
   if (!seat) return null;
   const [trip] = await tx
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(and(eq(tripsWithDeleted.id, seat.tripId), eq(tripsWithDeleted.shopId, shopId)))
     .limit(1)
     .for("no key update");

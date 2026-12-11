@@ -1,6 +1,6 @@
 import { and, asc, eq, exists, gte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, shops, tripAssignments, trips } from "@/db/schema";
+import { includingRemoved, peopleWithRemoved, shops, tripAssignments, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 
 /** One upcoming demo departure; a captain only lands on a boat they crew. */
@@ -23,7 +23,10 @@ export async function demoStartDeparture(
               db
                 .select({ id: tripAssignments.personId })
                 .from(tripAssignments)
-                .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+                .innerJoin(
+                  includingRemoved(peopleWithRemoved),
+                  eq(peopleWithRemoved.id, tripAssignments.personId),
+                )
                 .where(
                   and(
                     eq(tripAssignments.tripId, trips.id),

@@ -5,6 +5,8 @@ import type { Order } from "@/db/schema";
 import {
   bookings,
   courses,
+  includingDeleted,
+  includingRemoved,
   orders,
   people,
   peopleWithRemoved,
@@ -69,8 +71,8 @@ export async function getBookingContext(db: DbExecutor, shopId: string, bookingI
       course: courses,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .leftJoin(courses, eq(courses.id, tripsWithDeleted.courseId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);

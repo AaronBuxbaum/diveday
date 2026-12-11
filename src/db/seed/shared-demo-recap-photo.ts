@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, lt, ne } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { bookings, peopleWithRemoved, recapPhotos, trips } from "@/db/schema";
+import { bookings, includingRemoved, peopleWithRemoved, recapPhotos, trips } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { HISTORY_DIVER_NAMES } from "./history";
 import { commonsImage } from "./images";
@@ -17,7 +17,7 @@ export async function seedSharedDemoRecapPhoto(
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, shopId)))
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .where(

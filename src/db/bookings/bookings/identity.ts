@@ -10,6 +10,8 @@ import {
   bookings,
   courses,
   gearReservations,
+  includingDeleted,
+  includingRemoved,
   lostItems,
   notificationSendQueue,
   people,
@@ -96,7 +98,7 @@ export async function confirmBookingIdentity(
       })
       .from(bookings)
       .innerJoin(
-        peopleWithRemoved,
+        includingRemoved(peopleWithRemoved),
         and(
           eq(peopleWithRemoved.id, bookings.personId),
           eq(peopleWithRemoved.shopId, bookings.shopId),
@@ -447,7 +449,7 @@ export async function splitBookingIdentity(
         })
         .from(bookings)
         .innerJoin(
-          tripsWithDeleted,
+          includingDeleted(tripsWithDeleted),
           and(
             eq(tripsWithDeleted.id, bookings.tripId),
             eq(tripsWithDeleted.shopId, bookings.shopId),

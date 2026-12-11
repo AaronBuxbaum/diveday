@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { tipNetCents } from "@/db/money/tip-amounts";
 import { tipCheckouts } from "@/db/schema";
 import {
+  includingRemoved,
   peopleWithRemoved,
   tripAssignments,
   tripScheduleDays,
@@ -76,7 +77,7 @@ export async function crewSheetForMonth(
     // reader that leaves the tenant condition to whoever wrote the row is one
     // bad write away from putting another shop's crew member on this sheet.
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, tripAssignments.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .where(and(isNull(tripsWithDeleted.deletedAt), inMonth));

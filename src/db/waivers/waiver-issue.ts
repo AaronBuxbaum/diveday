@@ -20,6 +20,8 @@ import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
   bookings,
   capabilities,
+  includingDeleted,
+  includingRemoved,
   notificationDeliveries,
   people,
   peopleWithRemoved,
@@ -603,14 +605,14 @@ export async function issueAndDeliverWaiver(
     .select({ person: bookingRecipient(peopleWithRemoved), trip: tripsWithDeleted, shop: shops })
     .from(bookings)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, bookings.personId),
         eq(peopleWithRemoved.shopId, bookings.shopId),
       ),
     )
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
     )
     .innerJoin(shops, eq(shops.id, bookings.shopId))
@@ -644,14 +646,14 @@ export async function issueAndDeliverWaiver(
         })
         .from(bookings)
         .innerJoin(
-          peopleWithRemoved,
+          includingRemoved(peopleWithRemoved),
           and(
             eq(peopleWithRemoved.id, bookings.personId),
             eq(peopleWithRemoved.shopId, bookings.shopId),
           ),
         )
         .innerJoin(
-          tripsWithDeleted,
+          includingDeleted(tripsWithDeleted),
           and(
             eq(tripsWithDeleted.id, bookings.tripId),
             eq(tripsWithDeleted.shopId, bookings.shopId),
@@ -1009,7 +1011,7 @@ export async function openJoinSignStep(
     })
     .from(bookings)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, bookings.personId),
         eq(peopleWithRemoved.shopId, bookings.shopId),

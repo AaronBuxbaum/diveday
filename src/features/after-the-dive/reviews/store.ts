@@ -24,6 +24,8 @@ import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
+  includingDeleted,
+  includingRemoved,
   people,
   peopleWithRemoved,
   reviewModerationEvents,
@@ -414,8 +416,8 @@ async function fetchPublicReviewRows(
       shopName: shops.name,
     })
     .from(tripReviews)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripReviews.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, tripReviews.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripReviews.tripId))
     .innerJoin(shops, eq(shops.id, tripReviews.shopId))
     .leftJoin(reviewReplies, liveReplyJoin())
     .where(scope)
@@ -487,7 +489,7 @@ export async function listSiteReviews(
       divedAt: tripsWithDeleted.startsAt,
     })
     .from(tripReviews)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, tripReviews.personId))
     .innerJoin(
       tripsWithDeleted,
       and(
@@ -715,8 +717,8 @@ export async function listShopReviewsForStaff(
   } = {},
 ): Promise<StaffReviewPage> {
   const hidden = hiddenReviewExists(db);
-  const moderationActor = alias(peopleWithRemoved, "review_moderation_actor");
-  const thankedCrew = alias(peopleWithRemoved, "review_thanked_crew");
+  const moderationActor = alias(includingRemoved(peopleWithRemoved), "review_moderation_actor");
+  const thankedCrew = alias(includingRemoved(peopleWithRemoved), "review_thanked_crew");
   const waiting = waitingWhere(hidden, options.withCrewThanks ?? false);
   const scope = and(
     eq(tripReviews.shopId, shopId),
@@ -768,8 +770,11 @@ export async function listShopReviewsForStaff(
             : sql<CrewThanksRuling | null>`null`,
         })
         .from(tripReviews)
-        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
-        .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripReviews.tripId))
+        .innerJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, tripReviews.personId),
+        )
+        .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, tripReviews.tripId))
         .leftJoin(reviewReplies, liveReplyJoin())
         .leftJoin(
           thankedCrew,
@@ -957,7 +962,7 @@ export async function setReviewPublished(
           exists(
             tx
               .select({ one: peopleWithRemoved.id })
-              .from(peopleWithRemoved)
+              .from(includingRemoved(peopleWithRemoved))
               .where(
                 and(
                   eq(peopleWithRemoved.id, tripReviews.personId),
@@ -975,7 +980,10 @@ export async function setReviewPublished(
           anonymizedAt: peopleWithRemoved.anonymizedAt,
         })
         .from(tripReviews)
-        .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
+        .innerJoin(
+          includingRemoved(peopleWithRemoved),
+          eq(peopleWithRemoved.id, tripReviews.personId),
+        )
         .where(and(eq(tripReviews.id, reviewId), eq(tripReviews.shopId, shopId)))
         .limit(1);
       if (!current || current.anonymizedAt) return "not_found";
@@ -1021,7 +1029,7 @@ export async function setReviewStandout(
         exists(
           db
             .select({ one: peopleWithRemoved.id })
-            .from(peopleWithRemoved)
+            .from(includingRemoved(peopleWithRemoved))
             .where(
               and(
                 eq(peopleWithRemoved.id, tripReviews.personId),
@@ -1040,7 +1048,7 @@ export async function setReviewStandout(
       anonymizedAt: peopleWithRemoved.anonymizedAt,
     })
     .from(tripReviews)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripReviews.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, tripReviews.personId))
     .where(and(eq(tripReviews.id, reviewId), eq(tripReviews.shopId, shopId)))
     .limit(1);
   return review && !review.anonymizedAt && review.isPublished ? "not_published" : "not_found";
@@ -1099,7 +1107,7 @@ export async function setReviewsPublished(
           exists(
             tx
               .select({ one: peopleWithRemoved.id })
-              .from(peopleWithRemoved)
+              .from(includingRemoved(peopleWithRemoved))
               .where(
                 and(
                   eq(peopleWithRemoved.id, tripReviews.personId),

@@ -863,6 +863,8 @@ export const people = pgView("live_people").as((qb) =>
   qb.select().from(peopleWithRemoved).where(isNull(peopleWithRemoved.deletedAt)),
 );
 
+export const includingRemoved = (table: typeof peopleWithRemoved) => table;
+
 export const personRoles = pgTable(
   "person_roles",
   {

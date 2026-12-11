@@ -18,6 +18,7 @@ import {
   courses,
   crewMarks,
   diveSites,
+  includingDeleted,
   personRoles,
   tripAssignments,
   tripDives,
@@ -280,7 +281,7 @@ export async function trainingDiveRoom(
   const room = new Map<string, TrainingRoom>();
   if (pairs.length === 0) return room;
   const enrollmentSeats = alias(bookings, "training_room_enrollments");
-  const enrollmentTrips = alias(tripsWithDeleted, "training_room_sessions");
+  const enrollmentTrips = alias(includingDeleted(tripsWithDeleted), "training_room_sessions");
   const marked = await db
     .select({
       id: bookings.id,

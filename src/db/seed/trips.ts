@@ -4,6 +4,7 @@ import {
   type courses,
   type DiveSpecialty,
   type diveSites,
+  includingRemoved,
   peopleWithRemoved,
   personRoles,
   shops,
@@ -33,7 +34,7 @@ async function crewIdsByRole(db: DbExecutor, shopId: string): Promise<Map<string
     (
       await db
         .select({ id: peopleWithRemoved.id, role: personRoles.role })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
         .where(
           and(

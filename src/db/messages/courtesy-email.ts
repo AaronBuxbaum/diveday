@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { interests, people, peopleWithRemoved, shops } from "@/db/schema";
+import { includingRemoved, interests, people, peopleWithRemoved, shops } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -84,7 +84,7 @@ export async function resolveCourtesyEmailUnsubscribeToken(
       personId: peopleWithRemoved.id,
       courtesyEmailOptOutAt: peopleWithRemoved.courtesyEmailOptOutAt,
     })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .innerJoin(shops, eq(shops.id, peopleWithRemoved.shopId))
     .where(eq(peopleWithRemoved.id, capability.subjectId))
     .limit(1);

@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookings,
+  includingRemoved,
   type PersonOrigin,
   people,
   peopleWithRemoved,
@@ -296,7 +297,7 @@ export async function getShopPersonName(
 ): Promise<string | null> {
   const [row] = await db
     .select({ fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return row?.fullName ?? null;
@@ -315,7 +316,7 @@ export async function getMergedIntoPersonId(
 ): Promise<string | null> {
   const [row] = await db
     .select({ mergedInto: peopleWithRemoved.mergedIntoPersonId })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, shopId)))
     .limit(1);
   return row?.mergedInto ?? null;
@@ -346,7 +347,7 @@ export async function writeTargetPersonId(
         anonymizedAt: peopleWithRemoved.anonymizedAt,
         deletedAt: peopleWithRemoved.deletedAt,
       })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(and(eq(peopleWithRemoved.id, at), eq(peopleWithRemoved.shopId, shopId)))
       .limit(1);
     if (!row) return null;
@@ -385,7 +386,7 @@ export async function survivingPersonNames(
         fullName: peopleWithRemoved.fullName,
         mergedInto: peopleWithRemoved.mergedIntoPersonId,
       })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, frontier)));
     const next: string[] = [];
     for (const row of rows) {

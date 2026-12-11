@@ -4,6 +4,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import {
   crewAvailabilityBlocks,
   crewAwayAcknowledgements,
+  includingRemoved,
   peopleWithRemoved,
   shops,
   tripAssignments,
@@ -52,7 +53,10 @@ export async function acknowledgeCrewAway(
       })
       .from(tripAssignments)
       .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripAssignments.tripId))
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, tripAssignments.personId),
+      )
       .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
       .where(
         and(
@@ -216,7 +220,7 @@ export async function listCrewAwayAcknowledgements(
 ): Promise<
   { personId: string; fullName: string; acknowledgedByName: string | null; acknowledgedAt: Date }[]
 > {
-  const by = alias(peopleWithRemoved, "acknowledged_by");
+  const by = alias(includingRemoved(peopleWithRemoved), "acknowledged_by");
   return db
     .select({
       personId: crewAwayAcknowledgements.personId,
@@ -226,7 +230,7 @@ export async function listCrewAwayAcknowledgements(
     })
     .from(crewAwayAcknowledgements)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(
         eq(peopleWithRemoved.id, crewAwayAcknowledgements.personId),
         eq(peopleWithRemoved.shopId, shopId),

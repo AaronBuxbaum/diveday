@@ -4,6 +4,7 @@ import { crewWithScheduledShifts } from "@/db/crew-and-boats/crew-shift-scheduli
 import {
   boats,
   diveSites,
+  includingDeleted,
   shops,
   tripAssignments,
   tripSeriesCrew,
@@ -264,7 +265,7 @@ export async function seedWeeklyRun(
   const closed = surveySaturday(firstRun);
   const [survey] = await db
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
         eq(tripsWithDeleted.seriesId, series.id),

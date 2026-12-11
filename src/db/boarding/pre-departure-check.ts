@@ -4,6 +4,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
+  includingRemoved,
   peopleWithRemoved,
   preDepartureCheckEvents,
   preDepartureChecklistItems,
@@ -250,7 +251,7 @@ export async function latestPreDepartureChecksForTrip(
     .select({ event: preDepartureCheckEvents, recorder: peopleWithRemoved })
     .from(preDepartureCheckEvents)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       eq(peopleWithRemoved.id, preDepartureCheckEvents.recordedByPersonId),
     )
     .where(

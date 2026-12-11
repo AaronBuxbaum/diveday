@@ -8,6 +8,8 @@ import {
 import {
   bookings,
   courses,
+  includingDeleted,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -197,7 +199,10 @@ export async function getStaffingView(
     db
       .select({ shift: staffShifts })
       .from(staffShifts)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, staffShifts.personId))
+      .innerJoin(
+        includingRemoved(peopleWithRemoved),
+        eq(peopleWithRemoved.id, staffShifts.personId),
+      )
       .where(
         and(
           eq(staffShifts.shopId, shopId),
@@ -443,7 +448,7 @@ export async function tripMeetings(
     })
     .from(tripScheduleDays)
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, tripScheduleDays.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .where(inArray(tripScheduleDays.tripId, [...tripIds]))

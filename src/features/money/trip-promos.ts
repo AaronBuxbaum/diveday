@@ -20,6 +20,7 @@ import {
   type Deal,
   type DealStatus,
   deals,
+  includingRemoved,
   interests,
   peopleWithRemoved,
   shops,
@@ -88,7 +89,7 @@ export async function listTripLastMinutePromoRecipients(
     .from(interests)
     .innerJoin(deals, eq(deals.id, interests.promoId))
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, interests.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .where(

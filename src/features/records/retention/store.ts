@@ -23,6 +23,7 @@ import {
   groupLists,
   inboundMessages,
   incidentReports,
+  includingDeleted,
   integrationEvents,
   integrationOauthStates,
   lostItems,
@@ -112,7 +113,7 @@ export async function clearExpiredDietaryNotes(
   const eligible = db
     .select({ id: bookings.id })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(isNotNull(bookings.dietaryNote), lt(tripsWithDeleted.startsAt, dietaryNoteCutoff(now))),
     )

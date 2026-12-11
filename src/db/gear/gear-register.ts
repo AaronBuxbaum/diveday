@@ -24,6 +24,8 @@ import {
   type GearItem,
   gearItems,
   gearReservations,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   priorGearAssignments,
   tripsWithDeleted,
@@ -313,10 +315,10 @@ export async function listOpenReservations(
     // reservation writer proves all three rows share a shop, and this keeps a
     // future mismatched row from ever rendering another tenant's name here.
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, reservationHolder()), eq(peopleWithRemoved.shopId, shopId)),
     )
-    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(gearReservations.shopId, shopId),
@@ -454,7 +456,7 @@ export async function getGearItemDetail(
       })
       .from(priorGearAssignments)
       .innerJoin(
-        peopleWithRemoved,
+        includingRemoved(peopleWithRemoved),
         and(
           eq(peopleWithRemoved.id, priorGearAssignments.personId),
           eq(peopleWithRemoved.shopId, shopId),
@@ -503,10 +505,10 @@ async function listItemReservationHistory(
     // reservation writer proves all three rows share a shop, and this keeps a
     // future mismatched row from ever rendering another tenant's name here.
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, reservationHolder()), eq(peopleWithRemoved.shopId, shopId)),
     )
-    .leftJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .leftJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(gearReservations.shopId, shopId),

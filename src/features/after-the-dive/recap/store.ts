@@ -16,6 +16,7 @@ import { queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   cards,
+  includingRemoved,
   peopleWithRemoved,
   priorVisits,
   shops,
@@ -208,7 +209,7 @@ async function readRecapRow(db: AppDb, bookingId: string) {
     })
     .from(bookings)
     .innerJoin(trips, eq(trips.id, bookings.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(eq(bookings.id, bookingId))
     .limit(1);
@@ -612,7 +613,7 @@ async function loadRecapPageData(
             publicName: peopleWithRemoved.crewPublicName,
             consentAt: peopleWithRemoved.crewPublicConsentAt,
           })
-          .from(peopleWithRemoved)
+          .from(includingRemoved(peopleWithRemoved))
           .where(
             and(
               eq(peopleWithRemoved.id, row.courseNextStepByPersonId),

@@ -29,6 +29,7 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
+  includingDeleted,
   shops,
   trips,
   tripsWithDeleted,
@@ -150,7 +151,7 @@ export async function sendDueCheckoutRecoveries(
   const candidates = await db
     .select({ checkout: getViewSelectedFields(fareCheckouts), trip: tripsWithDeleted, shop: shops })
     .from(fareCheckouts)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, fareCheckouts.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, fareCheckouts.tripId))
     .innerJoin(shops, eq(shops.id, fareCheckouts.shopId))
     .where(
       and(

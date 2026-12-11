@@ -14,7 +14,15 @@ import {
 import { levelCardLevel } from "@/db/certifications/card-columns";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
-import { bookings, cards, courses, people, trips, tripsWithDeleted } from "@/db/schema/index";
+import {
+  bookings,
+  cards,
+  courses,
+  includingDeleted,
+  people,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import {
   liveBookingJoin,
   notRehearsal,
@@ -121,7 +129,10 @@ export async function getCourseLadder(
         : await db
             .selectDistinct({ personId: people.id, fullName: people.fullName })
             .from(cards)
-            .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, cards.issuedFromTripId))
+            .innerJoin(
+              includingDeleted(tripsWithDeleted),
+              eq(tripsWithDeleted.id, cards.issuedFromTripId),
+            )
             .innerJoin(people, eq(people.id, cards.personId))
             .where(
               and(

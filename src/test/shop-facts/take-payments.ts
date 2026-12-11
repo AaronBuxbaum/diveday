@@ -14,6 +14,7 @@ import {
 } from "@/db/money/stripe-accounts";
 import {
   bookings,
+  includingRemoved,
   orderLineItems,
   orders,
   peopleWithRemoved,
@@ -61,7 +62,7 @@ async function latestSeatOf(db: AppDb, shopId: string, email: string) {
     .select({ bookingId: bookings.id, tripId: bookings.tripId, personId: bookings.personId })
     .from(bookings)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .where(
@@ -161,7 +162,7 @@ export async function openAPackageInvoice(
     .select({ personId: personRoles.personId })
     .from(personRoles)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       and(eq(peopleWithRemoved.id, personRoles.personId), eq(peopleWithRemoved.shopId, shopId)),
     )
     .where(eq(personRoles.role, "owner"))

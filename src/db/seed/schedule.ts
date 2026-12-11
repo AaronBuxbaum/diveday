@@ -4,6 +4,7 @@ import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import {
   boats,
   crewAvailabilityBlocks,
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -207,7 +208,7 @@ async function seedTheBoard(
     (
       await db
         .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-        .from(peopleWithRemoved)
+        .from(includingRemoved(peopleWithRemoved))
         .innerJoin(personRoles, eq(peopleWithRemoved.id, personRoles.personId))
         .where(and(eq(peopleWithRemoved.shopId, shopId), eq(personRoles.role, "instructor")))
     ).map((row) => [row.fullName, { id: row.id }]),
@@ -221,7 +222,7 @@ async function seedTheBoard(
   // physically be on; `cast.ts`'s `OWNER_NAME` argues it.
   const [owner] = await db
     .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(and(eq(peopleWithRemoved.shopId, shopId), eq(peopleWithRemoved.fullName, OWNER_NAME)))
     .limit(1);
   if (!owner) throw new Error("seed: owner missing from stable staff");

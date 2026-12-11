@@ -24,6 +24,8 @@ import type { TripRequirement } from "@/db/schema/index";
 import {
   bookings,
   courses,
+  includingDeleted,
+  includingRemoved,
   notificationDeliveries,
   peopleWithRemoved,
   shops,
@@ -646,8 +648,8 @@ export async function sendDueReminders(
       courseMaterials: courses.learningMaterials,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .leftJoin(
       courses,

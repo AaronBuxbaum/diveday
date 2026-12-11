@@ -16,6 +16,8 @@ import {
   activityEventsAllAudiences,
   bookingArrivalEvents,
   bookings,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   priorVisits,
   trips,
@@ -218,8 +220,8 @@ export async function listCheckInQueue(
       emergencyContactPhone: peopleWithRemoved.emergencyContactPhone,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(
         eq(bookings.shopId, shopId),
@@ -652,8 +654,8 @@ export async function checkInBooking(
         personName: peopleWithRemoved.fullName,
       })
       .from(bookings)
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
@@ -844,8 +846,8 @@ export async function undoCheckInBooking(
         personName: peopleWithRemoved.fullName,
       })
       .from(bookings)
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),

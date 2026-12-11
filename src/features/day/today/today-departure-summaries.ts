@@ -11,6 +11,7 @@ import type { AppDb } from "@/db/client";
 import {
   boats,
   bookings,
+  includingRemoved,
   interests,
   peopleWithRemoved,
   personRoles,
@@ -319,7 +320,7 @@ export async function seatWantedByTrip(db: AppDb, shopId: string, tripIds: strin
       personEmail: peopleWithRemoved.email,
     })
     .from(interests)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, interests.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, interests.personId))
     // **Read whatever the wait list's switch says**: a diver already waiting
     // when the shop turned it off stays on Today
     // until someone handles them. The one tap's email is the wait list's own
@@ -579,7 +580,10 @@ export async function departureCardFacts(
             role: personRoles.role,
           })
           .from(tripAssignments)
-          .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+          .innerJoin(
+            includingRemoved(peopleWithRemoved),
+            eq(peopleWithRemoved.id, tripAssignments.personId),
+          )
           .leftJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
           .where(
             and(inArray(tripAssignments.tripId, tripIds), eq(peopleWithRemoved.shopId, shopId)),

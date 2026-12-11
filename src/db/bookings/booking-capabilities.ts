@@ -4,6 +4,8 @@ import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
   bookingCapabilities,
   bookings,
+  includingDeleted,
+  includingRemoved,
   people,
   peopleWithRemoved,
   shops,
@@ -108,7 +110,7 @@ export async function issueBookingCapability(
     const [subject] = await tx
       .select({ personId: peopleWithRemoved.id, anonymizedAt: peopleWithRemoved.anonymizedAt })
       .from(bookings)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
@@ -130,7 +132,7 @@ export async function issueBookingCapability(
         claimedAt: bookings.claimedAt,
       })
       .from(bookings)
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
       .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
       .limit(1)
       .for("update");
@@ -427,7 +429,7 @@ export async function issueReturningDiverReceipt(
         tripDeletedAt: tripsWithDeleted.deletedAt,
       })
       .from(bookings)
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           eq(bookings.id, input.bookingId),
@@ -591,7 +593,7 @@ export async function readReturningDiverReceipt(
         tripDeletedAt: tripsWithDeleted.deletedAt,
       })
       .from(bookings)
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
       .where(and(eq(bookings.id, row.bookingId), eq(bookings.shopId, row.shopId)))
       .limit(1)
       .for("update", { of: bookings });
@@ -783,8 +785,8 @@ export async function issueBookingCapabilities(
   const found = await db
     .select({ id: bookings.id, tripEndsAt: tripsWithDeleted.endsAt, personId: bookings.personId })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         inArray(bookings.id, bookingIds),
@@ -838,7 +840,7 @@ export async function mintBookingCapabilities(
     const eligible = await tx
       .select({ bookingId: bookings.id, personId: bookings.personId })
       .from(bookings)
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           inArray(
@@ -863,7 +865,7 @@ export async function mintBookingCapabilities(
         claimedAt: bookings.claimedAt,
       })
       .from(bookings)
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
       .where(
         and(
           inArray(
@@ -1016,8 +1018,8 @@ async function liveCapabilityRow(
     })
     .from(bookingCapabilities)
     .innerJoin(bookings, eq(bookings.id, bookingCapabilities.bookingId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(
       and(matches, isNull(bookingCapabilities.revokedAt), gt(bookingCapabilities.expiresAt, now)),
     )
@@ -1179,7 +1181,7 @@ export async function staleClaimSeat(
       ),
     )
     .innerJoin(
-      tripsWithDeleted,
+      includingDeleted(tripsWithDeleted),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, bookings.shopId)),
     )
     .where(matches)

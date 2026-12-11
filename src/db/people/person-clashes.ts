@@ -1,7 +1,14 @@
 import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
-import { bookings, people, tripAssignments, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
+import {
+  bookings,
+  people,
+  tripAssignments,
+  tripScheduleDays,
+  trips,
+  tripsWithDeleted,
+} from "@/db/schema";
 import { legWindow, windowsOverlap } from "@/db/trips/trips-clashes";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
@@ -72,7 +79,7 @@ export async function personClashesByTrip(
     ).as(name);
   const here = presence("presence_here");
   const there = presence("presence_there");
-  const subject = alias(tripsWithDeleted, "subject_trip");
+  const subject = alias(trips, "subject_trip");
   const subjectDay = alias(tripScheduleDays, "subject_day");
 
   const rows = await db
@@ -99,7 +106,6 @@ export async function personClashesByTrip(
         inArray(subject.id, [...tripIds]),
         eq(subject.shopId, shopId),
         eq(subject.status, "scheduled"),
-        isNull(subject.deletedAt),
         isNull(tripsWithDeleted.deletedAt),
         eq(tripsWithDeleted.shopId, shopId),
         eq(tripsWithDeleted.status, "scheduled"),

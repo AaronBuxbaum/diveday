@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, ne } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { tripSeries, trips, tripsWithDeleted } from "@/db/schema/index";
+import { includingDeleted, tripSeries, trips, tripsWithDeleted } from "@/db/schema/index";
 import { notRehearsal } from "@/db/trips/trips";
 
 /**
@@ -17,7 +17,7 @@ export async function nextPublicTripInSeries(
 ): Promise<{ id: string; title: string; startsAt: Date } | null> {
   const [current] = await db
     .select({ seriesId: tripsWithDeleted.seriesId })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(and(eq(tripsWithDeleted.shopId, input.shopId), eq(tripsWithDeleted.id, input.tripId)))
     .limit(1);
   if (!current?.seriesId) return null;

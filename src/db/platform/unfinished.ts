@@ -37,6 +37,8 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
+  includingDeleted,
+  includingRemoved,
   mediaDeletionAttempts,
   orders,
   paymentOperationIntents,
@@ -299,7 +301,7 @@ const paymentOperations: KindReader<"payment_operation"> = async (
     personIds.length
       ? db
           .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-          .from(peopleWithRemoved)
+          .from(includingRemoved(peopleWithRemoved))
           .where(
             and(inArray(peopleWithRemoved.id, personIds), eq(peopleWithRemoved.shopId, shopId)),
           )
@@ -411,8 +413,8 @@ function shopCancellationRefundQuery(
       })
       .from(bookingPayments)
       .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-      .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
       .where(
         and(
           eq(bookingPayments.shopId, shopId),
@@ -490,8 +492,8 @@ function owedCancellationRefundQuery(db: AppDb, shopId: string, limit: number) {
     })
     .from(bookings)
     .innerJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(
       and(
         eq(bookings.shopId, shopId),
@@ -635,7 +637,7 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
             ),
           )
           .innerJoin(
-            peopleWithRemoved,
+            includingRemoved(peopleWithRemoved),
             and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
           )
           .where(
@@ -655,7 +657,7 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
           })
           .from(bookings)
           .innerJoin(
-            peopleWithRemoved,
+            includingRemoved(peopleWithRemoved),
             and(eq(peopleWithRemoved.id, bookings.personId), eq(peopleWithRemoved.shopId, shopId)),
           )
           .where(and(eq(bookings.shopId, shopId), inArray(bookings.id, seatIds)))
@@ -663,7 +665,7 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
     personIds.length
       ? db
           .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-          .from(peopleWithRemoved)
+          .from(includingRemoved(peopleWithRemoved))
           .where(
             and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, personIds)),
           )
@@ -684,7 +686,7 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
   const tripRows = tripIds.length
     ? await db
         .select({ id: tripsWithDeleted.id, title: tripsWithDeleted.title })
-        .from(tripsWithDeleted)
+        .from(includingDeleted(tripsWithDeleted))
         .where(and(eq(tripsWithDeleted.shopId, shopId), inArray(tripsWithDeleted.id, tripIds)))
     : [];
   const tripTitle = new Map(tripRows.map((trip) => [trip.id, trip.title]));

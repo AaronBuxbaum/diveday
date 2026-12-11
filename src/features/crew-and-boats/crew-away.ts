@@ -5,7 +5,7 @@ import {
   crewAwayAcknowledgedAt,
 } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { listCrewAvailabilityBlocks } from "@/db/crew-and-boats/crew-requests";
-import { peopleWithRemoved, tripAssignments, trips } from "@/db/schema/index";
+import { includingRemoved, peopleWithRemoved, tripAssignments, trips } from "@/db/schema/index";
 import { tripMeetings } from "@/features/crew-and-boats/staffing";
 import type { TripMeeting } from "@/features/crew-and-boats/staffing-week";
 import { type AvailabilityBlock, overlappingBlocks } from "@/lib/crew-and-boats/crew-requests";
@@ -68,7 +68,10 @@ export async function crewAwayByTrip(
     })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     .where(
       and(
         eq(trips.shopId, shopId),

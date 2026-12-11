@@ -2,6 +2,7 @@ import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   bookings,
+  includingRemoved,
   peopleWithRemoved,
   rollCallEventsBothSubjects,
   tripAssignments,
@@ -598,7 +599,7 @@ export async function manifestRollCallReads(db: DbExecutor, shopId: string, trip
     .select({ event: rollCallEventsBothSubjects, recorder: peopleWithRemoved.fullName })
     .from(rollCallEventsBothSubjects)
     .innerJoin(
-      peopleWithRemoved,
+      includingRemoved(peopleWithRemoved),
       eq(peopleWithRemoved.id, rollCallEventsBothSubjects.recordedByPersonId),
     )
     .where(

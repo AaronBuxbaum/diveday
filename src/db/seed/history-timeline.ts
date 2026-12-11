@@ -4,6 +4,8 @@ import {
   boats,
   cards,
   diveSites,
+  includingDeleted,
+  includingRemoved,
   peopleWithRemoved,
   tripDives,
   tripRequirements,
@@ -20,7 +22,7 @@ export async function seedHistoryTimeline(
 ): Promise<void> {
   const cohort = await db
     .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-    .from(peopleWithRemoved)
+    .from(includingRemoved(peopleWithRemoved))
     .where(
       and(
         eq(peopleWithRemoved.shopId, shopId),
@@ -76,7 +78,7 @@ export async function seedHistoryTimeline(
     .where(eq(diveSites.shopId, shopId));
   const history = await db
     .select({ id: tripsWithDeleted.id })
-    .from(tripsWithDeleted)
+    .from(includingDeleted(tripsWithDeleted))
     .where(
       and(
         eq(tripsWithDeleted.shopId, shopId),
@@ -92,13 +94,13 @@ export async function seedHistoryTimeline(
     await db
       .update(tripDives)
       .set({
-        createdAt: sql`(select ${tripsWithDeleted.createdAt} from ${tripsWithDeleted} where ${tripsWithDeleted.id} = ${tripDives.tripId})`,
+        createdAt: sql`(select ${tripsWithDeleted.createdAt} from ${includingDeleted(tripsWithDeleted)} where ${tripsWithDeleted.id} = ${tripDives.tripId})`,
       })
       .where(inArray(tripDives.tripId, ids));
     await db
       .update(tripRequirements)
       .set({
-        createdAt: sql`(select ${tripsWithDeleted.createdAt} from ${tripsWithDeleted} where ${tripsWithDeleted.id} = ${tripRequirements.tripId})`,
+        createdAt: sql`(select ${tripsWithDeleted.createdAt} from ${includingDeleted(tripsWithDeleted)} where ${tripsWithDeleted.id} = ${tripRequirements.tripId})`,
       })
       .where(inArray(tripRequirements.tripId, ids));
   }

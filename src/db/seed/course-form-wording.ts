@@ -1,6 +1,12 @@
 import { and, asc, eq, gt, inArray, isNotNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { bookings, courseFormVersions, peopleWithRemoved, trips } from "@/db/schema";
+import {
+  bookings,
+  courseFormVersions,
+  includingRemoved,
+  peopleWithRemoved,
+  trips,
+} from "@/db/schema";
 import {
   listCourseForms,
   recordPaperCourseForm,
@@ -116,7 +122,7 @@ export async function seedCourseFormWording(
       fullName: peopleWithRemoved.fullName,
     })
     .from(bookings)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, bookings.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .where(and(eq(bookings.shopId, shopId), inArray(bookings.tripId, tripIds), seatNotCancelled))
     // A fixed order, so each student's signing time is a function of the seed.
     .orderBy(asc(peopleWithRemoved.fullName), asc(bookings.id));

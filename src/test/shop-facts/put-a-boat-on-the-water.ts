@@ -5,6 +5,7 @@ import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
 import {
   diveSites,
+  includingRemoved,
   peopleWithRemoved,
   tripAssignments,
   tripDives,
@@ -73,7 +74,10 @@ export async function putABoatOnTheWater(
   const crew = await db
     .select({ personId: tripAssignments.personId })
     .from(tripAssignments)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
     .where(and(eq(tripAssignments.tripId, tripId), eq(peopleWithRemoved.shopId, shop.id)))
     // The fixture's captain records the count; physical assignment order
     // must not change the named actor or the crew's observation order.

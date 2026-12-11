@@ -13,6 +13,7 @@ import { recordTripActivity } from "@/db/platform/operations";
 import {
   bookings,
   departureNotes,
+  includingRemoved,
   lostItems,
   notificationSendQueue,
   people,
@@ -380,7 +381,10 @@ export async function listDepartureNotes(db: DbExecutor, shopId: string, tripId:
       sentByName: peopleWithRemoved.fullName,
     })
     .from(departureNotes)
-    .leftJoin(peopleWithRemoved, eq(peopleWithRemoved.id, departureNotes.sentByPersonId))
+    .leftJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, departureNotes.sentByPersonId),
+    )
     .where(and(eq(departureNotes.shopId, shopId), eq(departureNotes.tripId, tripId)))
     .orderBy(asc(departureNotes.sentAt));
 }

@@ -43,6 +43,7 @@ import {
   bookings,
   cards,
   importedPaymentHistory,
+  includingRemoved,
   internalNotes,
   people,
   peopleWithRemoved,
@@ -502,7 +503,7 @@ export async function commitContactImport(
         const [before] = phone
           ? await tx
               .select({ phone: peopleWithRemoved.phone })
-              .from(peopleWithRemoved)
+              .from(includingRemoved(peopleWithRemoved))
               .where(and(eq(peopleWithRemoved.id, id), eq(peopleWithRemoved.shopId, shopId)))
               .limit(1)
           : [];

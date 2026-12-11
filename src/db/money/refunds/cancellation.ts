@@ -19,6 +19,7 @@ import {
   bookings,
   checkoutsOfEitherPurpose,
   fareCheckouts,
+  includingDeleted,
   paymentOperationIntents,
   tripsWithDeleted,
 } from "@/db/schema";
@@ -404,7 +405,7 @@ export async function refundBookingOnCancellation(
   const [row] = await db
     .select({ trip: tripsWithDeleted, turnedAwayAt: bookings.turnedAwayAt })
     .from(bookings)
-    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
     .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   if (!row) return { status: "failed" };

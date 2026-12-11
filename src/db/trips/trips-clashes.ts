@@ -158,7 +158,7 @@ export async function boatClashesByTrip(
   const byTrip = new Map<string, BoatClash[]>();
   if (tripIds.length === 0) return byTrip;
 
-  const subject = alias(tripsWithDeleted, "subject_trip");
+  const subject = alias(trips, "subject_trip");
   const subjectDay = alias(tripScheduleDays, "subject_day");
   const rows = await db
     .select({
@@ -186,7 +186,6 @@ export async function boatClashesByTrip(
         inArray(subject.id, [...tripIds]),
         eq(subject.shopId, shopId),
         eq(subject.status, "scheduled"),
-        isNull(subject.deletedAt),
         isNotNull(subject.boatId),
         isNull(tripsWithDeleted.deletedAt),
         eq(tripsWithDeleted.status, "scheduled"),

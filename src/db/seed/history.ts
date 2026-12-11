@@ -9,6 +9,7 @@ import {
   cards,
   type DiveSpecialty,
   diveSites,
+  includingRemoved,
   orderLineItems,
   orders,
   peopleWithRemoved,
@@ -1026,7 +1027,7 @@ async function equipHistoryBoats(
   const crewRoles = await db
     .select({ personId: personRoles.personId, role: personRoles.role })
     .from(personRoles)
-    .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, personRoles.personId))
     .where(
       and(
         eq(peopleWithRemoved.shopId, shopId),

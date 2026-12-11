@@ -1,6 +1,7 @@
 import { and, desc, eq, exists, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import {
+  includingRemoved,
   people,
   peopleWithRemoved,
   personRoles,
@@ -382,7 +383,7 @@ export async function pushManifestChanged(
     if (!shop) return;
     const localeRows = await db
       .select({ id: peopleWithRemoved.id, locale: peopleWithRemoved.locale })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       // Shop-scoped like every other query here, though the ids come from rows
       // already claimed under this shop: this is the one read in the fan-out
       // whose `where` would otherwise not name the tenant.
@@ -468,7 +469,7 @@ export async function pushTripAlert(
     if (!shop) return 0;
     const localeRows = await db
       .select({ id: peopleWithRemoved.id, locale: peopleWithRemoved.locale })
-      .from(peopleWithRemoved)
+      .from(includingRemoved(peopleWithRemoved))
       .where(
         and(
           eq(peopleWithRemoved.shopId, shopId),
