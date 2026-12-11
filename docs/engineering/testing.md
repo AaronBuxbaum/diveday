@@ -143,9 +143,15 @@ boarded, the desk never releases someone the rail has on the water, nobody board
 and the after-dive checkpoint reads complete exactly when nobody is still out.
 
 The seat doors the first model lacks each have a small world named after the file they protect.
-`src/features/boarding/no-show.model.test.ts`: a two-place boat ten minutes past its start, three
-divers, and the desk's three moves (book a walk-up, mark a no-show, undo it): all 26 reachable
-states, 78 steps, 6 refused; an undo takes the seat back exactly when the boat has room.
+`src/db/bookings/seat-capacity.dock.model.test.ts`: a two-place boat ten minutes past its start,
+three divers, and the dock's doors (book a walk-up, cancel, restore, mark a no-show, They're here,
+Try again): 192 states, 1,014 steps, 30 refused. Each seat's open sighting is part of the state:
+They're here takes the seat when the boat has room and otherwise waits, holding the next place
+against a sale; no state seats past the boat or has two sightings waiting. A one-place boat with
+two divers walks the turn-away instead (72 states, 255 steps, 24 refused): after the start the
+diver stays ashore whatever the desk taps. The walk found a release that left an old sighting
+open, so the next settle put a no-show back on the boat; a release now spends the seat's open
+sightings (`spendSightingsOfReleasedSeat`).
 `src/db/trips/trips-queries.model.test.ts`: a hull for three people with a two-passenger
 certificate, three divers and two crew who can be rostered on and off: 104 states, 520 steps, 48
 refused; a seat is granted exactly when one more passenger fits the certificate and, with the crew

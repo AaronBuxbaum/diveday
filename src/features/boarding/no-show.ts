@@ -5,6 +5,7 @@ import {
   type RecordObservationOutcome,
   recordBoardingObservation,
   settleBoardingObservations,
+  spendSightingsOfReleasedSeat,
 } from "@/db/boarding/boarding-observations";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { onTheWaterByRollCall } from "@/db/boarding/manifests";
@@ -227,6 +228,7 @@ export async function markBookingNoShow(
       .where(and(eq(bookings.id, seat.id), seatHeld))
       .returning({ id: bookings.id });
     if (!updated) return { ok: false, reason: "already_marked" };
+    await spendSightingsOfReleasedSeat(tx, input.shopId, seat.id, now);
     // The released seat is not the diver's to pay for any more (dde-3 #3).
     await expirePendingCheckoutsForBooking(tx, input.shopId, seat.id);
 
