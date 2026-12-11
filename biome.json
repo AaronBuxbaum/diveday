@@ -627,6 +627,18 @@
         "!src/features/money/checkout-recovery/store.ts"
       ],
       "plugins": ["./scripts/lint-rules/stripeWordWriter.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/seed/**",
+        "!src/lib/money/money.ts",
+        "!src/lib/money/payments/stripe-amounts.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/minorUnits.grit"]
     }
   ],
   "css": {

@@ -1,4 +1,5 @@
 import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
+import { minorToMajor } from "@/lib/money/money";
 import type { JsonLdObject } from "@/lib/public-site/structured-data";
 
 /**
@@ -19,7 +20,11 @@ export function homeSoftwareJsonLd(offer: PlanTerms): JsonLdObject {
       "Dive shop software for bookings, waivers, cert checks, trip prep, and boat manifests.",
     offers:
       offer.plan === "flat_monthly"
-        ? { "@type": "Offer", price: String(offer.monthlyCents / 100), priceCurrency: "USD" }
+        ? {
+            "@type": "Offer",
+            price: String(minorToMajor(offer.monthlyCents, "usd")),
+            priceCurrency: "USD",
+          }
         : undefined,
   };
 }

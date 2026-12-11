@@ -120,7 +120,7 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   Stripe (a webhook or an authenticated read), never a return URL (Biome rule `stripeWordWriter`); a payment status only moves
   forward (`paymentTransitionRefusal` in `src/lib/money/payment-transition.ts`, carried out by
   `setBookingPaymentIfNotFinal` and the roster's hand mark) and a cancelled booking is never paid; a zero-decimal
-  currency is never divided by 100 and a settled order keeps its currency; a refund automates only
+  currency is never divided by 100 (Biome rule `minorUnits`) and a settled order keeps its currency; a refund automates only
   inside the stated window for a real Stripe payment, and anything else routes to staff; a
   replayed webhook repairs a partial write but never regresses a refund; a full refund records
   nothing held, and the payment trail keeps the captured amount.
