@@ -43,7 +43,7 @@ export type PaymentTransitionRefusal = "final" | "partly_refunded";
 
 export type PaymentWriter = "provider" | "hand";
 
-export type PaymentMove = { status: PaymentStatus; takesNewMoney: boolean };
+export type PaymentMove = { status: PaymentStatus; takesNewMoney?: boolean };
 
 const STATUSES_A_NEW_RECEIPT_REACHES: ReadonlySet<PaymentStatus> = new Set<PaymentStatus>([
   "paid",
@@ -58,7 +58,7 @@ function isNewReceiptAfterRefund(
   return (
     by === "hand" &&
     current.status === "refunded" &&
-    next.takesNewMoney &&
+    next.takesNewMoney === true &&
     STATUSES_A_NEW_RECEIPT_REACHES.has(next.status)
   );
 }
