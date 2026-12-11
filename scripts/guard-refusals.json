@@ -286,11 +286,6 @@
       "lastRefused": "2026-10-29",
       "refusals": 2
     },
-    "unknown-casts": {
-      "firstSeen": "2026-12-04",
-      "lastRefused": null,
-      "refusals": 0
-    },
     "uuid-segments": {
       "firstSeen": "2026-10-15",
       "lastRefused": "2026-11-08",

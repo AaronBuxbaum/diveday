@@ -452,6 +452,18 @@
       "plugins": ["./scripts/lint-rules/personInsert.grit"]
     },
     {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.d.ts",
+        "!**/*.test.*",
+        "!**/*.test-support.*",
+        "!**/*-test-fixtures.*",
+        "!src/test/**"
+      ],
+      "plugins": ["./scripts/lint-rules/unknownCast.grit"]
+    },
+    {
       "includes": ["e2e/**/*.spec.ts"],
       "linter": {
         "rules": {

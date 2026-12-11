@@ -742,11 +742,6 @@
     "src/app/(token)": 22037,
     "src/app/s": 21659
   },
-  "unknown-casts": {
-    "//": "`as unknown as` casts left in production src, per file. Written by `node scripts/check-unknown-casts.mjs --write`. This number may only go down — see scripts/check-unknown-casts.mjs.",
-    "src/db/client.ts": 1,
-    "src/i18n/use-staff-translations.ts": 1
-  },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",
     "//absorbed": [

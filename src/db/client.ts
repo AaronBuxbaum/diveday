@@ -110,6 +110,7 @@ async function init(): Promise<AppDb> {
     // the driver classes differ only in how they execute over the wire.
     // Every statement timed at the driver for the render's `db_ms`
     // (`withStatementTiming`); the logger counts them.
+    // biome-ignore lint/plugin/unknownCast: AppDb is the PGlite driver's type; node-postgres builds the same query surface over the wire, and the two drivers share no exported type that keeps execute()'s rows
     const db = drizzleNodePostgres({
       client: withStatementTiming(pool),
       logger: queryTimingLogger,

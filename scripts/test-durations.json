@@ -96,7 +96,6 @@
   "scripts/check-tinted-ink.test.mjs": 3236,
   "scripts/check-tokens.test.mjs": 86,
   "scripts/check-type-ramp.test.mjs": 63,
-  "scripts/check-unknown-casts.test.mjs": 50,
   "scripts/check-uuid-segments.test.mjs": 339,
   "scripts/check-vocabulary.en-US.test.mjs": 65,
   "scripts/check-vocabulary.es-ES.test.mjs": 84,

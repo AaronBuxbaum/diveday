@@ -25,5 +25,6 @@ type StaffScopedTranslator<N extends StaffNamespace> = (
 export function useStaffTranslations<N extends StaffNamespace>(
   namespace: N,
 ): StaffScopedTranslator<N> {
+  // biome-ignore lint/plugin/unknownCast: next-intl types useTranslations against the diver bundle, so the staff bundle's keys reach it only through this cast
   return useTranslations(namespace as never) as unknown as StaffScopedTranslator<N>;
 }
