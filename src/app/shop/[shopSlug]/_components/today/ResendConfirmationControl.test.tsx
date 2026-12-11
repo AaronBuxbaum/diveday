@@ -36,7 +36,6 @@ describe("ResendConfirmationControl", () => {
   it("draws its button at the ledger row's size", () => {
     render(
       <ResendConfirmationControl
-        shopSlug="blue-mantis"
         bookingIds={["booking-1"]}
         label="Resend confirmation"
         copy={copy}

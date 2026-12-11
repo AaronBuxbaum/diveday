@@ -27,19 +27,17 @@ export type ResendConfirmationCopy = {
  * `sm`, like every other fix in a ledger row (`button.ts`).
  */
 export function ResendConfirmationControl({
-  shopSlug,
   bookingIds,
   label,
   copy,
 }: {
-  shopSlug: string;
   /** One booking, or every one a batched row stands for. */
   bookingIds: readonly string[];
   label: string;
   copy: ResendConfirmationCopy;
 }) {
   const [state, formAction] = useActionState(
-    resendConfirmationAction.bind(null, shopSlug),
+    resendConfirmationAction,
     IDLE_RESEND_STATE,
   );
   const errorCopy = {

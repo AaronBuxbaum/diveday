@@ -50,7 +50,6 @@ describe("PaymentActionControl", () => {
   it("only offers to copy a link when the booking's invoice actually has one", () => {
     const { rerender } = render(
       <PaymentActionControl
-        shopSlug="blue-mantis"
         orderId="order-1"
         hostedInvoiceUrl="https://invoice.stripe.com/i/acct_1/in_1"
         copy={COPY}
@@ -60,7 +59,6 @@ describe("PaymentActionControl", () => {
 
     rerender(
       <PaymentActionControl
-        shopSlug="blue-mantis"
         orderId="order-1"
         hostedInvoiceUrl={null}
         copy={COPY}
@@ -76,7 +74,6 @@ describe("PaymentActionControl", () => {
     const writeText = mockClipboard();
     render(
       <PaymentActionControl
-        shopSlug="blue-mantis"
         orderId="order-1"
         hostedInvoiceUrl="https://invoice.stripe.com/i/acct_1/in_1"
         copy={COPY}
@@ -95,7 +92,6 @@ describe("PaymentActionControl", () => {
     mockResend.mockResolvedValue({ status: "sent" } satisfies InvoiceResendState);
     render(
       <PaymentActionControl
-        shopSlug="blue-mantis"
         orderId="order-1"
         hostedInvoiceUrl={null}
         copy={COPY}
@@ -107,7 +103,6 @@ describe("PaymentActionControl", () => {
     });
 
     expect(mockResend).toHaveBeenCalledWith(
-      "blue-mantis",
       { status: "idle" },
       expect.any(FormData),
     );
@@ -121,7 +116,6 @@ describe("PaymentActionControl", () => {
     } satisfies InvoiceResendState);
     render(
       <PaymentActionControl
-        shopSlug="blue-mantis"
         orderId="order-1"
         hostedInvoiceUrl={null}
         copy={COPY}
@@ -142,7 +136,6 @@ describe("PaymentActionControl", () => {
     } satisfies InvoiceResendState);
     render(
       <PaymentActionControl
-        shopSlug="blue-mantis"
         orderId="order-1"
         hostedInvoiceUrl={null}
         copy={COPY}
