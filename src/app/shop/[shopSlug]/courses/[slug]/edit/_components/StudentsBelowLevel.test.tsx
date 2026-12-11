@@ -26,9 +26,7 @@ describe("students below their session's level", () => {
       />,
     );
     expect(
-      screen.getByText(
-        "1 booked student is below their session’s level. Their seats stay booked.",
-      ),
+      screen.getByText("1 booked student is below their session’s level. Their seats stay booked."),
     ).toBeVisible();
     expect(screen.getByRole("link", { name: /Ana Ruiz/ })).toHaveAttribute(
       "href",
