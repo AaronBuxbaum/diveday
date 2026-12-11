@@ -151,7 +151,7 @@ What each area must keep true; its tests hold most of these, and its ADR the rea
   sale, never locks; a boat migration is expand-only.
 - **Dive sites**: every sentence a diver reads on a briefing is the shop's own row; the catalog is
   a view (`?view=catalog`), not a second route tree.
-- **Integrations**: delivery drains after the response (`after()`), never inline; a webhook is
+- **Integrations**: delivery drains after the response (`after()`), never inline (Biome rule `integrationDrain`); a webhook is
   HMAC-SHA256 signed per shop.
 - **Setup links** (ADR 20261009-single-use-setup-links): stored only as a SHA-256 hash, expiring
   after `SETUP_LINK_TTL_MS`; spent by a conditional update in the transaction that creates the shop;

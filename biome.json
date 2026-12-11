@@ -639,6 +639,17 @@
         "!src/lib/money/payments/stripe-amounts.ts"
       ],
       "plugins": ["./scripts/lint-rules/minorUnits.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/features/shop-setup/integrations/**",
+        "!src/app/api/cron/integrations/route.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/integrationDrain.grit"]
     }
   ],
   "css": {
