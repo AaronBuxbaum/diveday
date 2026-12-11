@@ -108,4 +108,9 @@ describe("eventScope", () => {
       expect(lint("export const q = (db) => db.select().from(tripStageEvents);", file)).toEqual([]);
     },
   );
+
+  it("refuses a read beside a scoped neighbour in one Promise.all", () => {
+    const body = `export const q = (db, shopId, tripId) =>\n  Promise.all([\n    db.select().from(seatMarks).where(eq(seatMarks.tripId, tripId)),\n    db.select().from(seatMarks).where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.tripId, tripId))),\n  ]);`;
+    expect(lint(body)).toHaveLength(1);
+  });
 });

@@ -10,13 +10,27 @@ pattern before_sign_in() {
   r".*src/app/(?:sign-in|email-sign-in|forgot-password|get-set-up|onboard|groups)/actions\.ts|.*src/app/actions/(?:set-locale|passkeys|demo)\.ts"
 }
 
+pattern written_before_sign_in() {
+  r"(?s)export\s+(?:async\s+function|const)\s+(?:authenticate|confirmSignIn|cancelSignIn|requestMagicSignIn|redeemMagicSignIn|requestPasswordReset|submitSetupRequestAction|onboardAction|startGroupListAction|setLocaleAction|beginPasskeySignInAction|completePasskeySignInAction|enterDemoAction|enterPreviewAction)\b.*"
+}
+
 pattern use_server_file() { r"(?s)(?:\s|//[^\n]*\n|/\*.*?\*/)*[\"']use server[\"'].*" }
 
 or {
   JsExport() as $export where {
     $program <: use_server_file(),
-    not $filename <: before_sign_in(),
-    not $export <: r"(?s)export\s+(?:const\s+\w+\s*=\s*define(?:Token)?(?:Action|Answer)\(.*|type\s.*|interface\s.*)",
+    not and { $filename <: before_sign_in(), $export <: written_before_sign_in() },
+    or {
+      not $export <: r"(?s)export\s+(?:const\s+\w+\s*=\s*define(?:Token)?(?:Action|Answer)\(.*|type\s.*|interface\s.*)",
+      $export <: contains JsVariableDeclarator() as $declared where {
+        not $declared <: r"(?s)\w+\s*=\s*define(?:Token)?(?:Action|Answer)\(.*",
+        not $declared <: within or {
+          JsArrowFunctionExpression(),
+          JsFunctionExpression(),
+          JsMethodObjectMember()
+        }
+      }
+    },
     register_diagnostic(span=$export, message="serverExport: an export of a \"use server\" file is a declaration. A staff action is export const x = defineAction({ gate, input, run }) or defineAnswer (src/features/platform/server-action.ts), which reads the shop from the session and builds paths with ctx.path(); an action behind a link or on a shop's public pages is defineTokenAction or defineTokenAnswer with a door (src/features/platform/token-action.ts). Types may be exported; helpers stay unexported.", severity="error")
   },
   or {
