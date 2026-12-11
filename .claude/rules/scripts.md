@@ -13,7 +13,8 @@ names what enforces it; the reasoning and incidents are in
 
 - **Every subprocess is bounded**: `runBounded`/`readBounded` in `scripts/subprocess.mjs` with a
   ceiling from `SUBPROCESS_TIMEOUTS`; argument arrays, never a shell string built from a payload
-  (an unbounded call hung `pnpm check` on 2026-08-14).
+  (an unbounded call hung `pnpm check` on 2026-08-14). Biome's `noRestrictedImports` refuses
+  `node:child_process` in `scripts/` outside the wrappers and the two long-lived servers.
 - **A hook fails open** on a bad payload, a missing binary, a timeout or its own bug; a `Stop` hook
   honours `stop_hook_active`; a refusal names the correct form. Hooks load at session start. Roster
   and reasoning: [docs/agents/session-hooks.md](../../docs/agents/session-hooks.md).

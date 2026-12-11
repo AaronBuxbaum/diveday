@@ -512,6 +512,30 @@
       "plugins": ["./scripts/lint-rules/numberedListCss.grit"]
     },
     {
+      "includes": [
+        "scripts/**",
+        "!**/*.test.*",
+        "!scripts/subprocess.mjs",
+        "!scripts/e2e-server.mjs",
+        "!scripts/dev-server.mjs"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:child_process": "Run a subprocess through scripts/subprocess.mjs (runBounded, readBounded, runBoundedAsync or captureBoundedAsync), each of which takes a timeoutMs from SUBPROCESS_TIMEOUTS: an unbounded child that wedges hangs the script with no output and no diagnosis. Only the wrappers and the two long-lived servers (e2e-server.mjs, dev-server.mjs) import node:child_process.",
+                  "child_process": "Run a subprocess through scripts/subprocess.mjs (runBounded, readBounded, runBoundedAsync or captureBoundedAsync), each of which takes a timeoutMs from SUBPROCESS_TIMEOUTS: an unbounded child that wedges hangs the script with no output and no diagnosis. Only the wrappers and the two long-lived servers (e2e-server.mjs, dev-server.mjs) import node:child_process."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["e2e/**/*.spec.ts"],
       "linter": {
         "rules": {

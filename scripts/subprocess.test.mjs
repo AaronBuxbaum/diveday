@@ -4,12 +4,10 @@
 // the wrapper stops waiting, says which command it stopped waiting on, and
 // carries nothing from the child's environment into that message.
 
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { GUARDS } from "./rules-registry.mjs";
 import {
+  captureBoundedAsync,
   isTimeout,
   readBounded,
   runBounded,
@@ -17,8 +15,6 @@ import {
   SUBPROCESS_TIMEOUTS,
   TIMEOUT_EXIT_CODE,
 } from "./subprocess.mjs";
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * `sleep` is the wedge: a child that will outlive any bound this suite sets and
@@ -38,6 +34,40 @@ describe("runBoundedAsync", () => {
     expect(() => runBoundedAsync(process.execPath, ["bad\0arg"], { timeoutMs: 1000 })).toThrow(
       "NUL",
     );
+  });
+});
+
+describe("captureBoundedAsync", () => {
+  it("kills a wedged child and says it timed out", async () => {
+    const result = await captureBoundedAsync(...WEDGE, { timeoutMs: 250 });
+
+    expect(result.timedOut).toBe(true);
+    expect(result.status).toBe(TIMEOUT_EXIT_CODE);
+  });
+
+  it("hands back an ordinary run's output and exit", async () => {
+    const result = await captureBoundedAsync(
+      process.execPath,
+      ["-e", "process.stdout.write('out'); process.stderr.write('err'); process.exit(3)"],
+      { timeoutMs: SUBPROCESS_TIMEOUTS.nodeScript },
+    );
+
+    expect(result).toMatchObject({ status: 3, timedOut: false, stdout: "out", stderr: "err" });
+    expect(result.output).toContain("out");
+    expect(result.output).toContain("err");
+  });
+
+  it("says a program that cannot start failed, rather than waiting", async () => {
+    const result = await captureBoundedAsync("no-such-program-anywhere", [], {
+      timeoutMs: SUBPROCESS_TIMEOUTS.nodeScript,
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.error?.code).toBe("ENOENT");
+  });
+
+  it("requires a bound before spawning", () => {
+    expect(() => captureBoundedAsync(process.execPath, [], {})).toThrow("timeoutMs");
   });
 });
 
@@ -143,50 +173,6 @@ describe("the timeout message", () => {
     expect(printed).not.toContain("sk-not-in-any-message");
     expect(result.error.message).not.toContain("sk-not-in-any-message");
     error.mockRestore();
-  });
-});
-
-describe("scripts/", () => {
-  it("has no unbounded subprocess call left in it", () => {
-    // The durable half of the fix. Bounding today's call sites one by one only
-    // holds until somebody adds the next `spawnSync`, which is how the class
-    // survived long enough to hang a cloud runner in the first place. The rule
-    // is import-level rather than call-level on purpose: it is exact, it needs
-    // no parser, and `scripts/subprocess.mjs` is the one door.
-    const exempt = new Map([
-      [
-        "subprocess.mjs",
-        "the wrappers themselves -- this is the module every other script goes through",
-      ],
-      [
-        "check-repo.mjs",
-        "already bounded, and by a stronger mechanism: an async detached process group SIGKILLed as a whole, which spawnSync cannot do",
-      ],
-      [
-        "check-all.mjs",
-        "the gate one level above check-repo.mjs, and bounded the same way: each phase is an async detached process group SIGKILLed as a whole on its own deadline, which is what a vitest run needs -- a spawnSync timeout kills the parent and leaves its pool of forks holding databases",
-      ],
-      [
-        "e2e-server.mjs",
-        "an intentionally long-lived async supervisor; its detached process group is the bound and its signal/exit handlers reap the whole group",
-      ],
-      [
-        "dev-server.mjs",
-        "the same shape as e2e-server.mjs: an intentionally long-lived async supervisor around `next dev`, whose child is spawned detached so one signal reaches the whole group, and whose SIGINT/SIGTERM/exit handlers reap it. A timeout is the one thing this call must not have -- the bound it needs is a memory budget, which is what the file is. Its only *bounded* call, the `ps` read behind the budget, does go through scripts/subprocess.mjs",
-      ],
-    ]);
-
-    const offenders = readdirSync(HERE)
-      .filter((name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs"))
-      .filter((name) => !exempt.has(name))
-      .filter((name) =>
-        /from "node:child_process"/.test(readFileSync(path.join(HERE, name), "utf8")),
-      );
-
-    expect(
-      offenders,
-      `${offenders.join(", ")}: import from scripts/subprocess.mjs instead, so the call carries a timeout`,
-    ).toEqual([]);
   });
 });
 
