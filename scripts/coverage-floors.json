@@ -105,6 +105,12 @@
         "src/db/boarding/aboard-at-sea.ts": "94.66 -> 94.52",
         "src/db/boarding/roll-call-subject.ts": "93.75 -> 92.85"
       }
+    },
+    {
+      "why": "A full refund now always records nothing held, so the covered either-or that chose between the amount returned and zero is gone from this file; no branch was added",
+      "files": {
+        "src/db/money/refunds/external.ts": "86.25 -> 85.89"
+      }
     }
   ],
   "src/db/boarding/aboard-at-sea.ts": 94.52,
@@ -156,7 +162,7 @@
   "src/db/boarding/readiness/requirements.ts": 94.11,
   "src/db/boarding/readiness/shop-issued.ts": 58.73,
   "src/db/money/refunds/cancellation.ts": 88.57,
-  "src/db/money/refunds/external.ts": 86.25,
+  "src/db/money/refunds/external.ts": 85.89,
   "src/db/money/refunds/shop-cancellation.ts": 83.78,
   "src/db/boarding/roll-call-causal-store.ts": 76.76,
   "src/db/boarding/roll-call-history.ts": 66.66,
