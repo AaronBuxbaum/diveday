@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
@@ -56,7 +56,9 @@ async function lapseAt(
   await seat.db
     .update(waiverRecords)
     .set({ signedAt, completedAt: signedAt })
-    .where(eq(waiverRecords.personId, seat.entry.person.id));
+    .where(
+      and(eq(waiverRecords.personId, seat.entry.person.id), isNotNull(waiverRecords.signedAt)),
+    );
 }
 
 async function blockersAt(seat: Awaited<ReturnType<typeof signedReefSeat>>, now: Date) {

@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import {
@@ -837,7 +837,7 @@ describe("roster search and pagination", () => {
     for (const kind of ["level", "specialty", "nitrox"] as const) {
       await db
         .update(cards)
-        .set({ status: "verified", reviewedAt: reviewed })
+        .set({ reviewedByPersonId: sql`person_id`, status: "verified", reviewedAt: reviewed })
         .where(and(eq(cards.kind, kind), eq(cards.personId, targetId)));
     }
     const after = await listDiverSummaries(db, shop.id, {
@@ -1197,6 +1197,8 @@ describe("diver erasure", () => {
       .where(eq(waiverRecords.id, issued.recordId));
 
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: diver.id,
       kind: "level",
       shopId: shop.id,
       personId: diver.id,
@@ -1208,6 +1210,8 @@ describe("diver erasure", () => {
       status: "verified",
     });
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: diver.id,
       kind: "specialty",
       shopId: shop.id,
       personId: diver.id,
@@ -1218,6 +1222,8 @@ describe("diver erasure", () => {
       status: "verified",
     });
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: diver.id,
       kind: "nitrox",
       shopId: shop.id,
       personId: diver.id,
@@ -1334,6 +1340,7 @@ describe("diver erasure", () => {
       personId: diver.id,
       createdByPersonId: ownerId,
       status: "paid",
+      paidAt: nowDate(),
       totalCents: 13000,
       stripeAccountId: "acct_test",
       stripeCustomerId: "cus_elena",
@@ -1658,13 +1665,6 @@ describe("diver erasure", () => {
     }
     expect(deliveries.map((delivery) => delivery.sendErrorCode)).toContain("bounced");
 
-    // The un-normalized PII blob, matched four ways: by the recipient address,
-    // by the booking it names, and by the address *or*
-    // the number of the person it is about, for a kind addressed to somebody
-    // else. Both address matches are case-insensitive, which is why the
-    // fixtures above are cased differently; the number is matched exactly, the
-    // same way the date-interest sweep matches it. The one row naming none
-    // of her handles stays.
     const queued = await db
       .select({ idempotencyKey: notificationSendQueue.idempotencyKey })
       .from(notificationSendQueue)
@@ -1692,12 +1692,6 @@ describe("diver erasure", () => {
     expect(elena).toBeDefined();
     expect(elena).toMatchObject({ name: null, email: null, phone: null, message: null });
 
-    // And the half that matters at least as much: erasing one diver must not
-    // blank a bystander's interest. The seed carries three
-    // (src/db/seed/course-inquiries.ts), none of them Elena's — they must come
-    // through untouched. This assertion could not exist while the table was
-    // empty on a seeded shop, so the sweep's *scoping* was never tested at all;
-    // only its reach was.
     const bystanders = inquiries.filter((row) => row.id !== elenaInquiryId);
     expect(bystanders.length).toBeGreaterThan(0);
     expect(bystanders.some((row) => row.name !== null)).toBe(true);
@@ -2452,6 +2446,7 @@ describe("diver erasure", () => {
           personId: diver.id,
           createdByPersonId: ownerId,
           status: "paid",
+          paidAt: nowDate(),
           totalCents: 1000,
           stripeAccountId: "acct_test",
           stripeCustomerId: "cus_elena",
@@ -2463,6 +2458,7 @@ describe("diver erasure", () => {
           personId: diver.id,
           createdByPersonId: ownerId,
           status: "paid",
+          paidAt: nowDate(),
           totalCents: 2000,
           stripeAccountId: "acct_test",
           stripeCustomerId: "cus_elena_legacy",
@@ -2554,6 +2550,7 @@ describe("diver erasure", () => {
         personId: bystander.id,
         createdByPersonId: ownerId,
         status: "paid",
+        paidAt: nowDate(),
         totalCents: 9000,
         stripeAccountId: "acct_test",
         stripeCustomerId: "cus_bea",

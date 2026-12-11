@@ -327,7 +327,7 @@ function isSignatureCurrent(
   ) {
     return false;
   }
-  const signedAt = record.signedAt ?? record.completedAt;
+  const { signedAt } = record;
   if (!signedAt) return false;
   // A date the shop has not reached is not a signature yet, whoever wrote it
   //. The year runs from {@link signatureTime}, which a claimed

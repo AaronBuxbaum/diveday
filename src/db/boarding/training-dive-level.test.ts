@@ -21,6 +21,7 @@ import {
 } from "@/db/training/training-mark-resolve";
 import { trainingMarksForRoster } from "@/db/training/training-marks";
 import { createDiver } from "@/features/people/divers/store";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   type CharterContext,
@@ -85,6 +86,8 @@ async function continuingEdCharter(): Promise<CharterContext> {
     .set({ minimumCertificationLevel: "open_water", certifiesLevel: "advanced_open_water" })
     .where(eq(courses.id, ctx.course.courseId));
   await ctx.db.insert(cards).values({
+    reviewedAt: nowDate(),
+    reviewedByPersonId: ctx.course.personId,
     kind: "level",
     shopId: ctx.shop.id,
     personId: ctx.course.personId,
@@ -806,6 +809,8 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       diveSiteId: site.id,
     });
     await ctx.db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: candidate.id,
       kind: "level",
       shopId: ctx.shop.id,
       personId: candidate.id,
@@ -862,6 +867,8 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       });
       if (!stranger) throw new Error("diver setup failed");
       await ctx.db.insert(cards).values({
+        reviewedAt: nowDate(),
+        reviewedByPersonId: stranger.id,
         kind: "level",
         shopId: ctx.shop.id,
         personId: stranger.id,

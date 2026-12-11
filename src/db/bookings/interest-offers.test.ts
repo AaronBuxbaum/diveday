@@ -471,6 +471,8 @@ describe("seat offers", () => {
       // An Open Water card on file, so admission judges them (a diver the shop
       // knows nothing about is admitted blind, H-20260724-certification-levels-agency-rules) and finds them short.
       await ctx.db.insert(cards).values({
+        reviewedAt: nowDate(),
+        reviewedByPersonId: personId,
         kind: "level",
         shopId: ctx.shop.id,
         personId,

@@ -21,6 +21,7 @@
       "juniorBuddyInvalid": "Choose a buddy policy.",
       "unitsSavedSitesLeft": "Units saved. {count, plural, one {# dive site was} other {# dive sites were}} left alone, whole, and still {count, plural, one {reads} other {read}} in {from, select, feet {feet} other {meters}}: {sites}{more, plural, =0 {} other { and # more}}. Check {count, plural, one {it} other {them}} by hand in Dive sites.",
       "unitsInvalid": "Choose a depth unit, a water temperature unit, and a currency from the lists.",
+      "unitsCurrencyFixed": "Nothing changed: the currency is fixed once the shop has taken money.",
       "passThroughSaved": "Pass-through fee saved",
       "passThroughInvalid": "Enter both a fee name and a positive amount, or leave both blank to disable it.",
       "buddyCreditSaved": "Buddy credit saved",
@@ -305,7 +306,7 @@
       "currencyLabel": "Charge and display in",
       "currencyMismatch": "You charge in {shopCurrency}, but Stripe settles this account in {accountCurrency} and will refuse a payment it can’t settle. Pick {accountCurrency} here, or connect an account that settles in {shopCurrency}.",
       "submit": "Save units",
-      "currencyRepricingWarning": "Changing this does not convert your prices. A $95 trip becomes 95 of the new currency, and orders already placed keep the currency they were charged in."
+      "currencyRepricingWarning": "Changing this does not convert your prices: a $95 trip becomes 95 of the new currency. Once the shop takes its first payment, the currency is fixed."
     },
     "tax": {
       "heading": "Sales tax & VAT",

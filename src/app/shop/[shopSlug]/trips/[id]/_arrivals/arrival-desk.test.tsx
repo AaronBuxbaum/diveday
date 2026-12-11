@@ -165,7 +165,10 @@ describe("the counter's welcome word (UX audit 2026-10-07, item 46)", () => {
       .where(eq(bookings.id, seat.bookingId));
     await seat.db
       .update(cards)
-      .set({ deletedAt: seat.now })
+      .set({
+        deletionKind: "system" as const,
+        deletedAt: seat.now,
+      })
       .where(and(eq(cards.kind, "level"), eq(cards.personId, seat.personId)));
     await createCertification(seat.db, {
       shopId: seat.shop.id,
@@ -175,6 +178,8 @@ describe("the counter's welcome word (UX audit 2026-10-07, item 46)", () => {
       identifier: "OW-DOCK-1",
     });
     await seat.db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: seat.personId,
       kind: "nitrox",
       shopId: seat.shop.id,
       personId: seat.personId,

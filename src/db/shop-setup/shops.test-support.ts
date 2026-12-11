@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { shops } from "@/db/schema";
 import { SHOP_FEATURE_COLUMNS, type ShopFeature } from "@/lib/shop-setup/shop-features";
@@ -101,4 +101,19 @@ export async function setShopFeature(
     .where(eq(shops.id, shopId))
     .returning();
   return shop ?? null;
+}
+
+export async function reseedShopMoneyInCurrency(db: AppDb, shopId: string, currency: string) {
+  for (const table of [
+    "booking_payment_events",
+    "orders",
+    "booking_checkouts",
+    "trip_credit_entries",
+    "collection_entries",
+  ]) {
+    await db.execute(
+      sql`update ${sql.identifier(table)} set currency = ${currency} where shop_id = ${shopId}`,
+    );
+  }
+  await db.update(shops).set({ currency }).where(eq(shops.id, shopId));
 }

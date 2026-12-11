@@ -7,6 +7,7 @@ import {
   peopleWithRemoved,
   tripsWithDeleted,
 } from "@/db/schema";
+import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
 import { loadShopExportBundleInput, loadShopExportCounts } from ".";
@@ -71,6 +72,7 @@ describe("export counts (the settings page's cheap view)", () => {
           tripId: seats[0].tripId,
           purpose: "tip",
           status: "completed",
+          completedAt: nowDate(),
           stripeAccountId: "acct_export_count",
           stripeSessionId: `cs_export_count_${index}`,
           currency: "usd",

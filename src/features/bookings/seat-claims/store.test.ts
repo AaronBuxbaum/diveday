@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness } from "@/db/boarding/readiness";
@@ -28,10 +27,11 @@ import { issueWaiverRequest, recordWaiverTemplate } from "@/db/waivers/waivers";
 import { getWaiverForToken } from "@/db/waivers/waivers-completion";
 import { createDiver } from "@/features/people/divers/store";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
-import { nowMs } from "@/lib/time/clock";
+import { nowDate, nowMs } from "@/lib/time/clock";
 import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { diverSignatureFields } from "@/test/waiver-signature";
 import {
   claimPartySeat,
   getClaimPageData,
@@ -42,8 +42,6 @@ import {
   partySeatWaiverKey,
 } from "./store";
 
-// One seeded database for the file and a rolled-back transaction per test
-// (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
 
 async function seededContext() {
@@ -301,11 +299,6 @@ describe("issuePartySeatClaims", () => {
   });
 
   it("reports whether each seat's own current waiver is signed", async () => {
-    // The one fact beyond `claimed` the party panel's aggregate line rests on
-    // (ADR 20260827-the-divers-thread, slice 7c). A *superseded* record must
-    // never count: a claim supersedes the placeholder's paperwork, and a seat
-    // reported as signed on a withdrawn waiver is exactly the diver who turns
-    // up at the dock with nothing on file.
     const { db, shop, open } = await seededContext();
     const { lead, memberOne, memberTwo } = await bookParty(db, shop.id, open.id);
 
@@ -325,6 +318,7 @@ describe("issuePartySeatClaims", () => {
           signedName: "Party Member",
           signatureMethod: "typed",
           signedAt: new Date(nowMs()),
+          consentedAt: new Date(nowMs()),
           completedAt: new Date(nowMs()),
         })
         .where(eq(waiverRecords.bookingId, bookingId));
@@ -368,6 +362,7 @@ describe("issuePartySeatClaims", () => {
           signedName: "Party Member",
           signatureMethod: "typed",
           signedAt,
+          consentedAt: signedAt,
           completedAt: signedAt,
         })
         .where(eq(waiverRecords.bookingId, bookingId));
@@ -410,11 +405,6 @@ describe("issuePartySeatClaims", () => {
   });
 
   it("mints nothing once the shop calls the departure off", async () => {
-    // The other half of what a dead claim page may promise: for a cancelled
-    // departure there is no link to ask the organizer for, because this is the
-    // only place one is ever minted and `claimableNow` refuses a trip that
-    // isn't scheduled. A dead card telling that diver to ask for a fresh one
-    // sends them to a panel that shows names and no links.
     const { db, shop, open } = await seededContext();
     const { lead } = await bookParty(db, shop.id, open.id);
     await db
@@ -713,6 +703,8 @@ describe("claimPartySeat", () => {
     });
     if (!carded) throw new Error("diver setup failed");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: carded.id,
       kind: "level",
       shopId: shop.id,
       personId: carded.id,
@@ -750,6 +742,8 @@ describe("claimPartySeat", () => {
     const { lead, memberOne } = await bookParty(db, shop.id, open.id);
     await demandOf(db, shop.id, open.id, "advanced_open_water");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: lead.personId,
       kind: "level",
       shopId: shop.id,
       personId: lead.personId,
@@ -786,6 +780,8 @@ describe("claimPartySeat", () => {
     });
     if (!carded) throw new Error("diver setup failed");
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: carded.id,
       kind: "level",
       shopId: shop.id,
       personId: carded.id,
@@ -859,6 +855,8 @@ describe("claimPartySeat", () => {
     if (!organizer || !student) throw new Error("diver setup failed");
     for (const person of [organizer, student]) {
       await db.insert(cards).values({
+        reviewedAt: nowDate(),
+        reviewedByPersonId: person.id,
         kind: "level",
         shopId: shop.id,
         personId: person.id,
@@ -930,7 +928,7 @@ describe("claimPartySeat", () => {
     if (!issued.ok) throw new Error("waiver setup failed");
     await db
       .update(waiverRecords)
-      .set({ status: "completed", signedName: "Milo Member", signatureMethod: "typed" })
+      .set({ status: "completed", ...diverSignatureFields(), signedName: "Milo Member" })
       .where(eq(waiverRecords.bookingId, memberOne.bookingId));
 
     const token = await claimTokenFor(db, shop.id, lead.bookingId, memberOne.bookingId);
@@ -1502,7 +1500,7 @@ describe("a parent signs a minor seat's release", () => {
     expect(opened).toMatchObject({ ok: true });
     await db
       .update(waiverRecords)
-      .set({ status: "medical_review", signedAt: new Date(nowMs()) })
+      .set({ status: "medical_review", medicalReviewRequired: true, ...diverSignatureFields() })
       .where(eq(waiverRecords.bookingId, mia.bookingId));
     const seats = await issuePartySeatClaims(db, {
       shopId: shop.id,
@@ -1543,7 +1541,7 @@ describe("a parent signs a minor seat's release", () => {
     const input = { shopId: shop.id, leadBookingId: lead.bookingId, seatBookingId: mia.bookingId };
     await db
       .update(waiverRecords)
-      .set({ status: "medical_review", signedAt: new Date(nowMs()) })
+      .set({ status: "medical_review", medicalReviewRequired: true, ...diverSignatureFields() })
       .where(eq(waiverRecords.id, opened.recordId));
     expect((await partySeatWaiverKey(db, input))?.door).toBe("physician");
   });

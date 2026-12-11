@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createCertification,
@@ -8,6 +8,7 @@ import {
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import { createNitroxCertification, verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import { cards, peopleWithRemoved } from "@/db/schema";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 
@@ -184,6 +185,7 @@ describe("undoing a one-tap card review", () => {
     await db
       .update(cards)
       .set({
+        reviewedByPersonId: sql`person_id`,
         status: "verified",
         agency: "padi",
         identifier: "PADI-SIGHTED",
@@ -254,6 +256,7 @@ describe("undoing a one-tap card review", () => {
     // The agency check re-reviews it a moment later and files its evidence.
     laterBy(1);
     const rechecked = await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -286,6 +289,7 @@ describe("undoing a one-tap card review", () => {
     });
     if (!card) throw new Error("card insert failed");
     const checked = await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",

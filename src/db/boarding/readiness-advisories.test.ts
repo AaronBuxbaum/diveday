@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { bookings, cards, diveSites, shops } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import {
   createCertification,
@@ -45,6 +46,7 @@ async function fixture({ card }: { card: boolean }) {
     });
     if (!created) throw new Error("card missing");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: created.id,
       status: "verified",

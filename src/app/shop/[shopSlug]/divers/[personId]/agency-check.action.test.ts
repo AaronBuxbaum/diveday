@@ -5,6 +5,7 @@ import type { AppDb } from "@/db/client";
 import { reviewNitroxCertification, unreviewNitroxCertification } from "@/db/gear/nitrox";
 import { cards, peopleWithRemoved, shops } from "@/db/schema";
 import { addAgencyListedCards } from "@/features/certifications/agency-check";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   SEEDED_CAPTAIN_EMAIL,
@@ -12,6 +13,7 @@ import {
   seededStaffPersonId,
   staffSession,
 } from "@/test/staff-session";
+import { wholeCard } from "@/test/whole-card";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -79,16 +81,18 @@ async function pendingCard(
 ) {
   const [card] = await db
     .insert(cards)
-    .values({
-      kind: "level",
-      shopId,
-      personId,
-      agency: "naui",
-      level: "advanced_open_water",
-      identifier: `N-${personId.slice(0, 8)}`,
-      status: "pending",
-      ...values,
-    })
+    .values(
+      wholeCard({
+        kind: "level",
+        shopId,
+        personId,
+        agency: "naui",
+        level: "advanced_open_water",
+        identifier: `N-${personId.slice(0, 8)}`,
+        status: "pending",
+        ...values,
+      }),
+    )
     .returning();
   if (!card) throw new Error("failed to insert a card");
   return card;
@@ -503,6 +507,8 @@ describe("addAgencyListedCardsAction", () => {
   it("never offers or files a card the diver already holds", async () => {
     const { db, shop, personId } = await context();
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: personId,
       kind: "nitrox",
       shopId: shop.id,
       personId,

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
@@ -7,6 +7,7 @@ import { setShopRentalItems } from "@/db/shop-setup/shops.test-support";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { restoreCard } from "@/features/certifications/card-restore";
 import { getTripPrep } from "@/features/trips/trip-prep/store";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import {
   createNitroxCertification,
@@ -55,7 +56,12 @@ async function certifyDiver(db: AppDb, shopId: string, personId: string) {
     identifier: "NX-1",
   });
   if (!cert) throw new Error("cert insert failed");
-  await reviewNitroxCertification(db, { shopId, certificationId: cert.id, status: "verified" });
+  await reviewNitroxCertification(db, {
+    reviewedByPersonId: await cardReviewerId(db, shopId),
+    shopId,
+    certificationId: cert.id,
+    status: "verified",
+  });
   return cert;
 }
 
@@ -86,7 +92,12 @@ describe("nitrox certification workflow", () => {
     expect(cert.identifier).toBe("NX-42"); // trimmed
     expect([...(await verifiedNitroxPersonIds(db, shopId))]).not.toContain(personId);
 
-    await reviewNitroxCertification(db, { shopId, certificationId: cert.id, status: "verified" });
+    await reviewNitroxCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shopId),
+      shopId,
+      certificationId: cert.id,
+      status: "verified",
+    });
     expect([...(await verifiedNitroxPersonIds(db, shopId))]).toContain(personId);
   });
 
@@ -118,7 +129,12 @@ describe("nitrox certification workflow", () => {
     expect(pending.checklist.tanks.air).toBe(before.checklist.tanks.air);
 
     expect(
-      await reviewNitroxCertification(db, { shopId, certificationId: card.id, status: "verified" }),
+      await reviewNitroxCertification(db, {
+        reviewedByPersonId: await cardReviewerId(db, shopId),
+        shopId,
+        certificationId: card.id,
+        status: "verified",
+      }),
     ).toMatchObject({ ok: true });
     const reviewed = await getTripPrep(db, shop, tripId);
     if (!reviewed) throw new Error("reviewed prep missing");
@@ -163,6 +179,7 @@ describe("nitrox certification workflow", () => {
     // spreadsheet cell and an enriched-air fill is that a staffer confirms this
     // card, by hand, before any of it counts.
     const confirmed = await reviewNitroxCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shopId),
       shopId,
       certificationId: card.id,
       status: "verified",
@@ -454,6 +471,7 @@ describe("unreviewNitroxCertification", () => {
       .returning();
     if (!imported) throw new Error("card insert failed");
     await reviewNitroxCertification(ctx.db, {
+      reviewedByPersonId: await cardReviewerId(ctx.db, ctx.shopId),
       shopId: ctx.shopId,
       certificationId: imported.id,
       status: "verified",
@@ -544,6 +562,7 @@ describe("nitrox reads only nitrox cards (issue #2722)", () => {
     // A nitrox review handed the level card's id finds no nitrox card.
     expect(
       await reviewNitroxCertification(db, {
+        reviewedByPersonId: await cardReviewerId(db, shopId),
         shopId,
         certificationId: level.id,
         status: "verified",
@@ -562,7 +581,11 @@ describe("nitrox reads only nitrox cards (issue #2722)", () => {
     // Verified, the level card still is not a nitrox card.
     await db
       .update(cards)
-      .set({ status: "verified", reviewedAt: new Date("2026-10-01T00:00:00Z") })
+      .set({
+        reviewedByPersonId: sql`person_id`,
+        status: "verified",
+        reviewedAt: new Date("2026-10-01T00:00:00Z"),
+      })
       .where(and(eq(cards.id, level.id), eq(cards.kind, "level")));
     expect((await verifiedNitroxPersonIds(db, shopId)).has(personId)).toBe(false);
     expect(await setBookingNitrox(db, { shopId, bookingId, wantsNitrox: true })).toEqual({

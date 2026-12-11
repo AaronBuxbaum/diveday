@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
@@ -11,6 +11,7 @@ import { cards, shops } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import {
   createCertification,
@@ -88,6 +89,7 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     });
     if (!card) throw new Error("expected certification to insert");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -125,6 +127,7 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     });
     if (!card) throw new Error("expected specialty card to insert");
     await reviewSpecialtyCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -163,11 +166,13 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     });
     if (!card || !specialty) throw new Error("expected cards to insert");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
     });
     await reviewSpecialtyCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: specialty.id,
       status: "verified",
@@ -233,7 +238,11 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     if (!level || !specialty || !nitrox) throw new Error("expected cards to insert");
     const offered = new Date("2026-07-21T13:00:00.000Z");
     // The reviews the toasts were offered for are older than the stored ones.
-    const base = { shopId: shop.id, status: "verified" } as const;
+    const base = {
+      shopId: shop.id,
+      status: "verified",
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
+    } as const;
     await reviewCertification(db, { ...base, certificationId: level.id });
     await reviewSpecialtyCertification(db, { ...base, certificationId: specialty.id });
     await reviewNitroxCertification(db, { ...base, certificationId: nitrox.id });
@@ -277,6 +286,7 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     });
     if (!card) throw new Error("expected certification to insert");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",
@@ -328,13 +338,17 @@ describe("undoing a card review (unreviewCertification / unreviewSpecialtyCertif
     });
     if (!issued || !fresh) throw new Error("expected cards to insert");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: issued.id,
       status: "verified",
     });
     await db
       .update(cards)
-      .set({ issuedByShopAt: nowDate() })
+      .set({
+        issuedByPersonId: sql`coalesce(issued_by_person_id, person_id)`,
+        issuedByShopAt: nowDate(),
+      })
       .where(and(eq(cards.kind, "level"), eq(cards.id, issued.id)));
 
     expect(

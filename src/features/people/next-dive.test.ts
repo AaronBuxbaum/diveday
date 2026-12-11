@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createCertification, upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
@@ -350,7 +350,11 @@ describe("nextDiveForBooking — a diver in training (issue #2058)", () => {
     });
     await db
       .update(cards)
-      .set({ status: "verified" })
+      .set({
+        reviewedAt: sql`coalesce(reviewed_at, now())`,
+        reviewedByPersonId: sql`coalesce(reviewed_by_person_id, person_id)`,
+        status: "verified",
+      })
       .where(and(eq(cards.kind, "level"), eq(cards.personId, diver.id)));
 
     // A private session, so the card does not suggest the course itself.

@@ -11,6 +11,7 @@ import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, OrderStatus, PaymentEventOperation } from "@/db/schema";
 import { orders, stripeRefundFailures } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
+import { orderTransitionAllowed } from "@/lib/money/order-transition";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
@@ -21,31 +22,6 @@ import {
   settleCounterClaim,
 } from "./counter";
 import { mapStripeStatus, stripeInvoiceOf } from "./create";
-
-/**
- * Every status transition a caller of `applyOrderUpdate` is allowed to write,
- * keyed by the order's current status. A status is always allowed to repeat
- * itself (an idempotent no-op for a duplicate delivery of the same webhook
- * event); anything not listed here is refused rather than written (security
- * review finding: a replayed or out-of-order `invoice.voided`/`invoice.paid`
- * event must never flip a `paid`/`refunded` order back, the same way
- * `voidOrder` already requires `status === "open"` for a staff-initiated void).
- * `uncollectible` is reachable only through `refreshOrderStatus`'s direct
- * Stripe read today (no webhook event drives it), but is listed here so that
- * manual refresh path stays honest about what Stripe's own invoice lifecycle
- * allows: open can still resolve to paid after being marked uncollectible.
- */
-const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, ReadonlySet<OrderStatus>> = {
-  open: new Set<OrderStatus>(["open", "paid", "void", "uncollectible"]),
-  paid: new Set<OrderStatus>(["paid", "partly_refunded", "refunded"]),
-  void: new Set<OrderStatus>(["void"]),
-  uncollectible: new Set<OrderStatus>(["uncollectible", "paid", "void"]),
-  // A part-refunded order still holds money, so it can be refunded again —
-  // down to zero (`refunded`) or by another slice (`partly_refunded`). It can
-  // never go back to plain `paid`: money left the account.
-  partly_refunded: new Set<OrderStatus>(["partly_refunded", "refunded"]),
-  refunded: new Set<OrderStatus>(["refunded"]),
-};
 
 type OrderPatchFields = {
   amountPaidCents?: number;
@@ -121,7 +97,7 @@ type OrderPatch = OrderPatchFields &
  * the original delivery) always serialize rather than both reading the same
  * stale `current` row — rather than trusting the possibly-stale `order` the
  * caller looked up. Refuses (and logs a refusal code rather than writing)
- * any transition not in {@link ALLOWED_ORDER_TRANSITIONS}, so a replayed or
+ * any transition not in `orderTransitionAllowed`, so a replayed or
  * out-of-order webhook can never move an order backward (security review
  * finding). Always re-applies the booking cascade for a "paid"/"refunded"
  * target status (not just on a transition into it) so a replay is
@@ -216,7 +192,7 @@ export async function applyOrderUpdate(
             )
           : 0;
 
-    if (!ALLOWED_ORDER_TRANSITIONS[current.status].has(status)) {
+    if (!orderTransitionAllowed(current.status, status, "invoice")) {
       log("order.illegal_status_transition", "error", {
         orderId: current.id,
         shopId: current.shopId,
@@ -624,7 +600,7 @@ export async function refreshOrderStatus(
   // invoice `paid` after a refund — the reversal attaches to the payment intent,
   // not the invoice, and `paid` there is terminal. So this read answers `paid`
   // for an order we know is `partly_refunded` or `refunded`, and two things
-  // follow. The status is a transition `ALLOWED_ORDER_TRANSITIONS` refuses, so
+  // follow. The status is a transition `orderTransitionAllowed` refuses, so
   // pressing "Refresh status" logged an illegal-transition error and silently
   // dropped the URL updates it was pressed for. And `invoice.amount_paid` is
   // still the *full* figure, so honouring it would overwrite the balance the

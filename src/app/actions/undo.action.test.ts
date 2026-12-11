@@ -491,7 +491,7 @@ describe("a card's Undo is bounded to a recent staff delete", () => {
       // staffer who took it back, and never by the record's Delete.
       await db
         .update(cards)
-        .set({ deletedAt: new Date(nowMs()), deletedByPersonId: owner })
+        .set({ deletedAt: new Date(nowMs()), deletedByPersonId: owner, deletionKind: "system" })
         .where(eq(cards.id, card.id));
 
       const landed = await undo({

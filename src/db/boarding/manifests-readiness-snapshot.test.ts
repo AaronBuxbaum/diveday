@@ -7,6 +7,7 @@ import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { listCountedAboardBlockedByTrip, recordRollCall } from "./manifests";
 import {
@@ -145,6 +146,7 @@ describe("a roll-call event keeps what readiness said", () => {
     });
     if (!card) throw new Error("card insert failed");
     await reviewSpecialtyCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",

@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cards, peopleWithRemoved } from "@/db/schema";
 import { restoreCard } from "@/features/certifications/card-restore";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
@@ -41,6 +42,8 @@ async function diverWithCard(kind: "level" | "specialty" | "nitrox") {
   const [card] = await db
     .insert(cards)
     .values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: diver.id,
       kind,
       shopId: shop.id,
       personId: diver.id,

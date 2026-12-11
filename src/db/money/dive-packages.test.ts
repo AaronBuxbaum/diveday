@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   cancelBooking,
@@ -19,6 +19,7 @@ import {
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import {
   consumeEntitlementForBooking,
@@ -73,6 +74,7 @@ async function packageContext() {
       description: "Ten-dive package",
       // Paid: an entitlement is only spendable while its order still backs it.
       status: "paid",
+      paidAt: nowDate(),
       totalCents: 90_000,
       amountPaidCents: 90_000,
       currency: "usd",
@@ -337,7 +339,7 @@ describe("selling and spending a package", () => {
     expect(await releaseEntitlementsForBooking(db, shop.id, booking.id)).toEqual([]);
   });
 
-  it("stops counting a dive once it has lapsed", async () => {
+  it("stops counting a dive at the shop's midnight after its last day", async () => {
     const { db, shop, person, order } = await packageContext();
     const pkg = await createDivePackage(db, {
       shopId: shop.id,
@@ -360,7 +362,9 @@ describe("selling and spending a package", () => {
     });
 
     expect(await countSpendableDives(db, shop.id, person.id, purchasedAt)).toBe(3);
-    const afterLapse = new Date("2026-09-01T00:00:00.000Z");
+    const lastEveningInKeyLargo = new Date("2026-09-01T03:59:00.000Z");
+    expect(await countSpendableDives(db, shop.id, person.id, lastEveningInKeyLargo)).toBe(3);
+    const afterLapse = new Date("2026-09-01T04:00:00.000Z");
     expect(await countSpendableDives(db, shop.id, person.id, afterLapse)).toBe(0);
   });
 });
@@ -410,6 +414,7 @@ describe("booking a departure with a package", () => {
         createdByPersonId: personId,
         description: "Ten-dive package",
         status: "paid",
+        paidAt: nowDate(),
         totalCents: 90_000,
         amountPaidCents: 90_000,
         currency: "usd",
@@ -567,6 +572,7 @@ describe("a booking made under an unconfirmed identity", () => {
         createdByPersonId: staffPerson.person.id,
         description: "Ten-dive package",
         status: "paid",
+        paidAt: nowDate(),
         totalCents: 90_000,
         amountPaidCents: 90_000,
         currency: "usd",
@@ -670,6 +676,7 @@ describe("confirming a name-match seat's identity", () => {
         createdByPersonId: staffPerson.person.id,
         description: "Ten-dive package",
         status: "paid",
+        paidAt: nowDate(),
         totalCents: 90_000,
         amountPaidCents: 90_000,
         currency: "usd",
@@ -824,7 +831,15 @@ describe("confirming a name-match seat's identity", () => {
 
   it("says nothing of a package whose order was refunded", async () => {
     const { db, shop, personId, seat } = await regularSeatedFromThePrompt();
-    await db.update(orders).set({ status: "refunded" }).where(eq(orders.personId, personId));
+    await db
+      .update(orders)
+      .set({
+        status: "refunded",
+        amountPaidCents: 0,
+        refundedCents: sql`total_cents`,
+        refundedAt: nowDate(),
+      })
+      .where(eq(orders.personId, personId));
     const [held] = await db
       .select({ courseId: tripsTable.courseId })
       .from(bookings)

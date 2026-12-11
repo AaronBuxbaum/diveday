@@ -24,13 +24,10 @@ import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordCourseMaterialsDone } from "@/features/training/course-materials";
 import { DEFAULT_DOCK_DAY_RHYTHM } from "@/lib/sites/diver-planning";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeEmail, fakeSms, fakeCourtesy as fakeWhatsApp } from "@/test/fakes";
 import { sendDueReminders } from "./reminders";
-
-// The seeded shop already has bookings on several future trips, so
-// sendDueReminders (a global cron) touches more than the one under test. Every
-// assertion here filters to this test's booking, phone, or delivery rows.
 
 const PHONE = "+13055559999";
 const ORIGIN = "https://diveday.example";
@@ -709,6 +706,7 @@ describe("sendDueReminders and the reminder rhythm", () => {
     });
     if (!card) throw new Error("certification not created");
     await reviewCertification(db, {
+      reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
       status: "verified",

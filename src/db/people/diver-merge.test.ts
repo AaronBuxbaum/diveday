@@ -133,6 +133,8 @@ describe("diver record merge", () => {
   it("moves diver history atomically and leaves activity subjects on the original id", async () => {
     const { db, shop, owner, trip, source, survivor } = await mergeFixtures();
     await db.insert(cards).values({
+      reviewedAt: nowDate(),
+      reviewedByPersonId: source.id,
       kind: "level",
       shopId: shop.id,
       personId: source.id,
@@ -176,10 +178,6 @@ describe("diver record merge", () => {
       params: { actor: "Owner", diver: "Source Diver" },
       occurredAt: new Date("2026-08-25T00:00:00.000Z"),
     });
-    // The diver's own private word about the day (D40). It is theirs, not the
-    // shop's, so it must land on the survivor — and it is the one row here
-    // whose live-uniqueness is per *booking*, which is why moving it cannot
-    // collide the way a per-person singleton can.
     await db.insert(recapPulses).values({
       shopId: shop.id,
       bookingId: booking.id,
